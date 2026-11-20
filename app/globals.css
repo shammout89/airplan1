@@ -155,6 +155,24 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .section-tab b{background:rgba(255,255,255,.2);border-radius:6px;padding:0 5px;font-size:10px;font-weight:700;min-width:16px;text-align:center}
 .section-tab:not(.active) b{background:#e4eff3;color:#2a5a6e}
 @media(max-width:760px){.section-tabs{flex-direction:row;overflow-x:auto;gap:4px}.section-tab{white-space:nowrap;flex-shrink:0}}
+/* Recommendation 6: Task form wizard (3-step identity → limits → details) */
+.task-wizard{display:flex;flex-direction:column;gap:16px}
+.wizard-progress{display:flex;align-items:center;gap:0;margin-bottom:4px;border-bottom:1px solid #e1ebe6;padding-bottom:12px}
+.wizard-step-dot{display:flex;align-items:center;gap:8px;border:0;background:transparent;color:#5b7180;font-size:12px;font-weight:600;padding:6px 10px;border-radius:6px;cursor:pointer;flex:1;justify-content:center;position:relative}
+.wizard-step-dot:hover:not(.active):not(.done){background:#f0f4f6}
+.wizard-step-dot.active{color:#08766b;background:#e7f4f1}
+.wizard-step-dot.done{color:#15803d}
+.wizard-step-dot:not(:last-child)::after{content:'';position:absolute;inset-inline-start:auto;inset-inline-end:-4px;width:24px;height:1px;background:#cbd5df}
+.wizard-step-dot:last-child::after{display:none}
+.wizard-step-num{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#eef3f5;color:#5b7180;font-size:11px;font-weight:700;flex-shrink:0}
+.wizard-step-dot.active .wizard-step-num{background:#08766b;color:#fff}
+.wizard-step-dot.done .wizard-step-num{background:#15803d;color:#fff}
+.wizard-step-label{white-space:nowrap}
+.wizard-body{min-height:200px}
+.wizard-step-content{display:flex;flex-direction:column;gap:12px}
+.wizard-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #e1ebe6}
+.wizard-step-counter{font-size:11px;color:#5b7180;font-weight:600}
+@media(max-width:600px){.wizard-step-label{display:none}.wizard-progress{gap:0}.wizard-step-dot{padding:6px 4px}}
 .nav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#7a8a99;font-size:11px;font-weight:700;letter-spacing:.2px}
 .nav-group-toggle:hover{background:#f3f7f8;color:#1d4b45}
 .nav-group-items{display:flex;flex-direction:column;gap:4px}
