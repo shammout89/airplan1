@@ -173,6 +173,17 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .wizard-nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:12px;border-top:1px solid #e1ebe6}
 .wizard-step-counter{font-size:11px;color:#5b7180;font-weight:600}
 @media(max-width:600px){.wizard-step-label{display:none}.wizard-progress{gap:0}.wizard-step-dot{padding:6px 4px}}
+/* Recommendation 7: inline editing in the task table */
+.task-inline-editable{cursor:text;border-bottom:1px dashed transparent;border-radius:2px;padding:0 2px;transition:border-color .12s,background .12s}
+.task-inline-editable:hover{border-bottom-color:#0b746b;background:#f0f6f4}
+.task-inline-edit{font-size:13px;font-weight:inherit;padding:3px 6px;border:1px solid #0b746b;border-radius:4px;background:#fff;color:#16334a;outline:none;min-width:120px;font-family:inherit}
+.task-inline-edit:focus{box-shadow:0 0 0 2px #08766b26}
+.task-inline-note-row{display:flex;flex-direction:column;gap:6px;margin-top:14px;padding-top:12px;border-top:1px solid #e1ebe6}
+.task-inline-note-label{font-size:11px;color:#3c5868;font-weight:700;letter-spacing:.2px;text-transform:uppercase}
+.task-inline-note{min-height:60px;width:100%;resize:vertical}
+.task-inline-note-display{font-size:12px;line-height:1.6;color:#47636e;padding:8px 10px;border:1px dashed #cbd5df;border-radius:6px;background:#f8fbfb;cursor:text;min-height:38px;overflow-wrap:anywhere}
+.task-inline-note-display:hover{border-color:#0b746b;background:#f0f6f4}
+.task-inline-note-empty{color:#8a99a5;font-style:italic}
 .nav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#7a8a99;font-size:11px;font-weight:700;letter-spacing:.2px}
 .nav-group-toggle:hover{background:#f3f7f8;color:#1d4b45}
 .nav-group-items{display:flex;flex-direction:column;gap:4px}

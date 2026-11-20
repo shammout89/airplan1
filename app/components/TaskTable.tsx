@@ -20,12 +20,15 @@ const states:any={overdue:'مستحق / متجاوز',soon:'قريب الاست�
 export default function TaskTable({
  tasks,aircraft,entries,programs,assignments,session,
  selectable,selectedTaskIds,onToggleSelect,
- can,onWorkflow,onShowExecution,onOpen,onOpenApproval,onAssign,
+ can,onWorkflow,onShowExecution,onOpen,onOpenApproval,onAssign,onInlineEdit,
  compact=false
 }:any){
  const [expandedRows,setExpandedRows]=useState<Record<string,boolean>>({});
  const [openMenuId,setOpenMenuId]=useState<string|null>(null);
  const menuRef=useRef<HTMLDivElement|null>(null);
+ // Recommendation 7: inline editing state. editingKey = `${taskId}:${fieldName}`.
+ const [editingKey,setEditingKey]=useState<string|null>(null);
+ const [editingValue,setEditingValue]=useState<string>('');
 
  // Close the actions menu when clicking outside or pressing Escape.
  useEffect(()=>{
@@ -55,6 +58,16 @@ export default function TaskTable({
   if(((st==='reviewed'&&mode==='three_person'&&t.data.reviewedBy!==session?.userId)||(st==='submitted'&&mode==='two_person'))&&can('approve')&&eligible('approverRoles')&&!isContributor)return ['approve',mode==='two_person'?'مراجعة واعتماد':'اعتماد'];
   return null;
  }
+
+ // Recommendation 7: inline editing helpers.
+ // Only draft tasks (reviewState==='draft' or no taskApproval) can be inline-edited without
+ // resetting approval. Approved/submitted/reviewed tasks keep the full-modal path so the user
+ // sees the approval-implication notice.
+ const canInlineEdit=(t:any)=>can('edit_task')&&(t.data.reviewState==='draft'||!t.data.taskApproval)&&!t.data.schedule;
+ const startEdit=(taskId:string,field:string,current:string)=>{setEditingKey(taskId+':'+field);setEditingValue(current||'')};
+ const cancelEdit=()=>{setEditingKey(null);setEditingValue('')};
+ const commitEdit=(taskId:string,field:string,oldValue:string)=>{if(onInlineEdit&&editingValue.trim()!==(oldValue||'').trim()){onInlineEdit(taskId,field,editingValue.trim())}cancelEdit()};
+ const isEditing=(taskId:string,field:string)=>editingKey===taskId+':'+field;
 
  return <div className="tablewrap">
   <table className="task-table-compact">
@@ -87,7 +100,11 @@ export default function TaskTable({
           {isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}
          </button>
          <div className="task-cell-title-text">
-          <strong>{t.data.name}</strong>
+          {isEditing(t.id,'name')?(
+           <input className="task-inline-edit" autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();commitEdit(t.id,'name',t.data.name)}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'name',t.data.name)} maxLength={150}/>
+          ):(
+           <strong className={canInlineEdit(t)?'task-inline-editable':''} title={canInlineEdit(t)?'انقر مرتين للتحرير':undefined} onDoubleClick={canInlineEdit(t)?()=>startEdit(t.id,'name',t.data.name):undefined}>{t.data.name}</strong>
+          )}
           <small>{t.data.reference||'بدون مرجع'}</small>
          </div>
         </div>
@@ -160,6 +177,17 @@ export default function TaskTable({
            ):<small className="hint">لم يُعَيّن مسؤول.</small>}
           </div>
          </div>
+         {/* Recommendation 7: inline-editable administrative note in the expanded row. */}
+         {canInlineEdit(t)&&(
+          <div className="task-inline-note-row">
+           <label className="task-inline-note-label">ملاحظة إدارية</label>
+           {isEditing(t.id,'administrativeNote')?(
+            <textarea className="task-inline-edit task-inline-note" autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')} maxLength={2000} placeholder="أدخل ملاحظة ثم Ctrl+Enter للحفظ…"/>
+           ):(
+            <div className={'task-inline-note-display'+(t.data.administrativeNote?'':' task-inline-note-empty')} title="انقر مرتين للتحرير" onDoubleClick={()=>startEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}>{t.data.administrativeNote||'— انقر مرتين لإضافة ملاحظة —'}</div>
+           )}
+          </div>
+         )}
         </td>
        </tr>
       )}
