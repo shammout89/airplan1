@@ -23,6 +23,7 @@ import {groupForTab,groupNavigation} from '../lib/navigation-groups';
 import {sectionForTab,sectionNavigation,visibleSectionTabs,defaultTabForSection,sectionSpec} from '../lib/sections-navigation';
 import {parseNavUrl,pushNavUrl,replaceNavUrl} from '../lib/nav-url';
 import {invalidateCache} from './data-cache';
+import {useNavStore} from '../lib/nav-store';
 import GlobalSearch from './components/GlobalSearch';
 import ActionInbox from './components/ActionInbox';
 import AssignmentModal from './components/AssignmentModal';
@@ -85,6 +86,16 @@ export default function Page(){const [exportContext,setExportContext]=useState<a
  // Recommendation 2: listen for browser back/forward (popstate) and restore nav state from URL.
  useEffect(()=>{const onPop=()=>{const parsed=parseNavUrl();if(parsed.section==='settings'&&parsed.settingsSection){setTab('settings');setSection('settings');setSettingsSection(parsed.settingsSection)}else if(parsed.section&&parsed.section!=='dashboard'){setSection(parsed.section);setTab(parsed.tab||'dashboard')}else{setTab('dashboard');setSection('dashboard')}setQuery('');setFilter('all');setSelectedTaskIds([]);refresh(true)};window.addEventListener('popstate',onPop);return()=>window.removeEventListener('popstate',onPop)},[]);
  useEffect(()=>{const onKey=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();setSearchOpen(true)}};window.addEventListener('keydown',onKey);return()=>window.removeEventListener('keydown',onKey)},[]);
+ // Recommendation 5.3: mirror local nav/session state into the Zustand store so child
+ // components can access it via useNavStore() without prop drilling. page.tsx remains
+ // the source of truth; the store is a read-only mirror updated via these effects.
+ useEffect(()=>{useNavStore.getState().setSession(session)},[session]);
+ useEffect(()=>{useNavStore.getState().setTab(tab)},[tab]);
+ useEffect(()=>{useNavStore.getState().setSection(section)},[section]);
+ useEffect(()=>{useNavStore.getState().setSettingsSection(settingsSection)},[settingsSection]);
+ useEffect(()=>{useNavStore.getState().setQuery(query)},[query]);
+ useEffect(()=>{useNavStore.getState().setFilter(filter)},[filter]);
+ useEffect(()=>{useNavStore.getState().setOnlyMyTasks(onlyMyTasks)},[onlyMyTasks]);
  useEffect(()=>{const g=groupForTab(tab);setExpandedGroups(prev=>prev[g]?prev:{...prev,[g]:true})},[tab]);
  useEffect(()=>{const t=setTimeout(()=>{if(session)refresh(true)},250);return()=>clearTimeout(t)},[tab,page,query,filter]);
  async function fullTask(id:string){const r=await apiFetch('/api/data?view=record&id='+encodeURIComponent(id)),j:any=await r.json();if(!r.ok)throw Error(j.error);setRows(old=>[...old.filter(r=>r.id!==id),j.record]);return j.record}
