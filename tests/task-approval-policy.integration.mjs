@@ -19,7 +19,7 @@ try{
  const initial=await call('owner','taskPolicyView');eq(initial.current.id,'default');eq(initial.canEdit,true);eq(initial.current.data.technicalMode,'three_person');eq((await call('reviewer','taskPolicyView')).canEdit,false);
  await policy({},403,'admin');await policy({},403,'reviewer');await policy({},403,'planner');await policy({},403,'viewer');
  await call('owner','settingsWrite',{kind:'approval',code:'task',data:{reviewerRoles:['admin'],approverRoles:['admin']},previousId:null},403);
- await policy({technicalMode:'wrong'},400);await policy({technicalMode:'two_person',combinedAcknowledged:true},400);await policy({routineMode:'two_person',combinedAcknowledged:false},400);await policy({routineMode:'two_person',combinedAcknowledged:true,procedureReference:''},400);await policy({reviewerRoles:['approver']},400);await policy({approverRoles:['reviewer']},400);await policy({changeReason:'short'},400);
+ await policy({technicalMode:'wrong'},400);await policy({technicalMode:'two_person',combinedAcknowledged:true,procedureReference:''},400);await policy({routineMode:'two_person',combinedAcknowledged:false},400);await policy({routineMode:'two_person',combinedAcknowledged:true,procedureReference:''},400);await policy({reviewerRoles:['approver']},400);await policy({approverRoles:['reviewer']},400);await policy({changeReason:'short'},400);
  const older=await create('OLD-DEFAULT');const olderBytes=JSON.stringify(await data(older));
  const p1=await policy({routineMode:'two_person',technicalMode:'three_person',combinedAcknowledged:true});
  eq(JSON.stringify(await data(older)),olderBytes);eq((await data(older)).taskApproval.mode,'three_person');await three(older);

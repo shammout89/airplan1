@@ -2,7 +2,7 @@ import {AccessError} from './permissions';
 import {currentSetting} from './settings';
 import {defaultTaskPolicy,normalizeTaskPolicy,stable,taskBusiness,taskHash,validateTaskApproval} from './task-approval';
 
-export async function currentTaskPolicy(db:any,scope:string){const row=await currentSetting(db,scope,'approval','task');return {id:row?.id||'default',data:normalizeTaskPolicy(row?.data||defaultTaskPolicy,!row?.data?.schemaVersion),created:row?.created||null,createdBy:row?.created_by||null}}
+export async function currentTaskPolicy(db:any,scope:string){const row=await currentSetting(db,scope,'approval','task');return {id:row?.id||'default',data:normalizeTaskPolicy(row?.data||defaultTaskPolicy,false),created:row?.created||null,createdBy:row?.created_by||null}}
 async function legacyPolicy(db:any,scope:string,id:string){const binding=await db.prepare("SELECT data FROM approval_bindings WHERE workspace_id=? AND entity='task' AND target_id=? ORDER BY COALESCE(json_extract(data,'$.taskEvent.sequence'),0) DESC,created DESC,id DESC LIMIT 1").bind(scope,id).first();const old=binding?JSON.parse(binding.data):defaultTaskPolicy;return {id:old.settingId||'default',data:normalizeTaskPolicy(old,true)}}
 async function newWorkflow(data:any,policy:any,actor:string,risk='technical',legacy=false){return {version:1,requestId:crypto.randomUUID(),settingId:policy.id,policy:policy.data,mode:risk==='technical'?policy.data.technicalMode:policy.data.routineMode,risk,legacy,createdAt:new Date().toISOString(),contributors:[actor],contentHash:await taskHash(data),technicalHash:await taskHash(data,true),baselineTechnicalHash:null,decision:null,evidence:[] as any[]}}
 

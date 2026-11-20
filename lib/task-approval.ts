@@ -3,7 +3,14 @@ import {AccessError, allowed, requirePermission} from './permissions';
 
 export const taskApprovalVersion = 1;
 export const approvalModes = {three_person:'مُعدّ ← مراجع فني ← معتمد مستقل',two_person:'مُعدّ ← معتمد مستقل يراجع ويعتمد'};
-export const defaultTaskPolicy = {schemaVersion:1,routineMode:'three_person',technicalMode:'three_person',reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,procedureReference:'',changeReason:'السياسة الافتراضية: مراجعة واعتماد مستقلان',combinedAcknowledged:false};
+// Recommendation 3: the DEFAULT routine (administrative) path is now two_person.
+// Rationale: administrative changes (administrativeNote only, after an approval) carry no
+// technical risk and do not justify a three-person independent review chain. The technical
+// path stays three_person — creating or editing limits/aircraft/program/custom fields is
+// always reviewed by an independent reviewer and approved by a second independent approver.
+// combinedAcknowledged=true + procedureReference reflect the two_person policy requirement
+// baked into normalizeTaskPolicy below.
+export const defaultTaskPolicy = {schemaVersion:1,routineMode:'two_person',technicalMode:'three_person',reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,procedureReference:'POL-DEFAULT-002 — مسار ثنائي للمهام الإدارية، ثلاثي للفنية',changeReason:'السياسة الافتراضية 0.16.1: المسار الإداري ثنائي (مُعدّ ← معتمد مستقل يراجع ويعتمد)، والمسار الفني ثلاثي مستقل. المعتمد المستقل مسؤول عن المراجعة الفنية والاعتماد مع تسجيل نتيجة المراجعة.',combinedAcknowledged:true};
 const internal = new Set(['_revision','reviewState','modifiedBy','submittedBy','reviewedBy','approvedBy','closedBy','closedAt','completionId','nextTaskId','taskApproval','planningApprovalOrigin']);
 // The task name can describe maintenance work, so only the dedicated administrative note is nontechnical.
 const routine = new Set(['administrativeNote']);
@@ -23,8 +30,11 @@ export function normalizeTaskPolicy(raw:any,legacy=false){
  if(typeof d.requireDocument!=='boolean'||typeof d.combinedAcknowledged!=='boolean')throw Error('خيارات السياسة غير صالحة');
  if(d.routineMode==='three_person'&&d.technicalMode==='two_person')throw Error('لا يجوز جعل المسار الفني أقل تدقيقًا من المسار الإداري');
  const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
- if(!text(d.changeReason,10,1000)||!text(d.procedureReference,legacy?0:3,200))throw Error('أدخل مرجع الإجراء وسبب التغيير (10 أحرف على الأقل)');
- if([d.routineMode,d.technicalMode].includes('two_person')&&(!d.combinedAcknowledged||!text(d.procedureReference,3,200)))throw Error('يلزم تأكيد مسؤولية المعتمد عن المراجعة الفنية ومرجع إجراء موثّق');
+ // changeReason is always required; procedureReference is only required when two_person mode is used
+ // (either routine or technical). This keeps three_person-only policies valid even with an empty
+ // procedureReference, which preserves backward compatibility with the pre-0.16.1 default policy.
+ if(!text(d.changeReason,10,1000))throw Error('أدخل سبب التغيير (10 أحرف على الأقل)');
+ if([d.routineMode,d.technicalMode].includes('two_person')&&(!d.combinedAcknowledged||!text(d.procedureReference,3,200)))throw Error('يلزم تأكيد مسؤولية المعتمد عن المراجعة الفنية ومرجع إجراء موثّق للمسار الثنائي');
  return {schemaVersion:1,routineMode:d.routineMode,technicalMode:d.technicalMode,reviewerRoles:[...d.reviewerRoles],approverRoles:[...d.approverRoles],requireDocument:d.requireDocument,procedureReference:d.procedureReference.trim(),changeReason:d.changeReason.trim(),combinedAcknowledged:d.combinedAcknowledged};
 }
 export function taskMode(data:any){return data?.taskApproval?.mode||'three_person'}
@@ -64,7 +74,12 @@ export function transitionTask(data:any,body:any,a:any){
 export function validateTaskApproval(data:any){
  const w=data?.taskApproval;if(w===undefined)return; // Historic and system-generated tasks retain their original approval provenance.
  if(!w||w.version!==1||typeof w.requestId!=='string'||!w.requestId||!['routine','technical'].includes(w.risk)||!Object.hasOwn(approvalModes,w.mode)||!Array.isArray(w.contributors)||!w.contributors.length||w.contributors.some((x:any)=>typeof x!=='string'||!x)||new Set(w.contributors).size!==w.contributors.length||![w.contentHash,w.technicalHash].every(h=>/^[a-f0-9]{64}$/.test(h))||typeof w.settingId!=='string')throw Error('أثر سياسة اعتماد المهمة غير صالح');
- const policy=normalizeTaskPolicy(w.policy,w.settingId==='default'||w.legacy===true);if(stable(policy)!==stable(w.policy)||w.mode!==(w.risk==='technical'?policy.technicalMode:policy.routineMode))throw Error('مسار المهمة لا يطابق سياستها المثبتة');
+ // Recommendation 3: only tasks explicitly marked as legacy (w.legacy===true) get the legacy
+ // normalization that forces three_person. Tasks created with the current default policy
+ // (settingId==='default' but legacy=false) are validated against their saved policy as-is.
+ // This lets the default routineMode change from three_person to two_person without breaking
+ // in-flight tasks, while truly historic tasks (pre-policy-system) still get the safe default.
+ const policy=normalizeTaskPolicy(w.policy,w.legacy===true);if(stable(policy)!==stable(w.policy)||w.mode!==(w.risk==='technical'?policy.technicalMode:policy.routineMode))throw Error('مسار المهمة لا يطابق سياستها المثبتة');
  if(data.reviewState==='reviewed'&&w.mode==='two_person')throw Error('حالة مراجعة منفصلة لا تطابق مسار الشخصين');
  if(!['draft','submitted','reviewed','approved'].includes(data.reviewState))throw Error('حالة طلب اعتماد التخطيط غير صالحة');
  if(['submitted','reviewed','approved'].includes(data.reviewState)&&(!data.submittedBy||!w.contributors.includes(data.submittedBy)))throw Error('هوية مرسل الطلب مفقودة');
