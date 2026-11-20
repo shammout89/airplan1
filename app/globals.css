@@ -100,6 +100,40 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 .task-approval-facts{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:8px 16px}
 .task-approval-facts dd{margin:0;overflow-wrap:anywhere}
 .task-approval-body textarea,.task-policy-settings textarea{width:100%;min-height:90px}
+/* Tabbed approval dialog (Recommendation 4): split the dense single view into Decision/Changes/Evidence/Log. */
+.task-approval-tabs{margin-bottom:18px;padding-bottom:0}
+.task-approval-tabs .execution-tab{display:inline-flex;align-items:center;gap:8px}
+.task-approval-tab-count{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#eef3f0;color:#0b6a5f;font-size:10px;font-weight:700}
+.task-approval-tabs .execution-tab.active .task-approval-tab-count{background:#fff;color:#08766b}
+@media(max-width:600px){.task-approval-tabs{flex-direction:row;overflow-x:auto}.task-approval-tabs .execution-tab{white-space:nowrap}}
+/* Recommendation 8: lock icon for read-only fields in the aircraft form. */
+.aircraft-field-locked{position:relative}
+.aircraft-field-locked>input,.aircraft-field-locked>select,.aircraft-field-locked>textarea{background:#f3f6f8;border-color:#cfd9df;color:#5b6c79;cursor:not-allowed}
+.aircraft-lock-hint{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;color:#9a6a18;background:#fff4d6;border:1px solid #e9c95f;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:600;vertical-align:1px}
+.aircraft-field-locked .aircraft-field-label{color:#5b6c79}
+/* Recommendations 9 & 10: compact task table with expandable rows and an actions dropdown. */
+.task-table-compact th,.task-table-compact td{vertical-align:middle}
+.task-cell-title{display:flex;align-items:center;gap:10px}
+.task-cell-title-text{display:flex;flex-direction:column;gap:2px;min-width:0}
+.task-cell-title-text strong{font-size:13px;color:#16334a;line-height:1.4}
+.task-cell-title-text small{font-size:11px;color:#6c7f8f;overflow-wrap:anywhere}
+.task-expand-toggle{display:inline-grid;place-items:center;width:26px;height:26px;border:1px solid #d8e4e8;border-radius:6px;background:#f8fbfb;color:#3c5868;flex-shrink:0;cursor:pointer}
+.task-expand-toggle:hover{background:#eff7f5;border-color:#bfe2d2}
+.task-actions-compact .workflowbuttons{display:flex;align-items:center;gap:6px;flex-wrap:nowrap}
+.task-primary-action{min-height:32px;padding:6px 14px;font-size:12px;white-space:nowrap}
+.task-no-action{font-size:11px;color:#8a99a5;padding:6px 8px}
+.task-actions-menu{position:relative;display:inline-block}
+.task-actions-trigger{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;font-size:11px;color:#3c5868;border:1px solid #d8e4e8;border-radius:6px;background:#f8fbfb}
+.task-actions-trigger:hover{background:#eff7f5}
+.task-actions-popover{position:absolute;z-index:30;inset-inline-end:0;top:calc(100% + 4px);min-width:220px;background:#fff;border:1px solid #d8e4e8;border-radius:8px;box-shadow:0 12px 30px #15253d20;padding:6px;display:flex;flex-direction:column;gap:2px}
+.task-actions-item{display:flex;align-items:center;gap:8px;text-align:start;background:transparent;border:0;padding:8px 10px;border-radius:6px;font-size:12px;color:#16334a;cursor:pointer}
+.task-actions-item:hover{background:#eff7f5}
+.task-row-detail>td{background:#f8fbfb;border-top:0!important;padding:14px 23px}
+.task-detail-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.task-detail-col{display:flex;flex-direction:column;gap:6px}
+.task-detail-col h4{margin:0 0 4px;font-size:11px;color:#3c5868;font-weight:700;letter-spacing:.2px;text-transform:uppercase}
+.task-detail-col small{font-size:11px;line-height:1.6;color:#47636e;overflow-wrap:anywhere}
+@media(max-width:760px){.task-detail-grid{grid-template-columns:1fr}.task-actions-popover{inset-inline-end:auto;inset-inline-start:0;min-width:200px}}
 @media(max-width:600px){.task-approval-body{padding:16px}.task-approval-dialog>.sectionhead,.task-approval-footer{padding:14px 16px}.task-approval-footer button{flex:1}.task-approval-facts{grid-template-columns:1fr}.task-approval-facts dt{font-weight:600}}
 .company-setup{display:grid;gap:24px}.company-setup .panel{padding:24px}.company-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}.company-step-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:18px}.company-step h3{margin:12px 0}.company-step-number{display:inline-grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e8f3ee;color:#12584b;font-weight:700}.company-step p,.company-start-banner p{overflow-wrap:anywhere}.company-start-banner{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:20px;border:1px solid #c5dcd2;border-radius:14px;background:#f0f8f4;margin-bottom:24px}.company-start-banner p{margin:6px 0 0}.workspace{overflow-wrap:anywhere}.data-export{position:relative}.data-export-options{position:absolute;z-index:15;inset-inline-end:0;top:calc(100% + 8px);width:370px;max-width:calc(100vw - 40px);padding:20px;background:#fff;border:1px solid #dce5eb;border-radius:12px;box-shadow:0 12px 30px #15253d20}.data-export-options{max-height:70dvh;overflow-y:auto}.data-export-options h2{font-size:18px;margin:0 0 12px}.data-export-options p{white-space:normal;line-height:1.8;overflow-wrap:anywhere}.data-export-options .full{margin-top:10px}@media(max-width:760px){.company-step-grid{grid-template-columns:1fr}.company-start-banner{align-items:stretch;flex-direction:column}.company-setup .panel{padding:18px}.company-actions>*{max-width:100%;white-space:normal}.data-export-options{inset-inline-end:auto;inset-inline-start:0}}
 
