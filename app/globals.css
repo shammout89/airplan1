@@ -139,6 +139,22 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 
 /* Collapsible Grouped Sidebar Navigation */
 .nav-group{display:flex;flex-direction:column;gap:4px;margin-bottom:8px}
+/* Recommendation 1: Section-based sidebar (replaces the 5-group/27-tab layout with ~8 sections) */
+.nav-section-button{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;color:#1d3548;font-size:13px;font-weight:600;cursor:pointer;text-align:start;transition:background .12s,color .12s}
+.nav-section-button:hover{background:#eef4f8;color:#0d2538}
+.nav-section-button.active{background:#08766b;color:#fff;box-shadow:0 2px 8px #08766b26}
+.nav-section-button svg{flex-shrink:0}
+.nav-section-button b{margin-inline-start:auto;background:rgba(255,255,255,.18);border-radius:8px;padding:1px 7px;font-size:10px;font-weight:700;min-width:20px;text-align:center}
+.nav-section-button:not(.active) b{background:#e4eff3;color:#2a5a6e}
+nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:column;gap:2px}
+/* Internal section tabs (rendered inside the main content area) */
+.section-tabs{display:flex;gap:6px;flex-wrap:wrap;border-bottom:2px solid #e1ebe6;padding:0 0 10px;margin-bottom:18px}
+.section-tab{display:inline-flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:7px;background:transparent;color:#3c5868;font-size:12px;font-weight:600;padding:7px 13px;cursor:pointer;min-height:34px}
+.section-tab:hover{background:#f0f6f4;color:#0d6359}
+.section-tab.active{background:#08766b;color:#fff;border-color:#08766b}
+.section-tab b{background:rgba(255,255,255,.2);border-radius:6px;padding:0 5px;font-size:10px;font-weight:700;min-width:16px;text-align:center}
+.section-tab:not(.active) b{background:#e4eff3;color:#2a5a6e}
+@media(max-width:760px){.section-tabs{flex-direction:row;overflow-x:auto;gap:4px}.section-tab{white-space:nowrap;flex-shrink:0}}
 .nav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#7a8a99;font-size:11px;font-weight:700;letter-spacing:.2px}
 .nav-group-toggle:hover{background:#f3f7f8;color:#1d4b45}
 .nav-group-items{display:flex;flex-direction:column;gap:4px}
