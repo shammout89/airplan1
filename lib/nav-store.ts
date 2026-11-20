@@ -8,16 +8,17 @@
 // follow-up step that becomes safer once child components adopt the store.
 
 import {create} from 'zustand';
+import type {Session} from './types';
 
 interface NavSessionState {
- session:any;
+ session:Session|null;
  tab:string;
  section:string;
  settingsSection:string|null;
  query:string;
  filter:string;
  onlyMyTasks:boolean;
- setSession:(s:any)=>void;
+ setSession:(s:Session|null)=>void;
  setTab:(t:string)=>void;
  setSection:(s:string)=>void;
  setSettingsSection:(s:string|null)=>void;

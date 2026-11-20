@@ -4,9 +4,29 @@ import {MoreHorizontal,ChevronDown,ChevronLeft,UserCheck,ArrowUpLeft,FileText} f
 import {due} from '../../lib/due';
 import {taskMode,taskReviewLabel} from '../../lib/task-approval';
 import {computeTaskWorkflowGuide} from '../../lib/task-workflow-guide';
-import {roleLabels} from '../../lib/permissions';
+import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,AssignmentRecord,Session} from '../../lib/types';
 
 const states:any={overdue:'مستحق / متجاوز',soon:'قريب الاستحقاق',ok:'ضمن الحدود',closed:'مغلق',withdrawn:'مسحوب بخطة انتقال',unknown:'غير محدد'};
+
+interface TaskTableProps{
+ tasks:TaskRecord[];
+ aircraft:AircraftRecord[];
+ entries:Accomplishment[];
+ programs:ProgramRevision[];
+ assignments:AssignmentRecord[];
+ session:Session|null;
+ selectable?:boolean;
+ selectedTaskIds?:string[];
+ onToggleSelect?:(id:string,checked:boolean)=>void;
+ can:(p:string)=>boolean;
+ onWorkflow:(t:TaskRecord,action:string)=>void;
+ onShowExecution:(id:string)=>void;
+ onOpen:(kind:string,row?:TaskRecord|AircraftRecord|any)=>void;
+ onOpenApproval:(id:string)=>void;
+ onAssign:(target:any)=>void;
+ onInlineEdit?:(taskId:string,key:string,value:string)=>void;
+ compact?:boolean;
+}
 
 /**
  * TaskTable (Recommendations 9 & 10):
@@ -14,15 +34,13 @@ const states:any={overdue:'مستحق / متجاوز',soon:'قريب الاست�
  * - Secondary details (المسؤول، المتبقي للحد، لقطة البرنامج، تلميح دورة الحياة) moved into an expandable row.
  * - Five action buttons replaced by ONE primary action (the next workflow step the user can take) +
  *   a "↧ إجراءات" dropdown for the rest (view/edit, approval path, assignment, execution).
- *
- * Props mirror what page.tsx already passes to its inline taskTable; behaviour is preserved.
  */
 export default function TaskTable({
  tasks,aircraft,entries,programs,assignments,session,
  selectable,selectedTaskIds,onToggleSelect,
  can,onWorkflow,onShowExecution,onOpen,onOpenApproval,onAssign,onInlineEdit,
  compact=false
-}:any){
+}:TaskTableProps){
  const [expandedRows,setExpandedRows]=useState<Record<string,boolean>>({});
  const [openMenuId,setOpenMenuId]=useState<string|null>(null);
  const menuRef=useRef<HTMLDivElement|null>(null);
@@ -83,7 +101,7 @@ export default function TaskTable({
      const d=status(t);
      const assigned=findAssignment('task',t.id);
      const taskEntry=entries.find((e:any)=>e.task_id===t.id);
-     const taskGuide=computeTaskWorkflowGuide({taskData:t.data,accomplishment:taskEntry,program:programs.find((p:any)=>p.id===t.data.programRevisionId),session});
+     const taskGuide=computeTaskWorkflowGuide({taskData:t.data as any,accomplishment:taskEntry as any,program:programs.find((p:any)=>p.id===t.data.programRevisionId) as any,session:session as any});
      const eligibleForPkg=t.data.reviewState==='approved'&&!['closed','withdrawn'].includes(t.data.status);
      const checked=selectedTaskIds?.includes(t.id);
      const isExpanded=!!expandedRows[t.id];
@@ -93,7 +111,7 @@ export default function TaskTable({
 
      return <Fragment key={t.id}>
       <tr>
-       {selectable&&<td>{eligibleForPkg?<input type="checkbox" aria-label={`تحديد ${t.data.name}`} checked={checked} onChange={e=>onToggleSelect(t.id,e.target.checked)}/>:<span aria-hidden>—</span>}</td>}
+       {selectable&&<td>{eligibleForPkg?<input type="checkbox" aria-label={`تحديد ${t.data.name}`} checked={checked} onChange={e=>onToggleSelect?.(t.id,e.target.checked)}/>:<span aria-hidden>—</span>}</td>}
        <td>
         <div className="task-cell-title">
          <button type="button" className="task-expand-toggle" aria-expanded={isExpanded} aria-label={isExpanded?'طي التفاصيل':'توسيع التفاصيل'} onClick={()=>setExpandedRows(prev=>({...prev,[t.id]:!prev[t.id]}))}>
@@ -173,7 +191,7 @@ export default function TaskTable({
           <div className="task-detail-col">
            <h4>الإسناد</h4>
            {assigned?.data?(
-            <small className={'assignment-badge'+(isAssignedToMe('task',t.id)?' mine':'')}>المسؤول: {assigned.data.primaryEmail.split('@')[0]}{assigned.data.shiftLabel?` · ${assigned.data.shiftLabel}`:''}</small>
+            <small className={'assignment-badge'+(isAssignedToMe('task',t.id)?' mine':'')}>المسؤول: {(assigned.data.primaryEmail||'غير محدد').split('@')[0]}{assigned.data.shiftLabel?` · ${assigned.data.shiftLabel}`:''}</small>
            ):<small className="hint">لم يُعَيّن مسؤول.</small>}
           </div>
          </div>
