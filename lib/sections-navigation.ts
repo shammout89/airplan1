@@ -14,7 +14,14 @@ export interface SectionSpec {
 const SECTION_SPECS: SectionSpec[] = [
   { id: 'dashboard', title: 'لوحة القيادة', icon: 'dashboard', tabs: [], standalone: true },
   { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'powerunits', 'components'] },
-  { id: 'plan', title: 'خطة الصيانة', icon: 'task', tabs: ['task', 'program', 'forecast', 'packages', 'resources'] },
+  // Tab order follows the internationally recognized aviation maintenance planning lifecycle
+  // (ICAO Doc 9760, FAA AC 120-17, EASA Part-CAMO, ATA MSG-3):
+  //   1. برنامج الصيانة (program)   — the approved Maintenance Programme (AMP); the regulatory foundation
+  //   2. المهام (task)              — specific task records derived from the programme for individual aircraft
+  //   3. توقع الاستحقاقات (forecast) — when tasks become due based on utilisation
+  //   4. حزم العمل (packages)        — grouping due tasks into work packages / checks (A-check, C-check …)
+  //   5. موارد الصيانة (resources)   — personnel, tools, parts needed to execute the work packages
+  { id: 'plan', title: 'خطة الصيانة', icon: 'program', tabs: ['program', 'task', 'forecast', 'packages', 'resources'] },
   { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'corrections', 'acceptance', 'defects'] },
   { id: 'resources', title: 'الموارد والوثائق', icon: 'inventory', tabs: ['inventory', 'documents', 'technical'] },
   { id: 'reports', title: 'التقارير والمتابعة', icon: 'insights', tabs: ['insights', 'reliability', 'notifications'] },
