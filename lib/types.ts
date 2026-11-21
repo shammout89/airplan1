@@ -60,6 +60,11 @@ export interface AircraftData{
  maintenanceBase?:string;
  notes?:string;
  fleetNumber?:string;
+ icaoType?:string;              // ICAO 4-letter type designator (e.g., B738, A320, E190)
+ engineModel?:string;           // engine type/model (e.g., CFM56-7B26, V2527-A5, GE CF34-8E)
+ apuModel?:string;              // APU model (e.g., Honeywell 131-9B, APS 2300)
+ mtow?:number;                  // Maximum Takeoff Weight in kg
+ nextAirworthinessReview?:string; // Next airworthiness review date (ARC) — optional, jurisdiction-dependent
  custom?:Record<string,any>;
  _revision?:string;
  usageOpening?:boolean;
