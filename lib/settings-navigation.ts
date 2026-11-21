@@ -3,6 +3,7 @@ export const settingsSections=[
  {id:'company',title:'بيانات الشركة وبدء الاستخدام',description:'تعريف الشركة وخطوات تجهيز الفريق والأسطول وبرامج الصيانة والتحقق من التشغيل.',permissions:[],ownerOnly:true},
  {id:'policy',title:'سياسة الاعتماد',description:'مسارا اعتماد التخطيط حسب نوع التغيير، مع حفظ سياسة كل طلب وسجل القرارات.',permissions:['configure','review','approve']},
  {id:'catalog',title:'البيانات الأساسية للطائرات',description:'الشركات المصنّعة وعائلات الطراز والطرازات الدقيقة وبلدان التسجيل والجهات الرقابية.',permissions:referencePermissions},
+ {id:'airports',title:'المطارات',description:'قائمة المطارات المستخدمة في ترحيل الرحلات (ICAO/IATA).',permissions:['configure']},
  {id:'field',title:'تهيئة النظام',description:'الحقول والنماذج وسياسات المراجعة والتنبيهات والتقارير.',permissions:['configure']},
  {id:'team',title:'المستخدمون والصلاحيات',description:'إنشاء المستخدمين وإدارة حساباتهم وأدوارهم وحالة وصولهم والتفويضات.',permissions:['manage_members']},
  {id:'audit',title:'سجل التغييرات',description:'مراجعة الإضافات والتعديلات والجهة التي نفذتها.',permissions:['audit']},
