@@ -2,7 +2,7 @@ import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission} from '../../../lib/access';
 import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
-import {saveSetting} from '../../../lib/settings';
+import {saveSetting,currentSetting,normalizeSetting} from '../../../lib/settings';
 import {stable,taskBusiness,normalizeTaskPolicy} from '../../../lib/task-approval';
 import {currentTaskPolicy,taskEvidence} from '../../../lib/task-approval-store';
 export const dynamic='force-dynamic';
@@ -16,10 +16,10 @@ export async function GET(req:Request){try{
   return Response.json({task:current,aircraft:aircraft?{id:aircraft.id,data:JSON.parse(aircraft.data)}:null,events,totalEvents:Number(total.n),people,baseline,changes,evidence:await taskEvidence(db,a.scope,taskId),legacy:!current.taskApproval});
  }
  const current=await currentTaskPolicy(db,a.scope),history=(await db.prepare("SELECT id,data,previous_id,created_by,created FROM settings_versions WHERE workspace_id=? AND kind='approval' AND code='task' ORDER BY rowid DESC LIMIT 50").bind(a.scope).all()).results.map((h:any)=>({...h,data:JSON.parse(h.data)}));
- return Response.json({current,history,canEdit:a.isOwner});
+ const programSetting=await currentSetting(db,a.scope,'approval','program'),programHistory=(await db.prepare("SELECT id,data,previous_id,created_by,created FROM settings_versions WHERE workspace_id=? AND kind='approval' AND code='program' ORDER BY rowid DESC LIMIT 20").bind(a.scope).all()).results.map((h:any)=>({...h,data:JSON.parse(h.data)}));return Response.json({current,history,canEdit:a.isOwner,programPolicy:{id:programSetting?.id||null,created:programSetting?.created||null,data:{reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,mode:'three_person',...(programSetting?.data||{})}},programHistory});
  }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();if(!a.isOwner)throw new AccessError('تغيير سياسة اعتماد التخطيط متاح لمالك النظام فقط');requirePermission(a,'configure');lease=await acquireWrite(a,req);
  const body:any=await req.json();if(JSON.stringify(body).length>12000)throw Error('سياسة كبيرة');
- const data=normalizeTaskPolicy(body.data);return Response.json(await saveSetting(env.DB!,a,'approval','task',data,body.previousId==='default'?null:body.previousId));
+ if(body?.target==='program'){const prior=await currentSetting(env.DB!,a.scope,'approval','program');const merged={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,...(prior?.data||{}),mode:body.data?.mode};const pData=normalizeSetting('approval','program',merged,[]);return Response.json(await saveSetting(env.DB!,a,'approval','program',pData,body.previousId||null));}const data=normalizeTaskPolicy(body.data);return Response.json(await saveSetting(env.DB!,a,'approval','task',data,body.previousId==='default'?null:body.previousId));
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}}

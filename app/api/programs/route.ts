@@ -1,7 +1,8 @@
 import {programData,storedProgram,definitionWrites} from '../../../lib/program-store';
 import {pinScheduleEvidence} from '../../../lib/schedule-evidence';
 import {requireAircraftReady} from '../../../lib/aircraft';
-import {routePolicy,policyWrites} from '../../../lib/approval-policy';
+import {routePolicy,policyWrites,programApprovalMode} from '../../../lib/approval-policy';
+import {currentSetting} from '../../../lib/settings';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} from '../../../lib/access';
@@ -9,7 +10,7 @@ import {AccessError,workflowTransition} from '../../../lib/permissions';
 import {normalizeProgram,programToday} from '../../../lib/program';
 export const dynamic='force-dynamic';
 function unpack(r:any){return {...r,data:JSON.parse(r.data)}}
-export async function GET(req?:Request){try{const a=await access(),u=new URL(req?.url||'https://local/api/programs'),id=u.searchParams.get('id'),summary=u.searchParams.get('summary')==='1';const result=await env.DB!.prepare('SELECT * FROM program_revisions WHERE workspace_id=?'+(id?' AND id=?':'')+' ORDER BY updated DESC,id').bind(a.scope,...(id?[id]:[])).all();return Response.json({revisions:await Promise.all(result.results.map(async(r:any)=>({...r,data:summary?JSON.parse(r.data):await programData(env.DB!,a.scope,r)})))})}catch(e){return failure(e)}}
+export async function GET(req?:Request){try{const a=await access(),u=new URL(req?.url||'https://local/api/programs'),id=u.searchParams.get('id'),summary=u.searchParams.get('summary')==='1';const result=await env.DB!.prepare('SELECT * FROM program_revisions WHERE workspace_id=?'+(id?' AND id=?':'')+' ORDER BY updated DESC,id').bind(a.scope,...(id?[id]:[])).all();const programSetting=await currentSetting(env.DB!,a.scope,'approval','program'),defaultMode=programSetting?.data?.mode==='two_person'?'two_person':'three_person',bindings=(await env.DB!.prepare("SELECT target_id,data FROM approval_bindings WHERE workspace_id=? AND entity='program' ORDER BY rowid DESC").bind(a.scope).all()).results,modeByTarget=new Map<string,string>();for(const b of bindings as any[]){if(!modeByTarget.has(b.target_id)){try{modeByTarget.set(b.target_id,JSON.parse(b.data)?.mode==='two_person'?'two_person':'three_person')}catch{}}}return Response.json({revisions:await Promise.all(result.results.map(async(r:any)=>({...r,approvalMode:r.state==='draft'?defaultMode:(modeByTarget.get(r.id)||'three_person'),data:summary?JSON.parse(r.data):await programData(env.DB!,a.scope,r)})))})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await req.json();const pendingPolicy=await routePolicy(env.DB!,a,'program',body);if(!body||JSON.stringify(body).length>6*1024*1024)throw Error('حجم بيانات البرنامج أكبر من المسموح');
  const db=env.DB!;const now=new Date().toISOString(),etag=crypto.randomUUID();
  const aircraft=await db.prepare("SELECT id,data FROM records WHERE owner=? AND kind='aircraft' ORDER BY id").bind(a.scope).all();
@@ -37,7 +38,7 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  }else{
  if(!['submit','review','approve'].includes(body.action))throw Error('إجراء غير صالح');
  const data=await programData(db,a.scope,row);normalizeProgram(data,aircraft.results.map((x:any)=>x.id));for(const aid of data.aircraftIds)await requireAircraftIdInScope(a,aid);await pinScheduleEvidence(db,env.BUCKET!,a.scope,data,true);
- const next=workflowTransition({reviewState:row.state,submittedBy:row.submitted_by,reviewedBy:row.reviewed_by,modifiedBy:row.modified_by},body.action,a.userId,a.role);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
+ const approvalMode=['review','approve'].includes(body.action)?await programApprovalMode(db,a.scope,row.id):'three_person';const next=workflowTransition({reviewState:row.state,submittedBy:row.submitted_by,reviewedBy:row.reviewed_by,modifiedBy:row.modified_by},body.action,a.userId,a.role,approvalMode);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
  if(body.action==='approve')for(const id of data.aircraftIds){const p:any=aircraft.results.find((r:any)=>r.id===id);requireAircraftReady(p?JSON.parse(p.data):null);}
  if(body.action==='approve'&&(!data.approvalReference||data.effectiveDate>programToday()))throw Error('أدخل مرجع الموافقة، ويجب أن يكون تاريخ السريان قد حلّ قبل الاعتماد');
  }
@@ -45,6 +46,6 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  const batch=[db.prepare('UPDATE program_revisions SET state=?,submitted_by=?,reviewed_by=?,approved_by=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?'+planeGuard).bind(state,submitted,reviewed,approved,etag,now,row.id,a.scope,row.etag,...planeArgs)];
  batch.push(...policyWrites(db,a,pendingPolicy,row.id,etag));
  if(state==='approved')batch.push(db.prepare("UPDATE program_revisions SET state='superseded',etag=?,updated=? WHERE workspace_id=? AND code=? AND id<>? AND state='approved' AND EXISTS (SELECT 1 FROM program_revisions WHERE id=? AND etag=?)").bind(crypto.randomUUID(),now,a.scope,row.code,row.id,row.id,etag));
- batch.push(db.prepare('INSERT INTO audit (id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM program_revisions WHERE id=? AND workspace_id=? AND etag=?)').bind(crypto.randomUUID(),a.scope,`${a.email} — ${body.action}: ${row.code} / ${row.revision}`,now,row.id,a.scope,etag));
+ batch.push(db.prepare('INSERT INTO audit (id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM program_revisions WHERE id=? AND workspace_id=? AND etag=?)').bind(crypto.randomUUID(),a.scope,`${a.email} — ${body.action==='approve'&&state==='approved'&&reviewed===approved?'review+approve (two_person)':body.action}: ${row.code} / ${row.revision}`,now,row.id,a.scope,etag));
  const result=await db.batch(batch);if(!result[0].meta.changes)throw new AccessError('تغير الإصدار أثناء العملية',409);return Response.json({ok:true});
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
