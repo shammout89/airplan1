@@ -200,6 +200,11 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .error-boundary h2{color:#a8443a;margin:0 0 12px}
 .error-boundary p{color:#5a3a36;line-height:1.7;margin:0 0 20px;overflow-wrap:anywhere}
 .error-boundary-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+/* Aircraft certificates file upload */
+.cert-file-upload{display:block;border:2px dashed #cbd5df;border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;margin-top:12px}
+.cert-file-upload:hover{border-color:#0b746b;background:#f0f6f4}
+.cert-file-upload input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.cert-file-upload-label{display:flex;align-items:center;justify-content:center;gap:8px;color:#3c5868;font-weight:600;font-size:12px}
 .nav-group-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:8px 10px;border:0;border-radius:6px;background:transparent;color:#7a8a99;font-size:11px;font-weight:700;letter-spacing:.2px}
 .nav-group-toggle:hover{background:#f3f7f8;color:#1d4b45}
 .nav-group-items{display:flex;flex-direction:column;gap:4px}

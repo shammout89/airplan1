@@ -1,0 +1,88 @@
+import {env} from 'cloudflare:workers';
+import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} from '../../../lib/access';
+import {AccessError} from '../../../lib/permissions';
+import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
+import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
+import {normalizeCertificate,validateCertFile,certificateTypes,ALLOWED_CERT_FILE_TYPES,MAX_CERT_FILE_SIZE,certificateStatus} from '../../../lib/fleet-compliance';
+export const dynamic='force-dynamic';
+export async function GET(req:Request){try{
+ const a=await access(),c=await domainContext(env.DB!,a.scope);
+ const aircraftId=new URL(req.url).searchParams.get('aircraftId');
+ const certs=c.items.filter((r:any)=>r.kind==='aircraft_certificate').filter((r:any)=>!aircraftId||r.data.aircraftId===aircraftId);
+ // Attach file metadata from document_versions
+ const result=certs.map((r:any)=>{const v=c.versions.find((ver:any)=>ver.id===r.data.fileVersionId);return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null,etag:r.etag,created:r.created,updated:r.updated}});
+ const aircraft=c.records.filter((r:any)=>r.kind==='aircraft').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
+ return Response.json({certificates:result,aircraft,types:certificateTypes,allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
+}catch(e){return failure(e)}}
+export async function POST(req:Request){let lease:string|null=null;try{
+ checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
+ const db=env.DB!,bucket=env.BUCKET!;
+ const contentType=req.headers.get('Content-Type')||'';
+ // Handle multipart form data for file upload
+ let aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',file:{name:string;type:string;size:number;content?:string}={name:'',type:'',size:0};
+ if(contentType.startsWith('multipart/form-data')){
+  const form=await req.formData();
+  aircraftId=String(form.get('aircraftId')||'');
+  certificateType=String(form.get('certificateType')||'');
+  certificateNumber=String(form.get('certificateNumber')||'');
+  issueDate=String(form.get('issueDate')||'');
+  expiryDate=String(form.get('expiryDate')||'');
+  issuingAuthority=String(form.get('issuingAuthority')||'');
+  notes=String(form.get('notes')||'');
+  const f=form.get('file') as File|null;
+  if(f){file={name:f.name,type:f.type,size:f.size,content:await f.text()};
+   // For binary files, read as ArrayBuffer and convert to base64
+   if(f.type==='application/pdf'||f.type.startsWith('image/')){const buf=await f.arrayBuffer();file.content=Buffer.from(buf).toString('base64')}
+  }
+ }else{
+  // JSON body without file
+  const b:any=await req.json();aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
+ }
+ const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+ const aircraft=c.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
+ if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
+ requireAircraftIdInScope(a,aircraftId);
+ const old=c.items.find((r:any)=>r.kind==='aircraft_certificate'&&r.data.aircraftId===aircraftId&&r.data.certificateType===certificateType&&r.state==='active');
+ // Validate file if provided
+ let fileVersionId:string|null=null,fileMeta:{name:string;size:number;type:string;digest:string}|null=null;
+ if(file.name){
+  const sanitized=validateCertFile(file);
+  const content=file.content||'';
+  if(!content)throw Error('محتوى الملف فارغ');
+  // Decode base64 if needed
+  let buffer:Buffer;
+  if(file.type==='application/pdf'||file.type.startsWith('image/')){buffer=Buffer.from(content,'base64')}
+  else{buffer=Buffer.from(content,'utf8')}
+  const digestArray=await crypto.subtle.digest('SHA-256',new Uint8Array(buffer));const digest=Array.from(new Uint8Array(digestArray),b=>b.toString(16).padStart(2,'0')).join('');
+  const storageKey=`certificates/${a.scope}/${aircraftId}/${certificateType}/${sanitized}`;
+  // Check if file already exists (same digest)
+  const existing=await bucket.head(storageKey).catch(()=>null);
+  if(!existing){await bucket.put(storageKey,buffer)}
+  fileMeta={name:sanitized,size:buffer.length,type:file.type,digest};
+  // Create document_versions entry for the file
+  const versionId=crypto.randomUUID(),now=new Date().toISOString();
+  await db.prepare('INSERT OR IGNORE INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,aircraftId+'|'+certificateType,'1',storageKey,sanitized,file.type,String(buffer.length),digest,'شهادة طائرة',a.userId,now,now).run();
+  fileVersionId=versionId;
+ }
+ const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes},old,aircraft);
+ if(fileVersionId)valid.fileVersionId=fileVersionId;
+ // Preserve existing fileVersionId if not replacing
+ if(!fileVersionId&&old?.data?.fileVersionId)valid.fileVersionId=old.data.fileVersionId;
+ const result=await commitDomain(db,a,lock,old,'aircraft_certificate',valid.code,valid,'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${aircraft.data.name}: ${certificateTypes.find(t=>t.id===certificateType)?.label||certificateType}${fileMeta?' — رفع ملف '+fileMeta.name:''}`);
+ return Response.json(result);
+}catch(e){return failure(e)}finally{await releaseWrite(lease)}}
+export async function DELETE(req:Request){let lease:string|null=null;try{
+ checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
+ const db=env.DB!,b:any=await req.json();
+ if(!b.id)throw Error('معرف الشهادة مطلوب');
+ const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+ const cert=c.items.find((r:any)=>r.id===b.id&&r.kind==='aircraft_certificate');
+ if(!cert)throw new AccessError('الشهادة غير موجودة',404);
+ // Delete the file from bucket if exists
+ if(cert.data.fileVersionId){const v=c.versions.find((ver:any)=>ver.id===cert.data.fileVersionId);if(v){await bucketDelete(env.BUCKET!,v.storage_key).catch(()=>{});await db.prepare('UPDATE document_versions SET published=NULL WHERE id=? AND workspace_id=?').bind(v.id,a.scope).run()}}
+ // Delete the certificate record
+ const now=new Date().toISOString();
+ await db.batch([db.prepare('DELETE FROM extension_items WHERE id=? AND workspace_id=?').bind(b.id,a.scope),db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف شهادة طائرة: ${cert.data.certificateType} للطائرة ${cert.data.aircraftId}`,now)]);
+ return Response.json({ok:true});
+}catch(e){return failure(e)}finally{await releaseWrite(lease)}}
+async function bucketDelete(bucket:any,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}

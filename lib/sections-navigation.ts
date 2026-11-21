@@ -14,13 +14,16 @@ export interface SectionSpec {
 const SECTION_SPECS: SectionSpec[] = [
   { id: 'dashboard', title: 'لوحة القيادة', icon: 'dashboard', tabs: [], standalone: true },
   // Fleet tab order follows the daily fleet management workflow:
-  //   1. الطائرات (aircraft)    — primary fleet list; the entry point
-  //   2. الرحلات (usage)         — record flights that update aircraft counters
-  //   3. المكونات (components)   — track all life-limited components (general view)
-  //   4. المحركات (powerunits)   — specialized tracking for engines/APU (subset of components)
-  // General (components) comes before specialized (powerunits); usage feeds the counters
-  // that drive life calculations in the next two tabs.
-  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'components', 'powerunits'] },
+  //   1. الطائرات (aircraft)              — primary fleet list; the entry point
+  //   2. الرحلات (usage)                   — record flights that update aircraft counters
+  //   3. التوجيهات الإلزامية (ad_directives) — AD/SB compliance per aircraft (regulatory requirement)
+  //   4. شهادات الطائرة (aircraft_certificates) — CofA/CofR/Insurance with expiry tracking
+  //   5. المكونات (components)             — track all life-limited components (general view)
+  //   6. المحركات (powerunits)             — specialized tracking for engines/APU (subset of components)
+  // Compliance (AD/SB) and certificates come before physical components because they are
+  // regulatory prerequisites — an aircraft must be airworthy (AD-compliant, certificates valid)
+  // before component-level maintenance is relevant.
+  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'ad_directives', 'aircraft_certificates', 'components', 'powerunits'] },
   // Tab order follows the internationally recognized aviation maintenance planning lifecycle
   // (ICAO Doc 9760, FAA AC 120-17, EASA Part-CAMO, ATA MSG-3):
   //   1. برنامج الصيانة (program)   — the approved Maintenance Programme (AMP); the regulatory foundation
