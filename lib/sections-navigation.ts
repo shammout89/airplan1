@@ -13,7 +13,14 @@ export interface SectionSpec {
 // The canonical section layout. Tab keys match lib/settings-navigation.ts dailyNavigation + settings.
 const SECTION_SPECS: SectionSpec[] = [
   { id: 'dashboard', title: 'لوحة القيادة', icon: 'dashboard', tabs: [], standalone: true },
-  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'powerunits', 'components'] },
+  // Fleet tab order follows the daily fleet management workflow:
+  //   1. الطائرات (aircraft)    — primary fleet list; the entry point
+  //   2. الرحلات (usage)         — record flights that update aircraft counters
+  //   3. المكونات (components)   — track all life-limited components (general view)
+  //   4. المحركات (powerunits)   — specialized tracking for engines/APU (subset of components)
+  // General (components) comes before specialized (powerunits); usage feeds the counters
+  // that drive life calculations in the next two tabs.
+  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'components', 'powerunits'] },
   // Tab order follows the internationally recognized aviation maintenance planning lifecycle
   // (ICAO Doc 9760, FAA AC 120-17, EASA Part-CAMO, ATA MSG-3):
   //   1. برنامج الصيانة (program)   — the approved Maintenance Programme (AMP); the regulatory foundation
