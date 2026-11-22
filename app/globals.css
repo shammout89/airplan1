@@ -448,3 +448,11 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .corr-detail-meta .mono{font-size:10px}
 @media(max-width:760px){.correction-modal .modalfoot{padding:14px 16px}.correction-modal .modalfoot>button{flex:1 1 auto;min-height:42px}.corr-target-card{gap:10px 18px}.corr-steps{padding:14px 16px 0}.corr-detail-meta{padding:10px 16px 0}.corr-form{padding:14px 16px 20px}}
 @media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}.legtimeline,.legmetrics,.legcounterflow{break-inside:avoid}}
+/* Correction reason codes settings (0.22.0) — admin-managed list editor */
+.reasonlist{display:flex;flex-direction:column;border:1px solid #e3ece6;border-radius:7px;padding:4px 14px;background:#fbfdfc}
+.reasonrow{display:flex;gap:12px;align-items:center;padding:9px 0;border-bottom:1px solid #eef1f5}
+.reasonrow:last-child{border-bottom:0}
+.reasonrow>input{flex:1;min-width:0;padding:8px;border:1px solid #dce4eb;border-radius:6px;font:inherit}
+.reasonrow .check{white-space:nowrap;margin:0}
+.reasonrow .autotag{margin-top:0;flex-shrink:0}
+@media(max-width:760px){.reasonrow{flex-wrap:wrap}}

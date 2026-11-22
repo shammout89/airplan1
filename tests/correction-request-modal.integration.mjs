@@ -50,7 +50,7 @@ globalThis.fetch=async(url)=>{
 
 const {createRoot}=await import('react-dom/client');
 const {getByRole,getAllByRole,queryByRole,queryAllByText,fireEvent,waitFor}=await import('@testing-library/dom');
-const root=createRoot(win.document.getElementById('root'));
+let root=createRoot(win.document.getElementById('root'));
 
 try{
  await act(async()=>{
@@ -119,7 +119,39 @@ try{
  await act(async()=>{fireEvent.click(cancel)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal');
 
- console.log('28 correction request modal UI checks passed: approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select (6 standard codes), live current/proposed deltas, bounded reason textarea, cancel closes.');
+ // 6) Admin-managed reason codes from settings replace the defaults (synchronization)
+ const configuredItems=[
+  ...Object.entries({data_entry:'خطأ إدخال بيانات',reading_error:'خطأ قراءة عداد / مؤشر',maintenance_effect:'أثر صيانة أو عمرة',audit_finding:'نتيجة تدقيق داخلي أو جهة رقابية',system_migration:'تسوية ترحيل من نظام سابق',other:'أخرى — تُوضَّح تفصيلًا في السبب'}).map(([code,label])=>({id:'builtin-'+code,code,label,active:code!=='data_entry',builtin:true})),
+  {id:'custom-1',code:'camo_acars_2024',label:'انقطاع بيانات ACARS — قرار دائرة الكاموا',active:true,builtin:false},
+  {id:'custom-2',code:'camo_doc_2024',label:'مستند ناقص من دائرة الكاموا',active:true,builtin:false}
+ ];
+ const camoCorrection={id:'corr-2',kind:'counters',state:'draft',etag:'e2',target_id:'plane-1',data:{reference:'COR-TEST-002',reason:'تصحيح بسبب انقطاع بيانات ACARS',reasonCode:'camo_acars_2024',aircraftId:'plane-1',before:{hours:121.5,cycles:46},proposed:{hours:122,cycles:46},impacts:[]}};
+ globalThis.fetch=async(url)=>{
+  const u=new URL(String(url),'https://test.local');
+  if(u.pathname==='/api/airports')return Response.json({airports:[]});
+  if(u.pathname==='/api/settings')return Response.json({settings:[{id:'s1',kind:'correction_reasons',code:'list',data:{items:configuredItems}}]});
+  return Response.json({});
+ };
+ await act(async()=>root.unmount());
+ root=createRoot(win.document.getElementById('root'));
+ await act(async()=>{root.render(React.createElement(Operations,{mode:'corrections',aircraft:[aircraft],flights:[],corrections:[camoCorrection,correction,legacyCorrection],entries:[],records:[],permissions:['read','request_correction','submit','review','approve'],onChanged:async()=>{}}))});
+ await waitFor(()=>win.document.body.textContent.includes('انقطاع بيانات ACARS — قرار دائرة الكاموا'),'configured CAMO label loads from settings into requests table');
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[0])});
+ await waitFor(()=>win.document.querySelector('.corr-steps'));
+ assert(win.document.querySelector('.corr-detail-meta')?.textContent.includes('رمز السبب: انقطاع بيانات ACARS — قرار دائرة الكاموا'),'detail meta resolves custom configured code');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/طلب تصحيح/}))});
+ const dialog2=await waitFor(()=>getByRole(win.document,'dialog'));
+ const reasonSelect2=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر الرمز من القائمة المعتمدة…');
+ assert(reasonSelect2,'reason code select rendered with configured list');
+ await waitFor(()=>reasonSelect2.options.length===8,'configured list replaces defaults');
+ assert.equal(reasonSelect2.options.length,8,'configured list drives options: placeholder + 5 active built-ins + 2 custom codes');
+ assert([...reasonSelect2.options].some(o=>o.textContent==='انقطاع بيانات ACARS — قرار دائرة الكاموا'),'admin-added CAMO code appears in the form');
+ assert(![...reasonSelect2.options].some(o=>o.textContent==='خطأ إدخال بيانات'),'deactivated built-in code is excluded from new requests');
+ const cancel2=[...getAllByRole(win.document,'button')].find(b=>b.textContent==='إلغاء');
+ await act(async()=>{fireEvent.click(cancel2)});
+ assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal after configured render');
+
+ console.log('36 correction request modal UI checks passed: approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, and admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution).');
 }finally{
  await act(async()=>root.unmount());
  win.close();
