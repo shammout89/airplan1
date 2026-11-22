@@ -1,0 +1,31 @@
+{
+ "release": "0.20.0",
+ "date": "2026-11-23",
+ "scope": "Documented correction request upgrade (Operations / controlled corrections): rebuilt the request modal as a sectioned international form — 880px modal with sticky header/footer, three sections (scope & target record, proposed values, documentation & reason), live target-record context card (aircraft current FH/FC + verification time, flight identity with route/cities/departure, approved completion identity), per-field current-value lines and live delta chips (+/- FH/FC/minutes) computed client-side while typing, bounded reason textarea aligned with server validation (5..2000 chars); corrections detail panel gained a four-step independent approval path stepper (draft, submit, review, approve), a target meta row and delta chips in the before/proposed compare table; list-state badge for drafts no longer shows the pending-review amber style. Zero field/schema/API/payload changes — saveCorrection body, workflow actions (submit/review/approve/return), permissions and etag handling unchanged. Registered tests/correction-request-modal.integration.mjs into selfhost/test.mjs (18 DOM checks) so the correction modal contract is enforced in the permanent suite.",
+ "checks": [
+  {
+   "name": "strict TypeScript",
+   "command": "npx tsc --noEmit",
+   "result": "pass",
+   "evidence": "typescript.log"
+  },
+  {
+   "name": "production build (Docker target)",
+   "command": "npm run build:docker",
+   "result": "pass",
+   "evidence": "build.log"
+  },
+  {
+   "name": "full regression suite (45 groups incl. 799 API + 245 production HTTP + 18 correction-request modal component checks)",
+   "command": "npm run test:docker",
+   "result": "pass",
+   "evidence": "regression-full-suite.log"
+  }
+ ],
+ "changedFiles": [
+  "app/components/Operations.tsx",
+  "app/globals.css",
+  "tests/correction-request-modal.integration.mjs",
+  "selfhost/test.mjs"
+ ]
+}
