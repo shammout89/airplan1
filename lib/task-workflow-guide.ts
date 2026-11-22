@@ -74,7 +74,7 @@ export function computeTaskWorkflowGuide({
   const role = session?.role || '';
   const reviewState = t.reviewState || 'draft';
   const mode = taskMode(t);
-  const needsInit = Boolean(t.programRevisionId && !t.schedule && !['closed', 'withdrawn'].includes(t.status));
+  const needsInit = Boolean(t.programRevisionId && !t.schedule && !['closed', 'withdrawn'].includes(t.status ?? ''));
   const isClosed = t.status === 'closed';
   const isWithdrawn = t.status === 'withdrawn';
   const execState = accomplishment?.state || null;

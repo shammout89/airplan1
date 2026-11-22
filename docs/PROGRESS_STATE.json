@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "project": "AeroPlan",
-  "release": "0.16.0",
-  "updatedAt": "2026-11-20T11:25:30.000Z",
+  "release": "0.17.1",
+  "updatedAt": "2026-11-22T14:29:46.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
-  "sourceFingerprint": "dd333b06a9dcc75abf29a28b278c3c9b6eeae2211cc68a03d3926244b3899385",
-  "sourceFiles": 283,
+  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
+  "sourceFiles": 325,
   "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
-  "scope": "Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organization, plan row clarity, default sidebar grouping, and program modal save button wording.",
+  "scope": "Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organization, plan row clarity, default sidebar grouping, and program modal save button wording. 0.17.1 patch: backup validator accepts airport/ad_directive/ad_compliance/aircraft_certificate kinds; aircraft-certificate file re-upload/update/delete consistency; two TypeScript errors fixed; extended production HTTP suite (240 checks) covering the new kinds with backup/drill and restart persistence.",
   "completionRule": {
     "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
     "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "program-save-button-label-software-verified",
+  "currentPhase": "backup-compliance-kinds-software-verified",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files; new and refactored UX modules (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx) pass eslint cleanly with 0 errors and 0 warnings.",
@@ -461,6 +461,20 @@
         "selfhost/http.test.mjs"
       ],
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 32,
+      "id": "backup-compliance-kinds-fix",
+      "title": "إصلاح رفض مدقق النسخ الاحتياطي لأنواع الأسطول والمطارات، وثغرات إعادة الرفع والحذف في شهادات الطائرة، وخطأي TypeScript",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/",
+      "testFiles": [
+        "selfhost/http.test.mjs"
+      ],
+      "results": "42/42 suites passed; 240 production HTTP checks (was 226, +14 for the new kinds incl. re-upload reuse, backup with 2 files, drill verified, restart persistence); npx tsc --noEmit clean; npm run build:docker passed; fingerprint beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9 (325 files)",
+      "at": "2026-11-22T14:29:46.000Z",
+      "limitations": "Browser/Windows-Docker and real-company acceptance remain pending as before; ESLint no-explicit-any legacy debt unchanged (same error count before/after)."
     }
   ],
   "pending": [
@@ -621,7 +635,7 @@
       ]
     }
   ],
-  "nextAction": "Deploy updated build to target Windows/Docker environment and execute native browser operational signoff and real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md.",
+  "nextAction": "Deploy updated build to target Windows/Docker environment and execute native browser operational signoff and real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md (now against version 0.17.1).",
   "checkpoints": [
     {
       "id": "recovered-source",
@@ -1192,6 +1206,26 @@
         "regressionSuitesPassed": "planning.test (36), remediation (80), engineering (67), aircraft-scope (32), task-approval-policy (204), task-approval-ui (70), manual-execution-dialog (89), customer-setup-ui (54), aircraft-form-save (43), selfhost/http (226)",
         "dockerProductionBuild": "passed (npm run build:docker)",
         "browserVerification": "passed in seeded Headless Chromium (1440x900): confirmed 'حفظ المسودة' replaced with 'حفظ' inside Programs modal, verified creating AMP-A320N Rev 01 and editing draft notes cleanly with 0 console/page errors and 0 HTTP >= 400 responses"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "backup-compliance-kinds-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-22T14:29:46.000Z",
+      "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/ (regression-full-suite.log, http-targeted.log, build.log)",
+      "results": {
+        "rootCause": "backup validator lib/backup-format.ts threw \"نوع امتداد غير معروف: airport\" because commit cf934ea seeded 90 airport extension_items per workspace without teaching the validator the four new fleet kinds (airport, ad_directive, ad_compliance, aircraft_certificate)",
+        "fixes": [
+          "validator branches with re-normalization + digest matching for the four kinds",
+          "certificate document_versions accepted via fileVersionId reference + certificates/ source prefix",
+          "certificate re-upload updates the existing (document_id,revision) row and reuses its id",
+          "bucket object always overwritten on upload",
+          "certificate delete removes the document_versions row with the object and record",
+          "task-workflow-guide.ts optional status and assemblies route Map typing fixed"
+        ],
+        "regressionSuitesPassed": "42/42 files in selfhost/test.mjs; 240 production HTTP checks; 799 core API checks; typecheck clean; production build passed"
       },
       "targetWindowsDockerExecuted": false,
       "companyAcceptanceExecuted": false

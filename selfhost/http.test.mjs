@@ -200,7 +200,24 @@ try{
   const docs=await (await request('/api/documents',{cookie:ownerCookie})).json();const version=docs.versions[0];assert(version);
   assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+version.id,{cookie:ownerCookie})).arrayBuffer()),bytes);
   await request('/api/documents?version='+version.id,{cookie:people.viewer,status:403});
-  const backup=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'create'}})).json();assert.equal(backup.manifest.files.length,1);assert.equal(backup.manifest.files[0].digest,version.digest);assert.equal(backup.digest.length,64);
+  // Fleet compliance kinds (airport, ad_directive, ad_compliance, aircraft_certificate) must be
+  // first-class backup citizens: seeded airports already exercise the airport branch; here each
+  // remaining kind is created over real HTTP, then the backup below must validate and drill them.
+  await request('/api/airports',{cookie:ownerCookie,headers:guard,body:{data:{icaoCode:'SYNA',iataCode:'SYN',name:'Synthetic International Airport',city:'Synth City',country:'Synthland'}}});
+  await request('/api/airports',{cookie:ownerCookie,headers:guard,body:{data:{icaoCode:'SYNB',iataCode:'SYN',name:'Duplicate IATA must fail',city:'Synth City',country:'Synthland'}},status:400});
+  const directive=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-001',directiveType:'ad',issueDate:'2026-01-15',deadline:'2026-06-30',subject:'فحص إلزامي تجريبي للهيكل الرئيسي',applicableModels:['A320'],complianceMethod:'فحص غير إتلافي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2026-01'}}})).json();assert(directive.id);
+  await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:directive.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-02-20',complianceReference:'WO-SYN-2026-01',evidenceVersionId:version.id,notes:'تم الفحص وفق الإجراء المعتمد'}});
+  const certBytes=Buffer.from('%PDF-1.4\n% synthetic aircraft certificate\n%%EOF\n'),certUpload=new FormData();certUpload.set('file',new Blob([certBytes],{type:'application/pdf'}),'certificate.pdf');certUpload.set('aircraftId',plane.id);certUpload.set('certificateType','cofa');certUpload.set('certificateNumber','SYN-CERT-001');certUpload.set('issueDate','2025-01-01');certUpload.set('expiryDate','2027-01-01');certUpload.set('issuingAuthority','SYNTHETIC AUTHORITY');certUpload.set('notes','شهادة تجريبية');
+  const cert=await (await request('/api/aircraft-certificates',{cookie:ownerCookie,headers:guard,form:certUpload})).json();assert(cert.id);
+  const certRow=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);assert.equal(certRow.status,'valid');const certVersionId=certRow.file.versionId;assert(certVersionId);
+  assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+certVersionId,{cookie:ownerCookie})).arrayBuffer()),certBytes);
+  const certBytes2=Buffer.from('%PDF-1.4\n% synthetic aircraft certificate replacement\n%%EOF\n'),certUpload2=new FormData();certUpload2.set('file',new Blob([certBytes2],{type:'application/pdf'}),'certificate.pdf');certUpload2.set('aircraftId',plane.id);certUpload2.set('certificateType','cofa');certUpload2.set('certificateNumber','SYN-CERT-001');certUpload2.set('issueDate','2025-01-01');certUpload2.set('expiryDate','2027-01-01');certUpload2.set('issuingAuthority','SYNTHETIC AUTHORITY');certUpload2.set('notes','شهادة تجريبية');
+  await request('/api/aircraft-certificates',{cookie:ownerCookie,headers:guard,form:certUpload2});
+  const certRow2=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);
+  assert.equal(certRow2.file.versionId,certVersionId);assert.equal(certRow2.file.size,certBytes2.length);
+  assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+certVersionId,{cookie:ownerCookie})).arrayBuffer()),certBytes2);
+  const certDigest=createHash('sha256').update(certBytes2).digest('hex');
+  const backup=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'create'}})).json();assert.equal(backup.manifest.files.length,2);assert(backup.manifest.files.some(f=>f.digest===version.digest));assert(backup.manifest.files.some(f=>f.digest===certDigest));assert.equal(backup.digest.length,64);
   const drill=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'drill',backupId:backup.id}})).json();assert.equal(drill.state,'verified');
   const team=await (await request('/api/team',{cookie:ownerCookie})).json(),member=team.members.find(m=>m.email==='viewer@example.test');
   await request('/api/team',{cookie:ownerCookie,headers:guard,body:{id:member.id,role:'viewer',state:'disabled'}});
@@ -211,6 +228,10 @@ try{
   assert(recovered.records.some(r=>r.id===plane.id));assert.equal(recovered.records.find(r=>r.id===httpTwo.id).data.taskApproval.decision.combined,true);
   assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+version.id,{cookie:ownerCookie})).arrayBuffer()),bytes);
   assert((await (await request('/api/recovery',{cookie:ownerCookie})).json()).backups.some(b=>b.id===backup.id));
+  const directivesAfter=await (await request('/api/airworthiness-directives',{cookie:ownerCookie})).json();assert(directivesAfter.directives.some(d=>d.id===directive.id));
+  const certAfter=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);assert.equal(certAfter.file.versionId,certVersionId);
+  assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+certVersionId,{cookie:ownerCookie})).arrayBuffer()),certBytes2);
+  assert((await (await request('/api/airports',{cookie:ownerCookie})).json()).airports.some(p=>p.data.iataCode==='SYN'));
   const independent=await login('docker-owner@example.test');
   const currentBefore=await (await request('/auth/session',{cookie:ownerCookie})).json();
   const endedResponse=await request('/auth/logout',{cookie:ownerCookie,form:form({}),headers:{Accept:'application/json'}});

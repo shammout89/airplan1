@@ -55,13 +55,19 @@ export async function POST(req:Request){let lease:string|null=null;try{
   else{buffer=Buffer.from(content,'utf8')}
   const digestArray=await crypto.subtle.digest('SHA-256',new Uint8Array(buffer));const digest=Array.from(new Uint8Array(digestArray),b=>b.toString(16).padStart(2,'0')).join('');
   const storageKey=`certificates/${a.scope}/${aircraftId}/${certificateType}/${sanitized}`;
-  // Check if file already exists (same digest)
-  const existing=await bucket.head(storageKey).catch(()=>null);
-  if(!existing){await bucket.put(storageKey,buffer)}
+  // Always store/overwrite the object: the row digest is updated below, and the backup
+  // engine verifies bucket bytes against the row digest, so they must never diverge.
+  await bucket.put(storageKey,buffer);
   fileMeta={name:sanitized,size:buffer.length,type:file.type,digest};
-  // Create document_versions entry for the file
-  const versionId=crypto.randomUUID(),now=new Date().toISOString();
-  await db.prepare('INSERT OR IGNORE INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,aircraftId+'|'+certificateType,'1',storageKey,sanitized,file.type,String(buffer.length),digest,'شهادة طائرة',a.userId,now,now).run();
+  // Store the certificate file as a document_versions entry. The (document_id,revision) index
+  // is unique, so a re-upload must UPDATE the existing row instead of inserting a new id
+  // (INSERT OR IGNORE with a fresh UUID would leave data.fileVersionId pointing nowhere).
+  const now=new Date().toISOString();
+  const documentId=aircraftId+'|'+certificateType;
+  const existingVersion=await db.prepare('SELECT id,digest FROM document_versions WHERE workspace_id=? AND document_id=? AND revision=?').bind(a.scope,documentId,'1').first();
+  let versionId:string;
+  if(existingVersion){versionId=String(existingVersion.id);await db.prepare('UPDATE document_versions SET storage_key=?,file_name=?,content_type=?,size=?,digest=?,uploaded_by=?,published=? WHERE id=? AND workspace_id=?').bind(storageKey,sanitized,file.type,String(buffer.length),digest,a.userId,now,versionId,a.scope).run();}
+  else{versionId=crypto.randomUUID();await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,documentId,'1',storageKey,sanitized,file.type,String(buffer.length),digest,'شهادة طائرة',a.userId,now,now).run();}
   fileVersionId=versionId;
  }
  const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes},old,aircraft);
@@ -78,9 +84,9 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const cert=c.items.find((r:any)=>r.id===b.id&&r.kind==='aircraft_certificate');
  if(!cert)throw new AccessError('الشهادة غير موجودة',404);
- // Delete the file from bucket if exists
- if(cert.data.fileVersionId){const v=c.versions.find((ver:any)=>ver.id===cert.data.fileVersionId);if(v){await bucketDelete(env.BUCKET!,v.storage_key).catch(()=>{});await db.prepare('UPDATE document_versions SET published=NULL WHERE id=? AND workspace_id=?').bind(v.id,a.scope).run()}}
- // Delete the certificate record
+ // Delete the certificate record, its document_versions row and the stored object together;
+ // keeping the row after deleting the object would break future backups (missing file).
+ if(cert.data.fileVersionId){const v=c.versions.find((ver:any)=>ver.id===cert.data.fileVersionId);if(v){await bucketDelete(env.BUCKET!,v.storage_key).catch(()=>{});await db.prepare('DELETE FROM document_versions WHERE id=? AND workspace_id=?').bind(v.id,a.scope).run()}}
  const now=new Date().toISOString();
  await db.batch([db.prepare('DELETE FROM extension_items WHERE id=? AND workspace_id=?').bind(b.id,a.scope),db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف شهادة طائرة: ${cert.data.certificateType} للطائرة ${cert.data.aircraftId}`,now)]);
  return Response.json({ok:true});
