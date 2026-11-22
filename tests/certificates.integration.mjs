@@ -1,0 +1,285 @@
+// 0.23.0 — Aircraft certificates screen upgrade: summary strip, filters, urgency
+// sorting, edit/renew flow, modal UX. Validates business logic, pure UI helpers,
+// and the rendered component across add/edit/filter/delete scenarios (JSDOM).
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {mkdir} from 'node:fs/promises';
+import React,{act} from 'react';
+import {JSDOM} from 'jsdom';
+
+await mkdir('.sites-runtime',{recursive:true});
+await build({
+ stdin:{
+  contents:`
+   export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass} from './app/components/AircraftCertificates';
+   export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES} from './lib/fleet-compliance';
+  `,
+  resolveDir:process.cwd(),
+  loader:'ts'
+ },
+ outfile:'.sites-runtime/cert-test.mjs',
+ bundle:true,
+ platform:'node',
+ format:'esm',
+ jsx:'automatic',
+ external:['react','react-dom','lucide-react']
+});
+
+const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE}=await import('../.sites-runtime/cert-test.mjs');
+
+let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
+
+// ─── 1. Business logic: normalizeCertificate ──────────────────────────────
+const base={aircraftId:'plane-1',certificateType:'cofa',certificateNumber:'GCAA-CofA-2026-041',issueDate:'2025-06-01',expiryDate:'2027-06-01',issuingAuthority:'الهيئة العامة للطيران المدني',notes:'شهادة صلاحية طيران سارية'};
+const valid=normalizeCertificate(base,null,{id:'plane-1',data:{name:'JY-AAA'}});
+eq(valid.certificateNumber,'GCAA-CofA-2026-041');eq(valid.state,'active');
+eq(valid.code,'plane-1|cofa|1');checks++;
+eq(valid.fileVersionId,'','fresh record without file has empty fileVersionId');
+const withFile=normalizeCertificate({...base,fileVersionId:'ver-9'},null,{id:'plane-1',data:{name:'JY-AAA'}});
+eq(withFile.fileVersionId,'ver-9');
+const rejections=[
+ ['نوع شهادة غير صالح',{...base,certificateType:'unknown'},/نوع الشهادة غير صالح/],
+ ['رقم قصير',{...base,certificateNumber:'A1'},/رقم الشهادة غير صالح/],
+ ['انتهاء قبل الإصدار',{...base,expiryDate:'2025-01-01'},/تاريخ الانتهاء قبل الإصدار/],
+ ['تاريخ إصدار مشوه',{...base,issueDate:'2025-6-1'},/تاريخ الإصدار غير صالح/],
+ ['تاريخ انتهاء مشوه',{...base,expiryDate:'2027-06'},/تاريخ الانتهاء غير صالح/],
+ ['جهة إصدار قصيرة',{...base,issuingAuthority:'X'},/جهة الإصدار غير صالحة/],
+ ['ملاحظات طويلة',{...base,notes:'x'.repeat(2001)},/الملاحظات طويلة جداً/],
+];
+for(const [name,bad,rx] of rejections){assert.throws(()=>normalizeCertificate(bad,null,{id:'plane-1',data:{name:'JY-AAA'}}),rx,name);checks++}
+// Edit preserves the old file when no replacement is given (server-side rule)
+const edited=normalizeCertificate({...base,fileVersionId:''},{data:{...base,fileVersionId:'ver-keep'}},{id:'plane-1',data:{name:'JY-AAA'}});
+eq(edited.fileVersionId,'ver-keep');
+
+// ─── 2. File security: validateCertFile ───────────────────────────────────
+eq(validateCertFile({name:'CofA JY-AAA.pdf',type:'application/pdf',size:1024}),'CofA JY-AAA.pdf');
+eq(validateCertFile({name:'../../evil.pdf',type:'application/pdf',size:10}),'.evil.pdf');
+eq(validateCertFile({name:'a..b.pdf',type:'application/pdf',size:10}),'a.b.pdf');
+const fileRejections=[
+ ['امتداد غير مسموح',{name:'cert.exe',type:'application/pdf',size:10},/الأنواع المسموحة/],
+ ['نوع محتوى غير مسموح',{name:'cert.pdf',type:'application/x-msdownload',size:10},/نوع المحتوى غير مسموح/],
+ ['حجم كبير',{name:'cert.pdf',type:'application/pdf',size:MAX_CERT_FILE_SIZE+1},/ميجابايت/],
+ ['ملف فارغ',{name:'cert.pdf',type:'application/pdf',size:0},/الملف فارغ/],
+ ['اسم مفقود',{name:'',type:'application/pdf',size:10},/اسم الملف غير صالح/],
+];
+for(const [name,bad,rx] of fileRejections){assert.throws(()=>validateCertFile(bad),rx,name);checks++}
+
+// ─── 3. Status boundaries (must match server certificateStatus; it compares against real now) ──
+const realNow=new Date().toISOString().slice(0,10);
+const statusDay=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+eq(certificateStatus('').id,'valid');eq(certificateStatus(realNow).id,'expiring_soon');
+eq(certificateStatus(statusDay(-1)).id,'expired');eq(certificateStatus(statusDay(30)).id,'expiring_soon');
+eq(certificateStatus(statusDay(31)).id,'valid');
+
+// ─── 4. Pure UI helpers ───────────────────────────────────────────────────
+const today='2026-06-15';
+eq(certDaysRemaining('2026-06-15',today),0);eq(certDaysRemaining('2026-06-16',today),1);
+eq(certDaysRemaining('2026-06-14',today),-1);eq(certDaysRemaining('2026-07-15',today),30);
+eq(certDaysRemaining('2026-07-16',today),31);eq(certDaysRemaining('',today),null);
+eq(certDaysRemaining('2026-6-15',today),null);eq(certDaysRemaining('garbage',today),null);
+eq(certDaysPhrase(0),'ينتهي اليوم');eq(certDaysPhrase(1),'ينتهي غدًا');
+eq(certDaysPhrase(23),'ينتهي بعد 23 يومًا');eq(certDaysPhrase(-1),'منتهٍ منذ يوم');
+eq(certDaysPhrase(-10),'منتهٍ منذ 10 يومًا');eq(certDaysPhrase(null),'');
+eq(certStatusClass.valid,'ok');eq(certStatusClass.expiring_soon,'soon');eq(certStatusClass.expired,'overdue');
+const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);
+const mk=(id,expiry)=>({id,aircraftId:'p1',certificateType:'cofa',certificateNumber:'N-'+id,issueDate:day(-400),expiryDate:expiry,issuingAuthority:'GCAA',notes:'',status:'',statusLabel:'',file:null});
+const fixture=[mk('valid',day(200)),mk('soon',day(15)),mk('expired',day(-10)),mk('none','')];
+eq(certSummary(fixture,today),{total:4,valid:1,expiring_soon:1,expired:1,no_expiry:1});
+eq(certSummary([],today).total,0);
+const types=[{id:'cofa',label:'شهادة الصلاحية للطيران (CofA)'},{id:'cofr',label:'شهادة التسجيل (CofR)'}];
+const planes=[{id:'p1',name:'JY-AAA',model:'A320'},{id:'p2',name:'JY-BBB',model:'737-800'}];
+const f2=filterCerts(fixture,planes,types,{query:'',type:'',status:'',sort:'expiry'},today);
+eq(f2.map(c=>c.id),['expired','soon','valid','none'],'urgency-first ordering, no-expiry last');
+const f3=filterCerts(fixture,planes,types,{query:'N-expired',type:'',status:'',sort:'expiry'},today);
+eq(f3.map(c=>c.id),['expired'],'search by certificate number');
+const f4=filterCerts(fixture,planes,types,{query:'',type:'',status:'expiring_soon',sort:'expiry'},today);
+eq(f4.map(c=>c.id),['soon'],'status filter');
+const f5=filterCerts(fixture,planes,types,{query:'',type:'',status:'no_expiry',sort:'expiry'},today);
+eq(f5.map(c=>c.id),['none'],'no-expiry filter');
+const f6=filterCerts(fixture,planes,types,{query:'',type:'',status:'',sort:'aircraft'},today);
+eq(f6.length,4,'aircraft sort keeps all rows');
+const f7=filterCerts([{...mk('x',''),aircraftId:'p1'},...fixture.map(c=>({...c,aircraftId:'p2'}))],planes,types,{query:'JY-BBB',type:'',status:'',sort:'expiry'},today);
+eq(f7.length,4,'search matches aircraft name');
+const f8=filterCerts(fixture,planes,types,{query:'A320',type:'',status:'',sort:'expiry'},today);
+eq(f8.length,4,'search matches aircraft model across rows');
+checks++;
+
+// ─── 5. DOM scenarios ─────────────────────────────────────────────────────
+const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/',pretendToBeVisual:true});
+const win=dom.window;
+for(const name of ['window','document','navigator','HTMLElement','HTMLInputElement','HTMLButtonElement','HTMLTextAreaElement','HTMLSelectElement','HTMLFieldSetElement','Element','Node','Text','Document','Event','EventTarget','MouseEvent','KeyboardEvent','FocusEvent','InputEvent','MutationObserver','AbortController','AbortSignal'])Object.defineProperty(globalThis,name,{value:name==='window'?win:name==='document'?win.document:win[name],configurable:true,writable:true});
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+globalThis.getComputedStyle=win.getComputedStyle.bind(win);
+const relDay=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+const certTypes=[
+ {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)'},{id:'cofr',label:'شهادة التسجيل (CofR)'},
+ {id:'insurance',label:'وثيقة التأمين'},{id:'radio_license',label:'رخصة المحطة اللاسلكية'},{id:'noise',label:'شهادة الضوضاء'},{id:'other',label:'أخرى'}];
+const aircraft=[{id:'p1',name:'JY-AAA',model:'A320'},{id:'p2',name:'JY-BBB',model:'737-800'}];
+const fixtureCerts=[
+ {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'}},
+ {id:'c2',aircraftId:'p1',certificateType:'insurance',certificateNumber:'INS-2026-7',issueDate:relDay(-100),expiryDate:relDay(15),issuingAuthority:'مجمع تأمين',notes:'',status:'expiring_soon',statusLabel:'قريب الانتهاء',file:null},
+ {id:'c3',aircraftId:'p2',certificateType:'cofr',certificateNumber:'REG-88',issueDate:relDay(-500),expiryDate:relDay(-10),issuingAuthority:'GCAA',notes:'',status:'expired',statusLabel:'منتهي',file:null},
+ {id:'c4',aircraftId:'p2',certificateType:'radio_license',certificateNumber:'',issueDate:'',expiryDate:'',issuingAuthority:'',notes:'',status:'valid',statusLabel:'ساري',file:null}
+];
+let calls=[];
+globalThis.fetch=async(url,init)=>{
+ calls.push({url:String(url),method:init?.method||'GET',body:init?.body});
+ if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
+ return Response.json({});
+};
+let confirmAnswer=true;globalThis.confirm=()=>confirmAnswer;
+const {createRoot}=await import('react-dom/client');
+const {getByLabelText,getByRole,getAllByRole,queryAllByRole,queryByRole,fireEvent,waitFor}=await import('@testing-library/dom');
+const root=createRoot(win.document.getElementById('root'));
+let onChangedCalls=0;
+const render=async(perms=['read','manage_technical'])=>{
+ await act(async()=>{root.render(React.createElement(AircraftCertificates,{permissions:perms,onChanged:async()=>{onChangedCalls++}}))});
+ await waitFor(()=>win.document.querySelector('table'),{timeout:3000});
+};
+try{
+ await render();
+ // 5a. Summary strip counts
+ const statCards=()=>getAllByRole(win.document,'button',{name:/الكل|سارية|قريب الانتهاء|منتهية|بدون انتهاء/}).filter(b=>b.className.includes('stat'));
+ const statButtons=statCards();
+ eq(statButtons.length,5,'five summary stat cards');
+ eq(statButtons[0].textContent.includes('4'),true,'total = 4');
+ eq(statButtons[1].textContent.includes('1'),true,'valid = 1');
+ eq(statButtons[2].textContent.includes('1'),true,'expiring = 1');
+ eq(statButtons[3].textContent.includes('1'),true,'expired = 1');
+ eq(statButtons[4].textContent.includes('1'),true,'no-expiry = 1');
+ // 5b. Urgency ordering + badges + days phrases
+ const rows=[...win.document.querySelectorAll('tbody tr')];
+ eq(rows.length,4,'all four rows render');
+ eq(rows[0].textContent.includes('REG-88'),true,'expired certificate first');
+ eq(rows[3].textContent.includes('radio_license')||rows[3].textContent.includes('رخصة المحطة اللاسلكية'),true,'no-expiry certificate last');
+ eq(rows[0].textContent.includes('منتهي'),true,'expired badge');
+ eq(rows[0].textContent.includes('منتهٍ منذ'),true,'expired days phrase');
+ eq(rows[1].textContent.includes('قريب الانتهاء'),true,'due-soon badge');
+ eq(rows[1].textContent.includes('ينتهي بعد 15 يومًا'),true,'due-soon days phrase');
+ eq(rows[2].textContent.includes('ساري'),true,'valid badge');
+ ok(rows[2].textContent.includes('ينتهي بعد 200 يومًا')||rows[2].textContent.includes('ينتهي بعد 199 يومًا'),'valid days phrase');
+ eq(rows[3].textContent.includes('بلا تاريخ انتهاء'),true,'no-expiry hint');
+ eq(rows[2].querySelector('a')?.href.includes('v1'),true,'file view link present on the valid row that has a file');
+ // 5c. Search narrows
+ const search=getByLabelText(win.document,'بحث في الشهادات');
+ await act(async()=>{fireEvent.change(search,{target:{value:'REG-88'}})});
+ eq(win.document.querySelectorAll('tbody tr').length,1,'search narrows to one row');
+ await act(async()=>{fireEvent.change(search,{target:{value:''}})});
+ // 5d. Status select filter
+ const statusSelect=getByLabelText(win.document,'تصفية حالة الشهادة');
+ await act(async()=>{fireEvent.change(statusSelect,{target:{value:'expired'}})});
+ eq(win.document.querySelectorAll('tbody tr').length,1,'status filter narrows');
+ eq(win.document.querySelector('tbody tr').textContent.includes('REG-88'),true,'filtered row is the expired one');
+ await act(async()=>{fireEvent.change(statusSelect,{target:{value:''}})});
+ // 5e. Type filter
+ const typeSelect=getByLabelText(win.document,'تصفية نوع الشهادة');
+ await act(async()=>{fireEvent.change(typeSelect,{target:{value:'insurance'}})});
+ eq(win.document.querySelectorAll('tbody tr').length,1,'type filter narrows');
+ await act(async()=>{fireEvent.change(typeSelect,{target:{value:''}})});
+ // 5f. Stat card click filters (aria-pressed)
+ await act(async()=>{fireEvent.click(statButtons[3])});
+ eq(statCards()[3].getAttribute('aria-pressed'),'true','expired card pressed after click');
+ eq(win.document.querySelectorAll('tbody tr').length,1,'stat click filters table');
+ await act(async()=>{fireEvent.click(statCards()[0])});
+ eq(win.document.querySelectorAll('tbody tr').length,4,'الكل card clears filter');
+ // 5g. Sort select
+ const sortSelect=getByLabelText(win.document,'ترتيب الشهادات');
+ await act(async()=>{fireEvent.change(sortSelect,{target:{value:'aircraft'}})});
+ const afterSort=[...win.document.querySelectorAll('tbody tr')];
+ ok(afterSort[0].textContent.includes('JY-AAA'),'aircraft sort puts JY-AAA first');
+ await act(async()=>{fireEvent.change(sortSelect,{target:{value:'expiry'}})});
+ // 5h. Add modal + client validation without hitting the server
+ calls=[];
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+ ok(win.document.querySelector('[role=dialog]'),'add modal opens');
+ const dialog=win.document.querySelector('[role=dialog]');
+ eq(win.document.querySelector('[role=dialog] h2').textContent,'شهادة طائرة جديدة','add modal title');
+ const aircraftSelect=getByLabelText(dialog,'الطائرة'),typeSelect2=getByLabelText(dialog,'نوع الشهادة');
+ const issueInput=getByLabelText(dialog,'تاريخ الإصدار'),expiryInput=getByLabelText(dialog,'تاريخ الانتهاء');
+ ok(!aircraftSelect.disabled,'aircraft enabled in add mode');
+ await act(async()=>{fireEvent.change(aircraftSelect,{target:{value:'p1'}})});
+ await act(async()=>{fireEvent.change(typeSelect2,{target:{value:'cofa'}})});
+ await act(async()=>{fireEvent.change(issueInput,{target:{value:relDay(0)}})});
+ await act(async()=>{fireEvent.change(expiryInput,{target:{value:relDay(-100)}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ ok(win.document.body.textContent.includes('تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده'),'client-side expiry/issue validation message');
+ eq(calls.filter(c=>c.method==='POST').length,0,'invalid form never reaches the server');
+ // 5i. Valid submit → POST FormData + reload + toast + close
+ await act(async()=>{fireEvent.change(expiryInput,{target:{value:relDay(365)}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ await waitFor(()=>win.document.body.textContent.includes('تم حفظ الشهادة'));
+ const post=calls.find(c=>c.method==='POST');
+ ok(post,'POST issued');
+ ok(post.body instanceof FormData,'save uses multipart FormData');
+ eq(post.body.get('aircraftId'),'p1');eq(post.body.get('certificateType'),'cofa');
+ eq(post.body.get('expiryDate'),relDay(365));
+ eq(post.body.has('file'),false,'no file entry when none selected');
+ eq(onChangedCalls,1,'onChanged called after save');
+ ok(!win.document.querySelector('[role=dialog]'),'modal closed after save');
+ // 5j. Edit modal: prefilled, locked aircraft/type, keeps file when none selected
+ // (row order is urgency-first: c3 expired, c2 soon, c1 valid, c4 no-expiry → edit button [2] is c1)
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/تعديل شهادة/})[2])});
+ const editDialog=win.document.querySelector('[role=dialog]');
+ eq(win.document.querySelector('[role=dialog] h2').textContent,'تعديل / تجديد الشهادة','edit modal title');
+ ok(win.document.querySelector('[role=dialog] h2')?.textContent,'edit dialog header');
+ const editAircraft=getByLabelText(editDialog,'الطائرة');
+ ok(editAircraft.disabled,'aircraft locked in edit mode');
+ ok(getByLabelText(editDialog,'نوع الشهادة').disabled,'type locked in edit mode');
+ eq(editAircraft.value,'p1','aircraft prefilled');
+ eq(getByLabelText(editDialog,'رقم الشهادة').value,'GCAA-CofA-041','number prefilled');
+ ok(editDialog.textContent.includes('cofa.pdf'),'current file shown');
+ calls=[];
+ await act(async()=>{fireEvent.change(getByLabelText(editDialog,'تاريخ الانتهاء'),{target:{value:relDay(600)}})});
+ await act(async()=>{fireEvent.submit(editDialog.querySelector('form'))});
+ await waitFor(()=>win.document.body.textContent.includes('تم حفظ تعديلات الشهادة'));
+ const editPost=calls.find(c=>c.method==='POST');
+ ok(editPost,'edit POST issued');
+ eq(editPost.body.get('aircraftId'),'p1','edit POST keeps same aircraft+type (upsert)');
+ eq(editPost.body.has('file'),false,'no file key → server preserves existing file');
+ eq(onChangedCalls,2,'onChanged called after edit');
+ // 5k. Escape closes modal
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/تعديل شهادة/})[0])});
+ ok(win.document.querySelector('[role=dialog]'),'edit modal open for escape test');
+ await act(async()=>{fireEvent.keyDown(win.document.body,{key:'Escape',bubbles:true})});
+ ok(!win.document.querySelector('[role=dialog]'),'escape closes modal');
+ // 5l. File validation in the modal (bad type, oversize)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+ const fileDialog=win.document.querySelector('[role=dialog]');
+ const fileInput=getByLabelText(fileDialog,'ملف الشهادة');
+ const bad=new win.File(['x'],'virus.exe',{type:'application/x-msdownload'});
+ await act(async()=>{fireEvent.change(fileInput,{target:{files:[bad]}})});
+ ok(win.document.body.textContent.includes('نوع الملف غير مسموح'),'bad file type rejected');
+ const big=new win.File([new ArrayBuffer(11*1024*1024)],'huge.pdf',{type:'application/pdf'});
+ await act(async()=>{fireEvent.change(fileInput,{target:{files:[big]}})});
+ ok(win.document.body.textContent.includes('ميجابايت'),'oversize file rejected');
+ const good=new win.File(['%PDF-1.4'],'cofa.pdf',{type:'application/pdf'});
+ await act(async()=>{fireEvent.change(fileInput,{target:{files:[good]}})});
+ ok(win.document.body.textContent.includes('cofa.pdf'),'valid file accepted and named');
+ ok(!win.document.body.textContent.includes('نوع الملف غير مسموح'),'previous error cleared on valid file');
+ await act(async()=>{fireEvent.click(getByLabelText(win.document,'إلغاء اختيار الملف'))});
+ ok(!fileDialog.textContent.includes('KB —'),'clearing selected file removes the meta line');
+ await act(async()=>{fireEvent.click(getByRole(fileDialog,'button',{name:'إغلاق'}))});
+ ok(!win.document.querySelector('[role=dialog]'),'close button dismisses modal');
+ // 5m. Delete flow (confirm true → DELETE; confirm false → nothing)
+ confirmAnswer=false;calls=[];
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/حذف شهادة/})[0])});
+ eq(calls.filter(c=>c.method==='DELETE').length,0,'declined confirm never deletes');
+ confirmAnswer=true;
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/حذف شهادة/})[0])});
+ await waitFor(()=>calls.some(c=>c.method==='DELETE'));
+ const delCall=calls.find(c=>c.method==='DELETE');
+ ok(delCall&&String(delCall.body).includes('"id":"c3"'),'delete posts the certificate id of the first urgency row — got: '+String(delCall?.body));
+ // 5n. Viewer permissions: read-only surface
+ await act(async()=>{root.unmount()});
+ onChangedCalls=0;calls=[];
+ const root2=createRoot(win.document.getElementById('root'));
+ await act(async()=>{root2.render(React.createElement(AircraftCertificates,{permissions:['read'],onChanged:async()=>{onChangedCalls++}}))});
+ await waitFor(()=>win.document.querySelector('table'));
+ ok(!queryByRole(win.document,'button',{name:'إضافة شهادة طائرة'}),'viewer sees no add button');
+ eq(queryAllByRole(win.document,'button',{name:/تعديل شهادة|حذف شهادة/}).length,0,'viewer sees no edit/delete buttons');
+ eq(win.document.querySelectorAll('tbody tr').length,4,'viewer still sees the full table');
+ ok(win.document.body.textContent.includes('ساري'),'viewer sees status badges');
+ await act(async()=>{root2.unmount()});
+ console.log(`\nRESULT: ${checks} checks passed, 0 failed`);
+}catch(e){console.error('FAIL:',e.message);process.exit(1)}
