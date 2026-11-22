@@ -1,0 +1,43 @@
+{
+ "release": "0.18.0",
+ "date": "2026-11-22",
+ "scope": "AD/SB directive management upgrade: lifecycle (supersede/cancel, archive+restore), etag editing, authority/revision/category/supersedes, editable applicableModels, repetitive AD forecast per aircraft (ok/due_soon/overdue + next due), plannedDate/dueDate per tail, 7 KPI cards, search/filters/sort, regulator CSV export. Conditional normalizer fields keep 0.17.1 data/backup canonical compatibility.",
+ "checks": {
+  "typescript": {
+   "command": "npx tsc --noEmit",
+   "exit": 0,
+   "log": "typescript.log"
+  },
+  "productionBuild": {
+   "command": "npm run build:docker",
+   "exit": 0,
+   "log": "build.log"
+  },
+  "regressionSuite": {
+   "command": "npm run test:docker",
+   "exit": 0,
+   "log": "regression-full-suite.log",
+   "groups": 44,
+   "notes": "includes tests/airworthiness-directives.integration.mjs (31 checks) added to the permanent runner"
+  },
+  "productionHTTP": {
+   "passed": 245,
+   "notes": "240 prior + recurring directive, forecast overdue with missed due 2026-05-31, etag supersede, archive exclusion, backup drill with new conditional fields"
+  },
+  "componentChecks": {
+   "passed": 31,
+   "notes": "matrix load, compliant modal validation, directive creation with management fields, forecasting KPIs, filters, lifecycle supersede/restore, read-only inspection"
+  }
+ },
+ "compatibility": {
+  "migration": "none",
+  "schemaChange": "none",
+  "priorBackups": "accepted (conditional normalizer fields, canonical unchanged)"
+ },
+ "remainingAcceptance": [
+  "Windows/Docker target host",
+  "native browser visual signoff",
+  "real company data and connections",
+  "QR phone enrollment on target host"
+ ]
+}

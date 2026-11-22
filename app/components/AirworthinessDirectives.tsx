@@ -1,8 +1,9 @@
 'use client';
-import {type FormEvent,useEffect,useState} from 'react';
-import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,type LucideIcon} from 'lucide-react';
+import {type FormEvent,useEffect,useMemo,useState} from 'react';
+import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
+import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies} from '../../lib/fleet-compliance';
 
 interface DirectiveData{
  directiveNumber:string;
@@ -14,6 +15,12 @@ interface DirectiveData{
  complianceMethod:string;
  sourceReference:string;
  sourceDocumentVersionId?:string;
+ authority?:string;
+ revision?:string;
+ complianceCategory?:string;
+ recurring?:boolean;
+ recurringIntervalDays?:number;
+ supersedesNumber?:string;
 }
 interface ComplianceRecord{
  id?:string;
@@ -22,20 +29,45 @@ interface ComplianceRecord{
  complianceReference?:string;
  evidenceVersionId?:string;
  notes?:string;
+ plannedDate?:string;
+ dueDate?:string;
 }
+interface Forecast{dueState?:'ok'|'due_soon'|'overdue'|null;nextDueDate?:string|null;basis?:string}
 interface MatrixAircraftCell{
  aircraft:{id:string;data?:{name?:string;model?:string}};
  compliance:ComplianceRecord|null;
+ forecast?:Forecast;
 }
 interface MatrixRow{
- directive:{id:string;data:DirectiveData};
+ directive:{id:string;kind:string;code?:string;state:string;data:DirectiveData;etag?:string};
  aircraft:MatrixAircraftCell[];
 }
 interface ViewState{
  matrix?:MatrixRow[];
- states?:{id:string;label:string}[];
- types?:{id:string;label:string}[];
+ states?:{id:string,label:string}[];
+ types?:{id:string,label:string}[];
+ archived?:{id:string,state:string,data:DirectiveData;etag?:string;updated?:string}[];
  aircraft:{id:string;name?:string;model?:string}[];
+}
+interface DirectiveModalState{
+ id?:string;
+ etag?:string;
+ state:string;
+ directiveNumber:string;
+ directiveType:string;
+ issueDate:string;
+ deadline:string;
+ subject:string;
+ authority:string;
+ revision:string;
+ complianceCategory:string;
+ applicableModelsText:string;
+ recurring:boolean;
+ recurringIntervalDays:string;
+ supersedesNumber:string;
+ sourceReference:string;
+ sourceDocumentVersionId:string;
+ complianceMethod:string;
 }
 interface ComplianceModalState{
  directiveId:string;
@@ -46,20 +78,32 @@ interface ComplianceModalState{
  complianceDate:string;
  complianceReference:string;
  evidenceVersionId:string;
+ plannedDate:string;
+ dueDate:string;
  notes:string;
 }
 
 const statusIcons:Record<string,LucideIcon>={compliant:Check,in_progress:Clock,overdue:AlertTriangle,not_applicable:MinusCircle};
 const statusColors:Record<string,string>={compliant:'#15803d',in_progress:'#1e73be',overdue:'#b91c1c',not_applicable:'#6b7280'};
+const dueColors:Record<string,string>={overdue:'#b91c1c',due_soon:'#b45309',ok:'#15803d'};
+const dueLabels:Record<string,string>={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
+const stateLabels:Record<string,string>={active:'ساري',superseded:'مُستبدل بإصدار أحدث',cancelled:'ملغى من الجهة المصدرة'};
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModelsText:'',recurring:false,recurringIntervalDays:'',supersedesNumber:'',sourceReference:'',sourceDocumentVersionId:'',complianceMethod:''});
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){
  const [view,setView]=useState<ViewState|null>(null);
- const [modal,setModal]=useState<DirectiveData|null>(null);
+ const [modal,setModal]=useState<DirectiveModalState|null>(null);
  const [complianceModal,setComplianceModal]=useState<ComplianceModalState|null>(null);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [modalError,setModalError]=useState('');
  const [toast,setToast]=useState('');
+ const [query,setQuery]=useState('');
+ const [typeFilter,setTypeFilter]=useState('all');
+ const [stateFilter,setStateFilter]=useState('all');
+ const [aircraftFilter,setAircraftFilter]=useState('all');
+ const [sortBy,setSortBy]=useState('deadline');
+ const [showArchived,setShowArchived]=useState(false);
  const can=permissions.includes('manage_technical');
 
  async function load(){
@@ -70,7 +114,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    setView(j);
   }catch(e:unknown){setError(e instanceof Error?e.message:String(e))}
  }
- useEffect(()=>{let active=true;apiFetch("/api/airworthiness-directives/compliance").then(async r=>{const j=await r.json() as ViewState&{error?:string};if(!r.ok)throw Error(j.error||"تعذر تحميل التوجيهات الإلزامية");if(active)setView(j)}).catch((e:unknown)=>{if(active)setError(e instanceof Error?e.message:String(e))});return ()=>{active=false}},[]);
+ useEffect(()=>{void load()},[]);
  useEffect(()=>{
   if(!modal&&!complianceModal)return;
   function onKey(e:KeyboardEvent){
@@ -80,19 +124,75 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   return ()=>window.removeEventListener('keydown',onKey);
  },[modal,complianceModal,busy]);
 
+ // Client-side forecast so the screen also works against cached payloads: API-provided
+ // forecasts are reused when present, otherwise computed here from the same rules.
+ const today=new Date().toISOString().slice(0,10);
+ const matrix:MatrixRow[]=useMemo(()=>{
+  const rows=view?.matrix||[];
+  return rows.map(row=>({...row,aircraft:row.aircraft.map(cell=>({...cell,forecast:cell.forecast||complianceForecast(row.directive,cell.compliance,today)}))}));
+ },[view,today]);
+ const summary=useMemo(()=>adMatrixSummary(matrix),[matrix]);
+ const archived=view?.archived||[];
+ const aircraftList=view?.aircraft||[];
+
+ const filteredMatrix:MatrixRow[]=useMemo(()=>{
+  const q=query.trim().toLowerCase();
+  let rows=[...matrix];
+  if(sortBy==='deadline')rows.sort((a,b)=>{const da=a.directive.data.deadline||'9999-12-31',db=b.directive.data.deadline||'9999-12-31';return da<db?-1:da>db?1:0});
+  else if(sortBy==='subject')rows.sort((a,b)=>a.directive.data.subject.localeCompare(b.directive.data.subject,'ar'));
+  else rows.sort((a,b)=>a.directive.data.directiveNumber.localeCompare(b.directive.data.directiveNumber,'en'));
+  if(typeFilter!=='all')rows=rows.filter(r=>r.directive.data.directiveType===typeFilter);
+  if(q)rows=rows.filter(r=>[r.directive.data.directiveNumber,r.directive.data.subject,r.directive.data.authority||'',r.directive.data.supersedesNumber||''].some(v=>v.toLowerCase().includes(q)));
+  if(stateFilter!=='all')rows=rows.filter(r=>r.aircraft.some(cell=>{
+   const status=cell.compliance?.status||'';
+   const f=cell.forecast||{};
+   if(stateFilter==='overdue')return status==='overdue'||f.dueState==='overdue';
+   if(stateFilter==='due_soon')return status!=='overdue'&&f.dueState==='due_soon';
+   if(stateFilter==='pending')return !status;
+   return status===stateFilter;
+  }));
+  return rows;
+ },[matrix,query,typeFilter,stateFilter,sortBy]);
+ const shownAircraft=aircraftFilter==='all'?aircraftList:aircraftList.filter(p=>p.id===aircraftFilter);
+
+ function cellKey(cell:MatrixAircraftCell){
+  const status=cell.compliance?.status||'';
+  const f=cell.forecast||{};
+  if(status==='overdue'||f.dueState==='overdue')return 'overdue';
+  if(status!=='overdue'&&f.dueState==='due_soon')return 'due_soon';
+  if(status)return status;
+  return 'pending';
+ }
+
  async function save(e:FormEvent){
   e.preventDefault();setBusy(true);setModalError('');
   try{
-   const r=await apiFetch('/api/airworthiness-directives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...modal,data:modal})});
+   const data:DirectiveData={
+    directiveNumber:modal!.directiveNumber,
+    directiveType:modal!.directiveType,
+    issueDate:modal!.issueDate,
+    deadline:modal!.deadline,
+    subject:modal!.subject,
+    applicableModels:modal!.applicableModelsText.split(',').map(m=>m.trim()).filter(Boolean),
+    complianceMethod:modal!.complianceMethod,
+    sourceReference:modal!.sourceReference,
+    authority:modal!.authority,revision:modal!.revision,complianceCategory:modal!.complianceCategory,
+    recurring:modal!.recurring,recurringIntervalDays:modal!.recurring?Number(modal!.recurringIntervalDays||0):0,
+    supersedesNumber:modal!.supersedesNumber,
+    sourceDocumentVersionId:modal!.sourceDocumentVersionId,
+   };
+   const payload:{[k:string]:any}={data,state:modal!.state};
+   if(modal!.id){payload.id=modal!.id;payload.etag=modal!.etag||''}
+   const r=await apiFetch('/api/airworthiness-directives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const j=await r.json() as {error?:string};
    if(!r.ok)throw Error(j.error||'تعذر حفظ التوجيه');
    setModal(null);
    await load();await onChanged();
-   setToast('تم حفظ التوجيه');setTimeout(()=>setToast(''),3000);
+   setToast(modal!.id?'تم تحديث التوجيه':'تم حفظ التوجيه');setTimeout(()=>setToast(''),3000);
   }catch(e:unknown){setModalError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
 
- async function submitCompliance(payload:{directiveId:string;aircraftId:string;status:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;notes?:string}){
+ async function submitCompliance(payload:{directiveId:string;aircraftId:string;status:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;plannedDate?:string;dueDate?:string;notes?:string}){
   setBusy(true);setError('');setModalError('');
   try{
    const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -122,7 +222,23 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    complianceDate:comp?.complianceDate||'',
    complianceReference:comp?.complianceReference||'',
    evidenceVersionId:comp?.evidenceVersionId||'',
+   plannedDate:comp?.plannedDate||'',
+   dueDate:comp?.dueDate||'',
    notes:comp?.notes||'',
+  });
+ }
+
+ function openEditModal(row:MatrixRow){
+  const d=row.directive.data;
+  setModalError('');
+  setModal({
+   id:row.directive.id,etag:row.directive.etag||'',state:row.directive.state||'active',
+   directiveNumber:d.directiveNumber,directiveType:d.directiveType,issueDate:d.issueDate,deadline:d.deadline||'',subject:d.subject,
+   authority:d.authority||'',revision:d.revision||'',complianceCategory:d.complianceCategory||'',
+   applicableModelsText:(d.applicableModels||[]).join(', '),
+   recurring:d.recurring===true,recurringIntervalDays:d.recurringIntervalDays?String(d.recurringIntervalDays):'',
+   supersedesNumber:d.supersedesNumber||'',sourceReference:d.sourceReference||'',sourceDocumentVersionId:d.sourceDocumentVersionId||'',
+   complianceMethod:d.complianceMethod||'',
   });
  }
 
@@ -139,6 +255,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    complianceDate:cell.compliance?.complianceDate||'',
    complianceReference:cell.compliance?.complianceReference||'',
    evidenceVersionId:cell.compliance?.evidenceVersionId||'',
+   plannedDate:cell.compliance?.plannedDate||'',
+   dueDate:cell.compliance?.dueDate||'',
    notes:cell.compliance?.notes||'',
   });
  }
@@ -153,24 +271,77 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    complianceDate:complianceModal.complianceDate,
    complianceReference:complianceModal.complianceReference,
    evidenceVersionId:complianceModal.evidenceVersionId,
+   plannedDate:complianceModal.plannedDate,
+   dueDate:complianceModal.dueDate,
    notes:complianceModal.notes,
   });
  }
 
+ async function restoreDirective(d:{id:string;etag?:string;data:DirectiveData}){
+  setBusy(true);setError('');
+  try{
+   const r=await apiFetch('/api/airworthiness-directives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.id,etag:d.etag||'',state:'active',data:d.data})});
+   const j=await r.json() as {error?:string};
+   if(!r.ok)throw Error(j.error||'تعذر إعادة تفعيل التوجيه');
+   await load();await onChanged();
+   setToast('أُعيد التوجيه إلى ساري');setTimeout(()=>setToast(''),2000);
+  }catch(e:unknown){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+ }
+
+ function exportCsv(){
+  const csv=adMatrixCsv(matrix,aircraftList,view?.types||[],adComplianceCategories);
+  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='AD-compliance-'+today+'.csv';
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  setToast('تم تصدير مصفوفة الامتثال');setTimeout(()=>setToast(''),2000);
+ }
+
  const types=view?.types||[];
  const states=view?.states||[];
- const matrix=view?.matrix||[];
+ const directiveStates=adDirectiveStates;
+ const categories=adComplianceCategories;
+ const modelsHint=[...new Set(aircraftList.map(p=>(p.model||'').trim()).filter(Boolean))].join('، ');
 
- return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية.</p></div>{can&&<button type="button" className="primary" onClick={()=>{setModalError('');setModal({directiveNumber:'',directiveType:'ad',issueDate:'',subject:'',applicableModels:[],complianceMethod:'',deadline:'',sourceReference:'',sourceDocumentVersionId:''})}}><Plus size={16}/> إضافة توجيه</button>}</div>
+ return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.</p></div>
+ <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+  <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title="تصدير مصفوفة الامتثال للسلطة التنظيمية"><Download size={15}/> تصدير CSV</button>
+  {!!archived.length&&<button type="button" className="secondary" onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?'إخفاء الأرشيف':'الأرشيف ('+archived.length+')'}</button>}
+  {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setModal(emptyDirective())}}><Plus size={16}/> إضافة توجيه</button>}
+ </div></div>
  {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
  {!view?<p role="status">جارٍ التحميل…</p>:<>
- {!matrix.length?<div className="empty"><FileText size={36}/><h3>لا توجد توجيهات بعد</h3><p>أضف أول توجيه إلزامي لبدء تتبّع الامتثال.</p></div>:
- <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>النوع</th><th>الموضوع</th><th>الإصدار</th><th>الموعد</th>{view.aircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
- <tbody>{matrix.map(row=>{const d=row.directive.data;return <tr key={row.directive.id}>
-  <td><strong>{d.directiveNumber}</strong></td><td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
-  <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td><td className="mono">{d.issueDate}</td><td className="mono">{d.deadline||'—'}</td>
-  {row.aircraft.map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||'#6b7280';const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
-   <div style={{display:'inline-flex',alignItems:'center',gap:4}}>
+ <div className="stats ad-summary" aria-label="ملخص امتثال التوجيهات">
+  {[['إجمالي الخلايا',summary.total,'blue'],['ممتثل',summary.compliant,'green'],['قيد التنفيذ',summary.inProgress,'blue'],['متجاوز الموعد',summary.overdue,'red'],['قريب الاستحقاق',summary.dueSoon,'amber'],['غير منطبق',summary.notApplicable,'gray'],['بانتظار التصنيف',summary.pending,'gray']].map(([l,v,c])=><div className="stat" key={l as string}><div>{l as string}<span className={'statdot '+(c as string)}/></div><strong>{String(v).padStart(2,'0')}</strong></div>)}
+ </div>
+ <div className="toolbar" aria-label="تصفية التوجيهات">
+  <input placeholder="بحث برقم التوجيه أو الموضوع أو الجهة…" aria-label="بحث في التوجيهات" value={query} onChange={e=>setQuery(e.target.value)}/>
+  <select aria-label="تصفية النوع" value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">كل الأنواع</option>{types.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
+  <select aria-label="تصفية الحالة" value={stateFilter} onChange={e=>setStateFilter(e.target.value)}>
+   <option value="all">كل الحالات</option>
+   <option value="compliant">ممتثل</option><option value="in_progress">قيد التنفيذ</option><option value="overdue">متجاوز الموعد</option><option value="due_soon">قريب الاستحقاق</option><option value="not_applicable">غير منطبق</option><option value="pending">بانتظار التصنيف</option>
+  </select>
+  <select aria-label="تركيز على طائرة" value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}><option value="all">كل الطائرات</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
+  <select aria-label="ترتيب" value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">الأقرب موعدًا</option><option value="number">رقم التوجيه</option><option value="subject">الموضوع</option></select>
+ </div>
+ {showArchived&&!!archived.length&&<div className="tablewrap" aria-label="أرشيف التوجيهات"><table><thead><tr><th>رقم التوجيه</th><th>الموضوع</th><th>الحالة</th><th>آخر تحديث</th><th></th></tr></thead><tbody>
+  {archived.map(d=><tr key={d.id}><td><strong className="mono">{d.data.directiveNumber}</strong></td><td>{d.data.subject}</td><td><span className="badge">{stateLabels[d.state]||d.state}</span></td><td className="mono">{d.updated?d.updated.slice(0,10):'—'}</td><td>{can&&<button type="button" className="iconbutton" onClick={()=>void restoreDirective(d)} aria-label={`إعادة تفعيل التوجيه ${d.data.directiveNumber}`} title="إعادة التوجيه إلى ساري" style={{padding:2}}><ArchiveRestore size={14}/></button>}</td></tr>)}
+ </tbody></table></div>}
+ {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?'لا نتائج مطابقة للتصفية':'لا توجد توجيهات بعد'}</h3><p>{matrix.length?'عدّل البحث أو الفلاتر لعرض التوجيهات.':'أضف أول توجيه إلزامي لبدء تتبّع الامتثال.'}</p></div>:
+ <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>النوع</th><th>الموضوع</th><th>الجهة</th><th>الفئة</th><th>الإصدار</th><th>الموعد</th><th>الاستحقاق القادم</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
+ <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCell=row.aircraft.map(c=>c.forecast).filter(f=>f?.nextDueDate).sort((a,b)=>String(a!.nextDueDate)<String(b!.nextDueDate)?-1:1)[0];const models=(d.applicableModels||[]).join('، ');return <tr key={row.directive.id}>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.recurring===true&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {d.recurringIntervalDays}ي</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:'#64748b',fontSize:10}}>تطبق على: {models}</small>}</td>
+  <td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
+  <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
+  <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
+  <td style={{fontSize:11}}>{categories.find(c=>c.id===d.complianceCategory)?.label||'—'}</td>
+  <td className="mono">{d.revision||'—'}</td><td className="mono">{d.deadline||'—'}</td>
+  <td className="mono" title={nextDueCell?.basis||''}>{nextDueCell?.nextDueDate||'—'}</td>
+  {row.aircraft.filter(cell=>shownAircraft.some(p=>p.id===cell.aircraft.id)).map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||'#6b7280';const due=cell.forecast?.dueState;const dueColor=due?dueColors[due]:null;const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;const inScope=directiveApplies(row.directive,cell.aircraft.data?.model||'');const tip=[cell.compliance?.plannedDate?'مخطط: '+cell.compliance.plannedDate:'',cell.compliance?.dueDate?'استحقاق: '+cell.compliance.dueDate:'',due?dueLabels[due]+(cell.forecast?.basis?' — '+cell.forecast.basis:''):'',(cell.compliance?.notes||'').slice(0,120),!inScope?'خارج نطاق الطراز المعلن للتوجيه':''].filter(Boolean).join('\n');return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
+   <div style={{display:'inline-flex',alignItems:'center',gap:4}} title={tip||undefined}>
+    {dueColor&&due&&<span aria-label={`حالة الاستحقاق ${d.directiveNumber} للطائرة ${aircraftName}: ${dueLabels[due]||''}`} style={{width:8,height:8,borderRadius:'50%',background:dueColor,display:'inline-block',flexShrink:0}}/>}
     {can?<select aria-label={`حالة امتثال ${d.directiveNumber} للطائرة ${aircraftName}`} value={cell.compliance?.status||''} onChange={e=>void handleStatusChange(row,cell,e.target.value)} disabled={busy} style={{fontSize:10,padding:'2px 4px',borderColor:color,color}}>
      <option value="">—</option>{states.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
     </select>:<Icon size={16} color={color}/>}
@@ -179,7 +350,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label="توجيه إلزامي جديد"><div className="sectionhead"><h2>توجيه إلزامي جديد</h2><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}><div className="sectionhead"><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={save}><fieldset disabled={busy}>
  <div className="formgrid">
@@ -188,15 +359,33 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  </div>
  <div className="formgrid"><label>تاريخ الإصدار *<input type="date" required value={modal.issueDate} onChange={e=>setModal({...modal,issueDate:e.target.value})}/></label><label>الموعد النهائي<input type="date" value={modal.deadline||''} onChange={e=>setModal({...modal,deadline:e.target.value})}/></label></div>
  <label>الموضوع *<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
+ <div className="formgrid">
+  <label>الجهة المصدرة<input value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} maxLength={150} placeholder="FAA / EASA / CAA…"/></label>
+  <label>الإصدار (Revision)<input value={modal.revision} onChange={e=>setModal({...modal,revision:e.target.value})} maxLength={40}/></label>
+ </div>
+ <div className="formgrid">
+  <label>فئة الامتثال<select value={modal.complianceCategory} onChange={e=>setModal({...modal,complianceCategory:e.target.value})}><option value="">—</option>{categories.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
+  <label>الطرازات المنطبقة (فاصلة بينها){modelsHint&&<small style={{display:'block',color:'#64748b'}}>الأسطول: {modelsHint}</small>}<input value={modal.applicableModelsText} onChange={e=>setModal({...modal,applicableModelsText:e.target.value})} placeholder="A320, A321"/><small style={{display:'block',color:'#64748b'}}>اتركه فارغًا لينطبق على كامل الأسطول</small></label>
+ </div>
+ <div className="formgrid">
+  <label className="check"><input type="checkbox" checked={modal.recurring} onChange={e=>setModal({...modal,recurring:e.target.checked})}/> توجيه تكراري (Repetitive AD)</label>
+  <label>مدة التكرار (يوم)<input type="number" min={1} max={36500} step={1} required={modal.recurring} disabled={!modal.recurring} value={modal.recurringIntervalDays} onChange={e=>setModal({...modal,recurringIntervalDays:e.target.value})}/></label>
+ </div>
+ <label>يحل محل التوجيه<input value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
+ {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:'#64748b'}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
  <DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} documentVersionId={modal.sourceDocumentVersionId||''} onChange={(text:string,docVersionId:string)=>setModal({...modal,sourceReference:text,sourceDocumentVersionId:docVersionId})}/>
  <label>طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
- </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setModalError('')}}>إلغاء</button></div></form></section></div>}
+ </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.id?'حفظ التغييرات':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setModalError('')}}>إلغاء</button></div></form></section></div>}
  {complianceModal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={`امتثال ${complianceModal.directiveNumber} للطائرة ${complianceModal.aircraftName}`}><div className="sectionhead"><div><h2>امتثال التوجيه {complianceModal.directiveNumber}</h2><p className="hint">الطائرة: <span className="mono">{complianceModal.aircraftName}</span></p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>
  <div className="formgrid">
   <label>حالة الامتثال *<select value={complianceModal.status} onChange={e=>setComplianceModal({...complianceModal,status:e.target.value})}>{states.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select></label>
   <label>تاريخ الامتثال {complianceModal.status==='compliant'&&'*'}<input type="date" required={complianceModal.status==='compliant'} value={complianceModal.complianceDate} onChange={e=>setComplianceModal({...complianceModal,complianceDate:e.target.value})}/></label>
+ </div>
+ <div className="formgrid">
+  <label>التاريخ المخطط<input type="date" value={complianceModal.plannedDate} onChange={e=>setComplianceModal({...complianceModal,plannedDate:e.target.value})}/></label>
+  <label>استحقاق الطائرة<input type="date" value={complianceModal.dueDate} onChange={e=>setComplianceModal({...complianceModal,dueDate:e.target.value})}/></label>
  </div>
  <DocumentReferenceField label="مرجع الامتثال" required={complianceModal.status==='compliant'} disabled={busy||!can} value={complianceModal.complianceReference||''} documentVersionId={complianceModal.evidenceVersionId||''} onChange={(text:string,docVersionId:string)=>setComplianceModal({...complianceModal,complianceReference:text,evidenceVersionId:docVersionId})}/>
  <label>ملاحظات<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>

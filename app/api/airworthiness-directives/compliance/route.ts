@@ -3,19 +3,23 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} f
 import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
-import {normalizeCompliance,adComplianceStates,adDirectiveTypes} from '../../../../lib/fleet-compliance';
+import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary} from '../../../../lib/fleet-compliance';
 export const dynamic='force-dynamic';
 
-type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>};
+type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string};
 
 export async function GET(){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
  const directives=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state==='active');
+ const archived=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state!=='active').map(r=>({id:r.id,state:r.state,data:r.data,etag:r.etag,updated:r.updated}));
  const aircraft=(c.records as DomainRow[]).filter(r=>r.kind==='aircraft');
  const compliance=(c.items as DomainRow[]).filter(r=>r.kind==='ad_compliance');
- // Build the compliance matrix: for each directive × aircraft, find the compliance record
- const matrix=directives.map(d=>({directive:d,aircraft:aircraft.map(p=>{const comp=compliance.find(cr=>cr.data.directiveId===d.id&&cr.data.aircraftId===p.id);return{aircraft:p,compliance:comp?{id:comp.id,status:String(comp.data.status||''),complianceDate:String(comp.data.complianceDate||''),complianceReference:String(comp.data.complianceReference||''),evidenceVersionId:String(comp.data.evidenceVersionId||''),notes:String(comp.data.notes||'')}:null}})}));
- return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,directives,aircraft:aircraft.map(p=>({id:p.id,name:String(p.data.name||''),model:String(p.data.model||'')}))});
+ const today=new Date().toISOString().slice(0,10);
+ // Build the compliance matrix: for each directive × aircraft, find the compliance record.
+ // 0.18.0: every cell carries a computed forecast (dueState/nextDueDate/basis) so repetitive
+ // ADs and passed deadlines surface automatically without touching stored statuses.
+ const matrix=directives.map(d=>({directive:d,aircraft:aircraft.map(p=>{const comp=compliance.find(cr=>cr.data.directiveId===d.id&&cr.data.aircraftId===p.id);const record=comp?{id:comp.id,status:String(comp.data.status||''),complianceDate:String(comp.data.complianceDate||''),complianceReference:String(comp.data.complianceReference||''),evidenceVersionId:String(comp.data.evidenceVersionId||''),notes:String(comp.data.notes||''),plannedDate:String(comp.data.plannedDate||''),dueDate:String(comp.data.dueDate||'')}:null;return{aircraft:p,compliance:record,forecast:complianceForecast(d,record,today)}})}));
+ return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,categories:adComplianceCategories,directives,archived,summary:adMatrixSummary(matrix),aircraft:aircraft.map(p=>({id:p.id,name:String(p.data.name||''),model:String(p.data.model||'')}))});
 }catch(e){return failure(e)}}
 
 export async function POST(req:Request){let lease:string|null=null;try{

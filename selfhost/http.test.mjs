@@ -207,6 +207,19 @@ try{
   await request('/api/airports',{cookie:ownerCookie,headers:guard,body:{data:{icaoCode:'SYNB',iataCode:'SYN',name:'Duplicate IATA must fail',city:'Synth City',country:'Synthland'}},status:400});
   const directive=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-001',directiveType:'ad',issueDate:'2026-01-15',deadline:'2026-06-30',subject:'فحص إلزامي تجريبي للهيكل الرئيسي',applicableModels:['A320'],complianceMethod:'فحص غير إتلافي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2026-01'}}})).json();assert(directive.id);
   await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:directive.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-02-20',complianceReference:'WO-SYN-2026-01',evidenceVersionId:version.id,notes:'تم الفحص وفق الإجراء المعتمد'}});
+  // 0.18.0 AD management: recurring directive with authority/revision/category, computed
+  // forecast in the compliance matrix, and lifecycle supersede removing it from the matrix.
+  const recurring=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-002-R',directiveType:'ad',issueDate:'2025-06-01',subject:'فحص تكراري إلزامي لتوجيه الهيكل',applicableModels:['A320'],complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2025-11',authority:'SYNTHETIC AUTHORITY',revision:'R2',complianceCategory:'inspection',recurring:true,recurringIntervalDays:100,supersedesNumber:'SYN-AD-000'}}})).json();assert(recurring.id);
+  await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:recurring.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-02-20',complianceReference:'WO-SYN-2026-02',notes:'دورة أولى مكتملة'}});
+  const adMatrix=await (await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie})).json();
+  const recRow=adMatrix.matrix.find(r=>r.directive.id===recurring.id);assert(recRow);
+  const recCell=recRow.aircraft.find(c=>c.aircraft.id===plane.id);assert(recCell);
+  assert.equal(recCell.forecast.dueState,'overdue');assert.equal(recCell.forecast.nextDueDate,'2026-05-31');
+  assert(adMatrix.summary&&adMatrix.summary.overdue>=1);
+  await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{id:recurring.id,etag:recRow.directive.etag,state:'superseded',data:recRow.directive.data}});
+  const adMatrixAfter=await (await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie})).json();
+  assert(!adMatrixAfter.matrix.some(r=>r.directive.id===recurring.id));
+  assert(adMatrixAfter.archived.some(d=>d.id===recurring.id));
   const certBytes=Buffer.from('%PDF-1.4\n% synthetic aircraft certificate\n%%EOF\n'),certUpload=new FormData();certUpload.set('file',new Blob([certBytes],{type:'application/pdf'}),'certificate.pdf');certUpload.set('aircraftId',plane.id);certUpload.set('certificateType','cofa');certUpload.set('certificateNumber','SYN-CERT-001');certUpload.set('issueDate','2025-01-01');certUpload.set('expiryDate','2027-01-01');certUpload.set('issuingAuthority','SYNTHETIC AUTHORITY');certUpload.set('notes','شهادة تجريبية');
   const cert=await (await request('/api/aircraft-certificates',{cookie:ownerCookie,headers:guard,form:certUpload})).json();assert(cert.id);
   const certRow=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);assert.equal(certRow.status,'valid');const certVersionId=certRow.file.versionId;assert(certVersionId);

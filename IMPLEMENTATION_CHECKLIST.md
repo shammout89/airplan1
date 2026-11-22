@@ -1,3 +1,9 @@
+# Current checkpoint — AeroPlan 0.18.0
+
+AD/SB directive management upgraded to the international MRO model: lifecycle (supersede/cancel with archive and restore), etag-protected directive editing, authority/revision/category/supersedes identity, editable applicableModels, repetitive ADs with computed per-aircraft forecast (ok/due_soon/overdue without touching stored statuses), planned/due dates per tail, 7 KPI cards, search/filters/sorting, and regulator CSV export. All new fields are conditional in the normalizers — 0.17.1 records and backups canonical-match unchanged, no migration. Evidence: docs/proof/ad-management-0.18.0-2026-11-22/ (44 regression groups, 245 production HTTP checks, 31 component checks, strict TypeScript and production build passed). Target Windows/Docker, actual browser and real-company acceptance remain pending. The prior records below are historical; do not reset implemented features.
+
+---
+
 # Current checkpoint — AeroPlan 0.16.0
 
 Customer setup, owner-only company history, guided first use and explicitly partial view exports are software_verified. TypeScript, production build and all 43 regression groups passed. See docs/PROGRESS_STATE.json, docs/TEST_REPORT_0_16_0_AR.md and docs/CUSTOMER_SETUP_0_16_0_AR.md. Target Windows/Docker, actual browser and real-company acceptance remain pending. The prior records below are historical; do not reset implemented features.

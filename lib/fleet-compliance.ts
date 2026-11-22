@@ -18,6 +18,27 @@ export const adComplianceStates:{id:string,label:string}[]=[
  {id:'not_applicable',label:'غير منطبق'},
 ];
 
+// 0.18.0 — AD/SB management upgrade (international MRO practice: AMOS/TRAX model).
+// Compliance execution category of the required action.
+export const adComplianceCategories:{id:string,label:string}[]=[
+ {id:'inspection',label:'فحص'},
+ {id:'modification',label:'تعديل'},
+ {id:'repair',label:'إصلاح'},
+ {id:'replacement',label:'استبدال'},
+ {id:'manual_revision',label:'تحديث الدلائل'},
+ {id:'other',label:'أخرى'},
+];
+
+// Directive lifecycle: superseded by a later revision, or cancelled by the authority.
+export const adDirectiveStates:{id:string,label:string}[]=[
+ {id:'active',label:'ساري'},
+ {id:'superseded',label:'مُستبدل بإصدار أحدث'},
+ {id:'cancelled',label:'ملغى من الجهة المصدرة'},
+];
+
+// Forecast window consistent with the dashboard «قريب الاستحقاق» (30 days).
+export const AD_DUE_SOON_DAYS=30;
+
 export const certificateTypes:{id:string,label:string}[]=[
  {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)'},
  {id:'cofr',label:'شهادة التسجيل (CofR)'},
@@ -31,7 +52,7 @@ export const certificateTypes:{id:string,label:string}[]=[
 const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
 const CONTROL_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f]/;
 
-export function normalizeDirective(raw:any,old:any){
+export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(!raw||typeof raw!=='object')throw Error('بيانات التوجيه غير صالحة');
  const directiveNumber=(typeof raw.directiveNumber==='string'?raw.directiveNumber.trim():'');
  if(!text(directiveNumber,3,100))throw Error('رقم التوجيه مطلوب (3-100 حرف)');
@@ -48,7 +69,22 @@ export function normalizeDirective(raw:any,old:any){
  if(deadline&&!text(deadline,10,10))throw Error('تاريخ الموعد النهائي غير صالح');
  const sourceReference=(typeof raw.sourceReference==='string'?raw.sourceReference.trim():'');
  if(!text(sourceReference,3,200))throw Error('مرجع المصدر مطلوب (3-200 حرف)');
- return {directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state:old?.state||'active',code:directiveNumber};
+ const state=adDirectiveStates.some(s=>s.id===stateOverride)?stateOverride:(old?.state||'active');
+ // 0.18.0 optional management fields. Each key is included in the result only when the input
+ // provides it, so records stored by 0.17.1 (without these keys) still canonical-match the
+ // backup validator unchanged.
+ const result:{[k:string]:any}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
+ if(typeof raw.authority==='string'){const authority=raw.authority.trim();if(authority&&!text(authority,2,150))throw Error('الجهة المصدرة غير صالحة (2-150 حرف)');result.authority=authority}
+ if(typeof raw.revision==='string'){const revision=raw.revision.trim();if(revision&&!text(revision,1,40))throw Error('رقم/حرف إصدار التوجيه غير صالح (1-40 حرف)');result.revision=revision}
+ if(typeof raw.complianceCategory==='string'){const category=raw.complianceCategory.trim();if(category&&!adComplianceCategories.some(c=>c.id===category))throw Error('فئة الامتثال غير صالحة');result.complianceCategory=category}
+ if(typeof raw.supersedesNumber==='string'){const supersedesNumber=raw.supersedesNumber.trim();if(supersedesNumber&&!text(supersedesNumber,3,100))throw Error('مرجع التوجيه الذي حُلّ محلّه غير صالح (3-100 حرف)');result.supersedesNumber=supersedesNumber}
+ if(typeof raw.recurring==='boolean')result.recurring=raw.recurring;
+ if(raw.recurring===true){
+  const interval=Number(raw.recurringIntervalDays);
+  if(!Number.isSafeInteger(interval)||interval<1||interval>36500)throw Error('مدة التكرار مطلوبة عند التوجيه التكراري (يوم واحد إلى 36500 يوم)');
+  result.recurringIntervalDays=interval;
+ }else if(typeof raw.recurringIntervalDays==='string'&&raw.recurringIntervalDays.trim())throw Error('حدد التوجيه كتكراري أو احذف مدة التكرار');
+ return result;
 }
 
 export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
@@ -63,7 +99,109 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(status==='compliant'&&!text(complianceReference,3,200))throw Error('مرجع الامتثال مطلوب عند حالة «ممتثل»');
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
  if(notes&&!text(notes,3,2000))throw Error('الملاحظات طويلة جداً');
- return {directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
+ const result:{[k:string]:any}={directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
+ // 0.18.0 optional per-tail planning fields — included only when the input provides them,
+ // keeping 0.17.1 stored records canonical-match the backup validator unchanged.
+ // Strict ISO calendar dates (YYYY-MM-DD) — stricter than the legacy deadline check on purpose;
+ // legacy fields keep their original validation so stored records stay canonical-match.
+ const validIsoDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
+ if(typeof raw.plannedDate==='string'){const plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح');result.plannedDate=plannedDate}
+ if(typeof raw.dueDate==='string'){const dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح');result.dueDate=dueDate}
+ return result;
+}
+
+// ─── 0.18.0 Compliance forecasting & lifecycle (international MRO model) ──
+const isoDate=(v:any)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+export function addDays(iso:string,days:number):string{const t=Date.parse(iso);if(!Number.isFinite(t))return '';return new Date(t+days*86400000).toISOString().slice(0,10)}
+export function daysBetween(fromIso:string,toIso:string):number{const f=Date.parse(fromIso),t=Date.parse(toIso);if(!Number.isFinite(f)||!Number.isFinite(t))return 0;return Math.round((t-f)/86400000)}
+
+/** Model effectivity: an empty applicableModels list applies to the whole fleet. */
+export function directiveApplies(directive:any,aircraftModel:string):boolean{
+ const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
+ if(!models.length)return true;
+ const normalized=String(aircraftModel||'').trim().toUpperCase();
+ if(!normalized)return false;
+ return models.some((m:string)=>String(m).trim().toUpperCase()===normalized);
+}
+
+/**
+ * Computed due state for one directive×aircraft cell, independent of the stored
+ * status so repetitive ADs and passed deadlines surface automatically:
+ *  - compliant + repetitive → next due from last compliance date + interval;
+ *  - open cell → per-tail dueDate, then plannedDate, then directive deadline.
+ * Returns {dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate,basis}.
+ */
+export function complianceForecast(directive:any,comp:any,today:string):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string}{
+ const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string}=>{
+  const diff=daysBetween(today,ref);
+  // The reference date stays visible even when overdue — regulators expect the missed date.
+  if(diff<0)return{dueState:'overdue',nextDueDate:ref,basis:label};
+  if(diff<=AD_DUE_SOON_DAYS)return{dueState:'due_soon',nextDueDate:ref,basis:label};
+  return{dueState:'ok',nextDueDate:ref,basis:label};
+ };
+ const state=directive?.state||'active';
+ const status=comp?.status||'';
+ if(state!=='active')return{dueState:null,nextDueDate:null,basis:''};
+ if(status==='not_applicable')return{dueState:null,nextDueDate:null,basis:''};
+ if(status==='compliant'){
+  if(directive?.data?.recurring===true&&Number.isSafeInteger(directive.data.recurringIntervalDays)&&isoDate(comp.complianceDate)){
+   const nextDue=addDays(comp.complianceDate,directive.data.recurringIntervalDays);
+   return due(nextDue,'تكراري — الدورة القادمة');
+  }
+  return{dueState:'ok',nextDueDate:null,basis:''};
+ }
+ if(isoDate(comp?.dueDate))return due(comp.dueDate,'استحقاق الطائرة');
+ if(status==='in_progress'&&isoDate(directive?.data?.deadline))return due(directive.data.deadline,'الموعد النهائي');
+ if(isoDate(comp?.plannedDate))return due(comp.plannedDate,'التاريخ المخطط');
+ if(isoDate(directive?.data?.deadline))return due(directive.data.deadline,'الموعد النهائي');
+ return{dueState:null,nextDueDate:null,basis:''};
+}
+
+/** Fleet-wide counters for the active matrix, matching the computed forecasts. */
+export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,inProgress:number,overdue:number,dueSoon:number,notApplicable:number,pending:number,archived:number}{
+ let compliant=0,inProgress=0,overdue=0,dueSoon=0,notApplicable=0,pending=0,total=0;
+ for(const row of matrix||[])for(const cell of row?.aircraft||[]){
+  total++;
+  const status=cell.compliance?.status||'';
+  const f=cell.forecast||{dueState:null};
+  if(status==='overdue'||f.dueState==='overdue')overdue++;
+  else if(f.dueState==='due_soon')dueSoon++;
+  else if(status==='compliant')compliant++;
+  else if(status==='in_progress')inProgress++;
+  else if(status==='not_applicable')notApplicable++;
+  else pending++;
+ }
+ const archived=(matrix||[]).filter((row:any)=>row.directive?.state&&row.directive.state!=='active').length;
+ return{total,compliant,inProgress,overdue,dueSoon,notApplicable,pending,archived};
+}
+
+const csvCell=(v:any)=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+
+/** Regulator-facing CSV of the compliance matrix (UTF-8 BOM, CRLF). */
+export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[]):string{
+ const typeLabel=(id:string)=>types.find(t=>t.id===id)?.label||id;
+ const categoryLabel=(id:string)=>categories.find(c=>c.id===id)?.label||id;
+ const statusLabel=(id:string)=>adComplianceStates.find(s=>s.id===id)?.label||'';
+ const dueLabel:(Record<string,string>)={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
+ const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
+ const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','الاستحقاق القادم','الطائرة','الطراز','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ const lines=[header.map(csvCell).join(',')];
+ for(const row of matrix||[]){
+  const d=row.directive?.data||{};
+  for(const cell of row?.aircraft||[]){
+   const comp=cell.compliance||{};
+   const forecast=cell.forecast||{};
+   lines.push([
+    d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
+    d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',forecast.nextDueDate||'',
+    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),
+    statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
+    comp.complianceDate||'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
+   ].map(csvCell).join(','));
+  }
+ }
+ return '\uFEFF'+lines.join('\r\n')+'\r\n';
 }
 
 // ─── Certificate file upload security ─────────────────────────────────────
