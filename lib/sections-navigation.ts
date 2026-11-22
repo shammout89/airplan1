@@ -32,7 +32,14 @@ const SECTION_SPECS: SectionSpec[] = [
   //   4. حزم العمل (packages)        — grouping due tasks into work packages / checks (A-check, C-check …)
   //   5. موارد الصيانة (resources)   — personnel, tools, parts needed to execute the work packages
   { id: 'plan', title: 'خطة الصيانة', icon: 'program', tabs: ['program', 'task', 'forecast', 'packages', 'resources'] },
-  { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'corrections', 'acceptance', 'defects'] },
+  // Execution & Quality tab order follows the international MRO workflow
+  // (TRAX, Ramco, AMOS, Ultramain pattern):
+  //   1. سجل التنفيذ (execution)   — what was accomplished (primary view)
+  //   2. الأعطال (defects)          — discovered DURING execution (directly related)
+  //   3. التصحيحات (corrections)   — fix errors in execution records (secondary action)
+  //   4. اختبارات القبول (acceptance) — final quality gate (system-level)
+  // The flow: perform → discover issues → correct records → accept quality.
+  { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'defects', 'corrections', 'acceptance'] },
   { id: 'resources', title: 'الموارد والوثائق', icon: 'inventory', tabs: ['inventory', 'documents', 'technical'] },
   { id: 'reports', title: 'التقارير والمتابعة', icon: 'insights', tabs: ['insights', 'reliability', 'notifications'] },
   { id: 'integrations', title: 'التكاملات', icon: 'imports', tabs: ['services', 'imports'] },
