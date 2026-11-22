@@ -352,19 +352,54 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .doc-ref-linked-info a:hover{text-decoration:underline}
 .doc-ref-unlink{border:0;background:transparent;color:#b91c1c;cursor:pointer;padding:2px;display:flex;align-items:center}
 .doc-ref-unlink:hover{color:#991b1b}
-/* Flight detail modal */
-.flight-detail-modal{width:min(700px,calc(100vw - 32px))}
-.flight-detail-body{padding:20px 24px;max-height:60vh;overflow-y:auto}
-.flight-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
-.flight-detail-grid>div{display:flex;flex-direction:column;gap:4px}
-.flight-detail-grid strong{font-size:10px;color:#7a8a99;text-transform:uppercase;letter-spacing:.5px}
-.flight-detail-grid span{font-size:13px;color:#172a3c}
-.flight-detail-section{margin-top:16px;padding-top:16px;border-top:1px solid #e1ebe6}
-.flight-detail-section h3{font-size:13px;margin:0 0 8px;color:#172a3c}
-.flight-detail-counters{display:flex;gap:24px}
-.flight-detail-counters>div{display:flex;flex-direction:column;gap:2px}
-.flight-detail-counters strong{font-size:10px;color:#7a8a99}
-.flight-detail-counters span{font-size:15px;font-weight:600;color:#172a3c}
+/* Flight leg detail view (0.19.0) — international leg view: hero route, UTC timeline, counter movement, audit grid */
+.flight-detail-modal{width:min(780px,calc(100vw - 32px))}
+.flight-detail-modal:focus{outline:none}
+.flight-detail-modal>.sectionhead{position:sticky;top:0;background:#fff;z-index:2}
+.flight-detail-modal .modalfoot{position:sticky;bottom:0;background:#fff;z-index:2}
+.flight-detail-body{padding:0 25px 8px;max-height:62vh;overflow-y:auto}
+.leghero{padding:20px 0 4px;text-align:center}
+.leghero-route{display:flex;align-items:center;justify-content:center;gap:12px;font:700 26px Arial;color:#123b3c;direction:ltr}
+.leghero-cities{display:flex;justify-content:center;align-items:center;gap:9px;font-size:11px;color:#6b7f8e;margin-top:9px}
+.leghero-cities span[aria-hidden]{color:#8aa9a0}
+.leghero-chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0 6px}
+.legchip{display:inline-flex;align-items:center;gap:8px;background:#f4f7f9;border:1px solid #e2e9ee;color:#44606f;border-radius:6px;padding:6px 11px;font-size:10px}
+.legchip .mono{font-weight:bold;color:#123b3c}
+.legchip.corrected{background:#ebf6f1;border-color:#cfe8dc;color:#25866a}
+.legchip.exception{background:#fff0ed;border-color:#f3d4cd;color:#bd6253}
+.legcopy{background:none;border:0;color:#168075;padding:0;display:inline-flex}
+.legtimeline{display:flex;align-items:center;gap:14px;margin:18px 0 0;padding:15px 18px;background:#f8fafb;border:1px solid #e8eef2;border-radius:10px}
+.legtimeline>div{display:flex;flex-direction:column;gap:3px;min-width:118px}
+.legtimeline>div:first-child,.legtimeline>div:last-child{text-align:center}
+.legtimeline strong{font-size:9px;color:#7a8a99}
+.legtimeline time{font:600 15px Arial;color:#172a3c}
+.legtimeline-bar{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px}
+.legtimeline-bar>span{font-size:10px;font-weight:bold;color:#08685d}
+.legtimeline-track{width:100%;display:flex;align-items:center;justify-content:center;color:#7ba394}
+.legtimeline-track:before,.legtimeline-track:after{content:'';flex:1;border-top:2px dashed #c3d8cf}
+.legmetrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:16px 0 0}
+.legmetrics>div{background:#fff;border:1px solid #e4eaee;border-radius:9px;padding:13px 16px;display:flex;flex-direction:column;gap:3px}
+.legmetrics strong{font:600 19px Arial;color:#123b3c;line-height:1.4}
+.legsection{margin:16px 0 0;padding-top:14px;border-top:1px solid #eef2f5}
+.legsection h3{font-size:13px;margin:0 0 11px;color:#123b3c}
+.legcounters{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.legcounterflow{display:flex;align-items:center;gap:10px;background:#f8fafb;border:1px solid #e8eef2;border-radius:9px;padding:12px 15px}
+.legcounterflow>div:first-child,.legcounterflow>div:last-child{display:flex;flex-direction:column;gap:2px}
+.legcounterflow strong{font-size:9px;color:#7a8a99}
+.legcounterflow span{font:600 16px Arial}
+.legdelta{margin-inline:auto;display:flex;flex-direction:column;align-items:center;color:#08766b}
+.legdelta small{margin:0;font:700 12px Arial;direction:ltr}
+.leginfo{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.leginfo>div{display:flex;flex-direction:column;gap:4px}
+.leginfo strong{font-size:10px;color:#7a8a99}
+.leginfo span{font-size:12px;color:#172a3c;word-break:break-word}
+.legnotes{color:#42586b;font-size:12px;line-height:1.9;margin:0}
+.legnotice{margin-bottom:0}
+.legnotice p{margin:2px 0 0}
+.legcity{color:#7d8b98;letter-spacing:.2px}
+.operationssection tbody tr{transition:background .12s}
+.operationssection tbody tr:hover{background:#f6fafb}
+@media(max-width:760px){.legtimeline{flex-direction:column;align-items:stretch}.legtimeline>div{min-width:0}.legtimeline>div:first-child,.legtimeline>div:last-child{flex-direction:row;align-items:baseline;justify-content:center;gap:10px}.legmetrics{grid-template-columns:1fr}.legcounters{grid-template-columns:1fr}.leginfo{grid-template-columns:1fr}.leghero-route{font-size:21px}.leghero-cities{flex-direction:column;gap:2px}}
 /* AD/SB directive modal (0.18.1) — single aligned grid, section headings, wide rows */
 .ad-directive-modal{width:880px;max-width:calc(100vw - 48px)}
 .ad-directive-modal>.sectionhead{position:sticky;top:0;background:#fff;z-index:2}
@@ -378,4 +413,4 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .ad-form label.check input[type=checkbox]{width:17px;height:17px;accent-color:#08766b;flex:0 0 auto}
 .ad-form input,.ad-form select,.ad-form textarea{min-width:0;max-width:100%}
 @media(max-width:760px){.ad-directive-modal .modalfoot{padding:14px 16px}.ad-directive-modal .modalfoot>button{flex:1 1 auto;min-height:42px}}
-@media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}}
+@media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}.legtimeline,.legmetrics,.legcounterflow{break-inside:avoid}}

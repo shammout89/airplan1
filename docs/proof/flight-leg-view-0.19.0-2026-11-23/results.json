@@ -1,0 +1,32 @@
+{
+ "release": "0.19.0",
+ "date": "2026-11-23",
+ "scope": "Flight leg view upgrade (Operations / flight utilization): rebuilt flight-detail modal as an international leg view — hero route with airport cities, UTC departure timeline with computed arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, wider 780px modal with sticky header/footer and print polish; flights table sector/usage/reference cell enhancements with row hover. Zero field/schema/API changes. Also registered tests/flight-detail-modal.integration.mjs into selfhost/test.mjs so the modal DOM contract is enforced in the permanent suite.",
+ "checks": [
+  {
+   "name": "strict TypeScript",
+   "command": "npx tsc --noEmit",
+   "result": "pass",
+   "evidence": "typescript.log"
+  },
+  {
+   "name": "production build (Docker target)",
+   "command": "npm run build:docker",
+   "result": "pass",
+   "evidence": "build.log"
+  },
+  {
+   "name": "full regression suite (44 groups incl. 799 API + 245 production HTTP + 12 flight-detail modal component checks)",
+   "command": "npm run test:docker",
+   "result": "pass",
+   "exit": 0,
+   "evidence": "regression-full-suite.log"
+  },
+  {
+   "name": "flight-detail modal component checks",
+   "result": "12/12 pass",
+   "detail": "view button opens dialog, renders flight/route/90 minutes/counters 120 and 121.5/notes, closes via Escape and close button; test now part of the permanent suite"
+  }
+ ],
+ "compatibility": "No field, schema, API or payload changes. Computed values (arrival time, FH equivalent, counter deltas) are view-only derivations and are not persisted. 0.18.1/0.18.0 records and backups remain unchanged; no data migration."
+}
