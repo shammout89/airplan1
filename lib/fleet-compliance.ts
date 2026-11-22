@@ -222,6 +222,20 @@ export function validateCertFile(file:{name:string;type:string;size:number}){
  return sanitized;
 }
 
+// ─── Type-aware expiry requirement ────────────────────────────────────────
+// Certificate types that legally require periodic renewal — their expiry date is
+// mandatory at entry (CofR, insurance policy, radio station license). CofA and
+// noise certificates normally carry no expiry, and 'other' stays optional.
+// Enforced by the certificates API route at WRITE time via certificateExpiryError.
+// Deliberately NOT part of normalizeCertificate, so backup restore keeps
+// validating legacy rows (saved before this rule) without breaking.
+export const CERTIFICATES_REQUIRING_EXPIRY=['cofr','insurance','radio_license'];
+export function certificateExpiryError(certificateType:string,expiryDate:string):string{
+ if(!CERTIFICATES_REQUIRING_EXPIRY.includes(certificateType))return'';
+ if(typeof expiryDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(expiryDate))return'';
+ return 'تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)';
+}
+
  export function normalizeCertificate(raw:any,old:any,aircraft:any){
  if(!raw||typeof raw!=='object')throw Error('بيانات الشهادة غير صالحة');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
@@ -242,9 +256,10 @@ export function validateCertFile(file:{name:string;type:string;size:number}){
  return {aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
  }
 
-// Compute certificate status based on expiry date
+// Compute certificate status based on expiry date; an empty expiry is NOT
+// 'valid' — it is an incomplete record the summary strip asks the user to fix.
 export function certificateStatus(expiryDate:string):{id:string,label:string}{
- if(!expiryDate)return{id:'valid',label:'ساري'};
+ if(!expiryDate)return{id:'no_expiry',label:'بلا تاريخ انتهاء'};
  const now=new Date().toISOString().slice(0,10);
  const daysUntil=(Date.parse(expiryDate)-Date.parse(now))/86400000;
  if(daysUntil<0)return{id:'expired',label:'منتهي'};

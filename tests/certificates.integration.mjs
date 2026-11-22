@@ -11,8 +11,8 @@ await mkdir('.sites-runtime',{recursive:true});
 await build({
  stdin:{
   contents:`
-   export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass} from './app/components/AircraftCertificates';
-   export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES} from './lib/fleet-compliance';
+   export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints} from './app/components/AircraftCertificates';
+   export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY} from './lib/fleet-compliance';
   `,
   resolveDir:process.cwd(),
   loader:'ts'
@@ -25,7 +25,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE}=await import('../.sites-runtime/cert-test.mjs');
+const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY}=await import('../.sites-runtime/cert-test.mjs');
 
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
 
@@ -67,9 +67,19 @@ for(const [name,bad,rx] of fileRejections){assert.throws(()=>validateCertFile(ba
 // ─── 3. Status boundaries (must match server certificateStatus; it compares against real now) ──
 const realNow=new Date().toISOString().slice(0,10);
 const statusDay=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
-eq(certificateStatus('').id,'valid');eq(certificateStatus(realNow).id,'expiring_soon');
+eq(certificateStatus('').id,'no_expiry');eq(certificateStatus('').label,'بلا تاريخ انتهاء');eq(certificateStatus(realNow).id,'expiring_soon');
 eq(certificateStatus(statusDay(-1)).id,'expired');eq(certificateStatus(statusDay(30)).id,'expiring_soon');
 eq(certificateStatus(statusDay(31)).id,'valid');
+
+// ─── 3b. Type-aware mandatory expiry (write-path rule; backup path stays permissive) ──
+eq(CERTIFICATES_REQUIRING_EXPIRY.join(','),'cofr,insurance,radio_license','renewable document types');
+for(const t of ['cofr','insurance','radio_license'])ok(certificateExpiryError(t,'').includes('تاريخ الانتهاء مطلوب'),`empty expiry rejected for ${t}`);
+ok(certificateExpiryError('cofr','   ').includes('مطلوب'),'whitespace-only expiry rejected');
+ok(certificateExpiryError('cofr','2027-6-1').includes('مطلوب'),'malformed expiry rejected');
+eq(certificateExpiryError('cofr','2027-06-01'),'','valid expiry accepted');
+eq(certificateExpiryError('cofa',''),'','CofA needs no expiry');eq(certificateExpiryError('noise',''),'','noise cert needs no expiry');eq(certificateExpiryError('other',''),'','other type stays optional');
+// Legacy row without expiry still restores through normalizeCertificate (backup safety)
+ok(normalizeCertificate({...base,certificateType:'insurance',expiryDate:''},null,{id:'plane-1',data:{name:'JY-AAA'}}),'legacy insurance row without expiry survives normalizeCertificate (restore path)');
 
 // ─── 4. Pure UI helpers ───────────────────────────────────────────────────
 const today='2026-06-15';
@@ -77,9 +87,9 @@ eq(certDaysRemaining('2026-06-15',today),0);eq(certDaysRemaining('2026-06-16',to
 eq(certDaysRemaining('2026-06-14',today),-1);eq(certDaysRemaining('2026-07-15',today),30);
 eq(certDaysRemaining('2026-07-16',today),31);eq(certDaysRemaining('',today),null);
 eq(certDaysRemaining('2026-6-15',today),null);eq(certDaysRemaining('garbage',today),null);
-eq(certDaysPhrase(0),'ينتهي اليوم');eq(certDaysPhrase(1),'ينتهي غدًا');
-eq(certDaysPhrase(23),'ينتهي بعد 23 يومًا');eq(certDaysPhrase(-1),'منتهٍ منذ يوم');
-eq(certDaysPhrase(-10),'منتهٍ منذ 10 يومًا');eq(certDaysPhrase(null),'');
+eq(certDaysPhrase(0),'ينتهي اليوم');eq(certDaysPhrase(1),'ينتهي غدًا');eq(certDaysPhrase(2),'ينتهي بعد يومين');
+eq(certDaysPhrase(23),'ينتهي بعد 23 يومًا');eq(certDaysPhrase(-1),'منتهٍ منذ يوم');eq(certDaysPhrase(-2),'منتهٍ منذ يومين');
+eq(certDaysPhrase(5),'ينتهي بعد 5 أيام');eq(certDaysPhrase(-10),'منتهٍ منذ 10 أيام');eq(certDaysPhrase(11),'ينتهي بعد 11 يومًا');eq(certDaysPhrase(null),'');
 eq(certStatusClass.valid,'ok');eq(certStatusClass.expiring_soon,'soon');eq(certStatusClass.expired,'overdue');
 const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);
 const mk=(id,expiry)=>({id,aircraftId:'p1',certificateType:'cofa',certificateNumber:'N-'+id,issueDate:day(-400),expiryDate:expiry,issuingAuthority:'GCAA',notes:'',status:'',statusLabel:'',file:null});
@@ -104,6 +114,24 @@ const f8=filterCerts(fixture,planes,types,{query:'A320',type:'',status:'',sort:'
 eq(f8.length,4,'search matches aircraft model across rows');
 checks++;
 
+// ─── 4b. Form helpers: live status preview + duplicate warning + type hints ──
+eq(certFormStatus(null),null,'no preview without expiry');
+eq(certFormStatus(-1),{id:'expired',label:'منتهي',cls:'overdue'});
+eq(certFormStatus(0),{id:'expiring_soon',label:'قريب الانتهاء',cls:'soon'});
+eq(certFormStatus(30).id,'expiring_soon');
+eq(certFormStatus(31),{id:'valid',label:'ساري',cls:'ok'});
+eq(certStatusClass.no_expiry,'closed','no-expiry badge maps to neutral style');
+const dupCerts=[{id:'a',aircraftId:'p1',certificateType:'insurance',expiryDate:'2026-07-01',statusLabel:'ساري'},{id:'b',aircraftId:'p1',certificateType:'insurance',expiryDate:''}];
+ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('توجد شهادة أخرى'),'duplicate detected');
+ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('تنتهي 2026-07-01'),'duplicate warning shows existing expiry');
+ok(certDuplicateWarning(dupCerts,'p1','insurance','a').includes('بلا تاريخ انتهاء'),'excludeId exempts the edited record');
+ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('سيستبدل'),'replacement semantics disclosed');
+eq(certDuplicateWarning(dupCerts,'p2','insurance'),'','no warning for another aircraft');
+eq(certDuplicateWarning(dupCerts,'p1','cofr'),'','no warning for another type');
+eq(certDuplicateWarning(dupCerts,'','insurance'),'','no warning without aircraft');
+eq(certDuplicateWarning(dupCerts,'p1',''),'','no warning without type');
+ok(certTypeHints.cofa.includes('فارغًا'),'CofA hint allows empty expiry');ok(certTypeHints.noise.includes('بلا تاريخ انتهاء'),'noise hint documents no-expiry norm');
+
 // ─── 5. DOM scenarios ─────────────────────────────────────────────────────
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/',pretendToBeVisual:true});
 const win=dom.window;
@@ -125,7 +153,7 @@ const fixtureCerts=[
 let calls=[];
 globalThis.fetch=async(url,init)=>{
  calls.push({url:String(url),method:init?.method||'GET',body:init?.body});
- if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
+ if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,expiryRequiredTypes:['cofr','insurance','radio_license'],allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
  return Response.json({});
 };
 let confirmAnswer=true;globalThis.confirm=()=>confirmAnswer;
@@ -281,5 +309,46 @@ try{
  eq(win.document.querySelectorAll('tbody tr').length,4,'viewer still sees the full table');
  ok(win.document.body.textContent.includes('ساري'),'viewer sees status badges');
  await act(async()=>{root2.unmount()});
+ // ─── 5o. New-certificate form: type-aware expiry + duplicate warning + live badge ──
+ const root3=createRoot(win.document.getElementById('root'));
+ await act(async()=>{root3.render(React.createElement(AircraftCertificates,{permissions:['read','manage_technical'],onChanged:async()=>{onChangedCalls++}}))});
+ await waitFor(()=>win.document.querySelector('table'));
+ calls=[];
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+ const fDialog=win.document.querySelector('[role=dialog]');
+ const fAircraft=getByLabelText(fDialog,'الطائرة'),fType=getByLabelText(fDialog,'نوع الشهادة'),fExpiry=getByLabelText(fDialog,'تاريخ الانتهاء');
+ // 5o-1: duplicate warning appears for aircraft+type with an existing certificate
+ await act(async()=>{fireEvent.change(fAircraft,{target:{value:'p1'}})});
+ await act(async()=>{fireEvent.change(fType,{target:{value:'insurance'}})});
+ ok(fDialog.textContent.includes('توجد شهادة أخرى'),'duplicate warning rendered for p1+insurance');
+ ok(fDialog.textContent.includes('سيستبدل'),'warning discloses replacement semantics');
+ // 5o-2: warning clears when the pair no longer conflicts
+ await act(async()=>{fireEvent.change(fType,{target:{value:'noise'}})});
+ ok(!fDialog.textContent.includes('توجد شهادة أخرى'),'warning clears for a non-conflicting pair');
+ ok(fDialog.textContent.includes('شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء'),'noise type hint shown');
+ // 5o-3: renewable type → required marker + hint, empty expiry blocked client-side with Arabic message
+ await act(async()=>{fireEvent.change(fType,{target:{value:'cofr'}})});
+ ok(fDialog.querySelector('.required-mark'),'required marker shown for renewable type');
+ ok(fDialog.textContent.includes('وثيقة قابلة للتجديد'),'renewable hint shown');
+ await act(async()=>{fireEvent.submit(fDialog.querySelector('form'))});
+ ok(win.document.body.textContent.includes('تاريخ الانتهاء مطلوب لهذا النوع من الشهادات'),'empty expiry blocked with Arabic message');
+ eq(calls.filter(c=>c.method==='POST').length,0,'blocked save never reaches the server');
+ // 5o-4: live badge preview tracks the typed expiry date
+ await act(async()=>{fireEvent.change(fExpiry,{target:{value:relDay(15)}})});
+ ok(fDialog.textContent.includes('قريب الانتهاء'),'live badge shows expiring-soon inside the form');
+ await act(async()=>{fireEvent.change(fExpiry,{target:{value:relDay(400)}})});
+ ok(fDialog.textContent.includes('ساري'),'live badge shows valid inside the form');
+ // 5o-5: valid renewable save passes client gate and issues POST
+ await act(async()=>{fireEvent.submit(fDialog.querySelector('form'))});
+ await waitFor(()=>calls.some(c=>c.method==='POST'),{timeout:3000});
+ const cofrPost=calls.find(c=>c.method==='POST');
+ ok(cofrPost,'renewable certificate POST issued after filling mandatory expiry');
+ eq(cofrPost.body.get('certificateType'),'cofr');eq(cofrPost.body.get('expiryDate'),relDay(400));
+ // 5o-6: no-expiry table row shows a neutral badge (not green ساري)
+ const noneRow=[...win.document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('بلا تاريخ انتهاء'));
+ ok(noneRow,'no-expiry row exists');
+ ok(noneRow.querySelector('.badge').className.includes('closed'),'no-expiry row uses neutral badge');
+ ok(noneRow.textContent.includes('أكمل تاريخ الانتهاء'),'no-expiry row nudges completion');
+ await act(async()=>{root3.unmount()});
  console.log(`\nRESULT: ${checks} checks passed, 0 failed`);
 }catch(e){console.error('FAIL:',e.message);process.exit(1)}

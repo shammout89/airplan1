@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} f
 import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
-import {normalizeCertificate,validateCertFile,certificateTypes,ALLOWED_CERT_FILE_TYPES,MAX_CERT_FILE_SIZE,certificateStatus} from '../../../lib/fleet-compliance';
+import {normalizeCertificate,validateCertFile,certificateTypes,ALLOWED_CERT_FILE_TYPES,MAX_CERT_FILE_SIZE,certificateStatus,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY} from '../../../lib/fleet-compliance';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
@@ -12,7 +12,7 @@ export async function GET(req:Request){try{
  // Attach file metadata from document_versions
  const result=certs.map((r:any)=>{const v=c.versions.find((ver:any)=>ver.id===r.data.fileVersionId);return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null,etag:r.etag,created:r.created,updated:r.updated}});
  const aircraft=c.records.filter((r:any)=>r.kind==='aircraft').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
- return Response.json({certificates:result,aircraft,types:certificateTypes,allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
+ return Response.json({certificates:result,aircraft,types:certificateTypes,expiryRequiredTypes:CERTIFICATES_REQUIRING_EXPIRY,allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
@@ -38,6 +38,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // JSON body without file
   const b:any=await req.json();aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
  }
+ // Type-aware mandatory expiry: renewable documents (CofR, insurance, radio
+ // license) must carry an expiry date for the planning alerts to work. Checked
+ // before any file/bucket write so a rejected save leaves no orphan object.
+ const expiryErr=certificateExpiryError(certificateType,expiryDate);
+ if(expiryErr)throw Error(expiryErr);
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const aircraft=c.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);

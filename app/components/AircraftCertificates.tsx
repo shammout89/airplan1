@@ -14,11 +14,42 @@ export function certDaysPhrase(days:number|null):string{
  if(days===null)return'';
  if(days===0)return'ينتهي اليوم';
  if(days===1)return'ينتهي غدًا';
- if(days>0)return`ينتهي بعد ${days} يومًا`;
+ if(days===2)return'ينتهي بعد يومين';
+ if(days>0)return days<=10?`ينتهي بعد ${days} أيام`:`ينتهي بعد ${days} يومًا`;
  if(days===-1)return'منتهٍ منذ يوم';
- return`منتهٍ منذ ${Math.abs(days)} يومًا`;
+ if(days===-2)return'منتهٍ منذ يومين';
+ return Math.abs(days)<=10?`منتهٍ منذ ${Math.abs(days)} أيام`:`منتهٍ منذ ${Math.abs(days)} يومًا`;
 }
-export const certStatusClass:any={valid:'ok',expiring_soon:'soon',expired:'overdue'};
+export const certStatusClass:any={valid:'ok',expiring_soon:'soon',expired:'overdue',no_expiry:'closed'};
+// Live status preview inside the form: maps remaining days to the same badge
+// language used in the table (boundaries mirror certificateStatus: 30 days).
+export function certFormStatus(days:number|null):{id:string,label:string,cls:string}|null{
+ if(days===null)return null;
+ if(days<0)return{id:'expired',label:'منتهي',cls:'overdue'};
+ if(days<=30)return{id:'expiring_soon',label:'قريب الانتهاء',cls:'soon'};
+ return{id:'valid',label:'ساري',cls:'ok'};
+}
+// Warns when saving would silently replace an existing certificate for the same
+// aircraft+type pair (the API upserts on that pair). excludeId exempts the
+// edited record itself. Returns '' when there is no conflict.
+export function certDuplicateWarning(certs:any[],aircraftId:string,certificateType:string,excludeId?:string):string{
+ if(!aircraftId||!certificateType)return'';
+ const dup=(certs||[]).find(c=>c&&c.aircraftId===aircraftId&&c.certificateType===certificateType&&c.id!==excludeId);
+ if(!dup)return'';
+ const detail=dup.expiryDate?`تنتهي ${dup.expiryDate}${dup.statusLabel?' — '+dup.statusLabel:''}`:'بلا تاريخ انتهاء';
+ return `تنبيه: توجد شهادة أخرى من هذا النوع لهذه الطائرة (${detail}). الحفظ سيستبدل بياناتها وملفها المرفق — حدّث التواريخ للتجديد أو ألغِ للاحتفاظ بالبيانات.`;
+}
+// Per-type guidance shown under the expiry field in the form.
+export const certTypeHints:Record<string,string>={
+ cofa:'شهادة الصلاحية تبقى سارية ما دامت الطائرة مطابقة للشروط؛ اترك تاريخ الانتهاء فارغًا إن لم تحدد جهة الإصدار مدة.',
+ noise:'شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء؛ اتركه فارغًا إن لم تحدد جهة الإصدار مدة.',
+ other:'إن كانت هذه الوثيقة تتطلب تجديدًا دوريًا، أدخل تاريخ الانتهاء ليعمل تنبيه الاستحقاق التلقائي.',
+};
+// Mirrors CERTIFICATES_REQUIRING_EXPIRY in lib/fleet-compliance.ts — used only
+// when the API response predates the field.
+const EXPIRY_REQUIRED_FALLBACK=['cofr','insurance','radio_license'];
+const EXPIRY_REQUIRED_MESSAGE='تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)';
+const RENEWABLE_HINT='وثيقة قابلة للتجديد: تاريخ الانتهاء إلزامي، وتنبيه الاستحقاق يظهر تلقائيًا قبل 30 يومًا من الانتهاء.';
 export function certSummary(certs:any[],today:string):{total:number,valid:number,expiring_soon:number,expired:number,no_expiry:number}{
  const s={total:Array.isArray(certs)?certs.length:0,valid:0,expiring_soon:0,expired:0,no_expiry:0};
  for(const c of certs||[]){
@@ -89,6 +120,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  async function save(e:any){
   e.preventDefault();setError('');
   if(modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate){setError('تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده');return}
+  if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!/\d{4}-\d{2}-\d{2}/.test(modal.expiryDate||'')){setError(EXPIRY_REQUIRED_MESSAGE);return}
   setBusy(true);
   try{
    const form=new FormData();
@@ -115,8 +147,13 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  const filteredCount=view?rows.length:0;
  const expiryDays=modal&&modal.expiryDate?certDaysRemaining(modal.expiryDate,today):null;
  const expiryHint=expiryDays!==null?certDaysPhrase(expiryDays):'';
+ const expiryRequired=!!modal&&!!view&&(view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType);
+ const typeHint=modal&&view?((view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)?RENEWABLE_HINT:certTypeHints[modal.certificateType]||''):'';
+ const dupWarning=modal&&modal.mode==='add'?certDuplicateWarning(view.certificates,modal.aircraftId,modal.certificateType):'';
+ const formStatus=certFormStatus(expiryDays);
+ const FormStatusIcon=formStatus?statusIcons[formStatus.id]:null;
  return <div className="panel"><div className="sectionhead"><div><h2>شهادات الطائرة</h2><p>تتبّع شهادات الصلاحية والتسجيل والتأمين وتواريخ انتهائها مع تنبيهات الاستحقاق. رفع ملفات PDF/JPG/PNG (حد أقصى 10 ميجابايت).</p></div>{can&&view&&<button className="primary" onClick={openAdd} aria-label="إضافة شهادة طائرة"><Plus size={16}/> إضافة شهادة</button>}</div>
- {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
+ {error&&!modal&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
  {!view?<p role="status">جارٍ التحميل…</p>:<>
   {summary&&!!summary.total&&<div className="stats cert-summary" aria-label="ملخص حالة الشهادات">
    <button type="button" className="stat" aria-pressed={!filters.status} onClick={()=>setFilters({...filters,status:''})}><div>الكل<span className="statdot"/></div><strong>{summary.total}</strong><small>إجمالي الشهادات</small></button>
@@ -137,14 +174,14 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   !filteredCount?<div className="empty"><FileText size={30}/><h3>لا نتائج مطابقة</h3><p>لا توجد شهادات تطابق عوامل التصفية الحالية؛ عدّل البحث أو الفلاتر.</p></div>:
   <div className="tablewrap"><table aria-label="جدول شهادات الطائرات"><thead><tr><th>الطائرة</th><th>النوع</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة والمتبقي</th><th>الملف</th><th></th></tr></thead>
   <tbody>{rows.map((cert:any)=>{
-   const Icon=statusIcons[cert.status]||Check;
+   const Icon=statusIcons[cert.status];
    const aircraft=view.aircraft.find((p:any)=>p.id===cert.aircraftId);
    const typeLabel=view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType;
    const days=certDaysRemaining(cert.expiryDate||'',today);
    return <tr key={cert.id}>
    <td><strong className="mono">{aircraft?.name||cert.aircraftId}</strong>{aircraft?.model&&<small style={{display:'block',color:'#64748b',fontSize:10}}>{aircraft.model}</small>}</td>
    <td>{typeLabel}</td><td className="mono">{cert.certificateNumber||'—'}</td><td className="mono">{cert.issueDate||'—'}</td><td className="mono">{cert.expiryDate||'—'}</td>
-   <td><span className={`badge ${certStatusClass[cert.status]||'ok'}`}><Icon size={12} style={{verticalAlign:'-2px',marginInlineEnd:4}}/>{cert.statusLabel}</span>{days!==null&&<small style={{display:'block',marginTop:5,color:days<0?'#b91c1c':days<=30?'#b45309':'#64748b'}}>{certDaysPhrase(days)}</small>}{days===null&&<small style={{display:'block',marginTop:5,color:'#64748b'}}>بلا تاريخ انتهاء</small>}</td>
+   <td><span className={`badge ${days===null?'closed':(certStatusClass[cert.status]||'ok')}`}>{days!==null&&Icon&&<Icon size={12} style={{verticalAlign:'-2px',marginInlineEnd:4}}/>}{days===null?'بلا تاريخ انتهاء':cert.statusLabel}</span>{days!==null&&<small style={{display:'block',marginTop:5,color:days<0?'#b91c1c':days<=30?'#b45309':'#64748b'}}>{certDaysPhrase(days)}</small>}{days===null&&<small style={{display:'block',marginTop:5,color:'#64748b'}}>أكمل تاريخ الانتهاء لتشغيل تنبيهات الاستحقاق</small>}</td>
    <td>{cert.file?<a href={'/api/documents?version='+encodeURIComponent(cert.file.versionId)} target="_blank" rel="noreferrer" aria-label={`عرض ملف ${typeLabel} للطائرة ${aircraft?.name||cert.aircraftId}`}><Eye size={14}/> عرض</a>:<span className="hint">—</span>}</td>
    <td>{can&&<span style={{display:'inline-flex',gap:6}}>
     <button type="button" className="iconbutton" disabled={busy} onClick={()=>openEdit(cert)} title="تعديل أو تجديد الشهادة" aria-label={`تعديل شهادة ${typeLabel} للطائرة ${aircraft?.name||cert.aircraftId}`}><Pencil size={14}/></button>
@@ -152,21 +189,22 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    </span>}</td>
   </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget)closeModal()}}><section className="modal" role="dialog" aria-modal="true" aria-label={modal.mode==='edit'?'تعديل شهادة طائرة':'شهادة طائرة جديدة'}><div className="sectionhead"><div><h2>{modal.mode==='edit'?'تعديل / تجديد الشهادة':'شهادة طائرة جديدة'}</h2><p>{modal.mode==='edit'?'حدّث بيانات الشهادة أو جدّدها؛ حفظ البيانات دون اختيار ملف جديد يُبقي الملف الحالي كما هو.':'سجّل بيانات الشهادة وأرفق نسختها الموثقة؛ تنبيهات الانتهاء تظهر تلقائيًا قبل 30 يومًا.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={closeModal}><X/></button></div>
+ {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget)closeModal()}}><section className="modal" role="dialog" aria-modal="true" aria-label={modal.mode==='edit'?'تعديل شهادة طائرة':'شهادة طائرة جديدة'}><div className="sectionhead"><div><h2>{modal.mode==='edit'?'تعديل / تجديد الشهادة':'شهادة طائرة جديدة'}</h2><p>{modal.mode==='edit'?'حدّث بيانات الشهادة أو جدّدها؛ حفظ البيانات دون اختيار ملف جديد يُبقي الملف الحالي كما هو.':'سجّل بيانات الشهادة وأرفق نسختها الموثقة؛ الوثائق القابلة للتجديد (التسجيل / التأمين / الرخصة) تتطلب تاريخ انتهاء وينبّهك النظام قبل 30 يومًا من انتهائها.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={closeModal}><X/></button></div>
  <form onSubmit={save}><fieldset disabled={busy}>
  <div className="formgrid">
   <label>الطائرة *<select required autoFocus value={modal.aircraftId} onChange={e=>setModal({...modal,aircraftId:e.target.value})} disabled={modal.mode==='edit'} aria-label="الطائرة"><option value="">اختر الطائرة</option>{view.aircraft.map((p:any)=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>{modal.mode==='edit'&&<small style={{display:'block',color:'#64748b'}}>الطائرة والنوع ثابتان عند التعديل؛ لتغييرهما احذف الشهادة وأضفها من جديد.</small>}</label>
   <label>النوع *<select value={modal.certificateType} onChange={e=>setModal({...modal,certificateType:e.target.value})} disabled={modal.mode==='edit'} aria-label="نوع الشهادة">{view.types.map((t:any)=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
  </div>
+ {dupWarning&&<p role="status" style={{margin:'4px 25px 0',padding:'11px 14px',borderRadius:7,background:'#fff6e6',border:'1px solid #ecd9b0',color:'#8a6a1f',fontSize:11,lineHeight:1.8}}>{dupWarning}</p>}
  <div className="formgrid"><label>رقم الشهادة<input value={modal.certificateNumber} onChange={e=>setModal({...modal,certificateNumber:e.target.value})} maxLength={100} aria-label="رقم الشهادة" placeholder="مثال: CofA JY-2026-0041"/></label><label>جهة الإصدار<input value={modal.issuingAuthority} onChange={e=>setModal({...modal,issuingAuthority:e.target.value})} maxLength={200} aria-label="جهة الإصدار" placeholder="GCAA / EASA / FAA…"/></label></div>
  <div className="formgrid"><label>تاريخ الإصدار<input type="date" value={modal.issueDate} onChange={e=>setModal({...modal,issueDate:e.target.value})} aria-label="تاريخ الإصدار"/></label>
-  <label>تاريخ الانتهاء<input type="date" min={modal.issueDate||undefined} value={modal.expiryDate} onChange={e=>setModal({...modal,expiryDate:e.target.value})} aria-label="تاريخ الانتهاء"/>{expiryHint&&<small style={{display:'block',marginTop:4,color:expiryDays!==null&&expiryDays<0?'#b91c1c':'#64748b'}}>{expiryHint}</small>}</label></div>
+  <label>تاريخ الانتهاء{expiryRequired&&<span className="required-mark" aria-hidden="true">*</span>}<input type="date" min={modal.issueDate||undefined} value={modal.expiryDate} onChange={e=>setModal({...modal,expiryDate:e.target.value})} aria-label="تاريخ الانتهاء"/>{formStatus&&<span className={`badge ${formStatus.cls}`} style={{alignSelf:'flex-start',marginTop:2}}>{FormStatusIcon&&<FormStatusIcon size={12} style={{verticalAlign:'-2px',marginInlineEnd:4}}/>}{formStatus.label}</span>}{expiryHint&&<small style={{display:'block',marginTop:4,color:expiryDays!==null&&expiryDays<0?'#b91c1c':'#64748b'}}>{expiryHint}</small>}{typeHint&&<small style={{display:'block',marginTop:4,color:'#8a98a4'}}>{typeHint}</small>}</label></div>
  <label>ملاحظات<textarea value={modal.notes} onChange={e=>setModal({...modal,notes:e.target.value})} maxLength={2000} style={{minHeight:60}} aria-label="ملاحظات"/></label>
  {modal.mode==='edit'&&modal.currentFile&&<div style={{display:'flex',alignItems:'center',gap:10,padding:'12px 25px',borderTop:'1px solid #edf1f4',fontSize:11,color:'#526b7d'}}><FileText size={14}/> الملف الحالي: <a href={'/api/documents?version='+encodeURIComponent(modal.currentFile.versionId)} target="_blank" rel="noreferrer">{modal.currentFile.name}</a><span className="hint" style={{margin:0}}>{Math.round(modal.currentFile.size/1024)} KB</span></div>}
  <label className="cert-file-upload"><input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={onFileChange} disabled={busy} aria-label="ملف الشهادة"/>
   <span className="cert-file-upload-label"><Upload size={16}/> {selectedFile?(modal.mode==='edit'?'استبدال الملف الحالي بـ: ':'الملف المختار: ')+selectedFile.name:(modal.mode==='edit'?'اختر ملفًا جديدًا لاستبدال الملف الحالي (اختياري)':'اختر ملفًا (PDF/JPG/PNG، حد أقصى 10 ميجابايت)')}</span>
   {selectedFile&&<span style={{display:'inline-flex',alignItems:'center',gap:8}}><small className="hint" style={{marginTop:0}}>{(selectedFile.size/1024).toFixed(1)} KB — {selectedFile.type}</small><button type="button" className="iconbutton" aria-label="إلغاء اختيار الملف" onClick={clearSelectedFile}><X size={12}/></button></span>}
  </label>
- </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.mode==='edit'?'حفظ التعديلات':'حفظ الشهادة'}</button><button type="button" className="secondary" onClick={closeModal}>إلغاء</button></div></form></section></div>}
+ </fieldset>{error&&<p className="error" role="alert" style={{margin:'0 25px 20px'}}>{error}</p>}<div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.mode==='edit'?'حفظ التعديلات':'حفظ الشهادة'}</button><button type="button" className="secondary" onClick={closeModal}>إلغاء</button></div></form></section></div>}
  </div>;
 }
