@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>توجيه إلزامي جديد — محاكاة النافذة</title>
+<link rel="stylesheet" href="file:///home/z/my-project/airplan1/app/globals.css"/>
+</head>
+<body>
+<div class="overlay">
+ <section class="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label="توجيه إلزامي جديد">
+  <div class="sectionhead"><div><h2>توجيه إلزامي جديد</h2><p>سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.</p></div><button type="button" class="iconbutton" aria-label="إغلاق"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
+  <form autocomplete="off"><fieldset class="formfieldset">
+  <div class="formgrid ad-form">
+   <p class="ad-form-sec">بيانات التوجيه</p>
+   <label>رقم التوجيه *<input class="mono" required value="" placeholder="EASA AD 2026-0154R1"/></label>
+   <label>النوع *<select><option>توجيه إلزامي (AD)</option><option>لوائح الخدمة الإلزامية (SB)</option></select></label>
+   <label>تاريخ الإصدار *<input type="date" value="2026-11-01"/></label>
+   <label>الموعد النهائي<input type="date" value="2026-06-30"/></label>
+   <label class="ad-wide">الموضوع *<input value="فحص تفصيلي للهيكل الرئيسي وفق النشرة المعتمدة"/></label>
+   <p class="ad-form-sec">الامتثال والتكرار</p>
+   <label>الجهة المصدرة<input value="EASA" placeholder="FAA / EASA / CAA…"/></label>
+   <label>الإصدار (Revision)<input class="mono" value="R2" placeholder="R1 / R2…"/></label>
+   <label>فئة الامتثال<select><option value="">—</option><option>فحص / تفتيش</option><option>تعديل</option><option>إصلاح</option><option>استبدال</option><option>تحديث الدلائل</option><option>أخرى</option></select></label>
+   <label>الطرازات المنطبقة (فاصلة بينها)<small style="display:block;color:#64748b">الأسطول: A320، A321</small><input value="A320, A321" placeholder="A320, A321"/><small style="display:block;color:#64748b">اتركه فارغًا لينطبق على كامل الأسطول</small></label>
+   <label class="check"><input type="checkbox"/> توجيه تكراري (Repetitive AD)</label>
+   <label>مدة التكرار (يوم)<input type="number" placeholder="200" disabled/></label>
+   <label class="ad-wide">يحل محل التوجيه<input class="mono" value="" placeholder="رقم الإصدار السابق إن وجد"/></label>
+   <p class="ad-form-sec">المصدر وطريقة الامتثال</p>
+   <div class="ad-wide"><label class="doc-ref-field"><span>مرجع المصدر<span class="required-mark" aria-hidden="true"> *</span></span><div class="doc-ref-input-row"><input type="text" value="EASA AD 2026-0154R1" placeholder="اكتب مرجعاً نصياً أو اربط وثيقة من المكتبة"/><button type="button" class="doc-ref-link-btn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg> ربط</button></div></label></div>
+   <label class="ad-wide">طريقة الامتثال *<textarea style="min-height:80">فحص غير إتلافي للوصلات الهيكلية وفق النشرة، مع توثيق النتائج في سجل الامتثال.</textarea></label>
+  </div>
+  </fieldset><div class="modalfoot"><button type="submit" class="primary">حفظ التوجيه</button><button type="button" class="secondary">إلغاء</button></div></form>
+ </section>
+</div>
+</body>
+</html>

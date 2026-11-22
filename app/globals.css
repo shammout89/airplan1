@@ -365,4 +365,17 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .flight-detail-counters>div{display:flex;flex-direction:column;gap:2px}
 .flight-detail-counters strong{font-size:10px;color:#7a8a99}
 .flight-detail-counters span{font-size:15px;font-weight:600;color:#172a3c}
+/* AD/SB directive modal (0.18.1) — single aligned grid, section headings, wide rows */
+.ad-directive-modal{width:880px;max-width:calc(100vw - 48px)}
+.ad-directive-modal>.sectionhead{position:sticky;top:0;background:#fff;z-index:2}
+.ad-directive-modal .modalfoot{position:sticky;bottom:0;background:#fff;z-index:2;flex-wrap:wrap}
+.ad-form{padding:18px 25px 24px;row-gap:16px}
+.ad-form-sec{grid-column:1/-1;margin:12px 0 0;font-size:11px;font-weight:bold;color:#08685d;border-bottom:1px solid #e2efe9;padding-bottom:7px}
+.ad-form>.ad-form-sec:first-child{margin-top:0}
+.ad-wide{grid-column:1/-1;min-width:0}
+.ad-form label{min-width:0}
+.ad-form>label.check{align-self:end;min-height:42px}
+.ad-form label.check input[type=checkbox]{width:17px;height:17px;accent-color:#08766b;flex:0 0 auto}
+.ad-form input,.ad-form select,.ad-form textarea{min-width:0;max-width:100%}
+@media(max-width:760px){.ad-directive-modal .modalfoot{padding:14px 16px}.ad-directive-modal .modalfoot>button{flex:1 1 auto;min-height:42px}}
 @media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}}

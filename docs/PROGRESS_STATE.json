@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.18.0",
- "updatedAt": "2026-11-22T18:40:00.000Z",
+ "release": "0.18.1",
+ "updatedAt": "2026-11-22T19:40:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
  "sourceFiles": 325,
  "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
- "scope": "AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
+ "scope": "0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
  "completionRule": {
   "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
   "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",

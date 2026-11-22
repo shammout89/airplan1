@@ -1,0 +1,65 @@
+{
+ "release": "0.18.1",
+ "date": "2026-11-22",
+ "scope": "Directive modal alignment: single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date. Zero field/schema/API changes.",
+ "checks": [
+  {
+   "name": "strict TypeScript",
+   "command": "npx tsc --noEmit",
+   "result": "pass",
+   "evidence": "typescript.log"
+  },
+  {
+   "name": "production build (Docker target)",
+   "command": "npm run build:docker",
+   "result": "pass",
+   "evidence": "build.log"
+  },
+  {
+   "name": "full regression suite (44 groups incl. 799 API + 245 production HTTP + 31 component)",
+   "command": "npm run test:docker",
+   "result": "pass",
+   "exit": 0,
+   "evidence": "regression-full-suite.log"
+  },
+  {
+   "name": "AirworthinessDirectives component checks",
+   "result": "31/31 pass",
+   "detail": "add-dialog field order, labels, edit-dialog select order and lifecycle preserved"
+  }
+ ],
+ "visual": [
+  {
+   "file": "add-desktop.png",
+   "viewport": "1280x960",
+   "mode": "add",
+   "confirms": "two aligned columns, section headings, full-width subject, sticky footer"
+  },
+  {
+   "file": "add-bottom.png",
+   "viewport": "1280x960",
+   "mode": "add scrolled",
+   "confirms": "full-width source reference + compliance method, LTR mono fields, recurring checkbox aligned with interval input"
+  },
+  {
+   "file": "edit-bottom.png",
+   "viewport": "1280x960",
+   "mode": "edit",
+   "confirms": "supersedes + state side by side, linked doc chip, checked recurring aligned"
+  },
+  {
+   "file": "add-mobile-bottom.png",
+   "viewport": "390x844",
+   "mode": "add",
+   "confirms": "single column collapse and footer buttons"
+  },
+  {
+   "file": "add.html",
+   "detail": "DOM harness of the rendered modal markup with production globals.css"
+  },
+  {
+   "file": "edit.html",
+   "detail": "edit-mode harness"
+  }
+ ]
+}

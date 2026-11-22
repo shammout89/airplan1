@@ -350,31 +350,29 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}><div className="sectionhead"><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}><div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
- <form onSubmit={save}><fieldset disabled={busy}>
- <div className="formgrid">
-  <label>رقم التوجيه *<input required value={modal.directiveNumber} onChange={e=>setModal({...modal,directiveNumber:e.target.value})} maxLength={100}/></label>
+ <form onSubmit={save} autoComplete="off"><fieldset className="formfieldset" disabled={busy}>
+ <div className="formgrid ad-form">
+  <p className="ad-form-sec">بيانات التوجيه</p>
+  <label>رقم التوجيه *<input className="mono" required autoFocus value={modal.directiveNumber} onChange={e=>setModal({...modal,directiveNumber:e.target.value})} maxLength={100} placeholder="EASA AD 2026-0154R1"/></label>
   <label>النوع *<select value={modal.directiveType} onChange={e=>setModal({...modal,directiveType:e.target.value})}>{types.map(t=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
- </div>
- <div className="formgrid"><label>تاريخ الإصدار *<input type="date" required value={modal.issueDate} onChange={e=>setModal({...modal,issueDate:e.target.value})}/></label><label>الموعد النهائي<input type="date" value={modal.deadline||''} onChange={e=>setModal({...modal,deadline:e.target.value})}/></label></div>
- <label>الموضوع *<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
- <div className="formgrid">
+  <label>تاريخ الإصدار *<input type="date" required value={modal.issueDate} onChange={e=>setModal({...modal,issueDate:e.target.value})}/></label>
+  <label>الموعد النهائي<input type="date" min={modal.issueDate||undefined} value={modal.deadline||''} onChange={e=>setModal({...modal,deadline:e.target.value})}/></label>
+  <label className="ad-wide">الموضوع *<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
+  <p className="ad-form-sec">الامتثال والتكرار</p>
   <label>الجهة المصدرة<input value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} maxLength={150} placeholder="FAA / EASA / CAA…"/></label>
-  <label>الإصدار (Revision)<input value={modal.revision} onChange={e=>setModal({...modal,revision:e.target.value})} maxLength={40}/></label>
- </div>
- <div className="formgrid">
+  <label>الإصدار (Revision)<input className="mono" value={modal.revision} onChange={e=>setModal({...modal,revision:e.target.value})} maxLength={40} placeholder="R1 / R2…"/></label>
   <label>فئة الامتثال<select value={modal.complianceCategory} onChange={e=>setModal({...modal,complianceCategory:e.target.value})}><option value="">—</option>{categories.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
   <label>الطرازات المنطبقة (فاصلة بينها){modelsHint&&<small style={{display:'block',color:'#64748b'}}>الأسطول: {modelsHint}</small>}<input value={modal.applicableModelsText} onChange={e=>setModal({...modal,applicableModelsText:e.target.value})} placeholder="A320, A321"/><small style={{display:'block',color:'#64748b'}}>اتركه فارغًا لينطبق على كامل الأسطول</small></label>
- </div>
- <div className="formgrid">
   <label className="check"><input type="checkbox" checked={modal.recurring} onChange={e=>setModal({...modal,recurring:e.target.checked})}/> توجيه تكراري (Repetitive AD)</label>
-  <label>مدة التكرار (يوم)<input type="number" min={1} max={36500} step={1} required={modal.recurring} disabled={!modal.recurring} value={modal.recurringIntervalDays} onChange={e=>setModal({...modal,recurringIntervalDays:e.target.value})}/></label>
+  <label>مدة التكرار (يوم)<input type="number" min={1} max={36500} step={1} required={modal.recurring} disabled={!modal.recurring} value={modal.recurringIntervalDays} onChange={e=>setModal({...modal,recurringIntervalDays:e.target.value})} placeholder="200"/></label>
+  <label className={modal.id?'':'ad-wide'}>يحل محل التوجيه<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
+  {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:'#64748b'}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
+  <p className="ad-form-sec">المصدر وطريقة الامتثال</p>
+  <div className="ad-wide"><DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} documentVersionId={modal.sourceDocumentVersionId||''} onChange={(text:string,docVersionId:string)=>setModal({...modal,sourceReference:text,sourceDocumentVersionId:docVersionId})}/></div>
+  <label className="ad-wide">طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </div>
- <label>يحل محل التوجيه<input value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
- {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:'#64748b'}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
- <DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} documentVersionId={modal.sourceDocumentVersionId||''} onChange={(text:string,docVersionId:string)=>setModal({...modal,sourceReference:text,sourceDocumentVersionId:docVersionId})}/>
- <label>طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.id?'حفظ التغييرات':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setModalError('')}}>إلغاء</button></div></form></section></div>}
  {complianceModal&&<div className="overlay" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={`امتثال ${complianceModal.directiveNumber} للطائرة ${complianceModal.aircraftName}`}><div className="sectionhead"><div><h2>امتثال التوجيه {complianceModal.directiveNumber}</h2><p className="hint">الطائرة: <span className="mono">{complianceModal.aircraftName}</span></p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
