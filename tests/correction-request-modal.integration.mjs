@@ -33,12 +33,14 @@ const correction={
  data:{
   reference:'COR-TEST-001',
   reason:'تصحيح قراءة عدادات موثق بمستند تدقيق معتمد',
+  reasonCode:'audit_finding',
   aircraftId:'plane-1',
   before:{hours:121.5,cycles:46},
   proposed:{hours:130,cycles:48},
   impacts:[{message:'يتغير المتبقي للاستحقاق؛ حدود الصيانة نفسها لا تتغير',before:{hours:121.5,cycles:46},after:{hours:130,cycles:48}}]
  }
 };
+const legacyCorrection={id:'corr-0',kind:'counters',state:'draft',etag:'e0',target_id:'plane-1',data:{reference:'COR-TEST-000',reason:'مسودة قديمة قبل إضافة رمز السبب',aircraftId:'plane-1',before:{hours:121.5,cycles:46},proposed:{hours:122,cycles:46},impacts:[]}};
 
 globalThis.fetch=async(url)=>{
  const u=new URL(String(url),'https://test.local');
@@ -56,7 +58,7 @@ try{
    mode:'corrections',
    aircraft:[aircraft],
    flights:[],
-   corrections:[correction],
+   corrections:[correction,legacyCorrection],
    entries:[],
    records:[],
    permissions:['read','request_correction','submit','review','approve'],
@@ -65,12 +67,15 @@ try{
  });
 
  // 1) Detail panel: approval path stepper and delta chips in compare table
- await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/عرض القيم والأثر/}))});
+ assert(win.document.body.textContent.includes('نتيجة تدقيق داخلي أو جهة رقابية'),'structured reason code badge renders in requests table');
+ assert(win.document.body.textContent.includes('غير محدد'),'legacy row without reason code shows غير محدد fallback');
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[0])});
  await waitFor(()=>win.document.querySelector('.corr-steps'));
  const steps=[...win.document.querySelectorAll('.corr-step')];
  assert.equal(steps.length,4,'approval path renders four steps');
  assert(steps.some(s=>s.className.includes('now')&&s.textContent.includes('إرسال للمراجعة')),'current step highlighted');
  assert(win.document.querySelector('.corr-detail-meta')?.textContent.includes('JY-TEST'),'target meta shows aircraft');
+ assert(win.document.querySelector('.corr-detail-meta')?.textContent.includes('رمز السبب: نتيجة تدقيق داخلي أو جهة رقابية'),'detail meta shows structured reason code');
  assert(win.document.body.textContent.includes('+8.5 FH'),'compare table shows FH delta chip');
  assert(win.document.body.textContent.includes('+2 FC'),'compare table shows FC delta chip');
  assert(win.document.body.textContent.includes('الأثر على الأصل عند الاعتماد فقط'),'detail describes independent approval');
@@ -98,17 +103,23 @@ try{
  await act(async()=>{fireEvent.change(cyclesInput,{target:{value:'48'}})});
  await waitFor(()=>dialog.textContent.includes('+2 FC'),'live FC delta appears while typing');
 
- // 4) Reason field is a bounded textarea
+ // 4) Reason field is a bounded textarea, structured reason code select is mandatory
  const reason=getByRole(win.document,'textbox',{name:/سبب التصحيح/});
  assert.equal(reason.tagName,'TEXTAREA','reason rendered as textarea');
  assert.equal(reason.getAttribute('maxlength'),'2000','reason bounded to server-side limit');
+ const reasonSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر الرمز من القائمة المعتمدة…');
+ assert(reasonSelect,'reason code select rendered in documentation section');
+ assert.equal(reasonSelect.options.length,7,'six standard reason codes plus placeholder');
+ assert.equal(reasonSelect.getAttribute('required'),'','reason code is mandatory');
+ await act(async()=>{fireEvent.change(reasonSelect,{target:{value:'data_entry'}})});
+ assert.equal(reasonSelect.value,'data_entry','reason code selectable');
 
  // 5) Cancel closes the modal without side effects
  const cancel=[...getAllByRole(win.document,'button')].find(b=>b.textContent==='إلغاء');
  await act(async()=>{fireEvent.click(cancel)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal');
 
- console.log('18 correction request modal UI checks passed: approval path stepper, delta chips in compare table, sectioned request modal with target context card, live current/proposed deltas, bounded reason textarea, cancel closes.');
+ console.log('28 correction request modal UI checks passed: approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select (6 standard codes), live current/proposed deltas, bounded reason textarea, cancel closes.');
 }finally{
  await act(async()=>root.unmount());
  win.close();
