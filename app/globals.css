@@ -365,4 +365,4 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .flight-detail-counters>div{display:flex;flex-direction:column;gap:2px}
 .flight-detail-counters strong{font-size:10px;color:#7a8a99}
 .flight-detail-counters span{font-size:15px;font-weight:600;color:#172a3c}
-@media print{.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}}
+@media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}}
