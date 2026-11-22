@@ -338,3 +338,17 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .task-actions-cell .enginebutton{margin-top:0;min-height:30px;padding:6px 11px;font-size:10px}
 .task-secondary-links{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center}
 @media(max-width:760px){.lifecycle-steps{grid-template-columns:1fr}.lifecycle-waiting{width:100%}}
+.exec-summary-chip small{font-weight:400;opacity:.85}
+/* DocumentReferenceField: hybrid text + document link */
+.doc-ref-field{display:flex;flex-direction:column;gap:4px}
+.doc-ref-input-row{display:flex;gap:6px;align-items:center}
+.doc-ref-input-row input{flex:1}
+.doc-ref-input-row input.doc-ref-linked{border-color:#0b746b;background:#f0f6f4}
+.doc-ref-link-btn{display:flex;align-items:center;gap:4px;border:1px solid #d8e4e8;border-radius:6px;background:#f8fbfb;color:#3c5868;padding:6px 10px;font-size:11px;font-weight:600;cursor:pointer;white-space:nowrap}
+.doc-ref-link-btn:hover{background:#eff7f5;border-color:#bfe2d2}
+.doc-ref-picker{margin-top:4px;border:1px solid #0b746b;border-radius:6px;padding:6px;font-size:12px;background:#fff}
+.doc-ref-linked-info{display:flex;align-items:center;gap:6px;font-size:11px;color:#0b6a5f;background:#e7f4f1;border:1px solid #bfe2d2;border-radius:6px;padding:4px 8px;margin-top:2px}
+.doc-ref-linked-info a{color:#0b6a5f;font-weight:600;text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.doc-ref-linked-info a:hover{text-decoration:underline}
+.doc-ref-unlink{border:0;background:transparent;color:#b91c1c;cursor:pointer;padding:2px;display:flex;align-items:center}
+.doc-ref-unlink:hover{color:#991b1b}

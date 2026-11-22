@@ -3,6 +3,7 @@ import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes} from '../../lib/task-approval';
 import {roleLabels} from '../../lib/permissions';
+import DocumentReferenceField from './DocumentReferenceField';
 
 export default function TaskApprovalPolicy(){
  const [view,setView]=useState<any>(null),[form,setForm]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[programMode,setProgramMode]=useState<'two_person'|'three_person'>('three_person'),[programPrevId,setProgramPrevId]=useState<string|null>(null),[programBusy,setProgramBusy]=useState(false),[programMessage,setProgramMessage]=useState(''),[programError,setProgramError]=useState('');
@@ -19,7 +20,7 @@ export default function TaskApprovalPolicy(){
  <p className="hint">الإداري: الملاحظة الإدارية فقط بعد اعتماد سابق. الفني: إنشاء مهمة، أو تغيير اسم المهمة أو الطائرة أو المرجع أو الحدود أو البرنامج أو الحقول المخصصة. التغيير الفني يبقى فنيًا خلال دورة الطلب.</p>
  <h3>أدوار المراجعة الفنية في مسار الثلاثة أشخاص</h3>{roles('reviewerRoles',['admin','reviewer'])}<h3>أدوار الاعتماد في كلا المسارين</h3>{roles('approverRoles',['admin','approver'])}
  <label className="check"><input type="checkbox" checked={form.requireDocument} onChange={e=>change('requireDocument',e.target.checked)}/>إلزام مستند منشور مرتبط بالمهمة، مع تثبيت إصداره عند الإرسال</label>
- <div className="formgrid"><label>مرجع إجراء الشركة<input required minLength={3} maxLength={200} value={form.procedureReference} onChange={e=>change('procedureReference',e.target.value)}/></label><label>سبب تغيير السياسة<textarea required minLength={10} maxLength={1000} value={form.changeReason} onChange={e=>change('changeReason',e.target.value)}/></label></div>
+ <div className="formgrid"><DocumentReferenceField label="مرجع إجراء الشركة" required value={form.procedureReference||''} onChange={(text:string)=>change('procedureReference',text)}/><label>سبب تغيير السياسة<textarea required minLength={10} maxLength={1000} value={form.changeReason} onChange={e=>change('changeReason',e.target.value)}/></label></div>
  {[form.routineMode,form.technicalMode].includes('two_person')&&<label className="check notice"><input type="checkbox" required checked={form.combinedAcknowledged} onChange={e=>change('combinedAcknowledged',e.target.checked)}/>أؤكد أن إجراء الشركة يسمح بمسار الشخصين، وأن المعتمد المستقل مسؤول عن المراجعة الفنية والاعتماد مع تسجيل نتيجة المراجعة.</label>}
  {view.canEdit&&<button className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ إصدار السياسة'}</button>}</fieldset></form>
  <p className="hint">الأدوار وحالة الحساب تُدار من «المستخدمون والصلاحيات». تغيير الدور أو تعطيل الحساب يطبق على الإجراءات التالية فورًا. هذه السياسة تخص اعتماد التخطيط؛ اعتماد الإنجاز والإغلاق يحتفظ بمساره المستقل.</p></>}

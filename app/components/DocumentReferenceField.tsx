@@ -1,0 +1,89 @@
+'use client';
+import {useEffect,useState} from 'react';
+import {FileText,Link2,X,ExternalLink} from 'lucide-react';
+import {apiFetch} from '../client-fetch';
+
+/**
+ * DocumentReferenceField: a hybrid field that accepts BOTH a text reference
+ * (for external systems like ACARS, FDR, paper ATL) AND an optional link
+ * to a published document in the system's document library.
+ *
+ * UI:
+ *   [text input....................] [📋 ربط]
+ *   └ if linked: 📄 filename.pdf — [عرض] [إزالة]
+ *
+ * When the user clicks "ربط", a dropdown of published documents appears.
+ * Selecting one fills the text field with the document's file name and
+ * stores the version ID for the link.
+ */
+export default function DocumentReferenceField({
+ label,value='',documentVersionId='',onChange,required=false,disabled=false,placeholder='اكتب مرجعاً نصياً أو اربط وثيقة من المكتبة'
+}:{label:string;value?:string;documentVersionId?:string;onChange:(text:string,docVersionId:string)=>void;required?:boolean;disabled?:boolean;placeholder?:string}){
+ const [docs,setDocs]=useState<any[]>([]);
+ const [showPicker,setShowPicker]=useState(false);
+ const [linkedDoc,setLinkedDoc]=useState<any>(null);
+
+ useEffect(()=>{
+  apiFetch('/api/documents').then(r=>r.ok?r.json():null).then((j:any)=>{
+   if(j){
+    // Flatten: collect all published versions with their parent document info
+    const versions:any[]=[];
+    for(const doc of j.documents||[]){
+     const docVersions=(j.versions||[]).filter((v:any)=>v.document_id===doc.id&&v.published);
+     for(const v of docVersions){
+      versions.push({versionId:v.id,fileName:v.file_name,revision:v.revision,docCode:doc.code,docTitle:doc.data?.title||doc.code,digest:v.digest});
+     }
+    }
+    setDocs(versions);
+    // Find currently linked doc
+    if(documentVersionId){
+     const found=versions.find(v=>v.versionId===documentVersionId);
+     if(found)setLinkedDoc(found);
+    }
+  }}).catch(()=>{});
+ },[documentVersionId]);
+
+ function linkDoc(versionId:string){
+  if(!versionId){setLinkedDoc(null);onChange(value,'');return;}
+  const doc=docs.find(d=>d.versionId===versionId);
+  if(doc){
+   setLinkedDoc(doc);
+   // Fill the text field with the document name if empty or if it was the previous linked name
+   const textToUse=value&&!linkedDoc?value:doc.fileName;
+   onChange(textToUse,versionId);
+  }
+  setShowPicker(false);
+ }
+
+ function unlinkDoc(){
+  setLinkedDoc(null);
+  onChange(value,'');
+ }
+
+ return <label className="doc-ref-field">
+  <span>{label}{required&&<span className="required-mark" aria-hidden="true"> *</span>}</span>
+  <div className="doc-ref-input-row">
+   <input type="text" aria-label={label} value={value} required={required} disabled={disabled} placeholder={placeholder}
+    onChange={e=>onChange(e.target.value,documentVersionId)}
+    className={linkedDoc?'doc-ref-linked':''}/>
+   {!disabled&&<button type="button" className="doc-ref-link-btn" onClick={()=>setShowPicker(!showPicker)} title="ربط وثيقة من المكتبة">
+    <Link2 size={14}/> ربط
+   </button>}
+  </div>
+  {showPicker&&!disabled&&(
+   <select className="doc-ref-picker" autoFocus onChange={e=>linkDoc(e.target.value)} value="">
+    <option value="">— اختر وثيقة منشورة —</option>
+    {docs.map(d=><option key={d.versionId} value={d.versionId}>{d.docCode} / {d.revision} — {d.fileName}</option>)}
+   </select>
+  )}
+  {linkedDoc&&(
+   <div className="doc-ref-linked-info">
+    <FileText size={13}/>
+    <a href={'/api/documents?version='+encodeURIComponent(linkedDoc.versionId)} target="_blank" rel="noreferrer">
+     {linkedDoc.docCode} / {linkedDoc.revision} — {linkedDoc.fileName}
+    </a>
+    <button type="button" className="doc-ref-unlink" onClick={unlinkDoc} disabled={disabled} title="إزالة الربط"><X size={12}/></button>
+   </div>
+  )}
+ </label>;
+}

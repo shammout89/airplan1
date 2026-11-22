@@ -2,6 +2,7 @@
 import {useEffect,useState} from 'react';
 import {Plus,X,FileText,Check,AlertTriangle,Clock,XCircle,MinusCircle} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
+import DocumentReferenceField from './DocumentReferenceField';
 
 const statusIcons:any={compliant:Check,in_progress:Clock,overdue:AlertTriangle,not_applicable:MinusCircle};
 const statusColors:any={compliant:'#15803d',in_progress:'#1e73be',overdue:'#b91c1c',not_applicable:'#6b7280'};
@@ -36,7 +37,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  </div>
  <div className="formgrid"><label>تاريخ الإصدار *<input type="date" required value={modal.issueDate} onChange={e=>setModal({...modal,issueDate:e.target.value})}/></label><label>الموعد النهائي<input type="date" value={modal.deadline} onChange={e=>setModal({...modal,deadline:e.target.value})}/></label></div>
  <label>الموضوع *<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
- <label>مرجع المصدر *<input required value={modal.sourceReference} onChange={e=>setModal({...modal,sourceReference:e.target.value})} maxLength={200}/></label>
+ <DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} onChange={(text:string)=>setModal({...modal,sourceReference:text})}/>
  <label>طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>setModal(null)}>إلغاء</button></div></form></section></div>}
  </div>;
