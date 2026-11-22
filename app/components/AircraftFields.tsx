@@ -25,13 +25,19 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
   return null;
  };
  const lockBadge=(reason:string)=><span className="aircraft-lock-hint" role="img" aria-label={'حقل مقفل: '+reason} title={'حقل مقفل: '+reason}><Lock size={12}/></span>;
+ // Identity fields that lock after profile verification (Option B: identity locked, operational editable)
+ const IDENTITY_KEYS=['name','msn','icaoType','engineModel','apuModel','manufactureDate','deliveryDate','operatorEntryDate'];
+ const profileLocked=data.profileStatus==='verified';
  const input=(key:string,label:string,type='text',extra:any={})=>{
   const locked=lockReason(extra);
-  return <label key={key} style={{order:position(key)}} className={locked?'aircraft-field-locked':''}>{mark(key,label)}{locked&&lockBadge(locked)}{type==='date'?<AircraftDateInput aria-label={label} value={data[key]??''} onChange={value=>change(key,value)} {...extra}/>:<input aria-required={requiredFields.has(key)||undefined} type={type} value={data[key]??''} onChange={e=>change(key,e.target.value)} maxLength={type==='text'?key==='counterSource'?500:150:undefined} min={type==='number'?0:undefined} step={type==='number'?(key.toLowerCase().includes('cycles')?1:'any'):undefined} {...extra}/>}</label>;
+  const idLocked=profileLocked&&IDENTITY_KEYS.includes(key)&&!locked;
+  const finalLocked=locked||idLocked;
+  const finalExtra={...extra,...(idLocked?{readOnly:true,'data-lock-reason':'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل'}:{})};
+  return <label key={key} style={{order:position(key)}} className={finalLocked?'aircraft-field-locked':''}>{mark(key,label)}{finalLocked&&lockBadge(locked||'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل')}{type==='date'?<AircraftDateInput aria-label={label} value={data[key]??''} onChange={value=>change(key,value)} {...finalExtra}/>:<input aria-required={requiredFields.has(key)||undefined} type={type} value={data[key]??''} onChange={e=>change(key,e.target.value)} maxLength={type==='text'?key==='counterSource'?500:150:undefined} min={type==='number'?0:undefined} step={type==='number'?(key.toLowerCase().includes('cycles')?1:'any'):undefined} {...finalExtra}/>}</label>;
  };
  function selectReference(type:ReferenceType,id:string){if(id.startsWith('__legacy__'))return;onChange(changeAircraftReference(data,type,catalog.find(r=>r.id===id&&r.data.type===type)))}
  const select=(type:ReferenceType)=>{const def=referenceTypes[type],choice=aircraftReferenceOptions(catalog,data,type,previous),hint=def.parent&&!choice.parentId?'اختر '+referenceTypes[def.parent].singular+' أولًا':!choice.hasActive?(def.parent?'لا توجد تعريفات نشطة مرتبطة بالاختيار الحالي؛ راجع ارتباطاتها في الإعدادات':'لا توجد خيارات نشطة؛ تُدار هذه القائمة من الإعدادات ← البيانات الأساسية للطائرات'):choice.legacy?'المسمى السابق محفوظ. اختر تعريفًا من القوائم عند تحديث بيانات الهوية.':def.parent?'تظهر التعريفات التابعة للاختيار السابق فقط.':undefined;
-  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={catalogLoading||!!catalogError||!!def.parent&&!choice.parentId} order={position(def.field)} hint={hint}/>;
+  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={(catalogLoading||!!catalogError||!!def.parent&&!choice.parentId)||profileLocked} order={position(def.field)} hint={profileLocked?'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل':hint}/>;
  };
  const catalogIssues=catalogState.ready&&!catalogError?aircraftCatalogSelectionIssues(data,previous,catalog):[];
   const changed=previous&&aircraftCriticalChanged(previous,data),issues=aircraftIssues(data.profileStatus==='verified'&&!changed?data:{...data,catalogVersion:1}),block=aircraftPlanningBlock(data);
