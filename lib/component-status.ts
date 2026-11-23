@@ -87,7 +87,7 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
   if(f.doc==='without'&&componentDocInfo(c.data).present)return false;
   if(f.btb&&componentBtbStatus(c).id!==f.btb)return false;
   if(q){
-   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer].map(v=>String(v||'')).join(' ').toLowerCase();
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!hay.includes(q.toLowerCase()))return false;
   }
   return true;
@@ -166,13 +166,16 @@ export function componentBtbStatus(row:any):{id:ComponentBtbId,cls:string,label:
  if(llp&&(hasLimit||hasCycles))return {id:'gap',cls:'soon',label:'سجل بحاجة توثيق',hint:'قطعة محدودة العمر بحد دورات دون توثيق Back-to-Birth متصل — العمر المتبقي لا يُثبت عند التدقيق أو إعادة التأجير'};
  return {id:'unknown',cls:'closed',label:'لم يوثق التتبع المتصل',hint:'سجل Back-to-Birth غير موثق بعد — علّم «سجل متصل منذ الولادة» بعد مراجعة السلسلة كاملة'};
 }
-// تنبيهات ناعمة قبل الحفظ (0.30.0): لا تمنع الحفظ؛ ترفع جودة التوثيق وفق ممارسات AMOS/TRAX
-export function componentFormWarnings(form:any):string[]{
+// تنبيهات ناعمة قبل الحفظ (0.30.0 / 0.31.0): لا تمنع الحفظ؛ ترفع جودة التوثيق وفق ممارسات AMOS/TRAX.
+// 0.31.0: عند تعديل سجل قائم موثق بوثيقة إصدار دون ملف ممسوح يُنصح بإرفاق النسخة (PDF/صورة)
+// — لا يُطبق على السجلات الجديدة لأن رفع الملف يتطلب حفظ السجل أولًا لوجود هوية التخزين.
+export function componentFormWarnings(form:any,opts:{editing?:boolean,hasFile?:boolean}={}):string[]{
  const w:string[]=[];
  if(!form)return w;
  if(!RELEASE_DOC_TYPES[String(form.releaseDocType||'')])w.push('المكوّن بلا وثيقة إصدار — اللوائح تشترط وثيقة إصدار معتمدة (EASA Form 1 أو FAA 8130-3) قبل التركيب على الطائرة؛ سجّلها عند توفرها');
  if(componentBtbStatus({data:form}).id==='gap')w.push('قطعة محدودة العمر بحد دورات دون توثيق Back-to-Birth متصل — فعّل علامة «سجل متصل منذ الولادة» بعد مراجعة السلسلة كاملة');
  if(form.btbConfirmed===true&&num(form.totalCycles)===null)w.push('توثيق Back-to-Birth بلا عداد دورات CSN مسجل — سجّل العدادات لإثبات التتبع');
+ if(opts.editing&&RELEASE_DOC_TYPES[String(form.releaseDocType||'')]&&!opts.hasFile)w.push('وثيقة الإصدار مسجلة دون ملف ممسوح مرفق — أرفق نسخة PDF أو صورة من قسم «وثيقة الإصدار» لتكتمل حقيبة التدقيق');
  return w;
 }
 // حرّاس نموذج تسجيل المكوّن (0.29.0): فحوص قبل الحفظ تمنع الوصول للخادم برسالة عربية واضحة،
@@ -211,7 +214,7 @@ const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/["
 // تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
 // جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
 export function componentCsv(components:any[],aircraftList:any[]):string{
- const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','المرجع','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','التتبع BTB','ملاحظات'];
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','المرجع','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
  const lines=[head.map(csvCell).join(',')];
  for(const c of components||[]){
   const d=c?.data||{},life=c?.life||{},st=componentStatus(c);
@@ -223,7 +226,7 @@ export function componentCsv(components:any[],aircraftList:any[]):string{
    d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
    d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
    d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
-   st.label,c?.forecast?.date||'',d.reference||'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
+   st.label,c?.forecast?.date||'',d.reference||'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
  }
  return lines.join('\r\n');
 }
