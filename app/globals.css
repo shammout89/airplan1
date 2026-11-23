@@ -562,3 +562,23 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .assembly-summary-grid>div{display:flex;flex-direction:column;gap:2px}
 .assembly-summary-grid strong{font-size:10px;color:#7a8a99;text-transform:uppercase;letter-spacing:.5px}
 .assembly-summary-grid span{font-size:12px;color:#172a3c;font-weight:600}
+/* PowerUnits: summary, overhaul bar, quick actions, timeline */
+.pu-summary{margin-bottom:20px}
+.pu-card{position:relative}
+.pu-overhaul-bar{margin:12px 0;padding:8px 0;border-top:1px solid #edf1f4}
+.pu-overhaul-label{display:flex;justify-content:space-between;font-size:10px;margin-bottom:4px;color:#526b7d}
+.pu-overhaul-track{height:6px;background:#e8edf2;border-radius:3px;overflow:hidden}
+.pu-overhaul-fill{height:100%;border-radius:3px;transition:width .3s}
+.pu-quick-actions{display:flex;flex-wrap:wrap;gap:8px 12px;padding:8px 0;border-top:1px solid #edf1f4;margin-top:8px}
+.pu-quick-actions button{font-size:10px;display:flex;align-items:center;gap:4px}
+.pu-timeline{margin-top:20px;padding-top:16px;border-top:1px solid #e1ebe6}
+.pu-timeline h3{font-size:13px;margin:0 0 12px;color:#172a3c}
+.pu-timeline-list{position:relative;padding-inline-start:20px}
+.pu-timeline-list:before{content:'';position:absolute;inset-inline-start:5px;top:0;bottom:0;width:2px;background:#e1ebe6}
+.pu-timeline-item{display:flex;gap:12px;margin-bottom:16px;position:relative}
+.pu-timeline-dot{width:10px;height:10px;border-radius:50%;position:absolute;inset-inline-start:-20px;top:4px;border:2px solid #fff;flex-shrink:0}
+.pu-timeline-dot.event{background:#1e73be}
+.pu-timeline-dot.move{background:#0b746b}
+.pu-timeline-content{flex:1;min-width:0}
+.pu-timeline-content strong{display:block;font-size:12px;color:#172a3c}
+.pu-timeline-content small{display:block;font-size:10px;color:#6c7f8f;line-height:1.6}
