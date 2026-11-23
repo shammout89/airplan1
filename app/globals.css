@@ -201,10 +201,12 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .error-boundary p{color:#5a3a36;line-height:1.7;margin:0 0 20px;overflow-wrap:anywhere}
 .error-boundary-actions{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 /* Aircraft certificates file upload */
-.cert-file-upload{display:block;border:2px dashed #cbd5df;border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;margin-top:12px}
+.cert-file-upload{display:block;border:2px dashed #cbd5df;border-radius:8px;padding:16px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s;margin:12px 25px 0}
 .cert-file-upload:hover{border-color:#0b746b;background:#f0f6f4}
 .cert-file-upload input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
 .cert-file-upload-label{display:flex;align-items:center;justify-content:center;gap:8px;color:#3c5868;font-weight:600;font-size:12px}
+.modal .formgrid .cert-notes{grid-column:1/-1}
+.modal .formgrid .cert-notes textarea{width:100%}
 /* Aircraft certificates summary strip (clickable stat cards = status filters) */
 .cert-summary{grid-template-columns:repeat(5,1fr);padding:0 23px}
 .cert-summary button.stat{text-align:right;justify-content:flex-start;display:block;width:100%;padding:15px 18px;font:inherit;color:inherit}
