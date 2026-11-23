@@ -236,6 +236,10 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .compchip:hover{filter:none;background:#e7f4ec}
 .compchip-reset{background:#fff;color:#a06153;border-color:#e4c7bf}
 .compchip-reset:hover{background:#fdf1ee;filter:none}
+/* فرز رؤوس الأعمدة (0.34.0): زر داخل رأس جدول الأسطول مع سهم الاتجاه النشط — النمط التفاعلي لجداول AMOS/TRAX */
+.thsort{background:none;border:0;padding:0;color:inherit;font:inherit;display:inline-flex;align-items:center;gap:5px;min-height:0}
+.thsort:hover{color:#0b746b;filter:none}
+.thsort .tharrow{font-size:9px;color:#0b746b;min-width:9px}
 @media(max-width:1250px){.comp-summary{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){.comp-summary{grid-template-columns:repeat(2,1fr)}.comp-summary{padding:0 17px}.comp-summary button.stat>strong{font:20px Arial;margin:9px 0 5px}}
 /* Consumption bars (0.28.0): green/amber/red life-consumption indicators — AMOS/TRAX style */

@@ -70,8 +70,13 @@ export function componentSummary(components:any[]):{total:number,expired:number,
  return s;
 }
 
-export type ComponentFilters={query?:string,aircraft?:string,category?:string,condition?:string,status?:string,doc?:string,btb?:string,ownership?:string,sort?:string};
+export type ComponentFilters={query?:string,aircraft?:string,category?:string,condition?:string,status?:string,doc?:string,btb?:string,ownership?:string,sort?:string,dir?:'asc'|'desc'};
 const STATUS_RANK:Record<ComponentStatusId,number>={expired:0,critical:1,error:2,within:3,no_limits:4};
+// ترتيب رؤوس الأعمدة (0.34.0): كل عمود في جدول الأسطول قابل للفرز بالنقر مع عكس الاتجاه —
+// أوضاع إضافية لحالة المستند (صالح ثم محجوز ثم مشتبه بها ثم مستبعد) والموقع (المركب قبل المخزن)
+// بأسلوب جداول AMOS/TRAX، والاتجاه الافتراضي لكل وضع هو الأنسب لقراءة مدير الصيانة.
+export const COMPONENT_SORT_LABELS:Record<string,string>={urgency:'الأقرب للحد أولًا',name:'حسب الاسم',tsn:'الأعلى استخدامًا TSN',condition:'حسب حالة المستند',location:'حسب الطائرة والموقع'};
+const CONDITION_RANK:Record<string,number>={serviceable:0,quarantine:1,suspected:2,scrapped:3};
 // تصفية وترتيب واعي بالاستعجال: بلغ الحد أولًا ثم قريب من الحد ثم تعذر الاحتساب
 // (جودة بيانات تستدعي مراجعة) ثم ضمن الحدود ثم بلا حدود؛ التفريق الداخلي بأقرب متبقي ثم الاسم.
 export function filterComponents(components:any[],aircraftList:any[],f:ComponentFilters):any[]{
@@ -88,17 +93,23 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
   if(f.btb&&componentBtbStatus(c).id!==f.btb)return false;
   if(f.ownership&&String(c.data.ownershipClass||'')!==f.ownership)return false;
   if(q){
-   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.data.svFacility,c.data.svWorkscope,c.data.svReference,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.data.acqSupplier,c.data.acqReference,c.data.svFacility,c.data.svWorkscope,c.data.svReference,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!hay.includes(q.toLowerCase()))return false;
   }
   return true;
  });
  const days=(c:any)=>{const d=componentMinRemainingDays(c.life);return d===null?Number.POSITIVE_INFINITY:d};
  const byName=(a:any,b:any)=>String(a.data.name).localeCompare(String(b.data.name),'ar');
+ const planeLabel=(c:any)=>{const p=aircraftList?.find((p:any)=>p.id===c.data.installation?.aircraftId);return String(p?.data?.name??p?.name??'')};
  const sorted=[...rows];
- if(f.sort==='name')sorted.sort(byName);
- else if(f.sort==='tsn')sorted.sort((a,b)=>(num(b.life?.hours)??-1)-(num(a.life?.hours)??-1)||(num(b.life?.cycles)??-1)-(num(a.life?.cycles)??-1)||byName(a,b));
- else sorted.sort((a,b)=>STATUS_RANK[componentStatus(a).id]-STATUS_RANK[componentStatus(b).id]||days(a)-days(b)||byName(a,b));
+ const cmp=(a:any,b:any)=>{
+  if(f.sort==='name')return byName(a,b);
+  if(f.sort==='tsn')return (num(b.life?.hours)??-1)-(num(a.life?.hours)??-1)||(num(b.life?.cycles)??-1)-(num(a.life?.cycles)??-1)||byName(a,b);
+  if(f.sort==='condition')return (CONDITION_RANK[String(a.data.condition)]??9)-(CONDITION_RANK[String(b.data.condition)]??9)||planeLabel(a).localeCompare(planeLabel(b),'ar')||byName(a,b);
+  if(f.sort==='location'){const ia=a.data.installation?0:1,ib=b.data.installation?0:1;return ia-ib||planeLabel(a).localeCompare(planeLabel(b),'ar')||String(a.data.installation?.position||'').localeCompare(String(b.data.installation?.position||''),'ar')||byName(a,b);}
+  return STATUS_RANK[componentStatus(a).id]-STATUS_RANK[componentStatus(b).id]||days(a)-days(b)||byName(a,b);
+ };
+ if(f.dir==='desc')sorted.sort((a,b)=>cmp(b,a));else sorted.sort(cmp);
  return sorted;
 }
 
@@ -165,6 +176,17 @@ export function componentOwnershipInfo(d:any):{present:boolean,label:string,phra
  const party=String(d?.ownershipParty||'').trim();
  return {present:true,label,phrase:party?`${label} — الجهة: ${party}`:label};
 }
+// مراجع الاقتناء (0.34.0): المورّد وتاريخ الاقتناء والمرجع المالي / التعاقدي — البُعد الذي
+// يوثق مصدر القطعة وسلسلة الشراء ويخدم جلسات التدقيق وإعادة تسليم الطائرات المؤجرة؛
+// نصوص موحّدة بين لوحة التفاصيل والبحث والتصدير بلا أي قراءة خارج السجل نفسه.
+export function componentAcqInfo(d:any):{present:boolean,phrase:string,reference:string}{
+ const supplier=String(d?.acqSupplier||'').trim(),date=String(d?.acqDate||'').trim(),reference=String(d?.acqReference||'').trim();
+ if(!supplier&&!date&&!reference)return {present:false,phrase:'',reference:''};
+ const parts:string[]=[];
+ if(supplier)parts.push('المورّد: '+supplier);
+ if(date)parts.push('بتاريخ '+date);
+ return {present:true,phrase:parts.length?parts.join(' — '):'مرجع مالي / تعاقدي مسجل',reference};
+}
 // منذ آخر تركيب معتمد (0.32.0): TSI/CSI — يُشتق نقياً من السجل نفسه: تاريخ التركيب
 // مخزّن في كائن installation عند اعتماد الحركة، والفارق بين العدادات الحالية وعدادات
 // بداية التركيب (totalHours/totalCycles المحفوظة مع السجل) هو الزمن المستهلك على الموضع.
@@ -228,6 +250,7 @@ export function componentFormGuards(form:any,existing:any[],currentId?:string|nu
  if(docType&&!String(form?.releaseDocDate||'').trim())return 'وثيقة الإصدار تحتاج تاريخ الوثيقة';
  if(form?.releaseDocDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.releaseDocDate))||String(form.releaseDocDate)>today))return 'تاريخ وثيقة الإصدار غير صحيح أو مستقبلي';
  if(form?.svDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.svDate))||String(form.svDate)>today))return 'تاريخ آخر زيارة ورشية غير صحيح أو مستقبلي';
+ if(form?.acqDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.acqDate))||String(form.acqDate)>today))return 'تاريخ الاقتناء غير صحيح أو مستقبلي';
  return null;
 }
 // معاينة أشرطة الاستهلاك داخل النموذج: تبني صفًا مكافئًا من قيم الحقول الحية وتقرأ
@@ -241,7 +264,7 @@ const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/["
 // تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
 // جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
 export function componentCsv(components:any[],aircraftList:any[]):string{
- const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','فئة الملكية','الجهة المالكة / المؤجرة','الزيارة الورشية — التاريخ','الزيارة الورشية — المنشأة','الزيارة الورشية — نطاق العمل','الزيارة الورشية — المرجع','الزيارات منذ الجديد','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','فئة الملكية','الجهة المالكة / المؤجرة','المورّد','تاريخ الاقتناء','المرجع المالي','الزيارة الورشية — التاريخ','الزيارة الورشية — المنشأة','الزيارة الورشية — نطاق العمل','الزيارة الورشية — المرجع','الزيارات منذ الجديد','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
  const lines=[head.map(csvCell).join(',')];
  const today=new Date().toISOString().slice(0,10);
  for(const c of components||[]){
@@ -255,7 +278,7 @@ export function componentCsv(components:any[],aircraftList:any[]):string{
    d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
    d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
    d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
-   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',own.present?own.label:'',own.present?String(d.ownershipParty||''):'',d.svDate||'',d.svFacility||'',d.svWorkscope||'',d.svReference||'',d.svCount??'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
+   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',own.present?own.label:'',own.present?String(d.ownershipParty||''):'',d.acqSupplier||'',d.acqDate||'',d.acqReference||'',d.svDate||'',d.svFacility||'',d.svWorkscope||'',d.svReference||'',d.svCount??'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
  }
  return lines.join('\r\n');
 }

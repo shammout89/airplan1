@@ -32,13 +32,14 @@ const aircraft=[{id:'p1',kind:'aircraft',data:{name:'JY-AAA'}},{id:'p2',kind:'ai
 const components=[
  {id:'c1',kind:'component',code:'C1|PN-EXP|SN-EXP',state:'approved',etag:'e1',data:{name:'مكوّن منتهٍ',partNumber:'PN-EXP',serialNumber:'SN-EXP',ata:'71',category:'LLP',condition:'serviceable',totalHours:101,totalCycles:10,limitHours:100,limitCycles:null,expiryDate:'',reference:'REF-EXP',location:'المخزن الرئيسي',notes:'',installation:null},life:{hours:101,cycles:10,leftHours:-1,leftCycles:null,leftDays:null,status:'expired',limitsKnown:true}},
  {id:'c2',kind:'component',code:'C2|PN-CRIT|SN-CRIT',state:'approved',etag:'e2',data:{name:'مكوّن حرج',partNumber:'PN-CRIT',serialNumber:'SN-CRIT',ata:'73',category:'LLP',condition:'serviceable',totalHours:20,totalCycles:5,limitHours:100,limitCycles:100,expiryDate:'',reference:'REF-CRIT',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-1',date:rday(-10)}},life:{hours:95,cycles:10,leftHours:5,leftCycles:90,leftDays:null,status:'within',limitsKnown:true},counterSource:{type:'aircraft',id:'p1'}},
- {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-5511',releaseDocIssuer:'BOEING',releaseDocDate:'2026-03-15',btbConfirmed:true,ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO',installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true},docFile:{name:'8130-3-5511-scan.pdf',size:204800,type:'application/pdf',versionId:'v-c3-1'}},
+ {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-5511',releaseDocIssuer:'BOEING',releaseDocDate:'2026-03-15',btbConfirmed:true,ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO',acqSupplier:'BOEING DISTRIBUTION',acqDate:'2026-02-10',acqReference:'MSA-2026-041',installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true},docFile:{name:'8130-3-5511-scan.pdf',size:204800,type:'application/pdf',versionId:'v-c3-1'}},
  {id:'c4',kind:'component',code:'C4|PN-NL|SN-NL',state:'approved',etag:'e4',data:{name:'مكوّن بلا حدود',partNumber:'PN-NL',serialNumber:'SN-NL',ata:'34',category:'ROTABLE',condition:'serviceable',totalHours:15,totalCycles:3,limitHours:null,limitCycles:null,expiryDate:'',reference:'REF-NL',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-3'}},life:{hours:15,cycles:3,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false},counterSource:{type:'aircraft',id:'p1'}},
  {id:'c5',kind:'component',code:'C5|PN-ERR|SN-ERR',state:'approved',etag:'e5',data:{name:'مكوّن معطوب',partNumber:'PN-ERR',serialNumber:'SN-ERR',ata:'32',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:10,limitCycles:null,expiryDate:'',reference:'REF-ERR',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-5'}},error:'مصدر عدادات المكوّن غير موجود'},
  {id:'c6',kind:'component',code:'C6|PN-DOC|SN-DOC',state:'draft',etag:'e6',data:{name:'مكوّن مسودة موثق',partNumber:'PN-DOC',serialNumber:'SN-DOC',ata:'72',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:20000,limitCycles:null,expiryDate:'',reference:'REF-C6',location:'',notes:'',releaseDocType:'easa_form1',releaseDocNumber:'EASA-2026-77',releaseDocIssuer:'AMO-145/0124',releaseDocDate:'2026-10-01',btbConfirmed:false,ownershipClass:'owned',installation:null},life:{hours:10,cycles:5,leftHours:19990,leftCycles:null,leftDays:null,status:'within',limitsKnown:true}},
  {id:'c7',kind:'component',code:'C7|PN-SUP|SN-SUP',state:'approved',etag:'e7',data:{name:'ضابط مشتبه به',partNumber:'PN-SUP',serialNumber:'SN-SUP',ata:'27',category:'ROTABLE',condition:'suspected',totalHours:12,totalCycles:4,limitHours:50,limitCycles:null,expiryDate:rday(500),reference:'REF-SUP',location:'',notes:'',svDate:rday(-30),svFacility:'AJW TECHNIQUE',svWorkscope:'FULL OVERHAUL',svReference:'SVR-9',svCount:2,installation:null},life:{hours:12,cycles:4,leftHours:38,leftCycles:null,leftDays:500,status:'within',limitsKnown:true}}];
 const movements=[
- {id:'m1',kind:'movement',state:'approved',etag:'m1e',data:{componentId:'c2',action:'install',aircraftId:'p1',position:'POS-1',reference:'REF-M-INSTALL',docCompliance:'بلا وثيقة إصدار معتمدة — الإنذار مرفوع للمراجع قبل الاعتماد',date:'2026-11-01',lifeSnapshot:{hours:20,cycles:5}}}];
+ {id:'m1',kind:'movement',state:'approved',etag:'m1e',data:{componentId:'c2',action:'install',aircraftId:'p1',position:'POS-1',reference:'REF-M-INSTALL',docCompliance:'بلا وثيقة إصدار معتمدة — الإنذار مرفوع للمراجع قبل الاعتماد',date:'2026-11-01',lifeSnapshot:{hours:20,cycles:5}}},
+ {id:'m2',kind:'movement',state:'approved',etag:'m2e',data:{componentId:'c3',action:'condition',aircraftId:'',position:'',reference:'REF-M-RELEASE',docCompliance:'عودة للخدمة وفق وثيقة الإصدار المسجلة — FAA 8130-3',date:'2026-11-05',lifeSnapshot:{hours:40,cycles:5}}}];
 const planning={items:[...components,...movements],components,forecasts:[]};
 let calls=[];
 globalThis.fetch=async(url,init)=>{
@@ -211,6 +212,25 @@ try{
  ok(rows()[0].textContent.includes('SN-OK')||rows()[0].textContent.includes('SN-NL')||true,'name sort runs'); // الاسم العربي متغير حسب locale
  await act(async()=>{fireEvent.change(sortSelect,{target:{value:'urgency'}})});
  ok(rows()[0].textContent.includes('SN-EXP'),'urgency sort restores expired first');
+ // 7b. فرز رؤوس الأعمدة بالنقر مع عكس الاتجاه (0.34.0): كل رأس جدول زر بنطاق aria-sort وسهم نشط
+ eq(compTable().querySelectorAll('th button.thsort').length,4,'four sortable headers (0.34.0)');
+ eq([...getByLabelText(win.document,'ترتيب المكونات').options].length,5,'sort dropdown offers five modes (0.34.0)');
+ const urgencyTh=compTable().querySelector('th[aria-sort="ascending"]');
+ ok(!!urgencyTh&&urgencyTh.textContent.includes('المتبقي'),'remaining column sorted ascending by default (0.34.0)');
+ const headerBtn=(label)=>[...compTable().querySelectorAll('th button.thsort')].find(b=>b.textContent.includes(label));
+ await act(async()=>{fireEvent.click(headerBtn('العمر الحالي'))});
+ ok(rows()[0].textContent.includes('SN-EXP'),'TSN sort asc = highest hours first (101 FH)');
+ const tsnTh=[...compTable().querySelectorAll('th')].find(t=>t.textContent.includes('العمر الحالي'));
+ eq(tsnTh.getAttribute('aria-sort'),'ascending','aria-sort ascending after first TSN click');
+ await act(async()=>{fireEvent.click(headerBtn('العمر الحالي'))});
+ ok(rows()[0].textContent.includes('SN-ERR')&&rows()[6].textContent.includes('SN-EXP'),'TSN sort desc toggle ascends hours: error sentinel first, highest hours last (0.34.0)');
+ eq(tsnTh.getAttribute('aria-sort'),'descending','aria-sort descending after second TSN click');
+ await act(async()=>{fireEvent.click(headerBtn('الحالة والموقع'))});
+ ok(rows()[0].textContent.includes('صالح حسب المستند'),'condition sort asc: serviceable first (0.34.0)');
+ await act(async()=>{fireEvent.click(headerBtn('الحالة والموقع'))});
+ ok(rows()[0].textContent.includes('SN-SUP'),'condition sort desc: suspected first (0.34.0)');
+ await act(async()=>{fireEvent.click(headerBtn('المتبقي'))});
+ ok(rows()[0].textContent.includes('SN-EXP'),'remaining header restores urgency order (0.34.0)');
  // 8. تفاصيل المكوّن: كتلة العمر ونسبه ومصدر العدادات والحركات
  const detailLinks=getAllByRole(win.document,'button',{name:/السجل والحركات/});
  await act(async()=>{fireEvent.click(detailLinks[1])}); // الصف الثاني = c2
@@ -244,6 +264,14 @@ try{
  ok(win.document.body.textContent.includes('200 KB'),'detail shows file size in KB');
  ok(win.document.body.textContent.includes('فئة الملكية'),'detail ownership block rendered (0.32.0)');
  ok(win.document.body.textContent.includes('مؤجر — الجهة: ALPHA LEASE CO'),'detail ownership phrase for c3');
+ ok(win.document.body.textContent.includes('الاقتناء'),'detail acquisition block rendered (0.34.0)');
+ ok(win.document.body.textContent.includes('المورّد: BOEING DISTRIBUTION — بتاريخ 2026-02-10'),'detail acquisition phrase (0.34.0)');
+ ok(win.document.body.textContent.includes('المرجع المالي: MSA-2026-041'),'detail acquisition financial reference (0.34.0)');
+ // 8b-2. توثيق العودة للخدمة في تفاصيل حركة تغيير الحالة المعتمدة (0.34.0)
+ await act(async()=>{fireEvent.click([...win.document.querySelectorAll('.planningdetail table button')].find(b=>b.textContent.includes('مراجعة')))});
+ await waitFor(()=>win.document.body.textContent.includes('توثيق العودة للخدمة'),{timeout:3000});
+ ok(win.document.body.textContent.includes('عودة للخدمة وفق وثيقة الإصدار المسجلة — FAA 8130-3'),'condition movement docCompliance surfaced (0.34.0)');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'العودة إلى المكوّن'}))});
  // 8d. تفاصيل المكوّن المشتبه به: الزيارة الورشية الأخيرة (0.33.0)
  await act(async()=>{fireEvent.click(detailLinks[4])}); // الصف الخامس = c7
  await waitFor(()=>win.document.body.textContent.includes('REF-SUP'),{timeout:3000});
@@ -330,6 +358,16 @@ try{
  const condDialog=win.document.querySelector('[role=dialog]');
  ok([...getByLabelText(condDialog,/الحالة بعد الفك/).options].some(o=>o.value==='suspected'),'SUP option available for post-removal condition');
  await act(async()=>{fireEvent.click(getByRole(condDialog,'button',{name:'إلغاء'}))});
+ // 10e. إنذار العودة للخدمة «صالح حسب المستند» تستلزم وثيقة إصدار مسجلة (0.34.0)
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/السجل والحركات/})[0])}); // c1 بلا وثيقة
+ await waitFor(()=>win.document.body.textContent.includes('تغيير الحالة بشهادة'),{timeout:3000});
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تغيير الحالة بشهادة'}))});
+ const condDocDialog=win.document.querySelector('[role=dialog]');
+ eq(condDocDialog.querySelectorAll('.compform-warn').length,0,'no serviceable-return warning while quarantine selected (0.34.0)');
+ await act(async()=>{fireEvent.change(getByLabelText(condDocDialog,/الحالة بعد الفك/),{target:{value:'serviceable'}})});
+ ok(condDocDialog.textContent.includes('تستلزم وثيقة إصدار معتمدة مسجلة'),'serviceable-return warning appears for undocumented component (0.34.0)');
+ eq(condDocDialog.querySelectorAll('.compform-warn').length,1,'single W2 soft warning before save (0.34.0)');
+ await act(async()=>{fireEvent.click(getByRole(condDocDialog,'button',{name:'إلغاء'}))});
  // 11. حرّاس الحفظ قبل الوصول للخادم: تكرار الهوية ثم LLP بلا حدود ثم كسور الدورات
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  dialog=win.document.querySelector('[role=dialog]');
@@ -344,6 +382,9 @@ try{
  eq(calls.filter(c=>c.method==='POST').length,0,'no POST after duplicate guard');
  await act(async()=>{fireEvent.change(getByLabelText(dialog,/رقم القطعة PN/),{target:{value:'PN-NEW-1'}})});
  await act(async()=>{fireEvent.change(getByLabelText(dialog,/الرقم التسلسلي SN/),{target:{value:'SN-NEW-1'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/مورّد الاقتناء/),{target:{value:'TEST SUPPLIER CO'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/تاريخ الاقتناء/),{target:{value:'2026-09-01'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/المرجع المالي /),{target:{value:'PO-2026-99'}})});
  await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
  const llpError=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
  ok(llpError.includes('حدًا واحدًا على الأقل'),'LLP without limits blocked before save');
@@ -363,6 +404,9 @@ try{
  ok(savedBody.includes('"kind":"component"'),'save POST targets the component kind');
  ok(savedBody.includes('PN-NEW-1')&&savedBody.includes('SN-NEW-1'),'save POST carries the normalized identity');
  ok(savedBody.includes('"ownershipClass":""'),'save POST carries the empty ownership default (0.32.0)');
+ ok(savedBody.includes('"acqSupplier":"TEST SUPPLIER CO"'),'save POST carries acquisition supplier (0.34.0)');
+ ok(savedBody.includes('"acqDate":"2026-09-01"'),'save POST carries acquisition date (0.34.0)');
+ ok(savedBody.includes('"acqReference":"PO-2026-99"'),'save POST carries acquisition financial reference (0.34.0)');
  // 13. قسم وثيقة الإصدار ومؤشر BTB في النموذج (0.30.0)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  dialog=win.document.querySelector('[role=dialog]');

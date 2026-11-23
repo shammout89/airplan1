@@ -1,4 +1,4 @@
-import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentFormWarnings,componentDocInfo,componentBtbStatus,RELEASE_DOC_TYPES,componentOwnershipInfo,componentSinceInstall,OWNERSHIP_CLASSES,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentFormWarnings,componentDocInfo,componentBtbStatus,RELEASE_DOC_TYPES,componentOwnershipInfo,componentSinceInstall,OWNERSHIP_CLASSES,componentAcqInfo,COMPONENT_SORT_LABELS,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 // ─── 1. consumedPercent: الحدود والقيم الحدية ──
 eq(consumedPercent(90,100),90);eq(consumedPercent(90.0,100),90);eq(consumedPercent(0,100),0);eq(consumedPercent(120,100),120,'over-consumption stays visible');eq(consumedPercent(999,1),999,'capped at 999');eq(consumedPercent('',100),null);eq(consumedPercent(10,''),null);eq(consumedPercent(10,null),null);eq(consumedPercent(10,0),null,'zero limit never divides');eq(consumedPercent(10,-5),null);
 // ─── 2. componentStatus عبر componentLife الحقيقي: الحدود الثلاثية ──
@@ -215,6 +215,39 @@ eq(filterComponents([svSearchRow,btbRows[1]],aircraftList,{query:'ajw'})[0].id,'
 eq(filterComponents([svSearchRow,btbRows[1]],aircraftList,{query:'SVR-9'})[0].id,'b3','SV report reference searchable');
 const svCsvRow={id:'sv',data:{name:'متداول بعد زيارة',partNumber:'SV-1',serialNumber:'S-SV',ata:'',location:'',notes:'',reference:'REF-SV',category:'ROTABLE',condition:'serviceable',svDate:'2026-10-01',svFacility:'AJW TECHNIQUE',svWorkscope:'FULL OVERHAUL',svReference:'SVR-9',svCount:3},life:{hours:1,cycles:1,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false}};
 const csvSv=componentCsv([svCsvRow],aircraftList);const sl=csvSv.split('\r\n');
-ok(sl[0].includes('الجهة المالكة / المؤجرة,الزيارة الورشية — التاريخ,الزيارة الورشية — المنشأة,الزيارة الورشية — نطاق العمل,الزيارة الورشية — المرجع,الزيارات منذ الجديد,وثيقة الإصدار'),'SV CSV columns appended in order between ownership and doc columns');
+ok(sl[0].includes('الجهة المالكة / المؤجرة,المورّد,تاريخ الاقتناء,المرجع المالي,الزيارة الورشية — التاريخ,الزيارة الورشية — المنشأة,الزيارة الورشية — نطاق العمل,الزيارة الورشية — المرجع,الزيارات منذ الجديد,وثيقة الإصدار'),'SV CSV columns appended in order after the acquisition columns (0.34.0)');
 ok(sl[1].includes('2026-10-01,AJW TECHNIQUE,FULL OVERHAUL,SVR-9,3,'),'SV values land in the CSV row in order');
+ok(sl[0].includes('الجهة المالكة / المؤجرة,المورّد,تاريخ الاقتناء,المرجع المالي,الزيارة الورشية — التاريخ'),'acquisition CSV columns appended in order between ownership and SV columns (0.34.0)');
+// ───── 0.34.0: مراجع الاقتناء والفرز برؤوس الأعمدة ─────
+const acqFull=componentAcqInfo({acqSupplier:'AJW TECHNIQUE',acqDate:'2026-08-15',acqReference:'PO-2026-077'});
+ok(acqFull.present&&acqFull.phrase==='المورّد: AJW TECHNIQUE — بتاريخ 2026-08-15'&&acqFull.reference==='PO-2026-077','acquisition phrase with supplier and date plus reference passthrough');
+ok(componentAcqInfo({acqReference:'PO-9'}).present&&componentAcqInfo({acqReference:'PO-9'}).phrase==='مرجع مالي / تعاقدي مسجل','reference-only acquisition still present with neutral phrase');
+ok(!componentAcqInfo({}).present&&!componentAcqInfo({acqSupplier:'  '}).present,'empty/blank acquisition fields = absent');
+const acqSearchRow={...btbRows[2],data:{...btbRows[2].data,acqSupplier:'SKY SUPPLY CO',acqReference:'PO-2026-900'}};
+eq(filterComponents([acqSearchRow,btbRows[1]],aircraftList,{query:'sky supply'})[0].id,'b3','acquisition supplier searchable');
+eq(filterComponents([acqSearchRow,btbRows[1]],aircraftList,{query:'po-2026-900'})[0].id,'b3','acquisition financial reference searchable');
+ok(componentFormGuards({...svForm,acqDate:'2999-01-01'},fleet,null,'2026-11-13')?.includes('تاريخ الاقتناء'),'future acquisition date blocked');
+ok(componentFormGuards({...svForm,acqDate:'2026-13-45'},fleet,null,'2026-11-13')?.includes('تاريخ الاقتناء'),'malformed acquisition date blocked');
+ok(componentFormGuards({...svForm,acqDate:'2026-08-01'},fleet,null,'2026-11-13')===null,'valid past acquisition date passes');
+const acqCsvRow={id:'acq',data:{name:'متداول بعتر',partNumber:'ACQ-1',serialNumber:'S-ACQ',ata:'',location:'',notes:'',reference:'REF-ACQ',category:'ROTABLE',condition:'serviceable',acqSupplier:'SKY SUPPLY CO',acqDate:'2026-07-01',acqReference:'PO-77'},life:{hours:1,cycles:1,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false}};
+const csvAcq=componentCsv([acqCsvRow],aircraftList);const al=csvAcq.split('\r\n');
+ok(al[1].includes('SKY SUPPLY CO,2026-07-01,PO-77'),'acquisition values land in the CSV row in order');
+// الفرز برؤوس الأعمدة: أوضاع condition وlocation وdir=desc مع ثبات الاسم كفاصل
+ok(Object.keys(COMPONENT_SORT_LABELS).join(',')==='urgency,name,tsn,condition,location','five documented sort modes');
+const sortFleet=[
+ {id:'s1',data:{name:'Alpha',partNumber:'P1',serialNumber:'S1',condition:'serviceable',installation:{aircraftId:'p1',position:'POS-B'}},life:{hours:10,cycles:1,leftDays:400,leftHours:null,leftCycles:null,status:'within',limitsKnown:true}},
+ {id:'s2',data:{name:'Bravo',partNumber:'P2',serialNumber:'S2',condition:'quarantine',installation:{aircraftId:'p1',position:'POS-A'}},life:{hours:90,cycles:9,leftDays:20,leftHours:5,leftCycles:null,status:'critical',limitsKnown:true}},
+ {id:'s3',data:{name:'Charlie',partNumber:'P3',serialNumber:'S3',condition:'scrapped',installation:null,location:'STORE'},life:{hours:120,cycles:12,leftDays:-5,leftHours:null,leftCycles:null,status:'expired',limitsKnown:true}},
+ {id:'s4',data:{name:'Delta',partNumber:'P4',serialNumber:'S4',condition:'suspected',installation:{aircraftId:'p2',position:'POS-C'}},life:{hours:50,cycles:5,leftDays:100,leftHours:null,leftCycles:null,status:'within',limitsKnown:true}}];
+const ids=(f)=>filterComponents(sortFleet,aircraftList,f).map(c=>c.id).join(',');
+eq(ids({sort:'urgency'}),'s3,s2,s4,s1','urgency asc: expired, critical, suspected+within by days, then within');
+eq(ids({sort:'urgency',dir:'desc'}),'s1,s4,s2,s3','urgency desc fully reverses');
+eq(ids({sort:'name'}),'s1,s2,s3,s4','name asc: Alpha..Delta');
+eq(ids({sort:'name',dir:'desc'}),'s4,s3,s2,s1','name desc reverses');
+eq(ids({sort:'tsn'}),'s3,s2,s4,s1','TSN asc mode = highest hours first');
+eq(ids({sort:'tsn',dir:'desc'}),'s1,s4,s2,s3','TSN desc toggle = lowest hours first');
+eq(ids({sort:'condition'}),'s1,s2,s4,s3','condition rank: serviceable, quarantine, suspected, scrapped');
+eq(ids({sort:'condition',dir:'desc'}),'s3,s4,s2,s1','condition desc reverses the rank');
+eq(ids({sort:'location'}),'s2,s1,s4,s3','location: installed by plane/position first, uninstalled last');
+eq(ids({sort:'location',dir:'desc'}),'s3,s4,s1,s2','location desc puts uninstalled first');
 console.log(`${checks} component status/filters/form-preview/CSV checks passed`);
