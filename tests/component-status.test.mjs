@@ -1,4 +1,4 @@
-import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentFormWarnings,componentDocInfo,componentBtbStatus,RELEASE_DOC_TYPES,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentFormWarnings,componentDocInfo,componentBtbStatus,RELEASE_DOC_TYPES,componentOwnershipInfo,componentSinceInstall,OWNERSHIP_CLASSES,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 // ─── 1. consumedPercent: الحدود والقيم الحدية ──
 eq(consumedPercent(90,100),90);eq(consumedPercent(90.0,100),90);eq(consumedPercent(0,100),0);eq(consumedPercent(120,100),120,'over-consumption stays visible');eq(consumedPercent(999,1),999,'capped at 999');eq(consumedPercent('',100),null);eq(consumedPercent(10,''),null);eq(consumedPercent(10,null),null);eq(consumedPercent(10,0),null,'zero limit never divides');eq(consumedPercent(10,-5),null);
 // ─── 2. componentStatus عبر componentLife الحقيقي: الحدود الثلاثية ──
@@ -146,7 +146,7 @@ eq(filterComponents(btbRows,aircraftList,{btb:'unknown'})[0].id,'b3','btb unknow
 eq(filterComponents(btbRows,aircraftList,{query:'F1-9'})[0].id,'b1','doc number searchable');
 eq(filterComponents(btbRows,aircraftList,{query:'موثق'}).length,1,'query word matches documented name only');
 const csvDoc=componentCsv([btbRows[0],btbRows[2]],aircraftList);const dl=csvDoc.split('\r\n');
-ok(dl[0].includes('المرجع,وثيقة الإصدار,رقم الوثيقة,جهة الإصدار,تاريخ الوثيقة,التتبع BTB,ملاحظات')||dl[0].includes('تاريخ الوثيقة,ملف الوثيقة,التتبع BTB'),'doc+btb CSV columns appended in order');
+ok(dl[0].includes('المرجع,فئة الملكية,الجهة المالكة / المؤجرة,وثيقة الإصدار,رقم الوثيقة,جهة الإصدار,تاريخ الوثيقة,التتبع BTB,ملاحظات')||dl[0].includes('تاريخ الوثيقة,ملف الوثيقة,التتبع BTB'),'doc+btb CSV columns appended in order');
 ok(dl[1].includes('EASA Form 1,F1-9,,'),'doc type and number land in the CSV row');
 ok(dl[1].includes('سجل متصل منذ الولادة'),'btb label in CSV row');
 ok(!dl[2].includes('EASA Form 1')&&dl[2].includes('لم يوثق التتبع المتصل'),'undocumented row keeps empty doc cells and carries the unknown-btb label');
@@ -171,4 +171,33 @@ eq(filterComponents([fileRow,btbRows[1]],aircraftList,{query:'form1-scan'})[0].i
 eq(filterComponents([fileRow,btbRows[1]],aircraftList,{query:'FORM1-SCAN'})[0].id,'b1','file-name search is case-insensitive');
 eq(filterComponents(btbRows,aircraftList,{query:'form1-scan'}).length,0,'no crash when rows carry no docFile');
 eq(filterComponents([{...fileRow,docFile:{name:'=cmd.pdf',size:1,type:'application/pdf',versionId:'v'}}],aircraftList,{query:'=cmd'})[0].id,'b1','file name with formula prefix still searchable (no CSV injection here)');
+// ─── 13. فئة الملكية ومنذ آخر تركيب معتمد (0.32.0): البعد القراري وTSI/CSI والبحث والتصدير ──
+ok(OWNERSHIP_CLASSES.owned==='مملوك'&&OWNERSHIP_CLASSES.leased==='مؤجر'&&OWNERSHIP_CLASSES.loaned==='مستعار'&&OWNERSHIP_CLASSES.exchange==='تبادلي','ownership labels pinned');
+eq(componentOwnershipInfo({}),{present:false,label:'',phrase:'فئة الملكية غير مسجلة'});eq(componentOwnershipInfo(null).present,false);eq(componentOwnershipInfo({ownershipClass:'bogus'}).present,false,'unknown class → not present');
+const ownFull=componentOwnershipInfo({ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO'});
+eq(ownFull.present,true);eq(ownFull.label,'مؤجر');eq(ownFull.phrase,'مؤجر — الجهة: ALPHA LEASE CO');
+eq(componentOwnershipInfo({ownershipClass:'owned'}).phrase,'مملوك','owned without party keeps the bare label');
+const sinceInstall=componentSinceInstall({data:{totalHours:20,totalCycles:5,installation:{date:'2026-11-03',aircraftHours:100,aircraftCycles:50}},life:{hours:95,cycles:10}},'2026-11-13');
+eq(sinceInstall,{date:'2026-11-03',days:10,hours:75,cycles:5},'TSI/CSI derived from installation date and counter baselines');
+eq(componentSinceInstall({data:{totalHours:20,installation:{date:'2026-11-03'}},life:{hours:95,cycles:2}},'2026-11-13').cycles,null,'missing baseline cycles → null cycles axis only');
+eq(componentSinceInstall({data:{installation:{}}},'2026-11-13'),null,'installation without date → null');
+eq(componentSinceInstall({data:{totalHours:0,installation:{date:'2999-01-01'}},life:{}},'2026-11-13'),null,'future install date rejected');
+eq(componentSinceInstall({data:{totalHours:200,installation:{date:'2026-11-03'}},life:{hours:95,cycles:0}},'2026-11-13'),{date:'2026-11-03',days:10,hours:null,cycles:null},'negative counter delta (data anomaly) → null axes, date kept');
+eq(componentSinceInstall(null,'2026-11-13'),null);eq(componentSinceInstall({data:{}},'2026-11-13'),null);
+eq(componentSinceInstall({data:{totalHours:0,installation:{date:'2026-11-03'}},life:{hours:20,cycles:0}},'2026-11-13').hours,20,'hours axis counts growth since install');
+const ownedRow={...btbRows[0],data:{...btbRows[0].data,ownershipClass:'owned'}};
+const leasedRow={...btbRows[1],data:{...btbRows[1].data,ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO'}};
+eq(filterComponents([ownedRow,leasedRow],aircraftList,{ownership:'leased'})[0].id,'b2','ownership leased filter');
+eq(filterComponents([ownedRow,leasedRow],aircraftList,{ownership:'owned'})[0].id,'b1','ownership owned filter');
+eq(filterComponents([ownedRow,leasedRow],aircraftList,{query:'ALPHA LEASE'})[0].id,'b2','ownership party searchable');
+eq(filterComponents([ownedRow,leasedRow],aircraftList,{query:'easa form 1'})[0].id,'b1','doc TYPE text searchable (EASA Form 1)');
+eq(filterComponents(btbRows,aircraftList,{query:'مؤجر'}).length,0,'absent ownership adds no search noise');
+const installDate=new Date(Date.now()-10*86400000).toISOString().slice(0,10);
+const installRow={id:'ins',data:{name:'مركب حديث',partNumber:'INS-1',serialNumber:'S-INS',ata:'',location:'',notes:'',reference:'REF-INS',category:'ROTABLE',condition:'serviceable',totalHours:20,totalCycles:5,ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO',installation:{aircraftId:'p1',position:'POS-7',date:installDate}},life:{hours:95,cycles:10,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false}};
+const csvOwn=componentCsv([installRow],aircraftList);const ol=csvOwn.split('\r\n');
+ok(ol[0].includes('الاستحقاق المتوقع,آخر تركيب,منذ التركيب يوم,منذ التركيب FH,منذ التركيب FC,المرجع,فئة الملكية,الجهة المالكة / المؤجرة'),'since-install and ownership CSV columns appended in order');
+ok(ol[1].includes(','+installDate+',10,75,5,'),'since-install values land in the CSV row (date, days, FH, FC)');
+ok(ol[1].includes('مؤجر,ALPHA LEASE CO'),'ownership label and party land in the CSV row');
+const csvBareLine=componentCsv([btbRows[2]],aircraftList).split('\r\n')[1];
+ok(!csvBareLine.includes('مؤجر')&&!csvBareLine.includes('202'),'rows without ownership/install keep empty cells (no noise)');
 console.log(`${checks} component status/filters/form-preview/CSV checks passed`);

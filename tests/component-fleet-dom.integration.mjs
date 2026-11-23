@@ -30,14 +30,14 @@ const {Planning}=await import('../.sites-runtime/comp-fleet-test.mjs');
 const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const aircraft=[{id:'p1',kind:'aircraft',data:{name:'JY-AAA'}},{id:'p2',kind:'aircraft',data:{name:'JY-BBB'}}];
 const components=[
- {id:'c1',kind:'component',code:'C1|PN-EXP|SN-EXP',state:'approved',etag:'e1',data:{name:'مكوّن منتهٍ',partNumber:'PN-EXP',serialNumber:'SN-EXP',ata:'71',category:'LLP',condition:'serviceable',totalHours:101,totalCycles:10,limitHours:100,limitCycles:null,expiryDate:'',reference:'REF-EXP',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-2'}},life:{hours:101,cycles:10,leftHours:-1,leftCycles:null,leftDays:null,status:'expired',limitsKnown:true}},
- {id:'c2',kind:'component',code:'C2|PN-CRIT|SN-CRIT',state:'approved',etag:'e2',data:{name:'مكوّن حرج',partNumber:'PN-CRIT',serialNumber:'SN-CRIT',ata:'73',category:'LLP',condition:'serviceable',totalHours:95,totalCycles:10,limitHours:100,limitCycles:100,expiryDate:'',reference:'REF-CRIT',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-1'}},life:{hours:95,cycles:10,leftHours:5,leftCycles:90,leftDays:null,status:'within',limitsKnown:true},counterSource:{type:'aircraft',id:'p1'}},
- {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-5511',releaseDocIssuer:'BOEING',releaseDocDate:'2026-03-15',btbConfirmed:true,installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true},docFile:{name:'8130-3-5511-scan.pdf',size:204800,type:'application/pdf',versionId:'v-c3-1'}},
+ {id:'c1',kind:'component',code:'C1|PN-EXP|SN-EXP',state:'approved',etag:'e1',data:{name:'مكوّن منتهٍ',partNumber:'PN-EXP',serialNumber:'SN-EXP',ata:'71',category:'LLP',condition:'serviceable',totalHours:101,totalCycles:10,limitHours:100,limitCycles:null,expiryDate:'',reference:'REF-EXP',location:'المخزن الرئيسي',notes:'',installation:null},life:{hours:101,cycles:10,leftHours:-1,leftCycles:null,leftDays:null,status:'expired',limitsKnown:true}},
+ {id:'c2',kind:'component',code:'C2|PN-CRIT|SN-CRIT',state:'approved',etag:'e2',data:{name:'مكوّن حرج',partNumber:'PN-CRIT',serialNumber:'SN-CRIT',ata:'73',category:'LLP',condition:'serviceable',totalHours:20,totalCycles:5,limitHours:100,limitCycles:100,expiryDate:'',reference:'REF-CRIT',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-1',date:rday(-10)}},life:{hours:95,cycles:10,leftHours:5,leftCycles:90,leftDays:null,status:'within',limitsKnown:true},counterSource:{type:'aircraft',id:'p1'}},
+ {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-5511',releaseDocIssuer:'BOEING',releaseDocDate:'2026-03-15',btbConfirmed:true,ownershipClass:'leased',ownershipParty:'ALPHA LEASE CO',installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true},docFile:{name:'8130-3-5511-scan.pdf',size:204800,type:'application/pdf',versionId:'v-c3-1'}},
  {id:'c4',kind:'component',code:'C4|PN-NL|SN-NL',state:'approved',etag:'e4',data:{name:'مكوّن بلا حدود',partNumber:'PN-NL',serialNumber:'SN-NL',ata:'34',category:'ROTABLE',condition:'serviceable',totalHours:15,totalCycles:3,limitHours:null,limitCycles:null,expiryDate:'',reference:'REF-NL',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-3'}},life:{hours:15,cycles:3,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false},counterSource:{type:'aircraft',id:'p1'}},
  {id:'c5',kind:'component',code:'C5|PN-ERR|SN-ERR',state:'approved',etag:'e5',data:{name:'مكوّن معطوب',partNumber:'PN-ERR',serialNumber:'SN-ERR',ata:'32',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:10,limitCycles:null,expiryDate:'',reference:'REF-ERR',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-5'}},error:'مصدر عدادات المكوّن غير موجود'},
- {id:'c6',kind:'component',code:'C6|PN-DOC|SN-DOC',state:'draft',etag:'e6',data:{name:'مكوّن مسودة موثق',partNumber:'PN-DOC',serialNumber:'SN-DOC',ata:'72',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:20000,limitCycles:null,expiryDate:'',reference:'REF-C6',location:'',notes:'',releaseDocType:'easa_form1',releaseDocNumber:'EASA-2026-77',releaseDocIssuer:'AMO-145/0124',releaseDocDate:'2026-10-01',btbConfirmed:false,installation:null},life:{hours:10,cycles:5,leftHours:19990,leftCycles:null,leftDays:null,status:'within',limitsKnown:true}}];
+ {id:'c6',kind:'component',code:'C6|PN-DOC|SN-DOC',state:'draft',etag:'e6',data:{name:'مكوّن مسودة موثق',partNumber:'PN-DOC',serialNumber:'SN-DOC',ata:'72',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:20000,limitCycles:null,expiryDate:'',reference:'REF-C6',location:'',notes:'',releaseDocType:'easa_form1',releaseDocNumber:'EASA-2026-77',releaseDocIssuer:'AMO-145/0124',releaseDocDate:'2026-10-01',btbConfirmed:false,ownershipClass:'owned',installation:null},life:{hours:10,cycles:5,leftHours:19990,leftCycles:null,leftDays:null,status:'within',limitsKnown:true}}];
 const movements=[
- {id:'m1',kind:'movement',state:'approved',etag:'m1e',data:{componentId:'c2',action:'install',aircraftId:'p1',position:'POS-1',reference:'REF-M-INSTALL',date:'2026-11-01',lifeSnapshot:{hours:20,cycles:5}}}];
+ {id:'m1',kind:'movement',state:'approved',etag:'m1e',data:{componentId:'c2',action:'install',aircraftId:'p1',position:'POS-1',reference:'REF-M-INSTALL',docCompliance:'بلا وثيقة إصدار معتمدة — الإنذار مرفوع للمراجع قبل الاعتماد',date:'2026-11-01',lifeSnapshot:{hours:20,cycles:5}}}];
 const planning={items:[...components,...movements],components,forecasts:[]};
 let calls=[];
 globalThis.fetch=async(url,init)=>{
@@ -75,13 +75,15 @@ const statCards=()=>getAllByRole(win.document,'button').filter(b=>b.className.in
 try{
  // 1. الملخص القابل للنقر: ست بطاقات بعدد صحيح
  const cards=statCards();
- eq(cards.length,6,'six summary stat cards');
+ eq(cards.length,8,'eight summary stat cards (0.32.0 adds doc + btb coverage)');
  ok(cards[0].textContent.includes('6'),'total = 6');
  ok(cards[1].textContent.includes('1'),'expired = 1');
  ok(cards[2].textContent.includes('1'),'critical = 1');
  ok(cards[3].textContent.includes('2'),'within = 2');
  ok(cards[4].textContent.includes('1'),'no-limits = 1');
  ok(cards[5].textContent.includes('1'),'error = 1');
+ ok(cards[6].textContent.includes('4'),'doc-missing = 4 (c1,c2,c4,c5)');
+ ok(cards[7].textContent.includes('4'),'btb gap = 4 (LLP without flag)');
  ok(cards[1].getAttribute('aria-pressed')==='false','no card pressed initially');
  ok(cards[0].getAttribute('aria-pressed')==='true','الكل pressed initially');
  // 2. ترتيب الاستعجال: منتهٍ ثم حرج ثم معطوب ثم سليم ثم بلا حدود
@@ -127,8 +129,8 @@ try{
  await act(async()=>{fireEvent.change(planeSelect,{target:{value:'p1'}})});
  eq(rows().length,2,'aircraft filter keeps installed-on-p1 only');
  await act(async()=>{fireEvent.change(planeSelect,{target:{value:'uninstalled'}})});
- eq(rows().length,2,'uninstalled pseudo-option shows stored components (c3 + draft c6)');
- ok(rows()[0].textContent.includes('SN-OK'),'stored row is c3');
+ eq(rows().length,3,'uninstalled pseudo-option shows stored components (c1 + c3 + draft c6)');
+ ok(rows()[0].textContent.includes('SN-EXP'),'urgency puts the expired stored row first');
  await act(async()=>{fireEvent.change(planeSelect,{target:{value:''}})});
  const catSelect=getByLabelText(win.document,'تصفية فئة المكونات');
  await act(async()=>{fireEvent.change(catSelect,{target:{value:'LLP'}})});
@@ -158,6 +160,36 @@ try{
  await act(async()=>{fireEvent.change(btbSelect,{target:{value:'unknown'}})});
  eq(rows().length,1,'btb unknown = c4 only');
  await act(async()=>{fireEvent.change(btbSelect,{target:{value:''}})});
+ // 5c. فلتر فئة الملكية والبحث بنص نوع الوثيقة (0.32.0)
+ const ownSelect=getByLabelText(win.document,'تصفية فئة الملكية');
+ await act(async()=>{fireEvent.change(ownSelect,{target:{value:'leased'}})});
+ eq(rows().length,1,'ownership leased = c3 only');
+ ok(rows()[0].textContent.includes('SN-OK'),'leased row is c3');
+ await act(async()=>{fireEvent.change(ownSelect,{target:{value:'owned'}})});
+ eq(rows().length,1,'ownership owned = draft c6 only');
+ await act(async()=>{fireEvent.change(ownSelect,{target:{value:''}})});
+ await act(async()=>{fireEvent.change(search,{target:{value:'FAA'}})});
+ eq(rows().length,1,'doc TYPE text (FAA) finds only the documented row');
+ ok(rows()[0].textContent.includes('SN-OK'),'FAA search row is c3');
+ await act(async()=>{fireEvent.change(search,{target:{value:'ALPHA LEASE'}})});
+ eq(rows().length,1,'ownership party searchable from the unified search');
+ ok(rows()[0].textContent.includes('SN-OK'),'party search row is c3');
+ await act(async()=>{fireEvent.change(search,{target:{value:''}})});
+ // 5d. عداد النتائج وشرائح الفلاتر النشطة وزر التصفير (0.32.0)
+ const chipsbar=()=>win.document.querySelector('.comp-chipsbar');
+ ok(chipsbar().textContent.includes('6 من 6 سجل'),'counter shows all rows initially');
+ eq(chipsbar().querySelectorAll('.compchip').length,0,'no chips with no filters');
+ await act(async()=>{fireEvent.change(planeSelect,{target:{value:'p1'}})});
+ ok(chipsbar().textContent.includes('2 من 6 سجل'),'counter narrows with aircraft filter');
+ ok(chipsbar().textContent.includes('الطائرة: JY-AAA'),'aircraft chip label rendered');
+ await act(async()=>{fireEvent.click(chipsbar().querySelector('[aria-label="إزالة التصفية: الطائرة: JY-AAA"]'))});
+ ok(chipsbar().textContent.includes('6 من 6 سجل'),'chip click restores the full counter');
+ eq(chipsbar().querySelectorAll('.compchip').length,0,'chip removed after click');
+ await act(async()=>{fireEvent.change(statusSelect,{target:{value:'error'}})});
+ ok(chipsbar().textContent.includes('حالة العمر: تعذر الاحتساب'),'status chip label rendered');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تصفير الفلاتر'}))});
+ ok(chipsbar().textContent.includes('6 من 6 سجل'),'reset restores the full counter');
+ eq(rows().length,6,'reset clears the status filter');
  // 6. بطاقات الملخص تفلتر الجدول (aria-pressed)
  await act(async()=>{fireEvent.click(cards[5])});
  eq(statCards()[5].getAttribute('aria-pressed'),'true','error card pressed after click');
@@ -185,6 +217,14 @@ try{
  ok(win.document.body.textContent.includes('التتبع Back-to-Birth'),'detail BTB block rendered');
  ok(win.document.body.textContent.includes('سجل بحاجة توثيق'),'detail btb gap label for undocumented LLP');
  ok(win.document.body.textContent.includes('بلا وثيقة إصدار'),'detail no-doc label for c2');
+ ok(win.document.body.textContent.includes('منذ آخر تركيب معتمد'),'detail shows since-install row (0.32.0)');
+ ok(win.document.body.textContent.includes('10 يوم'),'since-install days shown for c2 (installed 10 days ago)');
+ ok(win.document.body.textContent.includes('75 FH منذ التركيب')&&win.document.body.textContent.includes('5 FC منذ التركيب'),'since-install FH/FC deltas shown');
+ // 8c. توثيق التركيب في تفاصيل الحركة المعتمدة (0.32.0)
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/مراجعة/})[0])});
+ await waitFor(()=>win.document.body.textContent.includes('توثيق التركيب'),{timeout:3000});
+ ok(win.document.body.textContent.includes('بلا وثيقة إصدار معتمدة — الإنذار مرفوع للمراجع قبل الاعتماد'),'movement docCompliance surfaced for reviewers');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'العودة إلى المكوّن'}))});
  // 8b. تفاصيل المكوّن الموثّق: وثيقة FAA 8130-3 وBTB مؤكد (0.30.0)
  await act(async()=>{fireEvent.click(detailLinks[3])}); // الصف الرابع = c3
  await waitFor(()=>win.document.body.textContent.includes('8130-3-5511'),{timeout:3000});
@@ -193,6 +233,8 @@ try{
  ok(win.document.body.textContent.includes('الملف المرفق'),'detail shows attached-file row for c3');
  ok(win.document.body.textContent.includes('8130-3-5511-scan.pdf'),'detail shows the attached file name');
  ok(win.document.body.textContent.includes('200 KB'),'detail shows file size in KB');
+ ok(win.document.body.textContent.includes('فئة الملكية'),'detail ownership block rendered (0.32.0)');
+ ok(win.document.body.textContent.includes('مؤجر — الجهة: ALPHA LEASE CO'),'detail ownership phrase for c3');
  // 9. نموذج تسجيل مكوّن (0.29.0): نموذج مقسّم موثق، علامات إلزامية، توحيد PN، معاينة أشرطة حية
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  let dialog=win.document.querySelector('[role=dialog]');
@@ -200,15 +242,19 @@ try{
  ok(dialog.textContent.includes('لا حدود مسجلة'),'empty form preview = no limits');
  ok(dialog.textContent.includes('أدخل حد ساعات'),'no-limits guidance phrase');
  const compHeadings=[...dialog.querySelectorAll('.cert-section-heading')].map(h=>h.textContent);
- eq(compHeadings.length,5,'five documented sections (0.30.0 adds the release-doc section)');
+ eq(compHeadings.length,6,'six documented sections (0.32.0 adds the ownership section)');
  ok(compHeadings[0].includes('هوية القطعة'),'identity section heading');
  ok(compHeadings[1].includes('العدادات الحالية'),'counters section heading');
  ok(compHeadings[2].includes('حدود العمر المسجلة'),'limits section heading');
  ok(compHeadings[3].includes('وثيقة الإصدار — EASA Form 1 / FAA 8130-3'),'release-doc section heading');
- ok(compHeadings[4].includes('الحالة والتوثيق'),'condition/docs section heading');
+ ok(compHeadings[4].includes('الملكية والاقتناء'),'ownership section heading');
+ ok(compHeadings[5].includes('الحالة والتوثيق'),'condition/docs section heading');
  ok(dialog.querySelectorAll('.required-mark').length>=6,'required markers rendered');
  ok(compHeadings[2].includes('*'),'LLP limits section carries mandatory marker');
  ok(dialog.querySelector('.cert-notes textarea')?.getAttribute('maxLength')==='2000','notes textarea matches server max length');
+ const ownSel=getByLabelText(dialog,/فئة الملكية/);
+ eq([...ownSel.options].map(o=>o.value).join(','),',owned,leased,loaned,exchange','ownership select options (0.32.0)');
+ ok(!getByLabelText(dialog,/الجهة المالكة \/ المؤجرة/).required,'ownership party input optional');
  const pnInput=getByLabelText(dialog,/رقم القطعة PN/);
  await act(async()=>{fireEvent.change(pnInput,{target:{value:'pn-live-1'}})});
  eq(pnInput.value,'PN-LIVE-1','PN uppercased while typing to match server storage');
@@ -237,6 +283,17 @@ try{
  // 10. تصدير CSV يعمل دون انهيار (المحتوى مفحوص في اختبار المنطق)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/تصدير CSV/}))});
  eq(csvUrls,1,'CSV blob created once');
+ // 10b. إنذار التركيب الناعم (0.32.0): مكوّن بلا وثيقة إصدار
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/السجل والحركات/})[0])}); // c1 منتهٍ غير مركب
+ await waitFor(()=>win.document.body.textContent.includes('طلب تركيب'),{timeout:3000});
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'طلب تركيب'}))});
+ let moveDialog=win.document.querySelector('[role=dialog]');
+ ok(moveDialog,'movement modal opens for the undocumented component');
+ ok(moveDialog.textContent.includes('طلب حركة مكوّن'),'movement modal title');
+ ok(moveDialog.textContent.includes('بلا وثيقة إصدار معتمدة (EASA Form 1 / FAA 8130-3)'),'install warning: missing release doc');
+ eq(moveDialog.querySelectorAll('.compform-warn').length,1,'single install warning for serviceable undocumented component');
+ eq(calls.filter(c=>c.method==='POST').length,0,'soft warning does not save anything');
+ await act(async()=>{fireEvent.click(getByRole(moveDialog,'button',{name:'إلغاء'}))});
  // 11. حرّاس الحفظ قبل الوصول للخادم: تكرار الهوية ثم LLP بلا حدود ثم كسور الدورات
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  dialog=win.document.querySelector('[role=dialog]');
@@ -269,6 +326,7 @@ try{
  const savedBody=calls.find(c=>c.method==='POST')?.body||'';
  ok(savedBody.includes('"kind":"component"'),'save POST targets the component kind');
  ok(savedBody.includes('PN-NEW-1')&&savedBody.includes('SN-NEW-1'),'save POST carries the normalized identity');
+ ok(savedBody.includes('"ownershipClass":""'),'save POST carries the empty ownership default (0.32.0)');
  // 13. قسم وثيقة الإصدار ومؤشر BTB في النموذج (0.30.0)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  dialog=win.document.querySelector('[role=dialog]');

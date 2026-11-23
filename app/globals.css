@@ -220,14 +220,23 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .cert-summary button.stat>div span{margin-inline-start:auto}
 .cert-summary button.stat small{margin-top:0}
 /* Components & age tab: clickable status summary (same pattern as cert-summary) */
-.comp-summary{grid-template-columns:repeat(6,1fr);padding:0 23px}
+.comp-summary{grid-template-columns:repeat(8,1fr);padding:0 23px}
 .comp-summary button.stat{text-align:right;justify-content:flex-start;display:block;width:100%;padding:15px 18px;font:inherit;color:inherit}
 .comp-summary button.stat:hover{border-color:#0b746b;filter:none}
 .comp-summary button.stat[aria-pressed=true]{border-color:#08766b;box-shadow:0 0 0 2px #08766b26}
 .comp-summary button.stat>strong{font:24px Arial;margin:11px 0 7px}
 .comp-summary button.stat>div span{margin-inline-start:auto}
 .comp-summary button.stat small{margin-top:0}
-@media(max-width:1250px){.comp-summary{grid-template-columns:repeat(3,1fr)}}
+/* Results counter + active-filter chips (0.32.0): the fleet list always answers
+   «how many of how many» and shows every active filter as a removable chip —
+   reduces the cognitive load of the dense RTL toolbar, like AMOS list headers */
+.comp-chipsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:0 17px;margin:-10px 0 16px}
+.compcount{font-size:10px;color:#78909f;font-weight:bold;margin-inline-end:auto}
+.compchip{display:inline-flex;align-items:center;gap:6px;border:1px solid #cfe0d8;background:#f3faf6;color:#2a6352;border-radius:14px;padding:5px 12px;font-size:10px;min-height:0}
+.compchip:hover{filter:none;background:#e7f4ec}
+.compchip-reset{background:#fff;color:#a06153;border-color:#e4c7bf}
+.compchip-reset:hover{background:#fdf1ee;filter:none}
+@media(max-width:1250px){.comp-summary{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){.comp-summary{grid-template-columns:repeat(2,1fr)}.comp-summary{padding:0 17px}.comp-summary button.stat>strong{font:20px Arial;margin:9px 0 5px}}
 /* Consumption bars (0.28.0): green/amber/red life-consumption indicators — AMOS/TRAX style */
 .compbars{display:grid;gap:5px;margin-top:8px;min-width:200px}
