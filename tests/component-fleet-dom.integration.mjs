@@ -501,5 +501,31 @@ try{
  const saveBody=saveCalls[saveCalls.length-1]?.body||'';
  ok(saveBody.includes('"releaseDocFileVersionId":"v-c6-1"'),'save POST carries the uploaded file version id');
  ok(saveBody.includes('"releaseDocType":"easa_form1"'),'save POST keeps the release-doc type');
+ // 14. ورقة حالة المكونات للطباعة (0.35.0)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/ورقة حالة للطباعة/}))});
+ const sheet=win.document.querySelector('.comp-print-sheet');
+ ok(sheet,'print sheet panel opens (0.35.0)');
+ ok(sheet.textContent.includes('ورقة حالة المكونات — LLP / ROTABLE'),'sheet title rendered');
+ ok(sheet.textContent.includes('تاريخ الورقة: '),'sheet carries the date line');
+ ok(sheet.textContent.includes('7 من 7 سجل بعد التصفية'),'sheet carries the filtered count');
+ eq(sheet.querySelectorAll('.comp-print-table tbody tr').length,7,'sheet lists the seven visible rows');
+ ok(sheet.textContent.includes('SN-EXP')&&sheet.textContent.includes('SN-SUP'),'sheet rows include expired and suspected records');
+ ok(sheet.textContent.includes('لا تحل محل وثائق الإصدار'),'sheet carries the honesty note');
+ ok(getByRole(win.document,'button',{name:'طباعة'}),'print action available inside the sheet header');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إغلاق الورقة'}))});
+ ok(!win.document.querySelector('.comp-print-sheet'),'sheet closes cleanly');
+ // 15. تجميع حسب الطائرة (0.35.0)
+ const groupToggle=getByLabelText(win.document,'تجميع حسب الطائرة');
+ ok(groupToggle.getAttribute('type')==='checkbox','group toggle rendered as a checkbox');
+ await act(async()=>{fireEvent.click(groupToggle)});
+ eq(win.document.querySelectorAll('.comp-group-row').length,3,'three group headers (two aircraft + uninstalled)');
+ const groupTexts=[...win.document.querySelectorAll('.comp-group-row')].map(r=>r.textContent);
+ ok(groupTexts[0].includes('JY-AAA')&&groupTexts[0].includes('2'),'first group JY-AAA with 2 installed records');
+ ok(groupTexts[1].includes('JY-BBB')&&groupTexts[1].includes('1'),'second group JY-BBB with 1 installed record');
+ ok(groupTexts[2].includes('غير مركبة (مخزن)')&&groupTexts[2].includes('4'),'uninstalled group last with 4 records');
+ eq(rows().length,10,'fleet table shows 7 records + 3 group headers while grouped');
+ await act(async()=>{fireEvent.click(groupToggle)});
+ eq(win.document.querySelectorAll('.comp-group-row').length,0,'grouping clears back to the flat table');
+ eq(rows().length,7,'flat table restored with the seven records');
 }catch(e){throw e}
 console.log(`${checks} component fleet DOM checks passed`);

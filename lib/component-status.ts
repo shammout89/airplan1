@@ -112,6 +112,18 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
  if(f.dir==='desc')sorted.sort((a,b)=>cmp(b,a));else sorted.sort(cmp);
  return sorted;
 }
+// تجميع صفوف جدول الأسطول حسب الطائرة (0.35.0): طائرة تلو أخرى بترتيب قائمة الطائرات نفسها
+// ثم مجموعة «غير مركبة (مخزن)» أخيرًا — عرض قراءة فقط لا يمس التصفية أو الترتيب داخل المجموعات،
+// والمجموعات الفارغة تُحذف، وكل مجموعة تحمل تسميتها وعدد سجلاتها.
+export function componentGroups(rows:any[],aircraftList:any[]):{label:string,rows:any[]}[]{
+ const list=(aircraftList||[]).map((p:any)=>({id:String(p?.id??''),label:String(p?.data?.name??p?.name??'')}));
+ const groups:{label:string,rows:any[]}[]=list.map((g:{id:string,label:string})=>({label:g.label,rows:[]}));
+ const at=new Map(list.map((g:{id:string},i:number)=>[g.id,i]));
+ const loose={label:'غير مركبة (مخزن)',rows:[] as any[]};
+ for(const c of rows||[]){const aid=c?.data?.installation?.aircraftId;const i=aid!=null?at.get(String(aid)):undefined;
+  if(i===undefined)loose.rows.push(c);else groups[i].rows.push(c);}
+ return [...groups.filter(g=>g.rows.length),...(loose.rows.length?[loose]:[])];
+}
 
 // معاينة حية داخل نموذج تسجيل المكوّن: تحاكي حساب الخادم (المتبقي = الحد − المستهلك،
 // والأيام التقويمية من اليوم) وتصدر تحذيرًا قبل الحفظ عند تجاوز أي حد أو الاقتراب منه.

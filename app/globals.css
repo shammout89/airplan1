@@ -240,6 +240,14 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .thsort{background:none;border:0;padding:0;color:inherit;font:inherit;display:inline-flex;align-items:center;gap:5px;min-height:0}
 .thsort:hover{color:#0b746b;filter:none}
 .thsort .tharrow{font-size:9px;color:#0b746b;min-width:9px}
+/* تجميع حسب الطائرة + ورقة حالة المكونات للطباعة (0.35.0) */
+.compgroup{display:inline-flex;align-items:center;gap:6px;font-size:11px;color:#526b7d;white-space:nowrap;min-height:0}
+.comp-group-row td{background:#f2f7f5;font-size:10px;padding:10px 23px;border-bottom:1px solid #e3ebe8}
+.comp-group-row strong{color:#0b746b}
+.comp-print-sheet{margin:20px 0}
+.comp-print-head{display:flex;flex-wrap:wrap;gap:4px 22px;padding:14px 23px;border-bottom:1px solid #edf1f4}
+.comp-print-head small{color:#526b7d}
+@media print{body:has(.comp-print-sheet) .comp-summary,body:has(.comp-print-sheet) .comp-chipsbar,body:has(.comp-print-sheet) .comp-fleet-panel,body:has(.comp-print-sheet) .planningdetail{display:none!important}}
 @media(max-width:1250px){.comp-summary{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:760px){.comp-summary{grid-template-columns:repeat(2,1fr)}.comp-summary{padding:0 17px}.comp-summary button.stat>strong{font:20px Arial;margin:9px 0 5px}}
 /* Consumption bars (0.28.0): green/amber/red life-consumption indicators — AMOS/TRAX style */
