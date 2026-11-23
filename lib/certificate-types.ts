@@ -6,16 +6,39 @@
 // الأنواع الست المدمجة تحتفظ بسلوكها الثابت: وثائق التجديد الدوري (التسجيل / التأمين /
 // رخصة اللاسلكي) تفرض تاريخ انتهاء، وCofA والضوضاء و«أخرى» تُبقيه اختياريًا.
 
-export type CertificateTypeItem={id:string,label:string,active:boolean,requiresExpiry:boolean,builtin:boolean};
+export type CertificateTypeItem={id:string,label:string,active:boolean,requiresExpiry:boolean,builtin:boolean,defaultValidityMonths:number};
 
 export const BUILTIN_CERTIFICATE_TYPE_ITEMS:CertificateTypeItem[]=[
- {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)',active:true,requiresExpiry:false,builtin:true},
- {id:'cofr',label:'شهادة التسجيل (CofR)',active:true,requiresExpiry:true,builtin:true},
- {id:'insurance',label:'وثيقة التأمين',active:true,requiresExpiry:true,builtin:true},
- {id:'radio_license',label:'رخصة المحطة اللاسلكية',active:true,requiresExpiry:true,builtin:true},
- {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true},
- {id:'other',label:'أخرى',active:true,requiresExpiry:false,builtin:true},
+ {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'cofr',label:'شهادة التسجيل (CofR)',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
+ {id:'insurance',label:'وثيقة التأمين',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
+ {id:'radio_license',label:'رخصة المحطة اللاسلكية',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
+ {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'other',label:'أخرى',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
 ];
+
+// حدود المدة الافتراضية للاقتراح التلقائي: من 0 (بلا اقتراح) إلى 120 شهرًا (عشر سنوات).
+// المدة اقتراح فقط يعرضه النموذج عند إدخال تاريخ الإصدار ويبقى قابلًا للتعديل بحرية،
+// وللأنواع المدمجة والمضافة على حد سواء — سلوك «يتطلب تاريخ انتهاء» المدمج لا يتأثر بها.
+export const MAX_DEFAULT_VALIDITY_MONTHS=120;
+
+// إضافة أشهر كاملة إلى تاريخ بصيغة ISO (YYYY-MM-DD) مع تثبيت اليوم في نهاية الشهر
+// (31 كانون الثاني + شهر = 28/29 شباط حسب السنة الكبيسة). تُرجع '' عند إدخال غير صالح.
+export function addMonthsISO(iso:string,months:number):string{
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(String(iso||'')))return'';
+ const m=Number(months);
+ if(!Number.isInteger(m)||m<1||m>MAX_DEFAULT_VALIDITY_MONTHS)return'';
+ const [y,mm,dd]=String(iso).split('-').map(Number);
+ if(mm<1||mm>12||dd<1||dd>31)return'';
+ const base=new Date(Date.UTC(y,mm-1,dd));
+ if(base.getUTCMonth()!==mm-1||base.getUTCDate()!==dd)return'';
+ const offset=mm-1+m;
+ const targetYear=y+Math.floor(offset/12);
+ const targetMonth=(offset%12)+1;
+ const daysInTarget=new Date(Date.UTC(targetYear,targetMonth,0)).getUTCDate();
+ const day=Math.min(dd,daysInTarget);
+ return `${String(targetYear).padStart(4,'0')}-${String(targetMonth).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+}
 
 export const BUILTIN_CERTIFICATE_TYPE_IDS:string[]=[];BUILTIN_CERTIFICATE_TYPE_IDS.push(...BUILTIN_CERTIFICATE_TYPE_ITEMS.map(i=>i.id));
 const builtinExpiry=(id:string)=>!!BUILTIN_CERTIFICATE_TYPE_ITEMS.find(i=>i.id===id)?.requiresExpiry;
@@ -35,7 +58,10 @@ export function normalizeCertificateTypeList(raw:any,prior?:any):{items:Certific
   const builtin=BUILTIN_CERTIFICATE_TYPE_IDS.includes(id);
   if(!builtin&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test(id))throw Error('معرّف نوع الشهادة رقم '+(n+1)+' غير صالح — الأنواع المضافة تبدأ بـ custom_');
   if(!label||label.length>80||/[\x00-\x1f]/.test(label))throw Error('تسمية نوع الشهادة رقم '+(n+1)+' مطلوبة بحد 80 حرفًا دون رموز تحكم');
-  return {id,label,active:it?.active!==false,requiresExpiry:builtin?builtinExpiry(id):it?.requiresExpiry===true,builtin};
+  const rawMonths=it?.defaultValidityMonths;
+  const months=rawMonths===undefined||rawMonths===null||rawMonths===''?0:Number(rawMonths);
+  if(!Number.isInteger(months)||months<0||months>MAX_DEFAULT_VALIDITY_MONTHS)throw Error('المدة الافتراضية لتجديد نوع الشهادة رقم '+(n+1)+' يجب أن تكون عدد أشهر صحيحًا من 0 إلى '+MAX_DEFAULT_VALIDITY_MONTHS+' (0 = بلا اقتراح)');
+  return {id,label,active:it?.active!==false,requiresExpiry:builtin?builtinExpiry(id):it?.requiresExpiry===true,builtin,defaultValidityMonths:months};
  });
  const ids=new Set<string>(),labels=new Set<string>();
  for(const it of items){
@@ -65,7 +91,9 @@ export function certificateItemsFromSetting(setting:any):CertificateTypeItem[]{
   if(seen.has(id))continue;
   seen.add(id);
   const label=String(it.label||'').trim().replace(/[\x00-\x1f]/g,'').slice(0,80);
-  items.push({id,label:label||id,active:it.active!==false,requiresExpiry:builtin?builtinExpiry(id):it.requiresExpiry===true,builtin});
+  const m=Number(it.defaultValidityMonths);
+  const months=Number.isInteger(m)&&m>=0&&m<=MAX_DEFAULT_VALIDITY_MONTHS?m:0;
+  items.push({id,label:label||id,active:it.active!==false,requiresExpiry:builtin?builtinExpiry(id):it.requiresExpiry===true,builtin,defaultValidityMonths:months});
  }
  if(!items.length)return defaultCertificateTypeItems.map(i=>({...i}));
  return items;

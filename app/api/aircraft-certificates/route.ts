@@ -6,6 +6,7 @@ import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeCertificate,validateCertFile,ALLOWED_CERT_FILE_TYPES,MAX_CERT_FILE_SIZE,certificateStatus,certificateExpiryError} from '../../../lib/fleet-compliance';
 import {currentSetting} from '../../../lib/settings';
 import {certificateItemsFromSetting,certificateExpiryRequiredIds} from '../../../lib/certificate-types';
+import {issuingAuthorityItemsFromSetting,issuingAuthorityWriteError} from '../../../lib/issuing-authorities';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
@@ -17,7 +18,10 @@ export async function GET(req:Request){try{
  // Synchronized type list: the settings-managed list (certificate_types/list) drives
  // the form dropdown; labels for deactivated types still resolve for old records.
  const certItems=certificateItemsFromSetting(await currentSetting(env.DB!,a.scope,'certificate_types','list'));
- return Response.json({certificates:result,aircraft,types:certItems,expiryRequiredTypes:certificateExpiryRequiredIds(certItems),allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
+ // Synchronized managed authority list drives the form dropdown; legacy free-text
+ // values of old records still display (the tolerant reader covers old rows).
+ const authorityItems=issuingAuthorityItemsFromSetting(await currentSetting(env.DB!,a.scope,'issuing_authorities','list'));
+ return Response.json({certificates:result,aircraft,types:certItems,authorities:authorityItems,expiryRequiredTypes:certificateExpiryRequiredIds(certItems),allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
@@ -60,6 +64,12 @@ export async function POST(req:Request){let lease:string|null=null;try{
  requireAircraftIdInScope(a,aircraftId);
  const old=c.items.find((r:any)=>r.kind==='aircraft_certificate'&&r.data.aircraftId===aircraftId&&r.data.certificateType===certificateType&&r.state==='active');
  if(!certTypeItem.active&&!old)throw Error('نوع الشهادة «'+certTypeItem.label+'» معطّل في الإعدادات؛ فعّله من «أنواع شهادات الطائرات» لحفظ شهادة جديدة به');
+ // Synchronized managed authority list: same rule as types — unknown values rejected
+ // for new records, legacy free-text values kept when updating the same record (the
+ // write rule also accepts empty since the field is optional). Runs before any
+ // file/bucket write so a rejected save leaves no orphan object.
+ const authorityErr=issuingAuthorityWriteError(issuingAuthority,issuingAuthorityItemsFromSetting(await currentSetting(db,a.scope,'issuing_authorities','list')),old?.data?.issuingAuthority||'');
+ if(authorityErr)throw Error(authorityErr);
  // Validate file if provided
  let fileVersionId:string|null=null,fileMeta:{name:string;size:number;type:string;digest:string}|null=null;
  if(file.name){
