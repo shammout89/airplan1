@@ -93,7 +93,7 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
   if(f.btb&&componentBtbStatus(c).id!==f.btb)return false;
   if(f.ownership&&String(c.data.ownershipClass||'')!==f.ownership)return false;
   if(q){
-   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.data.acqSupplier,c.data.acqReference,c.data.svFacility,c.data.svWorkscope,c.data.svReference,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.data.acqSupplier,c.data.acqReference,...(Array.isArray(c.data.directiveRefs)?c.data.directiveRefs.map((r:any)=>String(r?.number||'')):[]),c.data.svFacility,c.data.svWorkscope,c.data.svReference,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!hay.includes(q.toLowerCase()))return false;
   }
   return true;
@@ -199,6 +199,16 @@ export function componentAcqInfo(d:any):{present:boolean,phrase:string,reference
  if(date)parts.push('بتاريخ '+date);
  return {present:true,phrase:parts.length?parts.join(' — '):'مرجع مالي / تعاقدي مسجل',reference};
 }
+// مراجع التعميمات ورسائل الخدمة (0.36.0): AD / SB التي تخضع لها القطعة — روابط قابلية
+// التطبيق على مستوى القطعة تظهر في التفاصيل والبحث والتصدير؛ تسميات النوع موحّدة مع
+// لغة وحدة التوجيهات الإلزامية (توجيه إلزامي AD / لائحة خدمة إلزامية SB).
+export const COMPONENT_DIRECTIVE_TYPES:Record<string,string>={ad:'توجيه إلزامي (AD)',sb:'لائحة خدمة إلزامية (SB)'};
+export function componentDirectiveInfo(d:any):{present:boolean,count:number,phrase:string}{
+ const refs=Array.isArray(d?.directiveRefs)?d.directiveRefs:[];
+ if(!refs.length)return {present:false,count:0,phrase:'لا تعميمات مرتبطة مسجلة'};
+ const parts=refs.map((r:any)=>`${COMPONENT_DIRECTIVE_TYPES[String(r?.type)]||'مرجع'} ${String(r?.number||'')}`);
+ return {present:true,count:refs.length,phrase:parts.join(' · ')};
+}
 // منذ آخر تركيب معتمد (0.32.0): TSI/CSI — يُشتق نقياً من السجل نفسه: تاريخ التركيب
 // مخزّن في كائن installation عند اعتماد الحركة، والفارق بين العدادات الحالية وعدادات
 // بداية التركيب (totalHours/totalCycles المحفوظة مع السجل) هو الزمن المستهلك على الموضع.
@@ -276,7 +286,7 @@ const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/["
 // تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
 // جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
 export function componentCsv(components:any[],aircraftList:any[]):string{
- const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','فئة الملكية','الجهة المالكة / المؤجرة','المورّد','تاريخ الاقتناء','المرجع المالي','الزيارة الورشية — التاريخ','الزيارة الورشية — المنشأة','الزيارة الورشية — نطاق العمل','الزيارة الورشية — المرجع','الزيارات منذ الجديد','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','التعميمات المرتبطة AD/SB','فئة الملكية','الجهة المالكة / المؤجرة','المورّد','تاريخ الاقتناء','المرجع المالي','الزيارة الورشية — التاريخ','الزيارة الورشية — المنشأة','الزيارة الورشية — نطاق العمل','الزيارة الورشية — المرجع','الزيارات منذ الجديد','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
  const lines=[head.map(csvCell).join(',')];
  const today=new Date().toISOString().slice(0,10);
  for(const c of components||[]){
@@ -290,7 +300,7 @@ export function componentCsv(components:any[],aircraftList:any[]):string{
    d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
    d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
    d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
-   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',own.present?own.label:'',own.present?String(d.ownershipParty||''):'',d.acqSupplier||'',d.acqDate||'',d.acqReference||'',d.svDate||'',d.svFacility||'',d.svWorkscope||'',d.svReference||'',d.svCount??'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
+   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',(Array.isArray(d.directiveRefs)?d.directiveRefs:[]).map((r:any)=>`${COMPONENT_DIRECTIVE_TYPES[String(r?.type)]||'مرجع'} ${String(r?.number||'')}`).join(' ; '),own.present?own.label:'',own.present?String(d.ownershipParty||''):'',d.acqSupplier||'',d.acqDate||'',d.acqReference||'',d.svDate||'',d.svFacility||'',d.svWorkscope||'',d.svReference||'',d.svCount??'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
  }
  return lines.join('\r\n');
 }
