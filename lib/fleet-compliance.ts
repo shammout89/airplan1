@@ -5,6 +5,7 @@
 // trail work automatically.
 
 import {AccessError} from './permissions';
+import {BUILTIN_CERTIFICATE_TYPE_ITEMS,CUSTOM_CERTIFICATE_TYPE_PATTERN} from './certificate-types';
 
 export const adDirectiveTypes:{id:string,label:string}[]=[
  {id:'ad',label:'توجيه إلزامي (AD)'},
@@ -39,14 +40,10 @@ export const adDirectiveStates:{id:string,label:string}[]=[
 // Forecast window consistent with the dashboard «قريب الاستحقاق» (30 days).
 export const AD_DUE_SOON_DAYS=30;
 
-export const certificateTypes:{id:string,label:string}[]=[
- {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)'},
- {id:'cofr',label:'شهادة التسجيل (CofR)'},
- {id:'insurance',label:'وثيقة التأمين'},
- {id:'radio_license',label:'رخصة المحطة اللاسلكية'},
- {id:'noise',label:'شهادة الضوضاء'},
- {id:'other',label:'أخرى'},
-];
+// Built-in certificate type labels (single source of truth lives in
+// lib/certificate-types.ts, which also powers the settings-managed list that the
+// new-certificate form reads from).
+export const certificateTypes:{id:string,label:string}[]=BUILTIN_CERTIFICATE_TYPE_ITEMS.map(({id,label})=>({id,label}));
 
 // ─── Validation ───────────────────────────────────────────────────────────
 const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
@@ -230,8 +227,15 @@ export function validateCertFile(file:{name:string;type:string;size:number}){
 // Deliberately NOT part of normalizeCertificate, so backup restore keeps
 // validating legacy rows (saved before this rule) without breaking.
 export const CERTIFICATES_REQUIRING_EXPIRY=['cofr','insurance','radio_license'];
-export function certificateExpiryError(certificateType:string,expiryDate:string):string{
- if(!CERTIFICATES_REQUIRING_EXPIRY.includes(certificateType))return'';
+// managedItems (optional) carries the settings-managed list so CUSTOM types marked
+// «يتطلب تاريخ انتهاء» are enforced exactly like the built-in renewable documents.
+// When the caller passes the managed list, a listed type with requiresExpiry=false
+// (e.g. a custom informational document) bypasses the rule even if its id would
+// otherwise collide with a built-in default; when the list is absent (backup
+// restore, legacy callers) the built-in defaults apply.
+export function certificateExpiryError(certificateType:string,expiryDate:string,managedItems?:{id:string,requiresExpiry:boolean}[]):string{
+ const managed=managedItems?.find(i=>i&&i.id===certificateType);
+ if(managed? !managed.requiresExpiry : !CERTIFICATES_REQUIRING_EXPIRY.includes(certificateType))return'';
  if(typeof expiryDate==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(expiryDate))return'';
  return 'تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)';
 }
@@ -240,7 +244,11 @@ export function certificateExpiryError(certificateType:string,expiryDate:string)
  if(!raw||typeof raw!=='object')throw Error('بيانات الشهادة غير صالحة');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  const certificateType=raw.certificateType;
- if(!certificateTypes.some(t=>t.id===certificateType))throw Error('نوع الشهادة غير صالح');
+ // Accepts built-in ids plus settings-managed custom ids (custom_*). The write API
+ // additionally enforces the managed list (existence + activation) before calling
+ // this validator; staying permissive here keeps backup restore working for rows
+ // whose custom type was later removed from the managed list.
+ if(!certificateTypes.some(t=>t.id===certificateType)&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test(String(certificateType||'')))throw Error('نوع الشهادة غير صالح');
  const certificateNumber=(typeof raw.certificateNumber==='string'?raw.certificateNumber.trim():'');
  if(certificateNumber&&!text(certificateNumber,3,100))throw Error('رقم الشهادة غير صالح');
  const issueDate=raw.issueDate||'';

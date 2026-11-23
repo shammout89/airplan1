@@ -45,6 +45,9 @@ export const certTypeHints:Record<string,string>={
  noise:'شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء؛ اتركه فارغًا إن لم تحدد جهة الإصدار مدة.',
  other:'إن كانت هذه الوثيقة تتطلب تجديدًا دوريًا، أدخل تاريخ الانتهاء ليعمل تنبيه الاستحقاق التلقائي.',
 };
+// Fallback hint for settings-managed custom types (custom_*) that do not require
+// an expiry date; renewable custom types get RENEWABLE_HINT via expiryRequiredTypes.
+const CUSTOM_TYPE_OPTIONAL_HINT='نوع مخصص: تاريخ الانتهاء اختياري؛ أدخله إن كانت الوثيقة قابلة للتجديد ليعمل تنبيه الاستحقاق التلقائي.';
 // Mirrors CERTIFICATES_REQUIRING_EXPIRY in lib/fleet-compliance.ts — used only
 // when the API response predates the field.
 const EXPIRY_REQUIRED_FALLBACK=['cofr','insurance','radio_license'];
@@ -108,7 +111,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  function showToast(message:string,ms=3000){if(toastTimer.current)clearTimeout(toastTimer.current);setToast(message);toastTimer.current=setTimeout(()=>setToast(''),ms)}
  function onFileChange(e:React.ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];if(!f)return;setError('');try{const allowedTypes=view?.allowedFileTypes||['application/pdf','image/jpeg','image/png'];const maxSize=view?.maxFileSize||10485760;if(!allowedTypes.includes(f.type)){throw Error(`نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG`)}if(f.size>maxSize){throw Error(`حجم الملف يتجاوز ${Math.round(maxSize/1048576)} ميجابايت`)}setSelectedFile(f)}catch(err:any){setError(err.message);if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}}
  function clearSelectedFile(){if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}
- function openAdd(){setError('');clearSelectedFile();setModal({mode:'add',...EMPTY_FORM})}
+ function openAdd(){setError('');clearSelectedFile();setModal({mode:'add',...EMPTY_FORM,certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType})}
  function openEdit(cert:any){setError('');clearSelectedFile();setModal({mode:'edit',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:cert.issueDate||'',expiryDate:cert.expiryDate||'',issuingAuthority:cert.issuingAuthority||'',notes:cert.notes||'',currentFile:cert.file||null})}
  function closeModal(){if(busy)return;setModal(null);setError('');clearSelectedFile()}
  useEffect(()=>{
@@ -147,8 +150,9 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  const filteredCount=view?rows.length:0;
  const expiryDays=modal&&modal.expiryDate?certDaysRemaining(modal.expiryDate,today):null;
  const expiryHint=expiryDays!==null?certDaysPhrase(expiryDays):'';
+ const typeItem=modal&&view?(view.types||[]).find((t:any)=>t.id===modal.certificateType):null;
  const expiryRequired=!!modal&&!!view&&(view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType);
- const typeHint=modal&&view?((view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)?RENEWABLE_HINT:certTypeHints[modal.certificateType]||''):'';
+ const typeHint=modal&&view?((view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)?RENEWABLE_HINT:certTypeHints[modal.certificateType]||(typeItem&&!typeItem.builtin?CUSTOM_TYPE_OPTIONAL_HINT:'')):'';
  const dupWarning=modal&&modal.mode==='add'?certDuplicateWarning(view.certificates,modal.aircraftId,modal.certificateType):'';
  const formStatus=certFormStatus(expiryDays);
  const FormStatusIcon=formStatus?statusIcons[formStatus.id]:null;
@@ -193,7 +197,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  <form onSubmit={save}><fieldset disabled={busy}>
  <div className="formgrid">
   <label>الطائرة *<select required autoFocus value={modal.aircraftId} onChange={e=>setModal({...modal,aircraftId:e.target.value})} disabled={modal.mode==='edit'} aria-label="الطائرة"><option value="">اختر الطائرة</option>{view.aircraft.map((p:any)=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>{modal.mode==='edit'&&<small style={{display:'block',color:'#64748b'}}>الطائرة والنوع ثابتان عند التعديل؛ لتغييرهما احذف الشهادة وأضفها من جديد.</small>}</label>
-  <label>النوع *<select value={modal.certificateType} onChange={e=>setModal({...modal,certificateType:e.target.value})} disabled={modal.mode==='edit'} aria-label="نوع الشهادة">{view.types.map((t:any)=><option key={t.id} value={t.id}>{t.label}</option>)}</select></label>
+  <label>النوع *<select value={modal.certificateType} onChange={e=>setModal({...modal,certificateType:e.target.value})} disabled={modal.mode==='edit'} aria-label="نوع الشهادة">{view.types.filter((t:any)=>t.active!==false||(modal.mode==='edit'&&t.id===modal.certificateType)).map((t:any)=><option key={t.id} value={t.id}>{t.label}{t.active===false?' — معطل':''}</option>)}</select></label>
  </div>
  {dupWarning&&<p role="status" style={{margin:'4px 25px 0',padding:'11px 14px',borderRadius:7,background:'#fff6e6',border:'1px solid #ecd9b0',color:'#8a6a1f',fontSize:11,lineHeight:1.8}}>{dupWarning}</p>}
  <div className="formgrid"><label>رقم الشهادة<input value={modal.certificateNumber} onChange={e=>setModal({...modal,certificateNumber:e.target.value})} maxLength={100} aria-label="رقم الشهادة" placeholder="مثال: CofA JY-2026-0041"/></label><label>جهة الإصدار<input value={modal.issuingAuthority} onChange={e=>setModal({...modal,issuingAuthority:e.target.value})} maxLength={200} aria-label="جهة الإصدار" placeholder="GCAA / EASA / FAA…"/></label></div>

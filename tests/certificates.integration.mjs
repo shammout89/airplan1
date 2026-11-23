@@ -13,6 +13,7 @@ await build({
   contents:`
    export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints} from './app/components/AircraftCertificates';
    export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY} from './lib/fleet-compliance';
+   export {certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds} from './lib/certificate-types';
   `,
   resolveDir:process.cwd(),
   loader:'ts'
@@ -25,7 +26,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY}=await import('../.sites-runtime/cert-test.mjs');
+const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY,certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds}=await import('../.sites-runtime/cert-test.mjs');
 
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
 
@@ -141,8 +142,11 @@ win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},
 globalThis.getComputedStyle=win.getComputedStyle.bind(win);
 const relDay=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 const certTypes=[
- {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)'},{id:'cofr',label:'شهادة التسجيل (CofR)'},
- {id:'insurance',label:'وثيقة التأمين'},{id:'radio_license',label:'رخصة المحطة اللاسلكية'},{id:'noise',label:'شهادة الضوضاء'},{id:'other',label:'أخرى'}];
+ {id:'cofa',label:'شهادة الصلاحية للطيران (CofA)',active:true,requiresExpiry:false,builtin:true},{id:'cofr',label:'شهادة التسجيل (CofR)',active:true,requiresExpiry:true,builtin:true},
+ {id:'insurance',label:'وثيقة التأمين',active:true,requiresExpiry:true,builtin:true},{id:'radio_license',label:'رخصة المحطة اللاسلكية',active:true,requiresExpiry:true,builtin:true},
+ {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true},{id:'other',label:'أخرى',active:false,requiresExpiry:false,builtin:true},
+ {id:'custom_learning_pool',label:'وثيقة تدريب الصيانة',active:true,requiresExpiry:false,builtin:false},
+ {id:'custom_camo_mandate',label:'جدارية الصلاحية المؤقتة',active:true,requiresExpiry:true,builtin:false}];
 const aircraft=[{id:'p1',name:'JY-AAA',model:'A320'},{id:'p2',name:'JY-BBB',model:'737-800'}];
 const fixtureCerts=[
  {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'}},
@@ -153,7 +157,7 @@ const fixtureCerts=[
 let calls=[];
 globalThis.fetch=async(url,init)=>{
  calls.push({url:String(url),method:init?.method||'GET',body:init?.body});
- if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,expiryRequiredTypes:['cofr','insurance','radio_license'],allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
+ if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,expiryRequiredTypes:['cofr','insurance','radio_license','custom_camo_mandate'],allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
  return Response.json({});
 };
 let confirmAnswer=true;globalThis.confirm=()=>confirmAnswer;
@@ -309,6 +313,9 @@ try{
  eq(win.document.querySelectorAll('tbody tr').length,4,'viewer still sees the full table');
  ok(win.document.body.textContent.includes('ساري'),'viewer sees status badges');
  await act(async()=>{root2.unmount()});
+ // Certificate saved with a now-deactivated type ('other') — its label must still
+ // resolve in the table and the type must stay selectable when editing that row.
+ fixtureCerts.push({id:'c5',aircraftId:'p1',certificateType:'other',certificateNumber:'NC-9',issueDate:'',expiryDate:'',issuingAuthority:'',notes:'',status:'valid',statusLabel:'ساري',file:null});
  // ─── 5o. New-certificate form: type-aware expiry + duplicate warning + live badge ──
  const root3=createRoot(win.document.getElementById('root'));
  await act(async()=>{root3.render(React.createElement(AircraftCertificates,{permissions:['read','manage_technical'],onChanged:async()=>{onChangedCalls++}}))});
@@ -349,6 +356,45 @@ try{
  ok(noneRow,'no-expiry row exists');
  ok(noneRow.querySelector('.badge').className.includes('closed'),'no-expiry row uses neutral badge');
  ok(noneRow.textContent.includes('أكمل تاريخ الانتهاء'),'no-expiry row nudges completion');
+ // ─── 5p. Settings-managed type list synchronization ───────────────────────
+ // 5p-1: deactivated type label still resolves in the table (c5 uses inactive 'other')
+ const inactiveRow=[...win.document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('NC-9'));
+ ok(inactiveRow,'row saved with a deactivated type is still listed');
+ ok(inactiveRow.textContent.includes('أخرى'),'deactivated type label resolves for old records');
+ // 5p-2: add-modal dropdown lists ACTIVE types only (custom types included)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+ const sDialog=win.document.querySelector('[role=dialog]');
+ const sType=getByLabelText(sDialog,'نوع الشهادة');
+ const optionValues=[...sType.querySelectorAll('option')].map(o=>o.value);
+ ok(optionValues.includes('custom_learning_pool'),'active custom type appears in the form dropdown');
+ ok(optionValues.includes('custom_camo_mandate'),'active renewable custom type appears in the form dropdown');
+ ok(!optionValues.includes('other'),'deactivated built-in type hidden from the form dropdown');
+ eq(sType.value,'cofa','first active type is the default selection');
+ // 5p-3: filter dropdown keeps ALL types so old records stay filterable
+ const filterType=getByLabelText(win.document,'تصفية نوع الشهادة');
+ ok([...filterType.querySelectorAll('option')].some(o=>o.value==='other'),'deactivated type still filterable');
+ // 5p-4: optional custom type → custom hint, no required marker
+ await act(async()=>{fireEvent.change(sType,{target:{value:'custom_learning_pool'}})});
+ ok(sDialog.textContent.includes('نوع مخصص'),'optional custom type shows the custom hint');
+ ok(!sDialog.querySelector('.required-mark'),'optional custom type does not force expiry');
+ // 5p-5: renewable custom type → required marker + client-side empty-expiry block
+ await act(async()=>{fireEvent.change(sType,{target:{value:'custom_camo_mandate'}})});
+ ok(sDialog.querySelector('.required-mark'),'renewable custom type shows the required marker');
+ ok(sDialog.textContent.includes('وثيقة قابلة للتجديد'),'renewable custom type shows the renewable hint');
+ calls=[];
+ await act(async()=>{fireEvent.submit(sDialog.querySelector('form'))});
+ ok(win.document.body.textContent.includes('تاريخ الانتهاء مطلوب لهذا النوع من الشهادات'),'renewable custom type blocks empty expiry client-side');
+ eq(calls.filter(c=>c.method==='POST').length,0,'blocked custom-renewable save never reaches the server');
+ // 5p-6: editing a record whose type is now deactivated keeps the type visible and marked
+ await act(async()=>{fireEvent.click(getByLabelText(sDialog,'إغلاق').closest('button'))});
+ const editButtons=getAllByRole(win.document,'button',{name:/تعديل شهادة/});
+ await act(async()=>{fireEvent.click(editButtons[editButtons.length-1])});
+ const eDialog=win.document.querySelector('[role=dialog]');
+ const eType=getByLabelText(eDialog,'نوع الشهادة');
+ eq(eType.value,'other','edit keeps the deactivated type selected');
+ ok([...eType.querySelectorAll('option')].some(o=>o.value==='other'&&o.textContent.includes('معطل')),'deactivated type visible in edit mode with a disabled tag');
+ await act(async()=>{fireEvent.click(getByRole(eDialog,'button',{name:'إلغاء'}))});
+ ok(!win.document.querySelector('[role=dialog]'),'cancel closes the edit dialog');
  await act(async()=>{root3.unmount()});
  console.log(`\nRESULT: ${checks} checks passed, 0 failed`);
 }catch(e){console.error('FAIL:',e.message);process.exit(1)}
