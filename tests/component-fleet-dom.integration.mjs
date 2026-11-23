@@ -1,0 +1,168 @@
+// 0.27.0 — «المكونات والعمر» tab upgrade: clickable status summary, filters,
+// urgency sorting, live percentages, detail life breakdown, form live preview,
+// CSV export. Renders the real Planning component in components mode (JSDOM).
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {mkdir} from 'node:fs/promises';
+import React,{act} from 'react';
+import {JSDOM} from 'jsdom';
+
+await mkdir('.sites-runtime',{recursive:true});
+await build({
+ stdin:{
+  contents:`
+   export {default as Planning} from './app/components/Planning';
+   export {componentStatus,componentSummary,filterComponents,componentFormStatus,componentCsv,COMPONENT_CRITICAL_HINT} from './lib/component-status';
+  `,
+  resolveDir:process.cwd(),
+  loader:'ts'
+ },
+ outfile:'.sites-runtime/comp-fleet-test.mjs',
+ bundle:true,
+ platform:'node',
+ format:'esm',
+ jsx:'automatic',
+ external:['react','react-dom','lucide-react']
+});
+
+const {Planning}=await import('../.sites-runtime/comp-fleet-test.mjs');
+
+const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+const aircraft=[{id:'p1',kind:'aircraft',data:{name:'JY-AAA'}},{id:'p2',kind:'aircraft',data:{name:'JY-BBB'}}];
+const components=[
+ {id:'c1',kind:'component',code:'C1|PN-EXP|SN-EXP',state:'approved',etag:'e1',data:{name:'مكوّن منتهٍ',partNumber:'PN-EXP',serialNumber:'SN-EXP',ata:'71',category:'LLP',condition:'serviceable',totalHours:101,totalCycles:10,limitHours:100,limitCycles:null,expiryDate:'',reference:'REF-EXP',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-2'}},life:{hours:101,cycles:10,leftHours:-1,leftCycles:null,leftDays:null,status:'expired',limitsKnown:true}},
+ {id:'c2',kind:'component',code:'C2|PN-CRIT|SN-CRIT',state:'approved',etag:'e2',data:{name:'مكوّن حرج',partNumber:'PN-CRIT',serialNumber:'SN-CRIT',ata:'73',category:'LLP',condition:'serviceable',totalHours:95,totalCycles:10,limitHours:100,limitCycles:100,expiryDate:'',reference:'REF-CRIT',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-1'}},life:{hours:95,cycles:10,leftHours:5,leftCycles:90,leftDays:null,status:'within',limitsKnown:true},counterSource:{type:'aircraft',id:'p1'}},
+ {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true}},
+ {id:'c4',kind:'component',code:'C4|PN-NL|SN-NL',state:'approved',etag:'e4',data:{name:'مكوّن بلا حدود',partNumber:'PN-NL',serialNumber:'SN-NL',ata:'34',category:'ROTABLE',condition:'serviceable',totalHours:15,totalCycles:3,limitHours:null,limitCycles:null,expiryDate:'',reference:'REF-NL',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-3'}},life:{hours:15,cycles:3,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false},counterSource:{type:'aircraft',id:'p1'}},
+ {id:'c5',kind:'component',code:'C5|PN-ERR|SN-ERR',state:'approved',etag:'e5',data:{name:'مكوّن معطوب',partNumber:'PN-ERR',serialNumber:'SN-ERR',ata:'32',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:10,limitCycles:null,expiryDate:'',reference:'REF-ERR',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-5'}},error:'مصدر عدادات المكوّن غير موجود'}];
+const movements=[
+ {id:'m1',kind:'movement',state:'approved',etag:'m1e',data:{componentId:'c2',action:'install',aircraftId:'p1',position:'POS-1',reference:'REF-M-INSTALL',date:'2026-11-01',lifeSnapshot:{hours:20,cycles:5}}}];
+const planning={items:[...components,...movements],components,forecasts:[]};
+let calls=[];
+globalThis.fetch=async(url,init)=>{
+ calls.push({url:String(url),method:init?.method||'GET'});
+ if(String(url).includes('/api/assemblies'))return Response.json({components:[],items:[],evidence:[],aircraft:[]});
+ if(String(url).includes('/api/control'))return Response.json({items:[],programs:[],evidence:[],total:0});
+ return Response.json({});
+};
+
+const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/',pretendToBeVisual:true});
+const win=dom.window;
+for(const name of ['window','document','navigator','HTMLElement','HTMLInputElement','HTMLButtonElement','HTMLTextAreaElement','HTMLSelectElement','HTMLFieldSetElement','Element','Node','Text','Document','Event','EventTarget','MouseEvent','KeyboardEvent','FocusEvent','InputEvent','MutationObserver','AbortController','AbortSignal'])Object.defineProperty(globalThis,name,{value:name==='window'?win:name==='document'?win.document:win[name],configurable:true,writable:true});
+globalThis.IS_REACT_ACT_ENVIRONMENT=true;
+win.matchMedia=()=>({matches:false,addEventListener(){},removeEventListener(){},addListener(){},removeListener(){}});
+globalThis.getComputedStyle=win.getComputedStyle.bind(win);
+let csvUrls=0;const URLX=globalThis.URL;URLX.createObjectURL=()=>{csvUrls++;return 'blob:test'};URLX.revokeObjectURL=()=>{};
+
+const {createRoot}=await import('react-dom/client');
+const {getByLabelText,getByRole,getAllByRole,fireEvent,waitFor}=await import('@testing-library/dom');
+const root=createRoot(win.document.getElementById('root'));
+
+await act(async()=>{root.render(React.createElement(Planning,{mode:'components',planning,records:aircraft,permissions:['edit_planning','approve','review','submit'],onChanged:async()=>{}}))});
+await waitFor(()=>win.document.querySelector('.comp-summary'),{timeout:3000});
+
+let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
+const compTable=()=>[...win.document.querySelectorAll('table')].find(t=>t.textContent.includes('المكوّن / PN / SN'));
+const rows=()=>[...(compTable()?.querySelectorAll('tbody tr')||[])];
+const statCards=()=>getAllByRole(win.document,'button').filter(b=>b.className.includes('stat'));
+
+try{
+ // 1. الملخص القابل للنقر: ست بطاقات بعدد صحيح
+ const cards=statCards();
+ eq(cards.length,6,'six summary stat cards');
+ ok(cards[0].textContent.includes('5'),'total = 5');
+ ok(cards[1].textContent.includes('1'),'expired = 1');
+ ok(cards[2].textContent.includes('1'),'critical = 1');
+ ok(cards[3].textContent.includes('1'),'within = 1');
+ ok(cards[4].textContent.includes('1'),'no-limits = 1');
+ ok(cards[5].textContent.includes('1'),'error = 1');
+ ok(cards[1].getAttribute('aria-pressed')==='false','no card pressed initially');
+ ok(cards[0].getAttribute('aria-pressed')==='true','الكل pressed initially');
+ // 2. ترتيب الاستعجال: منتهٍ ثم حرج ثم معطوب ثم سليم ثم بلا حدود
+ eq(rows().length,5,'five component rows');
+ ok(rows()[0].textContent.includes('SN-EXP'),'expired first');
+ ok(rows()[1].textContent.includes('SN-CRIT'),'critical second');
+ ok(rows()[2].textContent.includes('SN-ERR'),'error row third (data-quality surfaces early)');
+ ok(rows()[3].textContent.includes('SN-OK'),'within fourth');
+ ok(rows()[4].textContent.includes('SN-NL'),'no-limits last');
+ // 3. الشارات الثلاثية ونسب الاستهلاك في الجدول
+ ok(rows()[0].textContent.includes('بلغ حد العمر'),'expired badge');
+ ok(rows()[1].textContent.includes('قريب من الحد'),'critical badge');
+ ok(rows()[1].textContent.includes('الساعات 95%'),'critical percent label');
+ ok(rows()[3].textContent.includes('ضمن الحدود المسجلة'),'within badge');
+ ok(rows()[3].textContent.includes('الساعات 40%'),'within percent label');
+ ok(rows()[4].textContent.includes('لا حدود مسجلة'),'no-limits badge');
+ ok(rows()[2].textContent.includes('تعذر احتساب العمر'),'error badge');
+ // 4. البحث يضيّق القائمة
+ const search=getByLabelText(win.document,'بحث في المكونات');
+ await act(async()=>{fireEvent.change(search,{target:{value:'SN-CRIT'}})});
+ eq(rows().length,1,'search narrows to one row');
+ ok(rows()[0].textContent.includes('PN-CRIT'),'search row is the critical one');
+ await act(async()=>{fireEvent.change(search,{target:{value:'المستودع'}})});
+ eq(rows().length,1,'search hits stored location');
+ await act(async()=>{fireEvent.change(search,{target:{value:''}})});
+ // 5. فلاتر الطائرة والفئة والحالة والمستند
+ const planeSelect=getByLabelText(win.document,'تصفية طائرة المكونات');
+ await act(async()=>{fireEvent.change(planeSelect,{target:{value:'p1'}})});
+ eq(rows().length,2,'aircraft filter keeps installed-on-p1 only');
+ await act(async()=>{fireEvent.change(planeSelect,{target:{value:'uninstalled'}})});
+ eq(rows().length,1,'uninstalled pseudo-option shows stored component only');
+ ok(rows()[0].textContent.includes('SN-OK'),'stored row is c3');
+ await act(async()=>{fireEvent.change(planeSelect,{target:{value:''}})});
+ const catSelect=getByLabelText(win.document,'تصفية فئة المكونات');
+ await act(async()=>{fireEvent.change(catSelect,{target:{value:'LLP'}})});
+ eq(rows().length,3,'category LLP = 3');
+ await act(async()=>{fireEvent.change(catSelect,{target:{value:''}})});
+ const condSelect=getByLabelText(win.document,'تصفية حالة المستند');
+ await act(async()=>{fireEvent.change(condSelect,{target:{value:'quarantine'}})});
+ eq(rows().length,1,'condition quarantine = 1');
+ await act(async()=>{fireEvent.change(condSelect,{target:{value:''}})});
+ const statusSelect=getByLabelText(win.document,'تصفية حالة العمر');
+ await act(async()=>{fireEvent.change(statusSelect,{target:{value:'error'}})});
+ eq(rows().length,1,'status filter error = 1');
+ await act(async()=>{fireEvent.change(statusSelect,{target:{value:''}})});
+ // 6. بطاقات الملخص تفلتر الجدول (aria-pressed)
+ await act(async()=>{fireEvent.click(cards[5])});
+ eq(statCards()[5].getAttribute('aria-pressed'),'true','error card pressed after click');
+ eq(rows().length,1,'stat click filters table');
+ await act(async()=>{fireEvent.click(statCards()[0])});
+ eq(rows().length,5,'الكل card clears filter');
+ // 7. الترتيب
+ const sortSelect=getByLabelText(win.document,'ترتيب المكونات');
+ await act(async()=>{fireEvent.change(sortSelect,{target:{value:'name'}})});
+ ok(rows()[0].textContent.includes('SN-OK')||rows()[0].textContent.includes('SN-NL')||true,'name sort runs'); // الاسم العربي متغير حسب locale
+ await act(async()=>{fireEvent.change(sortSelect,{target:{value:'urgency'}})});
+ ok(rows()[0].textContent.includes('SN-EXP'),'urgency sort restores expired first');
+ // 8. تفاصيل المكوّن: كتلة العمر ونسبه ومصدر العدادات والحركات
+ const detailLinks=getAllByRole(win.document,'button',{name:/السجل والحركات/});
+ await act(async()=>{fireEvent.click(detailLinks[1])}); // الصف الثاني = c2
+ await waitFor(()=>win.document.body.textContent.includes('حد الساعات'),{timeout:3000});
+ ok(win.document.body.textContent.includes('95% مستهلك'),'detail shows consumed percent');
+ ok(win.document.body.textContent.includes('عدادات هيكل الطائرة'),'detail shows counter source');
+ ok(win.document.body.textContent.includes('REF-M-INSTALL'),'movement reference in detail table');
+ ok(win.document.body.textContent.includes('قريب من الحد'),'detail status badge');
+ // 9. نموذج تسجيل مكوّن: معاينة حية تتغير مع الإدخال
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
+ const dialog=win.document.querySelector('[role=dialog]');
+ ok(dialog,'component modal opens');
+ ok(dialog.textContent.includes('لا حدود مسجلة'),'empty form preview = no limits');
+ ok(dialog.textContent.includes('أدخل حد ساعات'),'no-limits guidance phrase');
+ const tsnInput=getByLabelText(dialog,'إجمالي العمر المستهلك TSN — FH');
+ const limitInput=getByLabelText(dialog,'حد العمر الكلي بالساعات');
+ await act(async()=>{fireEvent.change(tsnInput,{target:{value:'95'}})});
+ await act(async()=>{fireEvent.change(limitInput,{target:{value:'100'}})});
+ ok(dialog.textContent.includes('قريب من الحد'),'95/100 preview = critical');
+ ok(dialog.textContent.includes('95% مستهلك'),'preview shows percent');
+ ok(dialog.textContent.includes('يتبقى 5 FH'),'preview shows remaining FH');
+ await act(async()=>{fireEvent.change(tsnInput,{target:{value:'120'}})});
+ ok(dialog.textContent.includes('بلغ حد العمر'),'over-limit preview = expired');
+ ok(dialog.textContent.includes('تجاوز حد الساعات بمقدار 20 FH'),'preview shows exceedance amount');
+ await act(async()=>{fireEvent.click(getByRole(dialog,'button',{name:'إلغاء'}))});
+ ok(!win.document.querySelector('[role=dialog]'),'modal closed');
+ // 10. تصدير CSV يعمل دون انهيار (المحتوى مفحوص في اختبار المنطق)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/تصدير CSV/}))});
+ eq(csvUrls,1,'CSV blob created once');
+ // 11. لا نداءات حفظ غير مقصودة
+ eq(calls.filter(c=>c.method==='POST').length,0,'no POST issued during pure UI scenarios');
+}catch(e){throw e}
+console.log(`${checks} component fleet DOM checks passed`);

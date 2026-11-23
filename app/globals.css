@@ -219,6 +219,16 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .cert-summary button.stat>strong{font:24px Arial;margin:11px 0 7px}
 .cert-summary button.stat>div span{margin-inline-start:auto}
 .cert-summary button.stat small{margin-top:0}
+/* Components & age tab: clickable status summary (same pattern as cert-summary) */
+.comp-summary{grid-template-columns:repeat(6,1fr);padding:0 23px}
+.comp-summary button.stat{text-align:right;justify-content:flex-start;display:block;width:100%;padding:15px 18px;font:inherit;color:inherit}
+.comp-summary button.stat:hover{border-color:#0b746b;filter:none}
+.comp-summary button.stat[aria-pressed=true]{border-color:#08766b;box-shadow:0 0 0 2px #08766b26}
+.comp-summary button.stat>strong{font:24px Arial;margin:11px 0 7px}
+.comp-summary button.stat>div span{margin-inline-start:auto}
+.comp-summary button.stat small{margin-top:0}
+@media(max-width:1250px){.comp-summary{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:760px){.comp-summary{grid-template-columns:repeat(2,1fr)}.comp-summary{padding:0 17px}.comp-summary button.stat>strong{font:20px Arial;margin:9px 0 5px}}
 /* Execution list: summary chips + toolbar */
 .exec-summary-bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid #e1ebe6;margin-bottom:14px}
 .exec-summary-chip{display:flex;align-items:center;gap:6px;border:1px solid #d8e4e8;border-radius:8px;background:#f8fbfb;color:#3c5868;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}

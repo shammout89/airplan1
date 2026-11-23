@@ -1,0 +1,148 @@
+// lib/component-status.ts — v0.27.0
+// طبقة حالة وعرض نقية فوق نتائج componentLife() بدون أي تغيير في عقود الخادم:
+// تقرأ فقط الشكل الذي يعيده GET /api/planning للتبويب (المكونات: {data,life,counterSource,forecast,error}).
+// عتبات «قريب من الحد» موحّدة مع ممارسات برامج CAMO العالمية: نسبة استهلاك 90%، أو 90 يومًا متبقية تقويميًا.
+
+export const COMPONENT_CRITICAL_PERCENT=90;
+export const COMPONENT_CRITICAL_DAYS=90;
+export const COMPONENT_CRITICAL_HINT=`التنبيه المبكر عند استهلاك ${COMPONENT_CRITICAL_PERCENT}% من أي حد أو بقاء ${COMPONENT_CRITICAL_DAYS} يومًا أو أقل على الحد التقويمي`;
+
+const num=(v:any)=>{if(v===''||v===null||v===undefined)return null;const n=Number(v);return Number.isFinite(n)?n:null};
+
+// نسبة الاستهلاك من الحد (0–999%) أو null عند غياب الحد أو القيمة
+export function consumedPercent(used:any,limit:any):number|null{
+ const u=num(used),l=num(limit);
+ if(u===null||l===null||l<=0)return null;
+ return Math.min(999,Math.round((u/l)*1000)/10);
+}
+const PERCENT_DIMS:{label:string,used:string,limit:string}[]=[
+ {label:'الساعات',used:'hours',limit:'limitHours'},
+ {label:'الدورات',used:'cycles',limit:'limitCycles'},
+ {label:'العمرة — ساعات',used:'sinceOverhaulHours',limit:'overhaulLimitHours'},
+ {label:'العمرة — دورات',used:'sinceOverhaulCycles',limit:'overhaulLimitCycles'}];
+export function componentMaxConsumedPercent(row:any):number|null{
+ const life=row?.life,limits=row?.data||{};
+ const values=PERCENT_DIMS.map(d=>consumedPercent(life?.[d.used],limits[d.limit])).filter((n):n is number=>n!==null);
+ return values.length?Math.max(...values):null;
+}
+export function componentPercentLabels(row:any):string[]{
+ const life=row?.life,limits=row?.data||{};
+ return PERCENT_DIMS.map(d=>{const p=consumedPercent(life?.[d.used],limits[d.limit]);return p===null?null:`${d.label} ${p}%`}).filter((v):v is string=>!!v);
+}
+export function componentMinRemainingDays(life:any):number|null{
+ const values=[life?.leftDays,life?.overhaulLeftDays].map(num).filter((n):n is number=>n!==null);
+ return values.length?Math.min(...values):null;
+}
+
+export type ComponentStatusId='expired'|'critical'|'within'|'no_limits'|'error';
+const STATUS_LABELS:Record<ComponentStatusId,string>={expired:'بلغ حد العمر',critical:'قريب من الحد',within:'ضمن الحدود المسجلة',no_limits:'لا حدود مسجلة',error:'تعذر احتساب العمر'};
+// الحالة ثلاثية المستويات بدل الثنائية القديمة (expired/within): المستوى الأوسط
+// يقابل النطاق الكهرماني في الأنظمة العالمية ويُشتق من أقصى نسبة استهلاك أو أقرب حد تقويمي.
+export function componentStatus(row:any):{id:ComponentStatusId,cls:string,label:string}{
+ const row_=row||{};
+ if(row_.error||!row_.life)return {id:'error',cls:'unknown',label:STATUS_LABELS.error};
+ if(row_.life.status==='expired')return {id:'expired',cls:'overdue',label:STATUS_LABELS.expired};
+ const pct=componentMaxConsumedPercent(row_),days=componentMinRemainingDays(row_.life);
+ if(pct!==null&&pct>=COMPONENT_CRITICAL_PERCENT)return {id:'critical',cls:'soon',label:STATUS_LABELS.critical};
+ if(days!==null&&days>0&&days<=COMPONENT_CRITICAL_DAYS)return {id:'critical',cls:'soon',label:STATUS_LABELS.critical};
+ if(!row_.life.limitsKnown)return {id:'no_limits',cls:'closed',label:STATUS_LABELS.no_limits};
+ return {id:'within',cls:'ok',label:STATUS_LABELS.within};
+}
+export function componentSummary(components:any[]):{total:number,expired:number,critical:number,within:number,no_limits:number,error:number}{
+ const s={total:0,expired:0,critical:0,within:0,no_limits:0,error:0};
+ for(const c of components||[]){s.total++;s[componentStatus(c).id]++}
+ return s;
+}
+
+export type ComponentFilters={query?:string,aircraft?:string,category?:string,condition?:string,status?:string,sort?:string};
+const STATUS_RANK:Record<ComponentStatusId,number>={expired:0,critical:1,error:2,within:3,no_limits:4};
+// تصفية وترتيب واعي بالاستعجال: بلغ الحد أولًا ثم قريب من الحد ثم تعذر الاحتساب
+// (جودة بيانات تستدعي مراجعة) ثم ضمن الحدود ثم بلا حدود؛ التفريق الداخلي بأقرب متبقي ثم الاسم.
+export function filterComponents(components:any[],aircraftList:any[],f:ComponentFilters):any[]{
+ const q=(f.query||'').trim().toLowerCase();
+ const aircraftName=(c:any)=>{const p=aircraftList?.find((p:any)=>p.id===c.data.installation?.aircraftId);return String(p?.data?.name??p?.name??'')};
+ const rows=(components||[]).filter(c=>{
+  if(f.category&&c.data.category!==f.category)return false;
+  if(f.condition&&c.data.condition!==f.condition)return false;
+  if(f.aircraft==='uninstalled'&&c.data.installation)return false;
+  if(f.aircraft&&f.aircraft!=='uninstalled'&&c.data.installation?.aircraftId!==f.aircraft)return false;
+  if(f.status&&componentStatus(c).id!==f.status)return false;
+  if(q){
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position].map(v=>String(v||'')).join(' ').toLowerCase();
+   if(!hay.includes(q.toLowerCase()))return false;
+  }
+  return true;
+ });
+ const days=(c:any)=>{const d=componentMinRemainingDays(c.life);return d===null?Number.POSITIVE_INFINITY:d};
+ const byName=(a:any,b:any)=>String(a.data.name).localeCompare(String(b.data.name),'ar');
+ const sorted=[...rows];
+ if(f.sort==='name')sorted.sort(byName);
+ else if(f.sort==='tsn')sorted.sort((a,b)=>(num(b.life?.hours)??-1)-(num(a.life?.hours)??-1)||(num(b.life?.cycles)??-1)-(num(a.life?.cycles)??-1)||byName(a,b));
+ else sorted.sort((a,b)=>STATUS_RANK[componentStatus(a).id]-STATUS_RANK[componentStatus(b).id]||days(a)-days(b)||byName(a,b));
+ return sorted;
+}
+
+// معاينة حية داخل نموذج تسجيل المكوّن: تحاكي حساب الخادم (المتبقي = الحد − المستهلك،
+// والأيام التقويمية من اليوم) وتصدر تحذيرًا قبل الحفظ عند تجاوز أي حد أو الاقتراب منه.
+export function componentFormStatus(form:any,today:string):{id:ComponentStatusId,label:string,cls:string,phrase:string}|null{
+ if(!form)return null;
+ const totalHours=num(form.totalHours),totalCycles=num(form.totalCycles);
+ const limitHours=form.limitHours===''||form.limitHours==null?null:num(form.limitHours);
+ const limitCycles=form.limitCycles===''||form.limitCycles==null?null:num(form.limitCycles);
+ const expiry=/^\d{4}-\d{2}-\d{2}$/.test(String(form.expiryDate||''))?String(form.expiryDate):null;
+ if(limitHours===null&&limitCycles===null&&expiry===null)return {id:'no_limits',cls:'closed',label:STATUS_LABELS.no_limits,phrase:'أدخل حد ساعات أو دورات أو تاريخ انتهاء ليحسب النظام المتبقي تلقائيًا مع الحفظ'};
+ const parts:string[]=[];let expired=false,critical=false;
+ if(limitHours!==null&&totalHours!==null){
+  const left=Math.round((limitHours-totalHours)*1e6)/1e6;
+  if(left<=0){expired=true;parts.push(`تجاوز حد الساعات بمقدار ${Math.abs(left)} FH`)}
+  else{
+   const pct=consumedPercent(totalHours,limitHours);
+   if(pct!==null&&pct>=COMPONENT_CRITICAL_PERCENT)critical=true;
+   parts.push(`يتبقى ${left} FH من حد الساعات${pct!==null?` (${Math.min(100,Math.round(pct))}% مستهلك)`:''}`);
+  }
+ }
+ if(limitCycles!==null&&totalCycles!==null){
+  const left=limitCycles-totalCycles;
+  if(left<=0){expired=true;parts.push(`تجاوز حد الدورات بمقدار ${Math.abs(left)} FC`)}
+  else{
+   const pct=consumedPercent(totalCycles,limitCycles);
+   if(pct!==null&&pct>=COMPONENT_CRITICAL_PERCENT)critical=true;
+   parts.push(`يتبقى ${left} FC من حد الدورات${pct!==null?` (${Math.min(100,Math.round(pct))}% مستهلك)`:''}`);
+  }
+ }
+ if(expiry){
+  const days=Math.round((Date.parse(expiry+'T00:00:00Z')-Date.parse(today+'T00:00:00Z'))/86400000);
+  if(days<0){expired=true;parts.push(`تجاوز الحد التقويمي منذ ${Math.abs(days)} يوم`)}
+  else if(days===0){expired=true;parts.push('الحد التقويمي اليوم — يطابق حساب الخادم (leftDays=0 منتهٍ)')}
+  else{
+   if(days<=COMPONENT_CRITICAL_DAYS)critical=true;
+   parts.push(`يتبقى ${days} يوم على الحد التقويمي`);
+  }
+ }
+ const id:ComponentStatusId=expired?'expired':critical?'critical':'within';
+ return {id,cls:id==='expired'?'overdue':id==='critical'?'soon':'ok',label:STATUS_LABELS[id],phrase:parts.length?parts.join(' · '):'الحدود المدخلة ضمن النطاق'};
+}
+
+// csvCell: تهريب CSV القياسي + حماية من حقن المعادلات (OWASP CSV Injection):
+// أي نص يبدأ بـ = أو + أو @ أو TAB يُسبق بعلامة اقتباس مفردة حتى لا يُنفّذ كصيغة في Excel.
+// الشرطة (-) مستثناة عمداً لأن الأرقام السالبة مشروعة في عمود المتبقي.
+const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/[",\n\r]/.test(s))s='"'+s.replace(/"/g,'""')+'"';return s};
+// تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
+// جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
+export function componentCsv(components:any[],aircraftList:any[]):string{
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','المرجع','ملاحظات'];
+ const lines=[head.map(csvCell).join(',')];
+ for(const c of components||[]){
+  const d=c?.data||{},life=c?.life||{},st=componentStatus(c);
+  const install=d.installation,plane=aircraftList?.find((p:any)=>p.id===install?.aircraftId),planeName=String(plane?.data?.name??plane?.name??'');
+  const pctH=consumedPercent(life.hours,d.limitHours),pctC=consumedPercent(life.cycles,d.limitCycles);
+  lines.push([d.name,d.partNumber,d.serialNumber,d.category,d.condition,
+   planeName,install?.position||'',install?'':(d.location||'غير مركب'),
+   life.hours??'',life.cycles??'',
+   d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
+   d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
+   d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
+   st.label,c?.forecast?.date||'',d.reference||'',d.notes||''].map(csvCell).join(','));
+ }
+ return lines.join('\r\n');
+}
