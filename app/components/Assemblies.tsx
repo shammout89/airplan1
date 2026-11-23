@@ -3,6 +3,7 @@ import {useEffect,useState,useMemo} from 'react';
 import {Search,Download,ChevronDown,ChevronLeft,Plus,AlertTriangle,Check,X} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import OperationalForm,{OpField,WorkflowActions,EvidenceList} from './OperationalForm';
+import AssemblyWizard from './AssemblyWizard';
 import {planningStateLabels} from '../../lib/planning';
 import {csv} from '../../lib/flexibility';
 
@@ -156,6 +157,6 @@ export default function Assemblies({permissions,onChanged}:any){
   {data.items.length>0&&<h3 style={{padding:'16px 24px 8px'}}>سجل حركات التكوين</h3>}
   {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?'تركيب':'فك'} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {planningStateLabels[r.state]}</p><p>مرجع عدّادات الأم: {r.data.parentCounters.hours} / {r.data.parentCounters.cycles}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
   {/* Form modal — preserved from original */}
-  {modal&&<OperationalForm title="تكوين تجميعة" fields={fields} form={form} setForm={setForm} onSave={async e=>{e.preventDefault();if(await request({action:'save',id:modal.id,etag:modal.etag,data:form}))setModal(null)}} onClose={()=>setModal(null)} busy={busy} error={error}/>}
+  {modal&&<AssemblyWizard data={data} form={form} setForm={setForm} modal={modal} onSave={async e=>{e.preventDefault();if(await request({action:'save',id:modal.id,etag:modal.etag,data:form}))setModal(null)}} onClose={()=>setModal(null)} busy={busy} error={error}/>}
  </section>;
 }

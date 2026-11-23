@@ -538,3 +538,27 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .llp-amber td{background:#fffbeb!important}
 .llp-amber strong,.llp-amber .mono{color:#b45309}
 .llp-green .llp-badge{background:#dcfce7;color:#15803d}
+/* AssemblyWizard: 3-step guided form */
+.assembly-wizard{width:min(750px,calc(100vw - 32px));max-height:calc(100dvh - 32px);display:flex;flex-direction:column;overflow:hidden}
+.assembly-wizard .wizard-step-content{padding:20px 24px;overflow-y:auto;flex:1;min-height:200px;display:flex;flex-direction:column;gap:14px}
+.assembly-status-preview{border:2px solid;border-radius:10px;padding:14px;margin:4px 0}
+.assembly-status-header{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.assembly-status-header strong{font-size:14px}
+.assembly-status-header small{color:#6c7f8f;font-size:11px}
+.assembly-status-life{display:flex;gap:16px;margin-top:8px;font-size:11px;color:#47636e;flex-wrap:wrap}
+.assembly-status-life span{font-weight:600}
+.assembly-parent-counters{background:#eef4f1;border:1px solid #cde2da;border-radius:8px;padding:10px 14px;margin:4px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.assembly-parent-counters strong{color:#0b6a5f;font-size:12px}
+.assembly-parent-counters span{font-size:13px;font-weight:600;color:#16334a}
+.assembly-positions-list{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.position-chip{padding:3px 8px;border-radius:5px;font-size:10px;font-weight:600}
+.position-chip.occupied{background:#fee2e2;color:#b91c1c;border:1px solid #fecaca}
+.assembly-current-info{background:#fff8e6;border:1px solid #e9c95f;border-radius:8px;padding:10px 14px;margin:4px 0;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.assembly-llp-warning{display:flex;align-items:center;gap:8px;background:#fee2e2;border:1px solid #fca5a5;border-radius:8px;padding:10px 14px;color:#b91c1c;font-size:12px;font-weight:600;margin:4px 0}
+.assembly-llp-warning.amber{background:#fffbeb;border-color:#fcd34d;color:#b45309}
+.assembly-summary{background:#f8fafb;border:1px solid #e1ebe6;border-radius:10px;padding:16px;margin:4px 0}
+.assembly-summary h3{font-size:13px;margin:0 0 12px;color:#172a3c}
+.assembly-summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.assembly-summary-grid>div{display:flex;flex-direction:column;gap:2px}
+.assembly-summary-grid strong{font-size:10px;color:#7a8a99;text-transform:uppercase;letter-spacing:.5px}
+.assembly-summary-grid span{font-size:12px;color:#172a3c;font-weight:600}
