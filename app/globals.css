@@ -246,6 +246,9 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .compform-preview>small{display:block;color:#227667;font-weight:700;margin-bottom:2px}
 .compform-preview .compbars{margin-top:6px}
 @media(max-width:760px){.compform-preview{padding:10px 12px}}
+/* Release document + Back-to-Birth (0.30.0): soft pre-save documentation warnings and detail doc block */
+.compform-warn{grid-column:1/-1;margin:0;background:#fdf9ef;border:1px solid #ecd9ad;border-inline-start:4px solid #d3a14b;border-radius:8px;padding:9px 14px;color:#7a5a1c;font-size:12px}
+.comp-docs .badge{margin-inline-start:8px}
 /* Execution list: summary chips + toolbar */
 .exec-summary-bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid #e1ebe6;margin-bottom:14px}
 .exec-summary-chip{display:flex;align-items:center;gap:6px;border:1px solid #d8e4e8;border-radius:8px;background:#f8fbfb;color:#3c5868;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}

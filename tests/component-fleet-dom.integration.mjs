@@ -32,7 +32,7 @@ const aircraft=[{id:'p1',kind:'aircraft',data:{name:'JY-AAA'}},{id:'p2',kind:'ai
 const components=[
  {id:'c1',kind:'component',code:'C1|PN-EXP|SN-EXP',state:'approved',etag:'e1',data:{name:'مكوّن منتهٍ',partNumber:'PN-EXP',serialNumber:'SN-EXP',ata:'71',category:'LLP',condition:'serviceable',totalHours:101,totalCycles:10,limitHours:100,limitCycles:null,expiryDate:'',reference:'REF-EXP',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-2'}},life:{hours:101,cycles:10,leftHours:-1,leftCycles:null,leftDays:null,status:'expired',limitsKnown:true}},
  {id:'c2',kind:'component',code:'C2|PN-CRIT|SN-CRIT',state:'approved',etag:'e2',data:{name:'مكوّن حرج',partNumber:'PN-CRIT',serialNumber:'SN-CRIT',ata:'73',category:'LLP',condition:'serviceable',totalHours:95,totalCycles:10,limitHours:100,limitCycles:100,expiryDate:'',reference:'REF-CRIT',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-1'}},life:{hours:95,cycles:10,leftHours:5,leftCycles:90,leftDays:null,status:'within',limitsKnown:true},counterSource:{type:'aircraft',id:'p1'}},
- {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true}},
+ {id:'c3',kind:'component',code:'C3|PN-OK|SN-OK',state:'approved',etag:'e3',data:{name:'مكوّن سليم',partNumber:'PN-OK',serialNumber:'SN-OK',ata:'29',category:'ROTABLE',condition:'serviceable',totalHours:40,totalCycles:5,limitHours:100,limitCycles:80,expiryDate:rday(200),reference:'REF-OK',location:'المستودع',notes:'',releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-5511',releaseDocIssuer:'BOEING',releaseDocDate:'2026-03-15',btbConfirmed:true,installation:null},life:{hours:40,cycles:5,leftHours:60,leftCycles:75,leftDays:200,status:'within',limitsKnown:true}},
  {id:'c4',kind:'component',code:'C4|PN-NL|SN-NL',state:'approved',etag:'e4',data:{name:'مكوّن بلا حدود',partNumber:'PN-NL',serialNumber:'SN-NL',ata:'34',category:'ROTABLE',condition:'serviceable',totalHours:15,totalCycles:3,limitHours:null,limitCycles:null,expiryDate:'',reference:'REF-NL',location:'',notes:'',installation:{aircraftId:'p1',position:'POS-3'}},life:{hours:15,cycles:3,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false},counterSource:{type:'aircraft',id:'p1'}},
  {id:'c5',kind:'component',code:'C5|PN-ERR|SN-ERR',state:'approved',etag:'e5',data:{name:'مكوّن معطوب',partNumber:'PN-ERR',serialNumber:'SN-ERR',ata:'32',category:'LLP',condition:'quarantine',totalHours:10,totalCycles:5,limitHours:10,limitCycles:null,expiryDate:'',reference:'REF-ERR',location:'',notes:'',installation:{aircraftId:'p2',position:'POS-5'}},error:'مصدر عدادات المكوّن غير موجود'}];
 const movements=[
@@ -102,6 +102,10 @@ try{
  eq(rows()[3].querySelectorAll('.compbartrack.ok').length,2,'within row two green bars');
  eq(rows()[4].querySelectorAll('.compbar').length,0,'no-limits row has no bars');
  eq(rows()[2].querySelectorAll('.compbar').length,0,'error row has no bars');
+ // 3c. وثيقة الإصدار وBTB في صفوف الجدول (0.30.0)
+ ok(rows()[3].textContent.includes('وثيقة: FAA 8130-3'),'c3 row carries release-doc label');
+ ok(rows()[0].textContent.includes('BTB: بحاجة توثيق'),'c1 row (LLP) carries btb gap tag');
+ ok(!rows()[3].textContent.includes('BTB: بحاجة توثيق'),'c3 (btb confirmed) has no gap tag');
  // 4. البحث يضيّق القائمة
  const search=getByLabelText(win.document,'بحث في المكونات');
  await act(async()=>{fireEvent.change(search,{target:{value:'SN-CRIT'}})});
@@ -130,6 +134,22 @@ try{
  await act(async()=>{fireEvent.change(statusSelect,{target:{value:'error'}})});
  eq(rows().length,1,'status filter error = 1');
  await act(async()=>{fireEvent.change(statusSelect,{target:{value:''}})});
+ // 5b. فلاتر وثيقة الإصدار وBack-to-Birth (0.30.0)
+ const docSelect=getByLabelText(win.document,'تصفية وثيقة الإصدار');
+ await act(async()=>{fireEvent.change(docSelect,{target:{value:'with'}})});
+ eq(rows().length,1,'doc filter with = documented component only');
+ ok(rows()[0].textContent.includes('SN-OK'),'doc-filtered row is c3 (has FAA 8130-3)');
+ await act(async()=>{fireEvent.change(docSelect,{target:{value:'without'}})});
+ eq(rows().length,4,'doc filter without = 4 undocumented rows');
+ await act(async()=>{fireEvent.change(docSelect,{target:{value:''}})});
+ const btbSelect=getByLabelText(win.document,'تصفية التتبع Back-to-Birth');
+ await act(async()=>{fireEvent.change(btbSelect,{target:{value:'confirmed'}})});
+ eq(rows().length,1,'btb confirmed = c3 only');
+ await act(async()=>{fireEvent.change(btbSelect,{target:{value:'gap'}})});
+ eq(rows().length,3,'btb gap = c1,c2,c5 (LLP without btb flag)');
+ await act(async()=>{fireEvent.change(btbSelect,{target:{value:'unknown'}})});
+ eq(rows().length,1,'btb unknown = c4 only');
+ await act(async()=>{fireEvent.change(btbSelect,{target:{value:''}})});
  // 6. بطاقات الملخص تفلتر الجدول (aria-pressed)
  await act(async()=>{fireEvent.click(cards[5])});
  eq(statCards()[5].getAttribute('aria-pressed'),'true','error card pressed after click');
@@ -154,6 +174,14 @@ try{
  ok(win.document.querySelector('.planningdetail .compbartrack.overdue'),'detail red bar for 95% hours');
  ok(win.document.querySelector('.planningdetail .compbartrack').getAttribute('aria-label').includes('95%'),'bar aria-label carries percent');
  ok(win.document.querySelector('.planningdetail .compbartrack.ok'),'detail green bar for 10% cycles');
+ ok(win.document.body.textContent.includes('التتبع Back-to-Birth'),'detail BTB block rendered');
+ ok(win.document.body.textContent.includes('سجل بحاجة توثيق'),'detail btb gap label for undocumented LLP');
+ ok(win.document.body.textContent.includes('بلا وثيقة إصدار'),'detail no-doc label for c2');
+ // 8b. تفاصيل المكوّن الموثّق: وثيقة FAA 8130-3 وBTB مؤكد (0.30.0)
+ await act(async()=>{fireEvent.click(detailLinks[3])}); // الصف الرابع = c3
+ await waitFor(()=>win.document.body.textContent.includes('8130-3-5511'),{timeout:3000});
+ ok(win.document.body.textContent.includes('FAA 8130-3 — رقم 8130-3-5511 — صادرة من BOEING — بتاريخ 2026-03-15'),'detail full doc phrase for c3');
+ ok(win.document.body.textContent.includes('سجل متصل منذ الولادة'),'detail btb confirmed label for c3');
  // 9. نموذج تسجيل مكوّن (0.29.0): نموذج مقسّم موثق، علامات إلزامية، توحيد PN، معاينة أشرطة حية
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  let dialog=win.document.querySelector('[role=dialog]');
@@ -161,11 +189,12 @@ try{
  ok(dialog.textContent.includes('لا حدود مسجلة'),'empty form preview = no limits');
  ok(dialog.textContent.includes('أدخل حد ساعات'),'no-limits guidance phrase');
  const compHeadings=[...dialog.querySelectorAll('.cert-section-heading')].map(h=>h.textContent);
- eq(compHeadings.length,4,'four documented sections');
+ eq(compHeadings.length,5,'five documented sections (0.30.0 adds the release-doc section)');
  ok(compHeadings[0].includes('هوية القطعة'),'identity section heading');
  ok(compHeadings[1].includes('العدادات الحالية'),'counters section heading');
  ok(compHeadings[2].includes('حدود العمر المسجلة'),'limits section heading');
- ok(compHeadings[3].includes('الحالة والتوثيق'),'condition/docs section heading');
+ ok(compHeadings[3].includes('وثيقة الإصدار — EASA Form 1 / FAA 8130-3'),'release-doc section heading');
+ ok(compHeadings[4].includes('الحالة والتوثيق'),'condition/docs section heading');
  ok(dialog.querySelectorAll('.required-mark').length>=6,'required markers rendered');
  ok(compHeadings[2].includes('*'),'LLP limits section carries mandatory marker');
  ok(dialog.querySelector('.cert-notes textarea')?.getAttribute('maxLength')==='2000','notes textarea matches server max length');
@@ -229,5 +258,55 @@ try{
  const savedBody=calls.find(c=>c.method==='POST')?.body||'';
  ok(savedBody.includes('"kind":"component"'),'save POST targets the component kind');
  ok(savedBody.includes('PN-NEW-1')&&savedBody.includes('SN-NEW-1'),'save POST carries the normalized identity');
+ // 13. قسم وثيقة الإصدار ومؤشر BTB في النموذج (0.30.0)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
+ dialog=win.document.querySelector('[role=dialog]');
+ const docTypeSelect=getByLabelText(dialog,/نوع وثيقة الإصدار/);
+ const docOptions=[...docTypeSelect.options].map(o=>[o.value,o.textContent]);
+ ok(docOptions.some(([v,t])=>v===''&&t==='بلا وثيقة إصدار'),'empty option = no document');
+ ok(docOptions.some(([v,t])=>v==='easa_form1'&&t==='EASA Form 1'),'EASA Form 1 option present');
+ ok(docOptions.some(([v,t])=>v==='faa_8130_3'&&t==='FAA 8130-3'),'FAA 8130-3 option present');
+ ok(docOptions.some(([v])=>v==='other'),'other certificate option present');
+ ok(dialog.textContent.includes('بلا وثيقة إصدار — اللوائح تشترط'),'no-doc guidance rendered');
+ eq(dialog.querySelectorAll('.compform-warn').length,1,'single soft warning for fresh undocumented form');
+ const btbCheck=getByLabelText(dialog,/سجل التتبع متصل منذ الولادة/);
+ ok(btbCheck.getAttribute('type')==='checkbox','BTB checkbox rendered');
+ ok(!btbCheck.checked,'BTB unchecked by default');
+ ok(dialog.textContent.includes('BTB: لم يوثق التتبع المتصل'),'live BTB badge shows unknown for empty LLP form');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/حد العمر الكلي بالدورات/),{target:{value:'80'}})});
+ eq(dialog.querySelectorAll('.compform-warn').length,2,'doc + btb-gap warnings once cycle limit typed');
+ ok(dialog.textContent.includes('BTB: سجل بحاجة توثيق'),'live BTB badge flips to gap for LLP with cycle limit');
+ await act(async()=>{fireEvent.change(docTypeSelect,{target:{value:'easa_form1'}})});
+ const docNum=getByLabelText(dialog,/رقم الوثيقة/);
+ const docDate=getByLabelText(dialog,/تاريخ الوثيقة/);
+ ok(docNum&&docDate,'doc number/date fields appear after choosing type');
+ ok(!dialog.textContent.includes('بلا وثيقة إصدار — اللوائح تشترط'),'no-doc guidance gone once type chosen');
+ eq(dialog.querySelectorAll('.compform-warn').length,1,'doc warning gone; btb gap warning remains');
+ await act(async()=>{fireEvent.change(docNum,{target:{value:'easa.2026.0142'}})});
+ eq(docNum.value,'EASA.2026.0142','doc number uppercased while typing');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/اسم المكوّن/),{target:{value:'تجربة وثيقة'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/رقم القطعة PN/),{target:{value:'PN-DOC-1'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/الرقم التسلسلي SN/),{target:{value:'SN-DOC-1'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ const docErr=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
+ ok(docErr.includes('تاريخ الوثيقة'),'missing doc date blocked before save');
+ eq(calls.filter(c=>c.method==='POST').length,1,'no POST after doc-date guard');
+ await act(async()=>{fireEvent.change(docDate,{target:{value:'2999-01-01'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ const futErr=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
+ ok(futErr.includes('مستقبلي'),'future doc date blocked');
+ eq(calls.filter(c=>c.method==='POST').length,1,'no POST after future-date guard');
+ await act(async()=>{fireEvent.change(docDate,{target:{value:rday(-10)}})});
+ await act(async()=>{fireEvent.click(getByLabelText(dialog,/سجل التتبع متصل منذ الولادة/))});
+ ok(dialog.textContent.includes('BTB: سجل متصل منذ الولادة'),'BTB badge flips to confirmed after checking the flag');
+ eq(dialog.querySelectorAll('.compform-warn').length,0,'all warnings cleared on fully documented form');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/حد العمر الكلي بالساعات/),{target:{value:'100'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ await waitFor(()=>!win.document.querySelector('[role=dialog]'),{timeout:3000});
+ eq(calls.filter(c=>c.method==='POST').length,2,'second valid save POST from documented submission');
+ const savedDoc=calls.filter(c=>c.method==='POST')[1]?.body||'';
+ ok(savedDoc.includes('"releaseDocType":"easa_form1"'),'save POST carries doc type');
+ ok(savedDoc.includes('"releaseDocNumber":"EASA.2026.0142"'),'save POST carries uppercase doc number');
+ ok(savedDoc.includes('"btbConfirmed":true'),'save POST carries BTB flag');
 }catch(e){throw e}
 console.log(`${checks} component fleet DOM checks passed`);

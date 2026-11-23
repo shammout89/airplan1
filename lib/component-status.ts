@@ -70,7 +70,7 @@ export function componentSummary(components:any[]):{total:number,expired:number,
  return s;
 }
 
-export type ComponentFilters={query?:string,aircraft?:string,category?:string,condition?:string,status?:string,sort?:string};
+export type ComponentFilters={query?:string,aircraft?:string,category?:string,condition?:string,status?:string,doc?:string,btb?:string,sort?:string};
 const STATUS_RANK:Record<ComponentStatusId,number>={expired:0,critical:1,error:2,within:3,no_limits:4};
 // تصفية وترتيب واعي بالاستعجال: بلغ الحد أولًا ثم قريب من الحد ثم تعذر الاحتساب
 // (جودة بيانات تستدعي مراجعة) ثم ضمن الحدود ثم بلا حدود؛ التفريق الداخلي بأقرب متبقي ثم الاسم.
@@ -83,8 +83,11 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
   if(f.aircraft==='uninstalled'&&c.data.installation)return false;
   if(f.aircraft&&f.aircraft!=='uninstalled'&&c.data.installation?.aircraftId!==f.aircraft)return false;
   if(f.status&&componentStatus(c).id!==f.status)return false;
+  if(f.doc==='with'&&!componentDocInfo(c.data).present)return false;
+  if(f.doc==='without'&&componentDocInfo(c.data).present)return false;
+  if(f.btb&&componentBtbStatus(c).id!==f.btb)return false;
   if(q){
-   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position].map(v=>String(v||'')).join(' ').toLowerCase();
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!hay.includes(q.toLowerCase()))return false;
   }
   return true;
@@ -139,12 +142,46 @@ export function componentFormStatus(form:any,today:string):{id:ComponentStatusId
  return {id,cls:id==='expired'?'overdue':id==='critical'?'soon':'ok',label:STATUS_LABELS[id],phrase:parts.length?parts.join(' · '):'الحدود المدخلة ضمن النطاق'};
 }
 
+// وثيقة الإصدار (0.30.0): الوثيقة المعتمدة المصاحبة للمكوّن — EASA Form 1 أو FAA 8130-3
+// أو وثيقة معتمدة أخرى؛ نصوص موحّدة بين النموذج والجدول ولوحة التفاصيل والتصدير.
+export const RELEASE_DOC_TYPES:Record<string,string>={easa_form1:'EASA Form 1',faa_8130_3:'FAA 8130-3',other:'وثيقة إصدار معتمدة أخرى'};
+export function componentDocInfo(d:any):{present:boolean,typeLabel:string,phrase:string}{
+ const type=RELEASE_DOC_TYPES[String(d?.releaseDocType||'')];
+ if(!type)return {present:false,typeLabel:'',phrase:'بلا وثيقة إصدار'};
+ const n=String(d?.releaseDocNumber||'').trim(),issuer=String(d?.releaseDocIssuer||'').trim(),date=String(d?.releaseDocDate||'').trim();
+ const parts=[type];
+ if(n)parts.push('رقم '+n);
+ if(issuer)parts.push('صادرة من '+issuer);
+ if(date)parts.push('بتاريخ '+date);
+ return {present:true,typeLabel:type,phrase:parts.join(' — ')};
+}
+// مؤشر Back-to-Birth (0.30.0): جودة توثيق سلسلة التتبع منذ الولادة — حالة توثيقية لا تمس
+// حساب العمر: أخضر للسجل المتصل الموثق منذ الجديد من المصنع، كهرماني لقطعة LLP بحد دورات
+// دون توثيق متصل (العمر المتبقي لا يُثبت عند التدقيق أو إعادة التأجير)، رمادي لما لم يوثّق بعد.
+export type ComponentBtbId='confirmed'|'gap'|'unknown';
+export function componentBtbStatus(row:any):{id:ComponentBtbId,cls:string,label:string,hint:string}{
+ const d=row?.data??row??{};
+ if(d.btbConfirmed===true)return {id:'confirmed',cls:'ok',label:'سجل متصل منذ الولادة',hint:'سلسلة التتبع Back-to-Birth موثقة بالكامل منذ الجديد من المصنع'};
+ const llp=d.category==='LLP',hasLimit=num(d.limitCycles)!==null,hasCycles=(num(d.totalCycles)??0)>0;
+ if(llp&&(hasLimit||hasCycles))return {id:'gap',cls:'soon',label:'سجل بحاجة توثيق',hint:'قطعة محدودة العمر بحد دورات دون توثيق Back-to-Birth متصل — العمر المتبقي لا يُثبت عند التدقيق أو إعادة التأجير'};
+ return {id:'unknown',cls:'closed',label:'لم يوثق التتبع المتصل',hint:'سجل Back-to-Birth غير موثق بعد — علّم «سجل متصل منذ الولادة» بعد مراجعة السلسلة كاملة'};
+}
+// تنبيهات ناعمة قبل الحفظ (0.30.0): لا تمنع الحفظ؛ ترفع جودة التوثيق وفق ممارسات AMOS/TRAX
+export function componentFormWarnings(form:any):string[]{
+ const w:string[]=[];
+ if(!form)return w;
+ if(!RELEASE_DOC_TYPES[String(form.releaseDocType||'')])w.push('المكوّن بلا وثيقة إصدار — اللوائح تشترط وثيقة إصدار معتمدة (EASA Form 1 أو FAA 8130-3) قبل التركيب على الطائرة؛ سجّلها عند توفرها');
+ if(componentBtbStatus({data:form}).id==='gap')w.push('قطعة محدودة العمر بحد دورات دون توثيق Back-to-Birth متصل — فعّل علامة «سجل متصل منذ الولادة» بعد مراجعة السلسلة كاملة');
+ if(form.btbConfirmed===true&&num(form.totalCycles)===null)w.push('توثيق Back-to-Birth بلا عداد دورات CSN مسجل — سجّل العدادات لإثبات التتبع');
+ return w;
+}
 // حرّاس نموذج تسجيل المكوّن (0.29.0): فحوص قبل الحفظ تمنع الوصول للخادم برسالة عربية واضحة،
 // بنفس القواعد التي يطبّقها الخادم في normalizeComponent — طبقة نقية لا تغيّر أي عقد:
 // 1) هوية القطعة PN+SN فريدة (لا تكرار مع سجل آخر غير السجل الحالي)،
 // 2) عدادات الدورات أعداد صحيحة (الخادم يرفض الكسور عبر counter(...,true))،
-// 3) قطعة LLP تحتاج حدًا واحدًا على الأقل (ساعات/دورات/تاريخ).
-export function componentFormGuards(form:any,existing:any[],currentId?:string|null):string|null{
+// 3) قطعة LLP تحتاج حدًا واحدًا على الأقل (ساعات/دورات/تاريخ)،
+// 4) منطق وثيقة الإصدار (0.30.0): نوع صحيح، وكل حقل وثيقة يستلزم النوع، والوثيقة تحتاج رقمًا وتاريخًا غير مستقبلي.
+export function componentFormGuards(form:any,existing:any[],currentId?:string|null,today:string=new Date().toISOString().slice(0,10)):string|null{
  const pn=String(form?.partNumber||'').trim().toUpperCase(),sn=String(form?.serialNumber||'').trim().toUpperCase();
  if(pn&&sn){
   const dup=(existing||[]).find((c:any)=>c?.id!==currentId&&String(c?.data?.partNumber||'').trim().toUpperCase()===pn&&String(c?.data?.serialNumber||'').trim().toUpperCase()===sn);
@@ -155,6 +192,12 @@ export function componentFormGuards(form:any,existing:any[],currentId?:string|nu
   if(s!==''&&!/^\d+$/.test(s))return label+' يجب أن يكون عددًا صحيحًا من الدورات';
  }
  if(form?.category==='LLP'&&(form?.limitHours===''||form?.limitHours==null)&&(form?.limitCycles===''||form?.limitCycles==null)&&!String(form?.expiryDate||'').trim())return 'القطعة محدودة العمر (LLP) تحتاج حدًا واحدًا على الأقل: ساعات أو دورات أو تاريخ انتهاء';
+ const docType=String(form?.releaseDocType||'');
+ if(docType&&!RELEASE_DOC_TYPES[docType])return 'نوع وثيقة الإصدار غير صحيح';
+ if((form?.releaseDocNumber||form?.releaseDocIssuer||form?.releaseDocDate)&&!docType)return 'اختر نوع وثيقة الإصدار أولًا قبل إدخال رقمها أو جهتها أو تاريخها';
+ if(docType&&!String(form?.releaseDocNumber||'').trim())return 'وثيقة الإصدار تحتاج رقمًا مسجلًا على الوثيقة';
+ if(docType&&!String(form?.releaseDocDate||'').trim())return 'وثيقة الإصدار تحتاج تاريخ الوثيقة';
+ if(form?.releaseDocDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.releaseDocDate))||String(form.releaseDocDate)>today))return 'تاريخ وثيقة الإصدار غير صحيح أو مستقبلي';
  return null;
 }
 // معاينة أشرطة الاستهلاك داخل النموذج: تبني صفًا مكافئًا من قيم الحقول الحية وتقرأ
@@ -168,7 +211,7 @@ const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/["
 // تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
 // جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
 export function componentCsv(components:any[],aircraftList:any[]):string{
- const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','المرجع','ملاحظات'];
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','المرجع','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','التتبع BTB','ملاحظات'];
  const lines=[head.map(csvCell).join(',')];
  for(const c of components||[]){
   const d=c?.data||{},life=c?.life||{},st=componentStatus(c);
@@ -180,7 +223,7 @@ export function componentCsv(components:any[],aircraftList:any[]):string{
    d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
    d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
    d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
-   st.label,c?.forecast?.date||'',d.reference||'',d.notes||''].map(csvCell).join(','));
+   st.label,c?.forecast?.date||'',d.reference||'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
  }
  return lines.join('\r\n');
 }

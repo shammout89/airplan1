@@ -1,4 +1,4 @@
-import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
+import {build} from 'esbuild';import assert from 'node:assert/strict';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/component-status.ts'],outfile:'.sites-runtime/component-status-test.mjs',bundle:true,platform:'node',format:'esm'});await build({entryPoints:['lib/planning.ts'],outfile:'.sites-runtime/planning-life-test.mjs',bundle:true,platform:'node',format:'esm'});const {COMPONENT_CRITICAL_PERCENT,COMPONENT_CRITICAL_DAYS,COMPONENT_WARN_PERCENT,consumedPercent,componentMaxConsumedPercent,componentPercentLabels,componentBars,componentMinRemainingDays,componentStatus,componentSummary,filterComponents,componentFormStatus,componentFormGuards,componentFormPreview,componentFormWarnings,componentDocInfo,componentBtbStatus,RELEASE_DOC_TYPES,componentCsv}=await import('../.sites-runtime/component-status-test.mjs');const {componentLife}=await import('../.sites-runtime/planning-life-test.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};const today='2026-11-13';const day=n=>new Date(Date.parse(today)+n*86400000).toISOString().slice(0,10);const rday=n=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
 // ─── 1. consumedPercent: الحدود والقيم الحدية ──
 eq(consumedPercent(90,100),90);eq(consumedPercent(90.0,100),90);eq(consumedPercent(0,100),0);eq(consumedPercent(120,100),120,'over-consumption stays visible');eq(consumedPercent(999,1),999,'capped at 999');eq(consumedPercent('',100),null);eq(consumedPercent(10,''),null);eq(consumedPercent(10,null),null);eq(consumedPercent(10,0),null,'zero limit never divides');eq(consumedPercent(10,-5),null);
 // ─── 2. componentStatus عبر componentLife الحقيقي: الحدود الثلاثية ──
@@ -103,4 +103,51 @@ eq(componentFormPreview({totalHours:'40',totalCycles:'40',limitHours:'100',limit
 eq(componentFormPreview({totalHours:'75',limitHours:'100'})[0].cls,'soon','75% amber preview boundary');
 eq(componentFormPreview({totalHours:'120',limitHours:'100'})[0].width,100,'preview width clamped');
 eq(componentFormPreview({totalHours:'10',limitHours:'1000',expiryDate:'2027-05-01'}).map(b=>[b.percent,b.cls]),[[1,'ok']],'hours bar alongside calendar-only extra limit');eq(componentFormPreview({expiryDate:'2027-05-01'}),[],'calendar-only form (no hour/cycle limits) has no bars');
+// ─── 11. وثيقة الإصدار وBack-to-Birth (0.30.0): الوثائق والمؤشر والتنبيهات والحرّاس والفلاتر وCSV ──
+ok(RELEASE_DOC_TYPES.easa_form1==='EASA Form 1'&&RELEASE_DOC_TYPES.faa_8130_3==='FAA 8130-3'&&RELEASE_DOC_TYPES.other==='وثيقة إصدار معتمدة أخرى','doc type labels pinned');
+eq(componentDocInfo({}),{present:false,typeLabel:'',phrase:'بلا وثيقة إصدار'});eq(componentDocInfo(null).present,false);
+const docFull=componentDocInfo({releaseDocType:'easa_form1',releaseDocNumber:'EASA-0142',releaseDocIssuer:'AMO-145/0124',releaseDocDate:'2026-05-14'});
+eq(docFull.present,true);eq(docFull.typeLabel,'EASA Form 1');eq(docFull.phrase,'EASA Form 1 — رقم EASA-0142 — صادرة من AMO-145/0124 — بتاريخ 2026-05-14');
+ok(componentDocInfo({releaseDocType:'faa_8130_3'}).phrase.startsWith('FAA 8130-3'),'FAA phrase starts with type label');
+ok(componentDocInfo({releaseDocType:'other',releaseDocNumber:'C-1'}).phrase.startsWith('وثيقة إصدار معتمدة أخرى'),'other type label in phrase');
+eq(componentBtbStatus({data:{btbConfirmed:true}}).id,'confirmed');eq(componentBtbStatus({data:{btbConfirmed:true}}).cls,'ok');eq(componentBtbStatus({data:{btbConfirmed:true}}).label,'سجل متصل منذ الولادة');
+eq(componentBtbStatus({data:{category:'LLP',limitCycles:20000}}).id,'gap','LLP with cycle limit and no btb flag = gap');
+eq(componentBtbStatus({data:{category:'LLP',totalCycles:5}}).id,'gap','LLP with CSN only = gap');
+eq(componentBtbStatus({data:{category:'LLP',limitCycles:'20000'}}).id,'gap','string cycle limit counts too');
+eq(componentBtbStatus({data:{category:'ROTABLE',limitCycles:80}}).id,'unknown','ROTABLE without flag = unknown (no hard cycle limit)');
+eq(componentBtbStatus({data:{}}).id,'unknown');eq(componentBtbStatus({}).id,'unknown');eq(componentBtbStatus(null).id,'unknown');
+eq(componentBtbStatus({data:{category:'LLP',limitCycles:20000,btbConfirmed:true}}).id,'confirmed','explicit flag wins over LLP gap');
+ok(componentBtbStatus({data:{category:'LLP',limitCycles:1}}).hint.includes('إعادة التأجير'),'gap hint mentions lease return reality');
+eq(componentFormWarnings(null),[],'null form → no warnings');
+const warnRotable=componentFormWarnings({category:'ROTABLE'});eq(warnRotable.length,1,'undocumented form warns once');ok(warnRotable[0].includes('بلا وثيقة إصدار'));
+const warnGap=componentFormWarnings({category:'LLP',limitCycles:'80',totalCycles:'30'});eq(warnGap.length,2,'no-doc + btb-gap warnings together');ok(warnGap[1].includes('سجل متصل منذ الولادة'));
+const warnBtbNoCsn=componentFormWarnings({category:'ROTABLE',btbConfirmed:true,releaseDocType:'easa_form1',releaseDocNumber:'F1',releaseDocDate:'2026-01-01'});ok(warnBtbNoCsn.some(w=>w.includes('CSN')),'btb flag without CSN counter warned');
+eq(componentFormWarnings({category:'LLP',limitCycles:'80',totalCycles:'30',btbConfirmed:true,releaseDocType:'faa_8130_3',releaseDocNumber:'8130-1',releaseDocDate:'2026-02-01'}).length,0,'fully documented form = zero warnings');
+const docForm={...validForm};
+ok(componentFormGuards({...docForm,releaseDocNumber:'X'},fleet,null,'2026-11-13')?.includes('اختر نوع'),'doc number without type blocked');
+ok(componentFormGuards({...docForm,releaseDocIssuer:'AMO'},fleet,null,'2026-11-13')?.includes('اختر نوع'),'doc issuer without type blocked');
+ok(componentFormGuards({...docForm,releaseDocDate:'2026-01-01'},fleet,null,'2026-11-13')?.includes('اختر نوع'),'doc date without type blocked');
+ok(componentFormGuards({...docForm,releaseDocType:'easa_form1'},fleet,null,'2026-11-13')?.includes('رقمًا مسجلًا'),'doc without number blocked');
+ok(componentFormGuards({...docForm,releaseDocType:'easa_form1',releaseDocNumber:'E-1'},fleet,null,'2026-11-13')?.includes('تاريخ الوثيقة'),'doc without date blocked');
+ok(componentFormGuards({...docForm,releaseDocType:'bogus'},fleet,null,'2026-11-13')?.includes('نوع وثيقة الإصدار غير صحيح'),'bogus doc type blocked');
+ok(componentFormGuards({...docForm,releaseDocType:'easa_form1',releaseDocNumber:'E-1',releaseDocDate:'2999-01-01'},fleet,null,'2026-11-13')?.includes('مستقبلي'),'future doc date blocked');
+ok(componentFormGuards({...docForm,releaseDocType:'easa_form1',releaseDocNumber:'E-1',releaseDocDate:'2026-13-45'},fleet,null,'2026-11-13')?.includes('تاريخ وثيقة الإصدار غير صحيح'),'malformed doc date blocked');
+eq(componentFormGuards({...docForm,releaseDocType:'faa_8130_3',releaseDocNumber:'8130-3-9912',releaseDocDate:'2026-05-01'},fleet,null,'2026-11-13'),null,'valid FAA 8130-3 passes guards');
+eq(componentFormGuards({...docForm,releaseDocType:'easa_form1',releaseDocNumber:'E-1',releaseDocDate:'2026-11-13'},fleet,null,'2026-11-13'),null,'doc dated today passes (today is not future)');
+const btbRows=[
+ {id:'b1',data:{name:'LLP موثق',partNumber:'P1',serialNumber:'S1',ata:'',location:'',notes:'',reference:'',category:'LLP',condition:'serviceable',limitCycles:20000,btbConfirmed:true,releaseDocType:'easa_form1',releaseDocNumber:'F1-9'},life:{hours:1,cycles:1,leftHours:null,leftCycles:100,leftDays:null,status:'within',limitsKnown:true}},
+ {id:'b2',data:{name:'LLP بلا توثيق',partNumber:'P2',serialNumber:'S2',ata:'',location:'',notes:'',reference:'',category:'LLP',condition:'serviceable',limitCycles:15000},life:{hours:1,cycles:1,leftHours:null,leftCycles:100,leftDays:null,status:'within',limitsKnown:true}},
+ {id:'b3',data:{name:'متداول بلا وثيقة',partNumber:'P3',serialNumber:'S3',ata:'',location:'',notes:'',reference:'',category:'ROTABLE',condition:'serviceable'},life:{hours:1,cycles:1,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false}}];
+eq(filterComponents(btbRows,aircraftList,{doc:'with'})[0].id,'b1','doc filter with = documented only');
+eq(filterComponents(btbRows,aircraftList,{doc:'without'}).map(r=>r.id).join(','),'b2,b3','doc filter without = undocumented only');
+eq(filterComponents(btbRows,aircraftList,{btb:'confirmed'})[0].id,'b1','btb confirmed filter');
+eq(filterComponents(btbRows,aircraftList,{btb:'gap'})[0].id,'b2','btb gap filter targets LLP without flag');
+eq(filterComponents(btbRows,aircraftList,{btb:'unknown'})[0].id,'b3','btb unknown filter');
+eq(filterComponents(btbRows,aircraftList,{query:'F1-9'})[0].id,'b1','doc number searchable');
+eq(filterComponents(btbRows,aircraftList,{query:'موثق'}).length,1,'query word matches documented name only');
+const csvDoc=componentCsv([btbRows[0],btbRows[2]],aircraftList);const dl=csvDoc.split('\r\n');
+ok(dl[0].includes('المرجع,وثيقة الإصدار,رقم الوثيقة,جهة الإصدار,تاريخ الوثيقة,التتبع BTB,ملاحظات'),'doc+btb CSV columns appended in order');
+ok(dl[1].includes('EASA Form 1,F1-9,,'),'doc type and number land in the CSV row');
+ok(dl[1].includes('سجل متصل منذ الولادة'),'btb label in CSV row');
+ok(!dl[2].includes('EASA Form 1')&&dl[2].includes('لم يوثق التتبع المتصل'),'undocumented row keeps empty doc cells and carries the unknown-btb label');
 console.log(`${checks} component status/filters/form-preview/CSV checks passed`);
