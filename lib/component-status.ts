@@ -139,6 +139,28 @@ export function componentFormStatus(form:any,today:string):{id:ComponentStatusId
  return {id,cls:id==='expired'?'overdue':id==='critical'?'soon':'ok',label:STATUS_LABELS[id],phrase:parts.length?parts.join(' · '):'الحدود المدخلة ضمن النطاق'};
 }
 
+// حرّاس نموذج تسجيل المكوّن (0.29.0): فحوص قبل الحفظ تمنع الوصول للخادم برسالة عربية واضحة،
+// بنفس القواعد التي يطبّقها الخادم في normalizeComponent — طبقة نقية لا تغيّر أي عقد:
+// 1) هوية القطعة PN+SN فريدة (لا تكرار مع سجل آخر غير السجل الحالي)،
+// 2) عدادات الدورات أعداد صحيحة (الخادم يرفض الكسور عبر counter(...,true))،
+// 3) قطعة LLP تحتاج حدًا واحدًا على الأقل (ساعات/دورات/تاريخ).
+export function componentFormGuards(form:any,existing:any[],currentId?:string|null):string|null{
+ const pn=String(form?.partNumber||'').trim().toUpperCase(),sn=String(form?.serialNumber||'').trim().toUpperCase();
+ if(pn&&sn){
+  const dup=(existing||[]).find((c:any)=>c?.id!==currentId&&String(c?.data?.partNumber||'').trim().toUpperCase()===pn&&String(c?.data?.serialNumber||'').trim().toUpperCase()===sn);
+  if(dup)return `هوية القطعة PN ${pn} / SN ${sn} مسجلة مسبقًا للمكوّن «${String(dup?.data?.name||'')}» — هوية القطعة فريدة ولا تُسجَّل مرتين`;
+ }
+ for(const [value,label] of [[form?.totalCycles,'إجمالي العمر المستهلك CSN'],[form?.limitCycles,'حد العمر الكلي بالدورات']]){
+  const s=String(value??'').trim();
+  if(s!==''&&!/^\d+$/.test(s))return label+' يجب أن يكون عددًا صحيحًا من الدورات';
+ }
+ if(form?.category==='LLP'&&(form?.limitHours===''||form?.limitHours==null)&&(form?.limitCycles===''||form?.limitCycles==null)&&!String(form?.expiryDate||'').trim())return 'القطعة محدودة العمر (LLP) تحتاج حدًا واحدًا على الأقل: ساعات أو دورات أو تاريخ انتهاء';
+ return null;
+}
+// معاينة أشرطة الاستهلاك داخل النموذج: تبني صفًا مكافئًا من قيم الحقول الحية وتقرأ
+// componentBars نفسها المعتمدة في الجدول ولوحة التفاصيل — فارغة حين لا حد أو لا عداد.
+export function componentFormPreview(form:any){return componentBars({data:{limitHours:num(form?.limitHours),limitCycles:num(form?.limitCycles)},life:{hours:num(form?.totalHours),cycles:num(form?.totalCycles)}})}
+
 // csvCell: تهريب CSV القياسي + حماية من حقن المعادلات (OWASP CSV Injection):
 // أي نص يبدأ بـ = أو + أو @ أو TAB يُسبق بعلامة اقتباس مفردة حتى لا يُنفّذ كصيغة في Excel.
 // الشرطة (-) مستثناة عمداً لأن الأرقام السالبة مشروعة في عمود المتبقي.

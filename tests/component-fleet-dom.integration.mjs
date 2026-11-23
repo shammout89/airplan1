@@ -40,7 +40,7 @@ const movements=[
 const planning={items:[...components,...movements],components,forecasts:[]};
 let calls=[];
 globalThis.fetch=async(url,init)=>{
- calls.push({url:String(url),method:init?.method||'GET'});
+ calls.push({url:String(url),method:init?.method||'GET',body:init?.body?String(init.body):''});
  if(String(url).includes('/api/assemblies'))return Response.json({components:[],items:[],evidence:[],aircraft:[]});
  if(String(url).includes('/api/control'))return Response.json({items:[],programs:[],evidence:[],total:0});
  return Response.json({});
@@ -154,19 +154,41 @@ try{
  ok(win.document.querySelector('.planningdetail .compbartrack.overdue'),'detail red bar for 95% hours');
  ok(win.document.querySelector('.planningdetail .compbartrack').getAttribute('aria-label').includes('95%'),'bar aria-label carries percent');
  ok(win.document.querySelector('.planningdetail .compbartrack.ok'),'detail green bar for 10% cycles');
- // 9. نموذج تسجيل مكوّن: معاينة حية تتغير مع الإدخال
+ // 9. نموذج تسجيل مكوّن (0.29.0): نموذج مقسّم موثق، علامات إلزامية، توحيد PN، معاينة أشرطة حية
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
- const dialog=win.document.querySelector('[role=dialog]');
+ let dialog=win.document.querySelector('[role=dialog]');
  ok(dialog,'component modal opens');
  ok(dialog.textContent.includes('لا حدود مسجلة'),'empty form preview = no limits');
  ok(dialog.textContent.includes('أدخل حد ساعات'),'no-limits guidance phrase');
- const tsnInput=getByLabelText(dialog,'إجمالي العمر المستهلك TSN — FH');
- const limitInput=getByLabelText(dialog,'حد العمر الكلي بالساعات');
+ const compHeadings=[...dialog.querySelectorAll('.cert-section-heading')].map(h=>h.textContent);
+ eq(compHeadings.length,4,'four documented sections');
+ ok(compHeadings[0].includes('هوية القطعة'),'identity section heading');
+ ok(compHeadings[1].includes('العدادات الحالية'),'counters section heading');
+ ok(compHeadings[2].includes('حدود العمر المسجلة'),'limits section heading');
+ ok(compHeadings[3].includes('الحالة والتوثيق'),'condition/docs section heading');
+ ok(dialog.querySelectorAll('.required-mark').length>=6,'required markers rendered');
+ ok(compHeadings[2].includes('*'),'LLP limits section carries mandatory marker');
+ ok(dialog.querySelector('.cert-notes textarea')?.getAttribute('maxLength')==='2000','notes textarea matches server max length');
+ const pnInput=getByLabelText(dialog,/رقم القطعة PN/);
+ await act(async()=>{fireEvent.change(pnInput,{target:{value:'pn-live-1'}})});
+ eq(pnInput.value,'PN-LIVE-1','PN uppercased while typing to match server storage');
+ const tsnInput=getByLabelText(dialog,/إجمالي العمر المستهلك TSN/);
+ const csnInput=getByLabelText(dialog,/إجمالي العمر المستهلك CSN/);
+ const limitInput=getByLabelText(dialog,/حد العمر الكلي بالساعات/);
+ const limitCyclesInput=getByLabelText(dialog,/حد العمر الكلي بالدورات/);
+ ok(limitCyclesInput.getAttribute('step')==='1'&&csnInput.getAttribute('step')==='1','cycles inputs enforce integer steps');
  await act(async()=>{fireEvent.change(tsnInput,{target:{value:'95'}})});
  await act(async()=>{fireEvent.change(limitInput,{target:{value:'100'}})});
  ok(dialog.textContent.includes('قريب من الحد'),'95/100 preview = critical');
  ok(dialog.textContent.includes('95% مستهلك'),'preview shows percent');
  ok(dialog.textContent.includes('يتبقى 5 FH'),'preview shows remaining FH');
+ ok(dialog.querySelector('.compform-preview'),'live consumption preview box rendered');
+ ok(dialog.querySelector('.compform-preview .compbartrack.overdue'),'95% preview bar red');
+ ok(dialog.querySelector('.compform-preview .compbartrack').getAttribute('aria-label').includes('95%'),'preview bar aria-label carries percent');
+ await act(async()=>{fireEvent.change(csnInput,{target:{value:'40'}})});
+ await act(async()=>{fireEvent.change(limitCyclesInput,{target:{value:'80'}})});
+ eq(dialog.querySelectorAll('.compform-preview .compbar').length,2,'two live bars once both dims have limits');
+ ok(dialog.querySelector('.compform-preview .compbartrack.ok'),'40/80 cycles bar green in preview');
  await act(async()=>{fireEvent.change(tsnInput,{target:{value:'120'}})});
  ok(dialog.textContent.includes('بلغ حد العمر'),'over-limit preview = expired');
  ok(dialog.textContent.includes('تجاوز حد الساعات بمقدار 20 FH'),'preview shows exceedance amount');
@@ -175,7 +197,37 @@ try{
  // 10. تصدير CSV يعمل دون انهيار (المحتوى مفحوص في اختبار المنطق)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/تصدير CSV/}))});
  eq(csvUrls,1,'CSV blob created once');
- // 11. لا نداءات حفظ غير مقصودة
- eq(calls.filter(c=>c.method==='POST').length,0,'no POST issued during pure UI scenarios');
+ // 11. حرّاس الحفظ قبل الوصول للخادم: تكرار الهوية ثم LLP بلا حدود ثم كسور الدورات
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
+ dialog=win.document.querySelector('[role=dialog]');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/اسم المكوّن/),{target:{value:'تجربة تكرار'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/رقم القطعة PN/),{target:{value:'pn-exp'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/الرقم التسلسلي SN/),{target:{value:'SN-EXP'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/مرجع سجل العمر/),{target:{value:'REF-DUP'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ const dupError=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
+ ok(dupError.includes('مسجلة مسبقًا'),'duplicate identity blocked');
+ ok(dupError.includes('مكوّن منتهٍ'),'duplicate message names the existing record');
+ eq(calls.filter(c=>c.method==='POST').length,0,'no POST after duplicate guard');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/رقم القطعة PN/),{target:{value:'PN-NEW-1'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/الرقم التسلسلي SN/),{target:{value:'SN-NEW-1'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ const llpError=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
+ ok(llpError.includes('حدًا واحدًا على الأقل'),'LLP without limits blocked before save');
+ eq(calls.filter(c=>c.method==='POST').length,0,'no POST after LLP guard');
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/حد العمر الكلي بالدورات/),{target:{value:'80.5'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ const intError=[...dialog.querySelectorAll('.error')].map(e=>e.textContent).join(' ');
+ ok(intError.includes('عددًا صحيحًا'),'fractional limit cycles blocked');
+ eq(calls.filter(c=>c.method==='POST').length,0,'no POST after integer guard');
+ // 12. الحفظ الصحيح: حرّاس نظيفة ثم POST واحد بالهوية الموحّدة
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/حد العمر الكلي بالدورات/),{target:{value:'80'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dialog,/حد العمر الكلي بالساعات/),{target:{value:'100'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ await waitFor(()=>!win.document.querySelector('[role=dialog]'),{timeout:3000});
+ eq(calls.filter(c=>c.method==='POST').length,1,'exactly one save POST from the valid submission');
+ const savedBody=calls.find(c=>c.method==='POST')?.body||'';
+ ok(savedBody.includes('"kind":"component"'),'save POST targets the component kind');
+ ok(savedBody.includes('PN-NEW-1')&&savedBody.includes('SN-NEW-1'),'save POST carries the normalized identity');
 }catch(e){throw e}
 console.log(`${checks} component fleet DOM checks passed`);
