@@ -229,6 +229,18 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .comp-summary button.stat small{margin-top:0}
 @media(max-width:1250px){.comp-summary{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:760px){.comp-summary{grid-template-columns:repeat(2,1fr)}.comp-summary{padding:0 17px}.comp-summary button.stat>strong{font:20px Arial;margin:9px 0 5px}}
+/* Consumption bars (0.28.0): green/amber/red life-consumption indicators — AMOS/TRAX style */
+.compbars{display:grid;gap:5px;margin-top:8px;min-width:200px}
+.compbar{display:flex;align-items:center;gap:8px}
+.compbarlabel{color:#8a98a4;font-size:9px;flex:0 0 auto}
+.compbartrack{flex:1;height:7px;background:#eef2f5;border-radius:4px;overflow:hidden}
+.compbarfill{height:100%;border-radius:4px;background:#3d9c8a;min-width:2px}
+.compbartrack.soon .compbarfill{background:#d3a14b}
+.compbartrack.overdue .compbarfill{background:#d77a71}
+.compbarpct{font-family:Arial;font-size:9px;color:#526b7d;flex:0 0 auto}
+.planningdetail>.compbars{padding:18px 24px;border-bottom:1px solid #eef1f5;background:#fff}
+.comp-life~.compbars .compbartrack{height:8px}
+@media(max-width:760px){.compbars{min-width:150px}.compbarlabel{font-size:8px}}
 /* Execution list: summary chips + toolbar */
 .exec-summary-bar{display:flex;gap:6px;flex-wrap:wrap;padding:0 0 14px;border-bottom:1px solid #e1ebe6;margin-bottom:14px}
 .exec-summary-chip{display:flex;align-items:center;gap:6px;border:1px solid #d8e4e8;border-radius:8px;background:#f8fbfb;color:#3c5868;padding:6px 12px;font-size:12px;font-weight:600;cursor:pointer}

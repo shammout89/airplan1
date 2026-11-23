@@ -88,11 +88,20 @@ try{
  // 3. الشارات الثلاثية ونسب الاستهلاك في الجدول
  ok(rows()[0].textContent.includes('بلغ حد العمر'),'expired badge');
  ok(rows()[1].textContent.includes('قريب من الحد'),'critical badge');
- ok(rows()[1].textContent.includes('الساعات 95%'),'critical percent label');
+ ok(rows()[1].querySelectorAll('.compbarpct')[0]?.textContent==='95%','critical percent value in bar');
  ok(rows()[3].textContent.includes('ضمن الحدود المسجلة'),'within badge');
- ok(rows()[3].textContent.includes('الساعات 40%'),'within percent label');
+ ok(rows()[3].querySelectorAll('.compbarpct')[0]?.textContent==='40%','within percent value in bar');
  ok(rows()[4].textContent.includes('لا حدود مسجلة'),'no-limits badge');
  ok(rows()[2].textContent.includes('تعذر احتساب العمر'),'error badge');
+ // 3b. أشرطة الاستهلاك المرئية في الجدول (0.28.0)
+ eq(rows()[0].querySelectorAll('.compbar').length,1,'expired row single bar (hours only)');
+ ok(rows()[0].querySelector('.compbartrack.overdue'),'expired row red bar (101% clamped display)');
+ ok(rows()[0].querySelector('.compbarfill'),'bar fill element rendered');
+ eq(rows()[1].querySelectorAll('.compbar').length,2,'critical row two bars');
+ ok(rows()[1].querySelector('.compbartrack.overdue')&&rows()[1].querySelector('.compbartrack.ok'),'critical row red hours + green cycles');
+ eq(rows()[3].querySelectorAll('.compbartrack.ok').length,2,'within row two green bars');
+ eq(rows()[4].querySelectorAll('.compbar').length,0,'no-limits row has no bars');
+ eq(rows()[2].querySelectorAll('.compbar').length,0,'error row has no bars');
  // 4. البحث يضيّق القائمة
  const search=getByLabelText(win.document,'بحث في المكونات');
  await act(async()=>{fireEvent.change(search,{target:{value:'SN-CRIT'}})});
@@ -141,6 +150,10 @@ try{
  ok(win.document.body.textContent.includes('عدادات هيكل الطائرة'),'detail shows counter source');
  ok(win.document.body.textContent.includes('REF-M-INSTALL'),'movement reference in detail table');
  ok(win.document.body.textContent.includes('قريب من الحد'),'detail status badge');
+ ok(win.document.querySelector('.planningdetail .compbars'),'detail bars block rendered');
+ ok(win.document.querySelector('.planningdetail .compbartrack.overdue'),'detail red bar for 95% hours');
+ ok(win.document.querySelector('.planningdetail .compbartrack').getAttribute('aria-label').includes('95%'),'bar aria-label carries percent');
+ ok(win.document.querySelector('.planningdetail .compbartrack.ok'),'detail green bar for 10% cycles');
  // 9. نموذج تسجيل مكوّن: معاينة حية تتغير مع الإدخال
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'تسجيل مكوّن'}))});
  const dialog=win.document.querySelector('[role=dialog]');

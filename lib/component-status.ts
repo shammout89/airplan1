@@ -5,6 +5,9 @@
 
 export const COMPONENT_CRITICAL_PERCENT=90;
 export const COMPONENT_CRITICAL_DAYS=90;
+// عتبة الشريط الكهرماني للأشرطة المرئية: الاستهلاك من 75% يرفع الراية قبل عتبة
+// «قريب من الحد» (90%) لتعطي مجال تخطيط أطول — نمط AMOS/TRAX في لوحات LLP.
+export const COMPONENT_WARN_PERCENT=75;
 export const COMPONENT_CRITICAL_HINT=`التنبيه المبكر عند استهلاك ${COMPONENT_CRITICAL_PERCENT}% من أي حد أو بقاء ${COMPONENT_CRITICAL_DAYS} يومًا أو أقل على الحد التقويمي`;
 
 const num=(v:any)=>{if(v===''||v===null||v===undefined)return null;const n=Number(v);return Number.isFinite(n)?n:null};
@@ -28,6 +31,19 @@ export function componentMaxConsumedPercent(row:any):number|null{
 export function componentPercentLabels(row:any):string[]{
  const life=row?.life,limits=row?.data||{};
  return PERCENT_DIMS.map(d=>{const p=consumedPercent(life?.[d.used],limits[d.limit]);return p===null?null:`${d.label} ${p}%`}).filter((v):v is string=>!!v);
+}
+// أشرطة الاستهلاك المرئية: لكل بُعد له حد مسجل شريط عرضه نسبة الاستهلاك
+// (مقيّدة للعرض إلى 100% والقيمة تبقى غير مقيّدة) ولوّنه بحسب العتبات:
+// أحمر ≥ 90% أو تجاوز، كهرماني ≥ 75%، أخضر ما دون — بدون أي احتساب جديد،
+// فقط قراءة لlife/data الجاهزتين من الخادم.
+export function componentBars(row:any):{label:string,percent:number,width:number,cls:string}[]{
+ const life=row?.life,limits=row?.data||{};
+ return PERCENT_DIMS.map(d=>{
+  const p=consumedPercent(life?.[d.used],limits[d.limit]);
+  if(p===null)return null;
+  const cls=p>=COMPONENT_CRITICAL_PERCENT?'overdue':p>=COMPONENT_WARN_PERCENT?'soon':'ok';
+  return {label:d.label,percent:p,width:Math.min(100,p),cls};
+ }).filter((v):v is {label:string,percent:number,width:number,cls:string}=>v!==null);
 }
 export function componentMinRemainingDays(life:any):number|null{
  const values=[life?.leftDays,life?.overhaulLeftDays].map(num).filter((n):n is number=>n!==null);
