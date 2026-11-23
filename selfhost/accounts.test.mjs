@@ -78,5 +78,23 @@ try{
  const backupKey=path.join(root,'backup.key');await writeFile(backupKey,randomBytes(32).toString('base64'),{mode:0o600});const backup=await captureFullBackup({db,dataDirectory:dataDir,destination:path.join(root,'backups'),keyFile:backupKey});const target=path.join(root,'restored');await restoreFullBackup(path.join(root,'backups',backup.name),backupKey,target);restored=new LocalDatabase(path.join(target,'aeroplan.sqlite'));const restoredAuth=new LocalAuth(restored);
  for(const role of ['reviewer','approver']){eq(restoredAuth.user(accounts[role].id),auth.user(accounts[role].id));eq(restoredAuth.membership(accounts[role].id),auth.membership(accounts[role].id));eq(restored.sqlite.prepare('SELECT password FROM _local_users WHERE id=?').get(accounts[role].id),db.sqlite.prepare('SELECT password FROM _local_users WHERE id=?').get(accounts[role].id))}
  ok(await restoredAuth.login(accounts.approver.email,newPasswords.approver,'restored-test'));eq(restored.auditIntegrity.verify().valid,true);eq(restored.sqlite.prepare('SELECT data FROM records WHERE id=?').get('existing-aircraft').data,aircraft);
- console.log(`${checks} local-account checks passed: immediate reviewer/approver login, hashing, ownership, atomic failures/race, existing passwords/sessions/MFA/keys/aircraft/documents, old links/reset, disabled membership, MFA policy and full backup/restore.`);
+
+ // Deployment regression (0.28.1): admin.mjs init now provisions the owner membership itself. Before the fix,
+ // a database whose service had started before init kept an owner with NO members row, so every login was
+ // rejected with «بيانات الدخول غير صحيحة أو العضوية غير مفعّلة» until a service restart re-ran bootstrapWorkspace.
+ const fresh=new LocalDatabase(path.join(root,'fresh-owner.sqlite'));await migrate(fresh);
+ try{
+  const freshAuth=new LocalAuth(fresh),freshPassword=password();
+  const freshOwner=await freshAuth.initializeOwner('fresh-owner@example.test','SYN FRESH OWNER',freshPassword);
+  eq(freshAuth.membership(freshOwner.id),undefined);
+  eq(await freshAuth.login(freshOwner.email,freshPassword,'fresh-test'),null);
+  eq(await bootstrapWorkspace(fresh,freshAuth.owner()),true);
+  const repaired=await freshAuth.login(freshOwner.email,freshPassword,'fresh-test');ok(repaired);
+  eq(freshAuth.membership(freshOwner.id).role,'admin');eq(freshAuth.membership(freshOwner.id).state,'active');
+  eq(fresh.sqlite.prepare("SELECT count(*) n FROM members WHERE workspace_id='maintenance-department' AND user_id=?").get(freshOwner.id).n,1);
+  ok(fresh.sqlite.prepare("SELECT 1 FROM extension_items WHERE workspace_id='maintenance-department' AND kind='airport' LIMIT 1").get());
+  eq(await bootstrapWorkspace(fresh,freshAuth.owner()),true);
+  eq(fresh.sqlite.prepare("SELECT count(*) n FROM members WHERE workspace_id='maintenance-department' AND user_id=?").get(freshOwner.id).n,1);
+ }finally{fresh.close()}
+ console.log(`${checks} local-account checks passed: immediate reviewer/approver login, hashing, ownership, atomic failures/race, existing passwords/sessions/MFA/keys/aircraft/documents, old links/reset, disabled membership, MFA policy, full backup/restore and owner-membership deployment repair.`);
 }finally{restored?.close();db.close();await rm(root,{recursive:true,force:true})}

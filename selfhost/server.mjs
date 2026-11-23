@@ -125,7 +125,7 @@ export async function startServer(options={}){
         req.headers.origin='http://'+publicURL.host;framework.call(native.server,req,res);return;
       }
       if(read&&sessionAssets.has(url.pathname)){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});res.end(sessionAssets.get(url.pathname));return}
-      if(!auth.owner()){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير، ثم أعد تشغيل الخدمة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
+      if(!auth.owner()){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير وتفعيل عضويته، ثم حدّث هذه الصفحة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
       const session=auth.session(req.headers.cookie),user=session?.user;if(user&&auth.requiresMFA(user.id)&&!auth.mfa.state(user.id).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
       if(url.pathname==='/api/local-audit'){if(!user||user.id!==auth.owner().id){json(res,user?403:401,{error:'فحص وتصدير التدقيق متاحان للمالك'});return}if(!read){json(res,405,{error:'الفحص يتطلب GET'});return}try{if(url.searchParams.get('format')==='export'){res.setHeader('Content-Disposition','attachment; filename=\"AeroPlan-signed-audit.json\"');json(res,200,auditIntegrity.export())}else json(res,200,auditIntegrity.verify())}catch(e){json(res,409,{valid:false,error:e.message})}return}
       if(url.pathname==='/api/local-services'||url.pathname==='/api/local-metrics'){
