@@ -200,4 +200,21 @@ ok(ol[1].includes(','+installDate+',10,75,5,'),'since-install values land in the
 ok(ol[1].includes('مؤجر,ALPHA LEASE CO'),'ownership label and party land in the CSV row');
 const csvBareLine=componentCsv([btbRows[2]],aircraftList).split('\r\n')[1];
 ok(!csvBareLine.includes('مؤجر')&&!csvBareLine.includes('202'),'rows without ownership/install keep empty cells (no noise)');
+// ─── 14. الزيارة الورشية وحالة المشتبه بها (0.33.0): الحراس والتنبيه الناعم والبحث والCSV ──
+const svForm={...validForm,svDate:'2026-10-01',svFacility:'AJW TECHNIQUE',svWorkscope:'FULL OVERHAUL',svReference:'SVR-9',svCount:'3'};
+eq(componentFormGuards(svForm,fleet,null,'2026-11-13'),null,'valid shop-visit record passes guards');
+ok(componentFormGuards({...svForm,svDate:'2999-01-01'},fleet,null,'2026-11-13')?.includes('زيارة ورشية غير صحيح أو مستقبلي'),'future SV date blocked by client guard');
+ok(componentFormGuards({...svForm,svDate:'2026-13-45'},fleet,null,'2026-11-13')?.includes('زيارة ورشية غير صحيح'),'malformed SV date blocked by client guard');
+const svFrac=componentFormGuards({...svForm,svCount:'2.5'},fleet,null,'2026-11-13');
+ok(svFrac?.includes('عدد الزيارات الورشية منذ الجديد')&&svFrac.includes('عددًا صحيحًا'),'fractional SV count blocked with its own label');
+const svWarn=componentFormWarnings({...svForm,svFacility:''});
+ok(svWarn.some(w=>w.includes('بلا منشأة تنفيذ')),'SV without facility gets the soft warning');
+ok(!componentFormWarnings(svForm).some(w=>w.includes('منشأة تنفيذ')),'complete SV record adds no SV warning');
+const svSearchRow={...btbRows[2],data:{...btbRows[2].data,svFacility:'AJW TECHNIQUE',svWorkscope:'FULL OVERHAUL',svReference:'SVR-9'}};
+eq(filterComponents([svSearchRow,btbRows[1]],aircraftList,{query:'ajw'})[0].id,'b3','SV facility searchable');
+eq(filterComponents([svSearchRow,btbRows[1]],aircraftList,{query:'SVR-9'})[0].id,'b3','SV report reference searchable');
+const svCsvRow={id:'sv',data:{name:'متداول بعد زيارة',partNumber:'SV-1',serialNumber:'S-SV',ata:'',location:'',notes:'',reference:'REF-SV',category:'ROTABLE',condition:'serviceable',svDate:'2026-10-01',svFacility:'AJW TECHNIQUE',svWorkscope:'FULL OVERHAUL',svReference:'SVR-9',svCount:3},life:{hours:1,cycles:1,leftHours:null,leftCycles:null,leftDays:null,status:'within',limitsKnown:false}};
+const csvSv=componentCsv([svCsvRow],aircraftList);const sl=csvSv.split('\r\n');
+ok(sl[0].includes('الجهة المالكة / المؤجرة,الزيارة الورشية — التاريخ,الزيارة الورشية — المنشأة,الزيارة الورشية — نطاق العمل,الزيارة الورشية — المرجع,الزيارات منذ الجديد,وثيقة الإصدار'),'SV CSV columns appended in order between ownership and doc columns');
+ok(sl[1].includes('2026-10-01,AJW TECHNIQUE,FULL OVERHAUL,SVR-9,3,'),'SV values land in the CSV row in order');
 console.log(`${checks} component status/filters/form-preview/CSV checks passed`);

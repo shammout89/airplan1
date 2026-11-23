@@ -88,7 +88,7 @@ export function filterComponents(components:any[],aircraftList:any[],f:Component
   if(f.btb&&componentBtbStatus(c).id!==f.btb)return false;
   if(f.ownership&&String(c.data.ownershipClass||'')!==f.ownership)return false;
   if(q){
-   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
+   const hay=[c.data.name,c.data.partNumber,c.data.serialNumber,c.data.ata,c.data.location,c.data.reference,c.data.notes,aircraftName(c),c.data.installation?.position,c.data.releaseDocNumber,c.data.releaseDocIssuer,componentDocInfo(c.data).typeLabel,OWNERSHIP_CLASSES[String(c.data.ownershipClass||'')]||'',c.data.ownershipParty,c.data.svFacility,c.data.svWorkscope,c.data.svReference,c.docFile?.name].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!hay.includes(q.toLowerCase()))return false;
   }
   return true;
@@ -200,6 +200,7 @@ export function componentFormWarnings(form:any,opts:{editing?:boolean,hasFile?:b
  if(!RELEASE_DOC_TYPES[String(form.releaseDocType||'')])w.push('المكوّن بلا وثيقة إصدار — اللوائح تشترط وثيقة إصدار معتمدة (EASA Form 1 أو FAA 8130-3) قبل التركيب على الطائرة؛ سجّلها عند توفرها');
  if(componentBtbStatus({data:form}).id==='gap')w.push('قطعة محدودة العمر بحد دورات دون توثيق Back-to-Birth متصل — فعّل علامة «سجل متصل منذ الولادة» بعد مراجعة السلسلة كاملة');
  if(form.btbConfirmed===true&&num(form.totalCycles)===null)w.push('توثيق Back-to-Birth بلا عداد دورات CSN مسجل — سجّل العدادات لإثبات التتبع');
+ if(form?.svDate&&!String(form.svFacility||'').trim())w.push('الزيارة الورشية مسجلة بلا منشأة تنفيذ — سجّل الورشة/المنشأة المعتمدة لإتمام التتبع الورشي');
  if(opts.editing&&RELEASE_DOC_TYPES[String(form.releaseDocType||'')]&&!opts.hasFile)w.push('وثيقة الإصدار مسجلة دون ملف ممسوح مرفق — أرفق نسخة PDF أو صورة من قسم «وثيقة الإصدار» لتكتمل حقيبة التدقيق');
  return w;
 }
@@ -215,9 +216,9 @@ export function componentFormGuards(form:any,existing:any[],currentId?:string|nu
   const dup=(existing||[]).find((c:any)=>c?.id!==currentId&&String(c?.data?.partNumber||'').trim().toUpperCase()===pn&&String(c?.data?.serialNumber||'').trim().toUpperCase()===sn);
   if(dup)return `هوية القطعة PN ${pn} / SN ${sn} مسجلة مسبقًا للمكوّن «${String(dup?.data?.name||'')}» — هوية القطعة فريدة ولا تُسجَّل مرتين`;
  }
- for(const [value,label] of [[form?.totalCycles,'إجمالي العمر المستهلك CSN'],[form?.limitCycles,'حد العمر الكلي بالدورات']]){
+ for(const [value,label] of [[form?.totalCycles,'إجمالي العمر المستهلك CSN'],[form?.limitCycles,'حد العمر الكلي بالدورات'],[form?.svCount,'عدد الزيارات الورشية منذ الجديد']]){
   const s=String(value??'').trim();
-  if(s!==''&&!/^\d+$/.test(s))return label+' يجب أن يكون عددًا صحيحًا من الدورات';
+  if(s!==''&&!/^\d+$/.test(s))return label+' يجب أن يكون عددًا صحيحًا';
  }
  if(form?.category==='LLP'&&(form?.limitHours===''||form?.limitHours==null)&&(form?.limitCycles===''||form?.limitCycles==null)&&!String(form?.expiryDate||'').trim())return 'القطعة محدودة العمر (LLP) تحتاج حدًا واحدًا على الأقل: ساعات أو دورات أو تاريخ انتهاء';
  const docType=String(form?.releaseDocType||'');
@@ -226,6 +227,7 @@ export function componentFormGuards(form:any,existing:any[],currentId?:string|nu
  if(docType&&!String(form?.releaseDocNumber||'').trim())return 'وثيقة الإصدار تحتاج رقمًا مسجلًا على الوثيقة';
  if(docType&&!String(form?.releaseDocDate||'').trim())return 'وثيقة الإصدار تحتاج تاريخ الوثيقة';
  if(form?.releaseDocDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.releaseDocDate))||String(form.releaseDocDate)>today))return 'تاريخ وثيقة الإصدار غير صحيح أو مستقبلي';
+ if(form?.svDate&&(!/^\d{4}-\d{2}-\d{2}$/.test(String(form.svDate))||String(form.svDate)>today))return 'تاريخ آخر زيارة ورشية غير صحيح أو مستقبلي';
  return null;
 }
 // معاينة أشرطة الاستهلاك داخل النموذج: تبني صفًا مكافئًا من قيم الحقول الحية وتقرأ
@@ -239,7 +241,7 @@ const csvCell=(v:any)=>{let s=String(v??'');if(/^[=+@\t]/.test(s))s="'"+s;if(/["
 // تصدير القائمة الظاهرة (بعد التصفية) بصيغة CSV متوافقة مع Excel عبر BOM —
 // جاهزة للمراجعات وجلسات إعادة تسليم الطائرات المؤجرة.
 export function componentCsv(components:any[],aircraftList:any[]):string{
- const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','فئة الملكية','الجهة المالكة / المؤجرة','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
+ const head=['الاسم','PN','SN','الفئة','الحالة','الطائرة','الموضع','الموقع','TSN FH','CSN FC','حد الساعات FH','المتبقي FH','استهلاك الساعات %','حد الدورات FC','المتبقي FC','استهلاك الدورات %','الحد التقويمي','المتبقي أيام','حالة العمر','الاستحقاق المتوقع','آخر تركيب','منذ التركيب يوم','منذ التركيب FH','منذ التركيب FC','المرجع','فئة الملكية','الجهة المالكة / المؤجرة','الزيارة الورشية — التاريخ','الزيارة الورشية — المنشأة','الزيارة الورشية — نطاق العمل','الزيارة الورشية — المرجع','الزيارات منذ الجديد','وثيقة الإصدار','رقم الوثيقة','جهة الإصدار','تاريخ الوثيقة','ملف الوثيقة','التتبع BTB','ملاحظات'];
  const lines=[head.map(csvCell).join(',')];
  const today=new Date().toISOString().slice(0,10);
  for(const c of components||[]){
@@ -253,7 +255,7 @@ export function componentCsv(components:any[],aircraftList:any[]):string{
    d.limitHours??'',c?.life?(life.leftHours??''):'',pctH??'',
    d.limitCycles??'',c?.life?(life.leftCycles??''):'',pctC??'',
    d.expiryDate||'',c?.life?componentMinRemainingDays(life)??'':'',
-   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',own.present?own.label:'',own.present?String(d.ownershipParty||''):'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
+   st.label,c?.forecast?.date||'',si?.date||'',si?si.days:'',si?.hours??'',si?.cycles??'',d.reference||'',own.present?own.label:'',own.present?String(d.ownershipParty||''):'',d.svDate||'',d.svFacility||'',d.svWorkscope||'',d.svReference||'',d.svCount??'',componentDocInfo(d).typeLabel,d.releaseDocNumber||'',d.releaseDocIssuer||'',d.releaseDocDate||'',String(c?.docFile?.name||''),componentBtbStatus(c).label,d.notes||''].map(csvCell).join(','));
  }
  return lines.join('\r\n');
 }
