@@ -30,6 +30,11 @@ try{
  eq(settings.getSnapshot().items.length,5);eq(otherTab.getSnapshot().items.map(r=>r.id).sort(),settings.getSnapshot().items.map(r=>r.id).sort());same(fieldsSnapshot,settingsSnapshot);
  let draft={name:'SYN-SYNC-PLANE',catalogVersion:1,catalogRefs:{},catalogSnapshot:{},hours:200,cycles:100,counterConfirmed:true,notes:'SYN ORIGINAL NOTES'};
  for(const [type,row] of [['manufacturer',m],['family',family],['variant',variant],['country',country],['authority',authority]]){eq(aircraftReferenceOptions(settings.getSnapshot().items,draft,type).options.some(o=>o.value===row.id),true);draft=changeAircraftReference(draft,type,row)}
+ // 0.38.0 — each option carries a `name` field (the reference's bare name
+ // without the code) so SearchableSelect can render only the name in the
+ // selected-value chip while the dropdown label keeps «name / code» for
+ // disambiguation. Mirrors the MRO industry pattern (AMOS, TRAX, SAP).
+ for(const [type,row] of [['manufacturer',m],['family',family],['variant',variant],['country',country],['authority',authority]]){const opts=aircraftReferenceOptions(settings.getSnapshot().items,draft,type).options;const opt=opts.find(o=>o.value===row.id);eq(opt?.name,row.data.name,`option.name equals row.data.name for ${type}`);eq(opt?.label.includes(row.data.code||'××NO_CODE××'),row.data.code?true:false,`option.label includes code for ${type} when code present`)}
  const m2=await add('manufacturer','SYN OTHER MAKER'),f2=await add('family','SYN OTHER FAMILY',m2.id),c2=await add('country','SYN OTHER COUNTRY'),a2=await add('authority','SYN OTHER AUTHORITY',c2.id);
  eq(aircraftReferenceOptions(settings.getSnapshot().items,draft,'family').options.map(o=>o.value),[family.id]);eq(aircraftReferenceOptions(settings.getSnapshot().items,draft,'authority').options.map(o=>o.value),[authority.id]);eq(settings.getSnapshot().items.filter(r=>r.data.type==='family').length,2);
  const historical=structuredClone(draft);let current=await f.row(variant.id);await save({...current.data,name:'SYN SYNC RENAMED'},current);

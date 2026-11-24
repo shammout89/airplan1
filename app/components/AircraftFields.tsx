@@ -110,7 +110,10 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  };
  function selectReference(type:ReferenceType,id:string){if(id.startsWith('__legacy__'))return;onChange(changeAircraftReference(data,type,catalog.find(r=>r.id===id&&r.data.type===type)))}
  const select=(type:ReferenceType)=>{const def=referenceTypes[type],choice=aircraftReferenceOptions(catalog,data,type,previous),hint=def.parent&&!choice.parentId?'اختر '+referenceTypes[def.parent].singular+' أولًا':!choice.hasActive?(def.parent?'لا توجد تعريفات نشطة مرتبطة بالاختيار الحالي؛ راجع ارتباطاتها في الإعدادات':'لا توجد خيارات نشطة؛ تُدار هذه القائمة من الإعدادات ← البيانات الأساسية للطائرات'):choice.legacy?'المسمى السابق محفوظ. اختر تعريفًا من القوائم عند تحديث بيانات الهوية.':def.parent?'تظهر التعريفات التابعة للاختيار السابق فقط.':undefined;
-  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={(catalogLoading||!!catalogError||!!def.parent&&!choice.parentId)||profileLocked} order={position(def.field)} hint={profileLocked?'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل':hint}/>;
+  // 0.38.0 — selectedLabel renders only the reference name in the field chip
+  // (e.g. «Boeing») while the dropdown options keep «name / code» (e.g.
+  // «Boeing / BA») for disambiguation. Mirrors the MRO industry pattern.
+  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={(catalogLoading||!!catalogError||!!def.parent&&!choice.parentId)||profileLocked} order={position(def.field)} hint={profileLocked?'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل':hint} selectedLabel={(option)=>option.name||option.label}/>;
  };
  const catalogIssues=catalogState.ready&&!catalogError?aircraftCatalogSelectionIssues(data,previous,catalog):[];
   const changed=previous&&aircraftCriticalChanged(previous,data),issues=aircraftIssues(data.profileStatus==='verified'&&!changed?data:{...data,catalogVersion:1}),block=aircraftPlanningBlock(data);
