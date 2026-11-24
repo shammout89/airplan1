@@ -131,8 +131,8 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
   <span className="aircraft-evidence-title">مستندات داعمة للرصيد الافتتاحي</span>
   <span className="aircraft-evidence-hint">PDF / JPG / PNG / DOCX / XLSX — حتى 10 ميجابايت لكل ملف، 10 ملفات كحد أقصى</span>
  </div>
- {!id&&<p className="aircraft-evidence-empty">احفظ الطائرة أولًا لتفعيل رفع المستندات.</p>}
- {id&&(
+ {!id&&!onSaveDraft&&<p className="aircraft-evidence-empty">احفظ الطائرة أولًا لتفعيل رفع المستندات.</p>}
+ {(!id&&onSaveDraft||id)&&(
   <>
   <div className="aircraft-evidence-actions">
    <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" disabled={sourceLocked||evidenceUploading} onChange={e=>{const f=e.target.files?.[0];if(f)void onUploadFile(f)}} style={{display:'none'}}/>
@@ -141,6 +141,7 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
    </button>
    {evidenceLoading&&<span className="aircraft-evidence-loading">جارٍ التحميل…</span>}
    {evidenceFiles.length>0&&<span className="aircraft-evidence-count">{evidenceFiles.length} ملف</span>}
+   {!id&&onSaveDraft&&<span className="aircraft-evidence-autosave-hint">سيُحفظ تلقائيًا كمسودة عند الرفع</span>}
   </div>
   {evidenceError&&<p className="aircraft-evidence-error" role="alert">{evidenceError}</p>}
   {evidenceFiles.length===0&&!evidenceLoading&&<p className="aircraft-evidence-empty">لا توجد مستندات مرفوعة بعد. ارفع نسخة من السجل الفني أو تقرير الحالة أو بطاقة العمل الذي يثبت قيم العدادات عند تاريخ المرجع.</p>}

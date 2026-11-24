@@ -220,5 +220,33 @@ ok(fileInput.accept.includes('.docx'),'file input accepts DOCX');
 ok(fileInput.accept.includes('.xlsx'),'file input accepts XLSX');
 ok(fileInput.accept.includes('.png'),'file input accepts PNG');
 
+// 6f. Aircraft NOT saved (no id) BUT onSaveDraft IS provided — the upload
+//     button must render (not hidden), and the autosave hint must appear.
+//     This is Solution 1: the user clicks upload → auto-save → upload.
+let onSaveDraftCalls=0;
+const onSaveDraftStub=async()=>{onSaveDraftCalls++;return 'p1-auto-saved'};
+await act(async()=>{root.render(React.createElement(AircraftCatalogProvider,{identity:'admin',epoch:'test'},React.createElement(AircraftFields,{
+ data:{name:'JY-AUTOSAVE',counterSource:'',hours:0,cycles:0,counterAsOf:'2026-11-24T00:00:00Z',fleetStatus:'active'},
+ onChange:()=>{},
+ id:undefined,
+ onSaveDraft:onSaveDraftStub,
+})))});
+await waitFor(()=>win.document.querySelector('.aircraft-evidence-upload-btn'),{timeout:3000});
+ok(win.document.querySelector('.aircraft-evidence-upload-btn'),'upload button rendered when onSaveDraft is provided even without id');
+ok(win.document.querySelector('.aircraft-evidence-autosave-hint'),'autosave hint shown when onSaveDraft is provided without id');
+ok(win.document.querySelector('.aircraft-evidence-autosave-hint').textContent.includes('سيُحفض تلقائيًا')||win.document.querySelector('.aircraft-evidence-autosave-hint').textContent.includes('سيُحفظ تلقائيًا'),'autosave hint text');
+ok(!win.document.body.textContent.includes('احفظ الطائرة أولًا لتفعيل رفع المستندات'),'save-first hint NOT shown when onSaveDraft is provided');
+// Click the upload button → should trigger a hidden file input click. We cannot
+// open the native file picker in JSDOM, but we can verify onSaveDraft is called
+// when a file is provided via the input onChange (simulated).
+const hiddenInput=win.document.querySelector('input[type=file]');
+ok(hiddenInput,'file input rendered even before aircraft is saved (onSaveDraft path)');
+// Simulate selecting a file: create a real File object and dispatch change.
+const fakeFile=new win.File(['%PDF-1.4 fake pdf body'],'ATL-test.pdf',{type:'application/pdf'});
+Object.defineProperty(hiddenInput,'files',{value:[fakeFile],configurable:true});
+await act(async()=>{fireEvent.change(hiddenInput,{target:{files:[fakeFile]}})});
+await waitFor(()=>{onSaveDraftCalls>0},{timeout:3000});
+ok(onSaveDraftCalls>=1,'onSaveDraft called when user picks a file on an unsaved aircraft');
+
 console.log('opening-balance-documents.integration.mjs — '+checks+' checks passed');
 process.exit(0);
