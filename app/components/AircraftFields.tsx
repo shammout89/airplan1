@@ -99,12 +99,16 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  // they can complete the correction — but they must enter a reason before save.
  const changed=previous&&aircraftCriticalChanged(previous,data);
  const profileLocked=data.profileStatus==='verified'&&!changed;
- // IDENTITY_LOCKED_KEYS: fields that define the aircraft's physical identity
- // and cannot change without a correction request after verification.
- // Operational fields (fleetNumber, operator, owner, maintenanceBase,
- // fleetStatus, notes, nextAirworthinessReview) stay editable — they reflect
- // the airline's current operating state, not the aircraft's identity.
- const IDENTITY_LOCKED_KEYS=['name','manufacturer','family','model','msn','icaoType','registrationCountry','authority','manufactureDate','deliveryDate','operatorEntryDate','engineModel','apuModel','mtow'];
+ // 0.40.1 — IDENTITY_LOCKED_KEYS: ALL form fields lock after profile verification
+ // except `fleetStatus` (the only field that reflects the airline's current
+ // operating state and must change when the aircraft enters maintenance,
+ // storage, or is withdrawn). Every other field — including operator, owner,
+ // maintenanceBase, notes, nextAirworthinessReview — is frozen after verification
+ // to prevent tampering. Any change requires a correction request
+ // (profileChangeReason) which normalizeAircraft enforces before save.
+ // Counters (hours, cycles) are already locked via readOnlyCounters and update
+ // automatically from flight posting (lib/flight-post.ts ledgerTotals).
+ const IDENTITY_LOCKED_KEYS=['name','fleetNumber','manufacturer','family','model','msn','icaoType','registrationCountry','authority','manufactureDate','deliveryDate','operatorEntryDate','nextAirworthinessReview','engineModel','apuModel','mtow','operator','owner','maintenanceBase','notes'];
  // lockReason: returns a short explanation when a field is read-only because of a planning lock (Recommendation 8).
  const lockReason=(extra:any):string|null=>{
   if(extra?.readOnly){if(extra['data-lock-reason'])return String(extra['data-lock-reason']);return 'مقفل بسبب قيد تخطيطي محفوظ'}

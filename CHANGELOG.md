@@ -4,6 +4,45 @@
 
 ---
 
+## [0.40.1] — 2026-11-24
+
+**تشديد القفل**: بناءً على قرار المستخدم، **كل** الحقول مقفلة بعد التفعيل ما عدا `fleetStatus` (حالة الطائرة في إدارة الأسطول). هذا يمنع التلاعب بالبيانات بالكامل — أي تعديل بعد التفعيل يتطلب طلب تصحيح معتمد.
+
+### التغيير
+- **`IDENTITY_LOCKED_KEYS`** توسّع من 14 حقلاً إلى **20 حقلاً**: إضافة `fleetNumber`, `operator`, `owner`, `maintenanceBase`, `notes`, `nextAirworthinessReview`.
+- **الحقل الوحيد المفتوح بعد التفعيل**: `fleetStatus` — لأنه يتغير فعلاً عند دخول الطائرة الصيانة أو التخزين أو الخروج من الأسطول.
+
+### الحقول المقفلة بعد التفعيل (20 حقلاً + العدادات)
+| الحقل | القسم |
+|---|---|
+| `name`, `fleetNumber`, `manufacturer`, `family`, `model`, `msn`, `icaoType`, `registrationCountry`, `authority` | هوية الطائرة |
+| `engineModel`, `apuModel` | الدفع |
+| `manufactureDate`, `deliveryDate`, `operatorEntryDate`, `nextAirworthinessReview` | التواريخ المرجعية |
+| `mtow`, `operator`, `owner`, `maintenanceBase`, `notes` | الإدارة |
+| `hours`, `cycles`, `counterAsOf`, `counterSource`, `counterEvidenceVersionId` | العدادات (مقفلة بآليات أخرى) |
+| `serviceDate`, `serviceHours`, `serviceCycles` | بدء الخدمة (مقفلة بـ baselineLocked) |
+
+### الحقل الوحيد المفتوح
+| الحقل | السبب |
+|---|---|
+| `fleetStatus` | يتغير عند دخول الصيانة/التخزين/الخروج من الأسطول |
+
+### منع التلاعب
+- **العدادات** (`hours`, `cycles`): مقفلة في الـ UI، تُحدَّث تلقائياً من ترحيل الرحلات (`lib/flight-post.ts` → `ledgerTotals`).
+- **الهوية**: مقفلة تماماً — لا يمكن تغيير الشركة المصنّعة أو الطراز أو MSN أو بلد التسجيل بعد التفعيل.
+- **التشغيلية**: مقفلة — لا يمكن تغيير المشغّل أو المالك أو قاعدة الصيانة أو الملاحظات بدون طلب تصحيح.
+- **أي تعديل**: يتطلب `profileChangeReason` (يُفرضه `normalizeAircraft`).
+
+### فني
+- `app/components/AircraftFields.tsx` السطر 111: توسيع `IDENTITY_LOCKED_KEYS` بـ 6 حقول جديدة.
+
+### الاختبارات
+- 62/62 في `aircraft.test.mjs` تنجح.
+- 99/99 في `aircraft-references.integration.mjs` تنجح.
+- TypeScript نظيف.
+
+---
+
 ## [0.40.0] — 2026-11-24
 
 **إصلاح حرج لقفل الحقول بعد التفعيل**: بعد تفعيل التخطيط (`profileStatus === 'verified'`)، معظم حقول الهوية كانت **مفتوحة وقابلة للتعديل** بدون طلب تصحيح. هذا يخالف الاتفاق: «عند تفعيل التخطيط، تُقفل الحقول ولا يمكن تعديلها إلا من خلال طلب تصحيح».
