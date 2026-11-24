@@ -4,6 +4,37 @@
 
 ---
 
+## [0.37.0] — 2026-11-24
+
+رفع وتخزين مستندات داعمة للرصيد الافتتاحي للطائرة — يكمّل حقل «مرجع مصدر الرصيد الافتتاحي» النصي بإمكانية إرفاق الملفات الأصلية (صفحة السجل الفني ATL، تقرير ACARS، تقرير الحالة الأسبوعي ADSR، بطاقة العمل) التي تثبت قيم FH / FC المسجلة عند تاريخ `counterAsOf`. النمط نفسه المتبع في شهادات الطائرة: تخزين في R2 مع SHA-256 digest، صف في `document_versions`، وحذف متزامن للملف والصف لتفقّد السلامة في النسخ الاحتياطية.
+
+### مُضاف
+- **قسم «مستندات داعمة للرصيد الافتتاحي» في نموذج الطائرة**: يظهر أسفل حقل `counterSource` مباشرة داخل قسم «عدادات الهيكل ومصدر الرصيد». زر «رفع مستند» يفتح منتقي الملفات (PDF / JPG / PNG / DOCX / XLSX، حتى 10 ميجابايت للملف، 10 ملفات كحد أقصى لكل طائرة)، وقائمة بالملفات المرفوعة تعرض الاسم والحجم وتاريخ الرفع ورابط تنزيل مباشر (`/api/documents?version=<id>`) وزر حذف لكل ملف.
+- **واجهة API جديدة `/api/aircraft-opening-balance`** بثلاث طرق: `GET` لاسترجاع قائمة الملفات لطائرة معينة، `POST` multipart/form-data لرفع ملف جديد (يعيد versionId)، و`DELETE` لإزالة ملف (يحذف الكائن من R2 والصف من `document_versions` معاً لتفادي الأيتام).
+- **حقل بيانات `counterEvidenceFileIds?: string[]`** على `AircraftData` يحمل قائمة versionIds المرفقة، يُحدَّث تلقائياً عند الرفع والحذف ويُعاد ضبط `counterConfirmed` إلى false لإلزام إعادة التحقق قبل التفعيل.
+- **القفل الذكي**: الرفع والحذف معطّلان عندما `sourceLocked=true` (الرصيد متحقق منه ومقفل بمستند منشور)، والزر يظهر معطّلاً بدلاً من الاختفاء ليفهم المستخدم سبب التعطيل.
+- **رسالة توجيهية** عند عدم وجود طائرة محفوظة: «احفظ الطائرة أولًا لتفعيل رفع المستندات».
+
+### الأمن والتحقق
+- `lib/opening-balance-files.ts`: `validateOpeningBalanceFile` يطهر اسم الملف (يزيل فواصل المسار و control chars ويُدمج النقاط المزدوجة) ويتحقق من الامتداد ونوع المحتوى والحجم — نمط `validateCertFile` ذاته.
+- **فحص magic bytes** على الخادم: `%PDF-` للملفات PDF، `PK` (zip) لـ DOCX/XLSX، `\x89PNG` للـ PNG، `\xFF\xD8` للـ JPEG — يرفض الملفات المعاد تسميتها (مثل `.exe` يُسمى `.pdf`).
+- **SHA-256 digest** يُخزَّن في `document_versions.digest` ويُتحقَّق منه عند كل تنزيل عبر `/api/documents?version=<id>` — سلامة الملف مضمونة من الرفع حتى التنزيل.
+- **عزل متعدد المستأجرين**: مفتاح التخزين `opening-balance/${workspaceId}/${aircraftId}/${versionId}` يحصر كل ملف في مساحة عمل الطائرة، ولا يستطيع مستخدم في مساحة عمل أخرى الوصول للملف حتى لو عرف versionId.
+- **صلاحيات**: الرفع والحذف يتطلبان `manage_technical`، والقراءة تخضع لنطاق الطائرات المقيّد عبر `requireAircraftIdInScope`.
+- **تدقيق**: كل رفع وحذف يُسجَّل في جدول `audit` بتفاصيل المستخدم والملف والطائرة.
+- **حماية اليتامى**: إذا فشل إدراج صف `document_versions` بعد كتابة الكائن في R2، يُحذف الكائن فوراً (rollback) لتفادي ملفات بلا مرجع تكسر النسخ الاحتياطي.
+
+### فني
+- `lib/opening-balance-files.ts` (جديد): ثوابت الأنواع المسموحة، حدود الحجم وعدد الملفات، `validateOpeningBalanceFile`، `openingBalanceDocumentId`، `openingBalanceStorageKey`، `projectOpeningBalanceFile`، `assertUnderFileCap`.
+- `app/api/aircraft-opening-balance/route.ts` (جديد): GET/POST/DELETE مع نفس أنماط `aircraft-certificates/route.ts` (checkOrigin, access, acquireWrite, domainLock, requireAircraftIdInScope).
+- `app/components/AircraftFields.tsx`: استيراد أيقونات lucide-react (Upload, Trash2, FileText, Download, Loader2)، حالة `evidenceFiles` / `evidenceUploading` / `evidenceError`، `useRef` لـ file input، `reloadEvidence()`، `onUploadFile()`، `onDeleteFile()`، `fmtSize()`، `fmtDate()`، وكتلة JSX كاملة لقسم رفع المستندات.
+- `lib/types.ts`: إضافة `counterEvidenceFileIds?: string[]` على `AircraftData`.
+- `app/globals.css`: 25 سطر CSS لـ `.aircraft-evidence-*` مع دعم RTL واستجابة للموبايل.
+- `counterEvidenceFileIds` مُضاف إلى `identityKeys` في AircraftFields ليبطل `counterConfirmed` عند تغيره.
+- `tests/opening-balance-documents.integration.mjs` (جديد): 52 فحص — منطق `validateOpeningBalanceFile` (قبول ورفض)، `openingBalanceDocumentId` / `openingBalanceStorageKey` (عزل المساحات)، `projectOpeningBalanceFile`، `assertUnderFileCap`، و8 سيناريوهات DOM (طائرة غير محفوظة، طائرة محفوظة مع ملفين، تنزيل PDF، حذف مع تحديث `counterEvidenceFileIds` و`counterConfirmed=false`، قفل الرفع/الحذف عند `sourceLocked`، سمة accept على file input).
+
+---
+
 ## [0.36.0] — 2026-11-24
 
 تجميعة تبويب «المكونات والعمر» تكمل آخر بنود الخارطة المعلقة: **ربط القطعة بالتعميمات ورسائل الخدمة (AD / SB)** — مراجع قابلية تطبيق على مستوى القطعة تُطبَّع على الخادم وتظهر في النموذج والتفاصيل والبحث والتصدير، بمحاذاة لغة وحدة التوجيهات الإلزامية في النظام (توجيه إلزامي AD / لائحة خدمة إلزامية SB). إضافة نقية بالكامل فوق كل ما تحقق في 0.26–0.35 دون أي تغيير في مخطط قاعدة البيانات أو حساب العمر أو عقود القياس.

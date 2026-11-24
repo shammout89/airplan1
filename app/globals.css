@@ -111,6 +111,32 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 .aircraft-field-locked>input,.aircraft-field-locked>select,.aircraft-field-locked>textarea{background:#f3f6f8;border-color:#cfd9df;color:#5b6c79;cursor:not-allowed}
 .aircraft-lock-hint{display:inline-flex;align-items:center;gap:3px;margin-inline-start:6px;color:#9a6a18;background:#fff4d6;border:1px solid #e9c95f;border-radius:4px;padding:1px 5px;font-size:10px;font-weight:600;vertical-align:1px}
 .aircraft-field-locked .aircraft-field-label{color:#5b6c79}
+/* 0.37.0 — Opening balance evidence documents upload. */
+.aircraft-evidence-documents{margin-top:14px;border:1px dashed #cdd9e2;border-radius:10px;padding:14px;background:#f9fbfc}
+.aircraft-evidence-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:10px}
+.aircraft-evidence-title{font-size:13px;font-weight:600;color:#1f2d3d}
+.aircraft-evidence-hint{font-size:11px;color:#657585}
+.aircraft-evidence-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.aircraft-evidence-upload-btn{display:inline-flex;align-items:center;gap:6px;background:#0e7c66;color:#fff;border:none;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;transition:background .15s}
+.aircraft-evidence-upload-btn:hover:not(:disabled){background:#0a6655}
+.aircraft-evidence-upload-btn:disabled{background:#a4b1bb;cursor:not-allowed}
+.aircraft-evidence-upload-btn .spin{animation:ap-spin 1s linear infinite}
+@keyframes ap-spin{to{transform:rotate(360deg)}}
+.aircraft-evidence-loading{font-size:12px;color:#657585}
+.aircraft-evidence-count{font-size:12px;color:#0e7c66;background:#e6f5f1;border:1px solid #c0e6db;border-radius:12px;padding:2px 10px}
+.aircraft-evidence-error{color:#8d302d;background:#fff0ed;border:1px solid #e6b8b3;border-radius:8px;padding:8px 12px;font-size:12px;margin:6px 0}
+.aircraft-evidence-empty{color:#657585;font-size:12px;margin:6px 0;line-height:1.6}
+.aircraft-evidence-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.aircraft-evidence-item{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #e1e8ee;border-radius:8px;padding:8px 12px}
+.aircraft-evidence-icon{color:#0e7c66;flex:none;display:inline-flex}
+.aircraft-evidence-meta{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.aircraft-evidence-name{color:#1f4b8c;font-size:13px;font-weight:500;text-decoration:none;overflow-wrap:anywhere}
+.aircraft-evidence-name:hover{text-decoration:underline}
+.aircraft-evidence-sub{color:#657585;font-size:11px}
+.aircraft-evidence-del{display:inline-flex;align-items:center;background:transparent;border:none;color:#a04444;cursor:pointer;padding:4px;border-radius:6px;flex:none}
+.aircraft-evidence-del:hover:not(:disabled){background:#fbe7e5}
+.aircraft-evidence-del:disabled{color:#b3b3b3;cursor:not-allowed}
+@media(max-width:760px){.aircraft-evidence-head{flex-direction:column;align-items:flex-start}.aircraft-evidence-item{flex-wrap:wrap}}
 /* Recommendations 9 & 10: compact task table with expandable rows and an actions dropdown. */
 .task-table-compact th,.task-table-compact td{vertical-align:middle}
 .task-cell-title{display:flex;align-items:center;gap:10px}

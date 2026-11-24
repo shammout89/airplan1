@@ -50,6 +50,13 @@ export interface AircraftData{
  counterSource?:string;
  counterConfirmed?:boolean;
  counterEvidenceVersionId?:string;
+ // 0.37.0 — opening balance evidence: list of document_versions.versionId
+ // attached via /api/aircraft-opening-balance. Each entry is a file (PDF/PNG/
+ // JPG/DOCX/XLSX) that proves where the opening FH/FC values came from at
+ // counterAsOf. Kept separate from counterEvidenceVersionId (which links to a
+ // published library document) so direct uploads work even before the library
+ // document workflow is completed.
+ counterEvidenceFileIds?:string[];
  fleetStatus?:FleetStatus;
  profileStatus?:ProfileStatus;
  profileVerifiedAt?:string;

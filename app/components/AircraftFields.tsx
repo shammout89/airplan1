@@ -1,6 +1,6 @@
 'use client';
-import {useEffect,useState} from 'react';
-import {Lock} from 'lucide-react';
+import {useEffect,useRef,useState} from 'react';
+import {Lock,Upload,Trash2,FileText,Download,Loader2} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import SearchableSelect from './SearchableSelect';
 import AircraftDateInput from './AircraftDateInput';
@@ -14,7 +14,65 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  useEffect(()=>{if(!catalogState.ready||catalogError)return;const next=refreshDraftAircraftReferences(data,previous,catalog);if(next!==data)onChange(next)},[catalogState.ready,catalogError,catalog,data,previous,onChange]);
  const [documents,setDocuments]=useState<any>({documents:[],versions:[]});
  useEffect(()=>{if(!id)return;let live=true;apiFetch('/api/documents').then(r=>r.ok?r.json():null).then(j=>{if(live&&j)setDocuments(j)}).catch(()=>{});return()=>{live=false}},[id]);
- const identityKeys=['name','manufacturer','family','model','authority','msn','registrationCountry','manufactureDate','hours','cycles','counterAsOf','counterSource','counterEvidenceVersionId','serviceDate','serviceHours','serviceCycles','icaoType','engineModel','apuModel','mtow'];
+ // 0.37.0 — opening balance evidence documents: list of files attached to this
+ // aircraft via /api/aircraft-opening-balance. Loaded whenever the aircraft id
+ // is present so the form can render the attached files (name/size/download)
+ // and let the user remove a single attachment without re-saving the aircraft.
+ const [evidenceFiles,setEvidenceFiles]=useState<any[]>([]);
+ const [evidenceLoading,setEvidenceLoading]=useState(false);
+ const [evidenceUploading,setEvidenceUploading]=useState(false);
+ const [evidenceError,setEvidenceError]=useState('');
+ const fileInputRef=useRef<HTMLInputElement>(null);
+ const reloadEvidence=async()=>{
+  if(!id){setEvidenceFiles([]);return}
+  setEvidenceLoading(true);setEvidenceError('');
+  try{
+   const r=await apiFetch('/api/aircraft-opening-balance?aircraftId='+encodeURIComponent(id));
+   if(r.ok){const j:any=await r.json();setEvidenceFiles(j.files||[])}else{const j:any=await r.json().catch(()=>null);setEvidenceError(j?.error||'تعذرت قراءة المستندات')}
+  }catch(e:any){setEvidenceError(e?.message||'تعذرت قراءة المستندات')}
+  finally{setEvidenceLoading(false)}
+ };
+ useEffect(()=>{void reloadEvidence()},[id]);
+ const onUploadFile=async(file:File)=>{
+  if(!id){setEvidenceError('احفظ الطائرة أولًا قبل رفع المستندات');return}
+  if(sourceLocked){setEvidenceError('الرصيد الافتتاحي متحقق منه ومقفل؛ لا يمكن رفع مستندات إضافية');return}
+  setEvidenceError('');
+  const allowed=['.pdf','.jpg','.jpeg','.png','.docx','.xlsx'];
+  const ext=file.name.toLowerCase().match(/\.([^./\\]+)$/);
+  if(!ext||!allowed.includes('.'+ext[1])){setEvidenceError('نوع الملف غير مسموح. الأنواع: PDF, JPG, PNG, DOCX, XLSX');return}
+  if(file.size<=0){setEvidenceError('الملف فارغ');return}
+  if(file.size>10*1024*1024){setEvidenceError('حجم الملف يتجاوز 10 ميجابايت');return}
+  setEvidenceUploading(true);
+  try{
+   const fd=new FormData();fd.append('aircraftId',id);fd.append('file',file);
+   const r=await apiFetch('/api/aircraft-opening-balance',{method:'POST',body:fd});
+   const j:any=await r.json().catch(()=>null);
+   if(!r.ok||!j?.ok){setEvidenceError(j?.error||'تعذّر رفع الملف');return}
+   const next=[...(data.counterEvidenceFileIds||[]),j.versionId];
+   onChange({...data,counterEvidenceFileIds:next,counterConfirmed:false});
+   setEvidenceFiles(prev=>[...prev,j.file]);
+   if(fileInputRef.current)fileInputRef.current.value='';
+  }catch(e:any){setEvidenceError(e?.message||'تعذّر رفع الملف')}
+  finally{setEvidenceUploading(false)}
+ };
+ const onDeleteFile=async(versionId:string)=>{
+  if(!id)return;
+  if(sourceLocked){setEvidenceError('الرصيد الافتتاحي متحقق منه ومقفل؛ لا يمكن حذف المستندات');return}
+  if(!confirm('تأكيد حذف المستند؟ لا يمكن التراجع.'))return;
+  setEvidenceUploading(true);setEvidenceError('');
+  try{
+   const r=await apiFetch('/api/aircraft-opening-balance',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({aircraftId:id,versionId})});
+   const j:any=await r.json().catch(()=>null);
+   if(!r.ok||!j?.ok){setEvidenceError(j?.error||'تعذّر حذف الملف');return}
+   const next=(data.counterEvidenceFileIds||[]).filter((vid:string)=>vid!==versionId);
+   onChange({...data,counterEvidenceFileIds:next,counterConfirmed:false});
+   setEvidenceFiles(prev=>prev.filter((f:any)=>f.id!==versionId));
+  }catch(e:any){setEvidenceError(e?.message||'تعذّر حذف الملف')}
+  finally{setEvidenceUploading(false)}
+ };
+ const fmtSize=(b:number)=>b<1024?b+' B':b<1024*1024?(b/1024).toFixed(1)+' KB':(b/1024/1024).toFixed(1)+' MB';
+ const fmtDate=(s:string)=>{try{return new Date(s).toLocaleString('ar-JO',{timeZone:'Asia/Amman',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return s}};
+ const identityKeys=['name','manufacturer','family','model','authority','msn','registrationCountry','manufactureDate','hours','cycles','counterAsOf','counterSource','counterEvidenceVersionId','counterEvidenceFileIds','serviceDate','serviceHours','serviceCycles','icaoType','engineModel','apuModel','mtow'];
  const change=(key:string,value:any)=>onChange({...data,[key]:value,...(identityKeys.includes(key)?{counterConfirmed:false}:{})});
  const position=(key:string)=>{const index=order.indexOf(key);return index<0?1000:index};
  const requiredFields=new Set(['name','manufacturer','family','model','msn','registrationCountry','authority','hours','cycles','counterAsOf','counterSource','fleetStatus']);
@@ -47,7 +105,48 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  <section className="aircraft-form-section"><div className="reference-form-heading"><h3>هوية الطائرة</h3><button type="button" className="link" onClick={loadCatalog} disabled={catalogState.refreshing}>{catalogState.refreshing?'جارٍ مزامنة القوائم…':'تحديث القوائم'}</button></div><p className="hint">النجمة <span className="required-mark" aria-hidden="true">*</span> تعني حقلًا أساسيًا. الحقول المقفلة <Lock size={11} style={{display:'inline',verticalAlign:'-1px'}}/> محمية بقيد تخطيطي محفوظ؛ عدّل المصدر المعتمد لتحريرها.</p>{catalogError&&<p className="error" role="alert">تعذرت مزامنة القوائم: {catalogError}. اضغط «تحديث القوائم» لإعادة المحاولة.</p>}{catalogState.updatedAt&&<p className="hint">المصدر: الإعدادات ← البيانات الأساسية للطائرات · آخر مزامنة: {new Date(catalogState.updatedAt).toLocaleTimeString('ar-JO',{timeZone:'Asia/Amman'})}</p>}{catalogIssues.map(issue=><p key={issue} className="notice">{issue}</p>)}<div className="formgrid aircraft-form-grid">{input('name','تسجيل الطائرة','text',{required:true,dir:'ltr'})}{input('fleetNumber','الرقم الداخلي للأسطول')}{select('manufacturer')}{select('family')}{select('variant')}{input('msn','الرقم المصنعي للهيكل MSN','text',{dir:'ltr'})}{input('icaoType','رمز ICAO (B738، A320، E190)','text',{dir:'ltr',maxLength:4})}{select('country')}{select('authority')}</div></section>
  <section className="aircraft-form-section"><h3>الدفع</h3><p className="hint">مرجع سريع لطراز المحرك و APU. التتبّع التفصيلي (الرقم التسلسلي، العمر، العمرة) في تبويب «المحركات».</p><div className="formgrid aircraft-form-grid">{input('engineModel','طراز المحرك (CFM56-7B26)','text',{dir:'ltr',maxLength:50})}{input('apuModel','طراز APU (Honeywell 131-9B)','text',{dir:'ltr',maxLength:50})}</div></section>
  <section className="aircraft-form-section"><h3>التواريخ المرجعية</h3><p className="hint">التواريخ فعلية من السجلات. حقول التصنيع والتسليم لا تغيّر مرجع حساب المهام تلقائيًا.</p><div className="formgrid aircraft-form-grid">{input('manufactureDate','تاريخ التصنيع','date')}{input('deliveryDate','تاريخ التسليم الأول','date')}{input('operatorEntryDate','تاريخ الانضمام للمشغّل','date')}{input('serviceDate','تاريخ بدء الخدمة — مرجع الفحص الأول','date',{readOnly:baselineLocked,'data-lock-reason':'مرجع بدء الخدمة مستخدم في حسابات محفوظة؛ عدّل المصدر المعتمد لتحريره'})}{input('serviceHours','عداد FH عند بدء الخدمة','number',{readOnly:baselineLocked,'data-lock-reason':'مرجع بدء الخدمة مستخدم في حسابات محفوظة'})}{input('serviceCycles','عداد FC عند بدء الخدمة','number',{readOnly:baselineLocked,'data-lock-reason':'مرجع بدء الخدمة مستخدم في حسابات محفوظة'})}{input('nextAirworthinessReview','مراجعة الصلاحية القادمة (إن لزم)','date')}</div><p className="hint">مرجع بدء الخدمة اختياري للتخطيط اليدوي، وتلزم حقوله الثلاثة قبل تهيئة مهمة آلية. يبقى المرجع محميًا إذا استُخدم في حساب محفوظ. مراجعة الصلاحية اختيارية حسب الجهة الرقابية.</p></section>
- <section className="aircraft-form-section"><h3>عدادات الهيكل ومصدر الرصيد</h3><div className="formgrid aircraft-form-grid">{input('hours','إجمالي ساعات الهيكل FH — ساعات عشرية','number',{readOnly:readOnlyCounters,'data-lock-reason':'العدادات مرجعية محفوظة بعد بدء الاستخدام؛ حدّثها من الرحلات والتصحيحات المعتمدة'})}{input('cycles','إجمالي دورات الهيكل FC','number',{readOnly:readOnlyCounters,'data-lock-reason':'العدادات مرجعية محفوظة بعد بدء الاستخدام؛ حدّثها من الرحلات والتصحيحات المعتمدة'})}<label style={{order:position('counterAsOf')}} className={sourceLocked?'aircraft-field-locked':''}>{mark('counterAsOf','مرجع الرصيد الافتتاحي — التاريخ والوقت UTC')}{sourceLocked&&lockBadge('الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور')}<AircraftDateInput aria-label="مرجع الرصيد الافتتاحي — التاريخ والوقت UTC" aria-required="true" withTime value={data.counterAsOf||''} onChange={value=>change('counterAsOf',value)} readOnly={sourceLocked}/></label>{input('counterSource','مرجع مصدر الرصيد الافتتاحي','text',{readOnly:sourceLocked,'data-lock-reason':'الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور'})}<label style={{order:position('counterEvidenceVersionId')}} className={sourceLocked?'aircraft-field-locked':''}>{mark('counterEvidenceVersionId','مستند مصدر منشور')}{sourceLocked&&lockBadge('الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور')}<select aria-label="مستند مصدر منشور" value={data.counterEvidenceVersionId||''} onChange={e=>change('counterEvidenceVersionId',e.target.value)} disabled={!id||sourceLocked}><option value="">دون ربط مستند</option>{versions.map((v:any)=><option key={v.id} value={v.id}>{linked.find((d:any)=>d.id===v.document_id)?.code} — {v.revision} / {v.file_name}</option>)}</select></label></div>{previous?.counterSnapshot&&<p className="hint">آخر رصيد مرجعي متحقق منه: {previous.counterSnapshot.hours} FH / {previous.counterSnapshot.cycles} FC — {previous.counterSnapshot.asOf} — {previous.counterSnapshot.reference}</p>}<p className="hint">لا يُعتبر الرصيد المجهول صفرًا. مثال الساعات العشرية: 1.5 = ساعة و30 دقيقة. هذا مرجع الرصيد الافتتاحي؛ بعد بدء الاستخدام تتحدّث العدادات الحالية من الرحلات والتصحيحات المعتمدة. احفظ المسودة أولًا لربط مستند منشور من مكتبة الوثائق.</p></section>
+ <section className="aircraft-form-section"><h3>عدادات الهيكل ومصدر الرصيد</h3><div className="formgrid aircraft-form-grid">{input('hours','إجمالي ساعات الهيكل FH — ساعات عشرية','number',{readOnly:readOnlyCounters,'data-lock-reason':'العدادات مرجعية محفوظة بعد بدء الاستخدام؛ حدّثها من الرحلات والتصحيحات المعتمدة'})}{input('cycles','إجمالي دورات الهيكل FC','number',{readOnly:readOnlyCounters,'data-lock-reason':'العدادات مرجعية محفوظة بعد بدء الاستخدام؛ حدّثها من الرحلات والتصحيحات المعتمدة'})}<label style={{order:position('counterAsOf')}} className={sourceLocked?'aircraft-field-locked':''}>{mark('counterAsOf','مرجع الرصيد الافتتاحي — التاريخ والوقت UTC')}{sourceLocked&&lockBadge('الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور')}<AircraftDateInput aria-label="مرجع الرصيد الافتتاحي — التاريخ والوقت UTC" aria-required="true" withTime value={data.counterAsOf||''} onChange={value=>change('counterAsOf',value)} readOnly={sourceLocked}/></label>{input('counterSource','مرجع مصدر الرصيد الافتتاحي','text',{readOnly:sourceLocked,'data-lock-reason':'الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور'})}<label style={{order:position('counterEvidenceVersionId')}} className={sourceLocked?'aircraft-field-locked':''}>{mark('counterEvidenceVersionId','مستند مصدر منشور')}{sourceLocked&&lockBadge('الرصيد الافتتاحي متحقق منه ومقفل بمستند مصدر منشور')}<select aria-label="مستند مصدر منشور" value={data.counterEvidenceVersionId||''} onChange={e=>change('counterEvidenceVersionId',e.target.value)} disabled={!id||sourceLocked}><option value="">دون ربط مستند</option>{versions.map((v:any)=><option key={v.id} value={v.id}>{linked.find((d:any)=>d.id===v.document_id)?.code} — {v.revision} / {v.file_name}</option>)}</select></label></div>
+{/* 0.37.0 — Opening balance evidence documents upload. Renders beneath the counter
+    source field so users can attach the underlying records (ATL page, ACARS report,
+    ADSR weekly status, work card) that prove where the opening FH/FC values came
+    from. Upload is disabled until the aircraft is saved (needs an id) and locked
+    once the opening balance is verified. */}
+<div className="aircraft-evidence-documents">
+ <div className="aircraft-evidence-head">
+  <span className="aircraft-evidence-title">مستندات داعمة للرصيد الافتتاحي</span>
+  <span className="aircraft-evidence-hint">PDF / JPG / PNG / DOCX / XLSX — حتى 10 ميجابايت لكل ملف، 10 ملفات كحد أقصى</span>
+ </div>
+ {!id&&<p className="aircraft-evidence-empty">احفظ الطائرة أولًا لتفعيل رفع المستندات.</p>}
+ {id&&(
+  <>
+  <div className="aircraft-evidence-actions">
+   <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" disabled={sourceLocked||evidenceUploading} onChange={e=>{const f=e.target.files?.[0];if(f)void onUploadFile(f)}} style={{display:'none'}}/>
+   <button type="button" className="aircraft-evidence-upload-btn" disabled={sourceLocked||evidenceUploading} onClick={()=>fileInputRef.current?.click()}>
+    {evidenceUploading?<><Loader2 size={14} className="spin"/> جارٍ الرفع…</>:<><Upload size={14}/> رفع مستند</>}
+   </button>
+   {evidenceLoading&&<span className="aircraft-evidence-loading">جارٍ التحميل…</span>}
+   {evidenceFiles.length>0&&<span className="aircraft-evidence-count">{evidenceFiles.length} ملف</span>}
+  </div>
+  {evidenceError&&<p className="aircraft-evidence-error" role="alert">{evidenceError}</p>}
+  {evidenceFiles.length===0&&!evidenceLoading&&<p className="aircraft-evidence-empty">لا توجد مستندات مرفوعة بعد. ارفع نسخة من السجل الفني أو تقرير الحالة أو بطاقة العمل الذي يثبت قيم العدادات عند تاريخ المرجع.</p>}
+  {evidenceFiles.length>0&&(
+   <ul className="aircraft-evidence-list">
+    {evidenceFiles.map((f:any)=>(
+     <li key={f.id} className="aircraft-evidence-item">
+      <span className="aircraft-evidence-icon"><FileText size={16}/></span>
+      <span className="aircraft-evidence-meta">
+       <a className="aircraft-evidence-name" href={'/api/documents?version='+encodeURIComponent(f.id)} target="_blank" rel="noopener noreferrer" dir="ltr">{f.name}</a>
+       <span className="aircraft-evidence-sub">{fmtSize(f.size)} · {fmtDate(f.uploadedAt)}</span>
+      </span>
+      <button type="button" className="aircraft-evidence-del" disabled={sourceLocked||evidenceUploading} onClick={()=>onDeleteFile(f.id)} title="حذف المستند" aria-label={'حذف المستند '+f.name}><Trash2 size={14}/></button>
+     </li>
+    ))}
+   </ul>
+  )}
+  </>
+ )}
+</div>
+{previous?.counterSnapshot&&<p className="hint">آخر رصيد مرجعي متحقق منه: {previous.counterSnapshot.hours} FH / {previous.counterSnapshot.cycles} FC — {previous.counterSnapshot.asOf} — {previous.counterSnapshot.reference}</p>}<p className="hint">لا يُعتبر الرصيد المجهول صفرًا. مثال الساعات العشرية: 1.5 = ساعة و30 دقيقة. هذا مرجع الرصيد الافتتاحي؛ بعد بدء الاستخدام تتحدّث العدادات الحالية من الرحلات والتصحيحات المعتمدة. احفظ المسودة أولًا لربط مستند منشور من مكتبة الوثائق.</p></section>
  <section className="aircraft-form-section"><h3>الإدارة وحالة الأسطول</h3><div className="formgrid aircraft-form-grid">{input('operator','المشغّل')}{input('owner','المالك')}{input('maintenanceBase','قاعدة الصيانة')}{input('mtow','الوزن الأقصى للإقلاع MTOW (كجم)','number',{min:0,step:1})}<label style={{order:position('fleetStatus')}}>{mark('fleetStatus','حالة الطائرة في إدارة الأسطول')}<select aria-required="true" aria-label="حالة الطائرة في إدارة الأسطول" value={data.fleetStatus||''} onChange={e=>change('fleetStatus',e.target.value)}><option value="">غير محددة</option>{Object.entries(fleetStates).map(([value,label])=><option key={value} value={value}>{label}</option>)}</select></label><label className="aircraft-wide-field" style={{order:position('notes')}}>{mark('notes','ملاحظات')}<textarea maxLength={2000} value={data.notes||''} onChange={e=>change('notes',e.target.value)}/></label></div></section>
  {previous?.profileStatus==='verified'&&changed&&<label>سبب تعديل بيانات سبق التحقق منها<input value={data.profileChangeReason||''} onChange={e=>onChange({...data,profileChangeReason:e.target.value})} maxLength={500}/></label>}<label className="check aircraft-confirm"><input type="checkbox" checked={data.counterConfirmed===true} onChange={e=>onChange({...data,counterConfirmed:e.target.checked})}/> <span><span className="required-mark" aria-hidden="true">*</span> أؤكد مراجعة هوية الطائرة ومرجع العدادات ومطابقتها لسجلاتها عند طلب تفعيل التخطيط.</span></label>
  </div>;
