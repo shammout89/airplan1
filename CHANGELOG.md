@@ -4,6 +4,58 @@
 
 ---
 
+## [0.40.2] — 2026-11-24
+
+**إصلاح حرج**: حقول العدادات والرصيد الافتتاحي وبدء الخدمة كانت **مفتوحة** بعد التفعيل لأن آليات القفل الخاصة بها (`readOnlyCounters`, `baselineLocked`, `sourceLocked`) تعتمد على `aircraftLocks` التي تكون فارغة عندما لا توجد مهام آلية بعد.
+
+### المشكلة
+بعد تفعيل الطائرة (`profileStatus='verified'`) لكن قبل إنشاء مهام آلية:
+- `readOnlyCounters = false` (لا usageOpening، لا counters lock)
+- `baselineLocked = false` (لا baseline lock)
+- `sourceLocked = false` (لأن readOnlyCounters false)
+
+هذه الحقول كانت **مفتوحة وقابلة للتعديل**:
+- `hours`, `cycles` (العدادات)
+- `serviceDate`, `serviceHours`, `serviceCycles` (مرجع بدء الخدمة)
+- `counterAsOf`, `counterSource`, `counterEvidenceVersionId` (الرصيد الافتتاحي)
+- evidence upload (مستندات داعمة)
+
+عند التعديل، حقل «السبب» كان يظهر (بدلاً من منع التعديل أصلاً).
+
+### الإصلاح
+- **حساب `profileLocked` مبكراً** (قبل `sourceLocked`) ودمجه في كل آليات القفل:
+  - `sourceLocked = (readOnlyCounters && previous?.counterSnapshot) || profileLocked`
+  - `effectiveReadOnly = readOnlyCounters || profileLocked`
+  - `effectiveBaseline = baselineLocked || profileLocked`
+- **إضافة 7 حقول إلى `IDENTITY_LOCKED_KEYS`**: `hours`, `cycles`, `serviceDate`, `serviceHours`, `serviceCycles`, `counterSource`, `counterAsOf`, `counterEvidenceVersionId`.
+- **استبدال `readOnlyCounters` بـ `effectiveReadOnly`** و `baselineLocked` بـ `effectiveBaseline` في استدعاءات `input`.
+- **evidence upload UI**: `disabled` يشمل `sourceLocked` (الذي الآن يشمل `profileLocked`).
+
+### النتيجة
+بعد التفعيل، **كل** الحقول مقفلة فوراً (حتى بدون مهام آلية):
+- 🔒 `hours`, `cycles` — مقفلة، تُحدَّث تلقائياً من الرحلات
+- 🔒 `serviceDate`, `serviceHours`, `serviceCycles` — مقفلة
+- 🔒 `counterAsOf`, `counterSource`, `counterEvidenceVersionId` — مقفلة
+- 🔒 evidence upload (زر الرفع + زر الحذف) — معطَّل
+- 🔒 كل حقول الهوية والإدارة — مقفلة (من 0.40.1)
+- ✅ فقط `fleetStatus` مفتوح
+
+### فني
+- `app/components/AircraftFields.tsx`:
+  - نقل `changedEarly` و `profileLocked` قبل `sourceLocked` (السطر 15-16).
+  - `sourceLocked = (readOnlyCounters && previous?.counterSnapshot) || profileLocked`.
+  - `effectiveReadOnly = readOnlyCounters || profileLocked`.
+  - `effectiveBaseline = baselineLocked || profileLocked`.
+  - استبدال `readOnlyCounters` بـ `effectiveReadOnly` و `baselineLocked` بـ `effectiveBaseline`.
+  - إضافة 7 حقول إلى `IDENTITY_LOCKED_KEYS` (إجمالي 27 حقلاً).
+
+### الاختبارات
+- 62/62 في `aircraft.test.mjs` تنجح.
+- 99/99 في `aircraft-references.integration.mjs` تنجح.
+- TypeScript نظيف.
+
+---
+
 ## [0.40.1] — 2026-11-24
 
 **تشديد القفل**: بناءً على قرار المستخدم، **كل** الحقول مقفلة بعد التفعيل ما عدا `fleetStatus` (حالة الطائرة في إدارة الأسطول). هذا يمنع التلاعب بالبيانات بالكامل — أي تعديل بعد التفعيل يتطلب طلب تصحيح معتمد.
