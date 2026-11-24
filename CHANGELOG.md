@@ -4,6 +4,38 @@
 
 ---
 
+## [0.38.1] — 2026-11-24
+
+**إصلاح حرج**: في 0.38.0، الحقل المختار كان يعرض **UUID** (مثل `1722ba57-59fa-4567-b747-1f5fa7534c2a`) بدلاً من الاسم. السبب: base-ui 1.9.0 لا يستخدم `itemToStringLabel` بشكل موثوق لتعيين نص الـ input عندما الـ value هو object — في بعض code paths، يقع في fallback `item.value` (UUID).
+
+### إصلاح
+- **التحكم المباشر بـ `inputValue`**: بدلاً من الاعتماد على `itemToStringLabel` لتعيين نص الـ input، نتحكم بـ `inputValue` كـ controlled state في `SearchableSelect`.
+  - عند التحديد: `inputValue` = الاسم فقط (عبر `selectedLabel`).
+  - عند الكتابة: `inputValue` يتحدث مع كل ضغطة مفتاح (للبحث).
+  - عند تغيّر الـ value prop من الأب: `useEffect` يزامن `inputValue` مع الاسم الجديد.
+- **القائمة المنسدلة**: تستمر في عرض `option.label` (الاسم / الرمز) لكل item — لا تغيير.
+- **`itemToStringLabel`**: تبقى للـ accessibility و fallback، لكن الـ display الفعلي يأتي من `inputValue` controlled.
+
+### السبب التقني
+في base-ui 1.9.0، `stringifyAsLabel(item, itemToStringLabel)` يجب أن تستخدم `itemToStringLabel(item)` عندما موجودة. لكن في الـ ComboboxInput، الـ input value يأتي من `inputValue` state (controlled أو default). الـ default = `stringifyValueLabel(selectedValue)`. في بعض code paths، base-ui يستخدم `stringifyAsValue` (UUID) بدلاً من `stringifyAsLabel` (الاسم). التحكم المباشر بـ `inputValue` يتجاوز هذه المشكلة تماماً.
+
+### فني
+- `app/components/SearchableSelect.tsx`:
+  - استيراد `useEffect`, `useState` من react.
+  - إضافة state `inputValue` initialized بـ `selectedDisplay` (الاسم فقط).
+  - `useEffect` يزامن `inputValue` عند تغيّر `value` prop أو `options`.
+  - تمرير `inputValue={inputValue}` و `onInputValueChange={(val)=>setInputValue(val)}` إلى `<Combobox>`.
+  - في `onValueChange`: استدعاء `onChange` فقط؛ `inputValue` يُحدَّث تلقائياً عبر `useEffect` عندما الـ parent يحدّث `value`.
+
+### الاختبارات
+- 58/58 في `opening-balance-documents.integration.mjs` تنجح.
+- 43/43 في `aircraft.test.mjs` تنجح.
+- 113/113 في `aircraft-catalog-sync.integration.mjs` تنجح.
+- TypeScript نظيف.
+- `npm run build:docker` ينجح (3.29s client + 2.13s SSR).
+
+---
+
 ## [0.38.0] — 2026-11-24
 
 **معالجة الممارسة العالمية في عرض حقول المراجع**: الحقل المختار في نموذج الطائرة كان يعرض «الاسم / الرمز» (مثل «Boeing / BA») بدلاً من الاسم فقط. هذا الإصدار يفصل بين نص القائمة المنسدلة (للتمييز) ونص الحقل المختار (الاسم فقط)، مطابقاً لنمط برامج الـ MRO العالمية (AMOS, TRAX, SAP).
