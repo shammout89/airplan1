@@ -92,31 +92,45 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  const position=(key:string)=>{const index=order.indexOf(key);return index<0?1000:index};
  const requiredFields=new Set(['name','manufacturer','family','model','msn','registrationCountry','authority','hours','cycles','counterAsOf','counterSource','fleetStatus']);
  const mark=(key:string,label:string)=><span className="aircraft-field-label">{label}{requiredFields.has(key)&&<span className="required-mark" aria-hidden="true"> *</span>}</span>;
+ // 0.40.0 — profileLocked: identity fields lock after profile verification
+ // (Option B: identity locked, operational editable). Editing a locked field
+ // requires a correction request (profileChangeReason). When the user starts
+ // editing a critical field, `changed` becomes true and the lock releases so
+ // they can complete the correction — but they must enter a reason before save.
+ const changed=previous&&aircraftCriticalChanged(previous,data);
+ const profileLocked=data.profileStatus==='verified'&&!changed;
+ // IDENTITY_LOCKED_KEYS: fields that define the aircraft's physical identity
+ // and cannot change without a correction request after verification.
+ // Operational fields (fleetNumber, operator, owner, maintenanceBase,
+ // fleetStatus, notes, nextAirworthinessReview) stay editable — they reflect
+ // the airline's current operating state, not the aircraft's identity.
+ const IDENTITY_LOCKED_KEYS=['name','manufacturer','family','model','msn','icaoType','registrationCountry','authority','manufactureDate','deliveryDate','operatorEntryDate','engineModel','apuModel','mtow'];
  // lockReason: returns a short explanation when a field is read-only because of a planning lock (Recommendation 8).
  const lockReason=(extra:any):string|null=>{
   if(extra?.readOnly){if(extra['data-lock-reason'])return String(extra['data-lock-reason']);return 'مقفل بسبب قيد تخطيطي محفوظ'}
   return null;
  };
  const lockBadge=(reason:string)=><span className="aircraft-lock-hint" role="img" aria-label={'حقل مقفل: '+reason} title={'حقل مقفل: '+reason}><Lock size={12}/></span>;
- // Identity fields that lock after profile verification (Option B: identity locked, operational editable)
- const IDENTITY_KEYS=['name','msn','icaoType','engineModel','apuModel','manufactureDate','deliveryDate','operatorEntryDate'];
- const profileLocked=data.profileStatus==='verified';
  const input=(key:string,label:string,type='text',extra:any={})=>{
   const locked=lockReason(extra);
-  const idLocked=profileLocked&&IDENTITY_KEYS.includes(key)&&!locked;
+  // 0.40.0 — identity lock after verification: add readOnly + lock badge
+  // without overriding an existing planning lock reason.
+  const idLocked=profileLocked&&IDENTITY_LOCKED_KEYS.includes(key)&&!locked;
   const finalLocked=locked||idLocked;
   const finalExtra={...extra,...(idLocked?{readOnly:true,'data-lock-reason':'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل'}:{})};
   return <label key={key} style={{order:position(key)}} className={finalLocked?'aircraft-field-locked':''}>{mark(key,label)}{finalLocked&&lockBadge(locked||'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل')}{type==='date'?<AircraftDateInput aria-label={label} value={data[key]??''} onChange={value=>change(key,value)} {...finalExtra}/>:<input aria-required={requiredFields.has(key)||undefined} type={type} value={data[key]??''} onChange={e=>change(key,e.target.value)} maxLength={type==='text'?key==='counterSource'?500:150:undefined} min={type==='number'?0:undefined} step={type==='number'?(key.toLowerCase().includes('cycles')?1:'any'):undefined} {...finalExtra}/>}</label>;
  };
  function selectReference(type:ReferenceType,id:string){if(id.startsWith('__legacy__'))return;onChange(changeAircraftReference(data,type,catalog.find(r=>r.id===id&&r.data.type===type)))}
  const select=(type:ReferenceType)=>{const def=referenceTypes[type],choice=aircraftReferenceOptions(catalog,data,type,previous),hint=def.parent&&!choice.parentId?'اختر '+referenceTypes[def.parent].singular+' أولًا':!choice.hasActive?(def.parent?'لا توجد تعريفات نشطة مرتبطة بالاختيار الحالي؛ راجع ارتباطاتها في الإعدادات':'لا توجد خيارات نشطة؛ تُدار هذه القائمة من الإعدادات ← البيانات الأساسية للطائرات'):choice.legacy?'المسمى السابق محفوظ. اختر تعريفًا من القوائم عند تحديث بيانات الهوية.':def.parent?'تظهر التعريفات التابعة للاختيار السابق فقط.':undefined;
-  // 0.38.0 — selectedLabel renders only the reference name in the field chip
-  // (e.g. «Boeing») while the dropdown options keep «name / code» (e.g.
-  // «Boeing / BA») for disambiguation. Mirrors the MRO industry pattern.
-  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={(catalogLoading||!!catalogError||!!def.parent&&!choice.parentId)||profileLocked} order={position(def.field)} hint={profileLocked?'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل':hint} selectedLabel={(option)=>option.name||option.label}/>;
+  // 0.38.0 + 0.40.0 — selectedLabel renders only the reference name in the
+  // field chip (e.g. «Boeing») while the dropdown options keep «name / code»
+  // (e.g. «Boeing / BA») for disambiguation. Mirrors the MRO industry pattern.
+  // 0.40.0 — disable reference selects when profile is verified (identity lock).
+  const lockedHint=profileLocked?'حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل':hint;
+  return <SearchableSelect key={type} label={def.singular} required value={choice.value} options={choice.options} onChange={value=>selectReference(type,value)} disabled={(catalogLoading||!!catalogError||!!def.parent&&!choice.parentId)||profileLocked} order={position(def.field)} hint={lockedHint} selectedLabel={(option)=>option.name||option.label}/>;
  };
  const catalogIssues=catalogState.ready&&!catalogError?aircraftCatalogSelectionIssues(data,previous,catalog):[];
-  const changed=previous&&aircraftCriticalChanged(previous,data),issues=aircraftIssues(data.profileStatus==='verified'&&!changed?data:{...data,catalogVersion:1}),block=aircraftPlanningBlock(data);
+ const issues=aircraftIssues(data.profileStatus==='verified'&&!changed?data:{...data,catalogVersion:1}),block=aircraftPlanningBlock(data);
  const linked=documents.documents.filter((d:any)=>(d.data.activeLinks||d.data.links||[]).some((l:any)=>l.type==='aircraft'&&l.id===id));const versions=documents.versions.filter((v:any)=>v.published&&linked.some((d:any)=>d.id===v.document_id));
  return <div className="aircraft-fields">
  <div className="aircraft-profile-summary"><strong>{data.profileStatus==='verified'&&!changed&&!block?'بيانات متحقق منها للحسابات':'مسودة / بيانات تحتاج التحقق'}</strong><p>يمكن حفظ مسودة بالتسجيل فقط. تفعيل التخطيط يتحقق من الهوية والرصيد ومصدره؛ ولا يمثل شهادة صلاحية للطيران.</p>{issues.length>0&&<details><summary>متطلبات التفعيل المتبقية ({issues.length})</summary><ul>{issues.map(issue=><li key={issue}>{issue}</li>)}</ul></details>}{data.profileVerifiedAt&&<small>آخر تحقق: {data.profileVerifiedEmail} — {data.profileVerifiedAt}</small>}</div>

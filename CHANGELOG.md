@@ -4,6 +4,72 @@
 
 ---
 
+## [0.40.0] — 2026-11-24
+
+**إصلاح حرج لقفل الحقول بعد التفعيل**: بعد تفعيل التخطيط (`profileStatus === 'verified'`)، معظم حقول الهوية كانت **مفتوحة وقابلة للتعديل** بدون طلب تصحيح. هذا يخالف الاتفاق: «عند تفعيل التخطيط، تُقفل الحقول ولا يمكن تعديلها إلا من خلال طلب تصحيح».
+
+### المشكلة
+الإصدار السابق (0.39.0) أعاد منطق `profileLocked` و `IDENTITY_KEYS` (8 حقول فقط)، لكن:
+1. **8 حقول فقط مقفلة**: `name`, `msn`, `icaoType`, `engineModel`, `apuModel`, `manufactureDate`, `deliveryDate`, `operatorEntryDate`.
+2. **6 حقول هوية مفتوحة**: `manufacturer`, `family`, `model` (variant), `registrationCountry`, `authority`, `mtow` — يمكن تعديلها بعد التفعيل!
+3. **منطق `&& !changed` مفقود**: الحقول لا تُفتح عند بدء تصحيح.
+
+### الإصلاح
+- **`IDENTITY_LOCKED_KEYS`** (14 حقلاً بدلاً من 8): إضافة `manufacturer`, `family`, `model`, `registrationCountry`, `authority`, `mtow` — كل حقول الهوية الفيزيائية للطائرة الآن مقفلة بعد التحقق.
+- **`profileLocked = data.profileStatus === 'verified' && !changed`**: عندما يبدأ المستخدم تعديل حقل critical (عبر طلب تصحيح)، `changed` يصبح true، والحقول تُفتح مؤقتاً لإكمال التصحيح — لكن `normalizeAircraft` يتطلب `profileChangeReason` قبل الحفظ.
+- **القوائم المنسدلة (SearchableSelect)**: `disabled` يشمل `profileLocked` لكل حقول المراجع (manufacturer, family, variant, country, authority).
+- **تلميح القفل**: كل حقل مقفل يعرض أيقونة 🔒 مع نص «حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل».
+
+### الحقول المقفلة بعد التفعيل (14 حقلاً)
+| الحقل | القسم |
+|---|---|
+| `name` (تسجيل الطائرة) | هوية الطائرة |
+| `manufacturer` (الشركة المصنّعة) | هوية الطائرة |
+| `family` (عائلة الطراز) | هوية الطائرة |
+| `model` (الطراز الدقيق) | هوية الطائرة |
+| `msn` (الرقم المصنعي) | هوية الطائرة |
+| `icaoType` (رمز ICAO) | هوية الطائرة |
+| `registrationCountry` (بلد التسجيل) | هوية الطائرة |
+| `authority` (جهة الإشراف) | هوية الطائرة |
+| `manufactureDate` (تاريخ التصنيع) | التواريخ المرجعية |
+| `deliveryDate` (تاريخ التسليم) | التواريخ المرجعية |
+| `operatorEntryDate` (تاريخ الانضمام) | التواريخ المرجعية |
+| `engineModel` (طراز المحرك) | الدفع |
+| `apuModel` (طراز APU) | الدفع |
+| `mtow` (الوزن الأقصى) | الإدارة |
+| `hours`, `cycles` (العدادات) | العدادات (مقفلة بالفعل) |
+| `counterAsOf`, `counterSource`, `counterEvidenceVersionId` (الرصيد) | العدادات (مقفلة بالفعل) |
+| `serviceDate`, `serviceHours`, `serviceCycles` (بدء الخدمة) | التواريخ (مقفلة بالفعل) |
+
+### الحقول التي تبقى قابلة للتعديل (حقول تشغيلية)
+| الحقل | السبب |
+|---|---|
+| `fleetNumber` (الرقم الداخلي) | قد يتغير |
+| `operator` (المشغّل) | قد يتغير |
+| `owner` (المالك) | قد يتغير |
+| `maintenanceBase` (قاعدة الصيانة) | قد تتغير |
+| `fleetStatus` (حالة الأسطول) | تتغير (في الخدمة/تحت الصيانة/مخزنة) |
+| `notes` (ملاحظات) | حر |
+| `nextAirworthinessReview` (مراجعة الصلاحية) | تاريخ متجدد |
+
+### فني
+- `app/components/AircraftFields.tsx`:
+  - نقل `changed` و `profileLocked` قبل `input` function (لكي `input` يستخدم `profileLocked`).
+  - استبدال `IDENTITY_KEYS` (8) بـ `IDENTITY_LOCKED_KEYS` (14).
+  - `profileLocked = data.profileStatus === 'verified' && !changed`.
+  - `input` function: `idLocked = profileLocked && IDENTITY_LOCKED_KEYS.includes(key) && !locked`.
+  - `select` function: `disabled` يشمل `profileLocked`، `hint` يعرض سبب القفل.
+  - إزالة التعريف المكرر لـ `profileLocked`.
+
+### الاختبارات
+- 62/62 في `aircraft.test.mjs` تنجح.
+- 99/99 في `aircraft-references.integration.mjs` تنجح.
+- 113/113 في `aircraft-catalog-sync.integration.mjs` تنجح.
+- TypeScript نظيف.
+- `npm run build:docker` ينجح.
+
+---
+
 ## [0.39.0] — 2026-11-24
 
 **إصلاح حرج لفقدان البيانات**: 6 حقول في نموذج الطائرة كانت تُملأ لكنها **لا تُخزَّن** في قاعدة البيانات. السبب: `normalizeAircraft` في `lib/aircraft.ts` يأخذ فقط الحقول المُدرجة في `aircraftCardFields`، و6 حقول كانت مفقودة من هذه القائمة — فكانت تُسقط بصمت عند الحفظ.
