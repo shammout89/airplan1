@@ -4,6 +4,32 @@ const {normalizeAircraft,aircraftPlanningReady,aircraftIdentityKey,aircraftCriti
 const options={activate:true,userId:'fixture-user',email:'fixture@example.test'},full={name:'SYN-001',manufacturer:'SYNTHETIC',model:'100-200',msn:'0001',registrationCountry:'TEST',hours:0,cycles:0,counterAsOf:'2026-01-01T00:00:00.000Z',counterSource:'TEST ONLY',counterConfirmed:true,fleetStatus:'in_service'};
 const draft=normalizeAircraft({name:'SYN-DRAFT',profileStatus:'verified',profileVerifiedBy:'forged',usageOpening:{hours:999}});eq(draft.hours,null);eq(draft.cycles,null);eq(draft.profileStatus,'draft');eq(draft.profileVerifiedBy,undefined);eq(draft.usageOpening,undefined);eq(aircraftPlanningReady(draft),false);
 const ready=normalizeAircraft(full,null,options);eq(aircraftPlanningReady(ready),true);eq(ready.hours,0);eq(ready.msn,'0001');eq(aircraftPlanningReady({...full}),false);eq(aircraftPlanningReady({...ready,profileVerifiedAt:''}),false);
+// 0.39.0 — verify previously-dropped fields now persist through normalizeAircraft.
+// Before 0.39.0, icaoType/engineModel/apuModel/mtow/nextAirworthinessReview/
+// counterEvidenceFileIds were silently dropped because they were missing from
+// aircraftCardFields. This test guards against regression.
+const withNewFields=normalizeAircraft({...full,icaoType:'B738',engineModel:'CFM56-7B26',apuModel:'Honeywell 131-9B',mtow:'70530',nextAirworthinessReview:'2027-06-01',counterEvidenceFileIds:['ver-1','ver-2','ver-1']},null,options);
+eq(withNewFields.icaoType,'B738','icaoType persisted');
+eq(withNewFields.engineModel,'CFM56-7B26','engineModel persisted');
+eq(withNewFields.apuModel,'Honeywell 131-9B','apuModel persisted');
+eq(withNewFields.mtow,70530,'mtow persisted as integer');
+eq(withNewFields.nextAirworthinessReview,'2027-06-01','nextAirworthinessReview persisted (future date allowed)');
+eq(withNewFields.counterEvidenceFileIds.length,2,'counterEvidenceFileIds deduped (ver-1 appears twice)');
+eq(withNewFields.counterEvidenceFileIds[0],'ver-1','first evidence file id');
+eq(withNewFields.counterEvidenceFileIds[1],'ver-2','second evidence file id');
+// Empty/optional cases
+const minimal=normalizeAircraft({name:'SYN-MIN',manufacturer:'X',model:'Y',msn:'1',registrationCountry:'Z',hours:0,cycles:0,counterAsOf:'2026-01-01T00:00:00.000Z',counterSource:'S',counterConfirmed:true,fleetStatus:'in_service'},null,options);
+eq(minimal.icaoType,'','icaoType empty string when not provided');
+eq(minimal.engineModel,'','engineModel empty string when not provided');
+eq(minimal.mtow,null,'mtow null when blank');
+eq(minimal.nextAirworthinessReview,'','nextAirworthinessReview empty when blank');
+eq(Array.isArray(minimal.counterEvidenceFileIds)&&minimal.counterEvidenceFileIds.length,0,'counterEvidenceFileIds empty array when not provided');
+// Reject invalid mtow
+for(const bad of [{mtow:'abc'},{mtow:-1},{mtow:1.5},{mtow:2_000_000}])reject(()=>normalizeAircraft({...full,...bad},null,options));
+// Reject invalid nextAirworthinessReview format
+reject(()=>normalizeAircraft({...full,nextAirworthinessReview:'2027/06/01'},null,options));
+// Reject non-array counterEvidenceFileIds
+reject(()=>normalizeAircraft({...full,counterEvidenceFileIds:'not-an-array'},null,options));
 for(const bad of [{hours:null},{cycles:''},{manufacturer:''},{msn:''},{counterSource:''},{counterConfirmed:false},{counterAsOf:'2999-01-01T00:00:00.000Z'},{serviceDate:'2020-01-01'},{serviceDate:'2020-01-01',serviceHours:1,serviceCycles:0}])reject(()=>normalizeAircraft({...full,...bad},null,options));
 for(const bad of [{cycles:1.5},{hours:-1},{manufactureDate:'2020-02-30'},{manufactureDate:'2020-02-01',deliveryDate:'2010-01-01'},{counterAsOf:'2026-01-01'},{hours:true}])reject(()=>normalizeAircraft({...full,...bad}));
 eq(aircraftIdentityKey(full),aircraftIdentityKey({...full,manufacturer:' synthetic ',model:'100-200'}));eq(aircraftIdentityKey(full)===aircraftIdentityKey({...full,msn:'1'}),false);eq(aircraftCriticalChanged(ready,{...ready,owner:'Different owner'}),false);eq(aircraftCriticalChanged(ready,{...ready,msn:'0002'}),true);reject(()=>normalizeAircraft({...ready,model:'100-300'},ready));

@@ -4,9 +4,21 @@ import {counter} from './recurrence';
 import {AccessError} from './permissions';
 export const aircraftProfileVersion='aircraft-card-v1';
 export const fleetStates:Record<string,string>={in_service:'ضمن الأسطول',maintenance:'تحت الصيانة',stored:'مخزنة',retired:'خارج الأسطول'};
-export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات'};
+export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات',icaoType:'رمز ICAO',engineModel:'طراز المحرك',apuModel:'طراز APU'};
 export const aircraftDateFields:Record<string,string>={manufactureDate:'تاريخ التصنيع',deliveryDate:'تاريخ التسليم الأول',operatorEntryDate:'تاريخ الانضمام للمشغّل',serviceDate:'تاريخ بدء الخدمة — مرجع الحساب الآلي'};
-export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','fleetStatus'];
+// 0.39.0 — aircraftCardFields now includes all form fields so they persist to
+// the records.data JSON. Previously icaoType, engineModel, apuModel, mtow,
+// nextAirworthinessReview and counterEvidenceFileIds were silently dropped by
+// normalizeAircraft (which only keeps fields listed here).
+// - icaoType, engineModel, apuModel: added to aircraftTextFields above so they
+//   get normalized (trim/NFC/length) and appear in the audit trail.
+// - nextAirworthinessReview: NOT in aircraftDateFields because that would make
+//   aircraftIssues reject future dates (it checks >programToday()). Listed
+//   here directly and normalized separately in normalizeAircraft.
+// - mtow: number, normalized separately (optional positive integer).
+// - counterEvidenceFileIds: array of versionId strings from
+//   /api/aircraft-opening-balance; normalized to a deduped string array.
+export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','fleetStatus','mtow','nextAirworthinessReview'];
 export const aircraftIdentityFields=['name','manufacturer','family','model','msn','registrationCountry','manufactureDate'];
 const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterConfirmed','counterEvidenceVersionId'];
 const blank=(v:any)=>v===null||v===undefined||String(v).trim()==='';
@@ -40,6 +52,20 @@ export function normalizeAircraft(raw:any,previous:any=null,options:{activate?:b
  if(data.counterAsOf&&(typeof data.counterAsOf!=='string'||!Number.isFinite(Date.parse(data.counterAsOf))||new Date(data.counterAsOf).toISOString()!==data.counterAsOf||Date.parse(data.counterAsOf)>Date.now()))throw Error('تاريخ مرجع العدادات يجب أن يكون UTC صحيحًا دون تاريخ مستقبلي');
  if(data.counterAsOf&&[data.manufactureDate,data.serviceDate].some(v=>v&&data.counterAsOf.slice(0,10)<v))throw Error('مرجع العدادات لا يسبق التصنيع أو بدء الخدمة');
  data.counterConfirmed=data.counterConfirmed===true;data.counterEvidenceVersionId=normalizedText(data.counterEvidenceVersionId||'','مستند مصدر العدادات',100);data.fleetStatus=data.fleetStatus||'';if(data.fleetStatus&&!Object.hasOwn(fleetStates,data.fleetStatus))throw Error('حالة إدارة الأسطول غير صحيحة');data.identityKey=aircraftIdentityKey(data);data.profileVersion=aircraftProfileVersion;if(options.catalog){data.catalogVersion=options.catalog.version;data.catalogRefs=options.catalog.refs;data.catalogSnapshot=options.catalog.snapshot}
+ // 0.39.0 — normalize the previously-dropped fields so they persist correctly.
+ // mtow: optional positive integer (kg). Empty string → null (no MTOW recorded).
+ data.mtow=blank(data.mtow)?null:(()=>{
+  const n=Number(data.mtow);if(!Number.isFinite(n)||n<0||!Number.isInteger(n)||n>1_000_000)throw Error('الوزن الأقصى للإقلاع MTOW يجب أن يكون رقمًا صحيحًا موجبًا حتى 1,000,000 كجم');return n
+ })();
+ // nextAirworthinessReview: optional ISO date. May be in the future (next review
+ // is by definition upcoming). Empty → ''. Invalid format → error.
+ data.nextAirworthinessReview=blank(data.nextAirworthinessReview)?'':String(data.nextAirworthinessReview).slice(0,10);
+ if(data.nextAirworthinessReview&&!/^\d{4}-\d{2}-\d{2}$/.test(data.nextAirworthinessReview))throw Error('تاريخ مراجعة الصلاحية القادمة غير صحيح');
+ // counterEvidenceFileIds: dedupe + filter to non-empty strings. Capped at 10
+ // (matches MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT in lib/opening-balance-files).
+ if(Array.isArray(data.counterEvidenceFileIds)){
+  const seen=new Set<string>();data.counterEvidenceFileIds=data.counterEvidenceFileIds.filter((id:any)=>{if(typeof id!=='string'||!id.trim()||seen.has(id))return false;seen.add(id);return true}).slice(0,10);
+ }else if(data.counterEvidenceFileIds==null){data.counterEvidenceFileIds=[]}else{throw Error('قائمة مستندات الرصيد الافتتاحي غير صحيحة')}
  if(previous?.storagePlanId&&data.fleetStatus!==previous.fleetStatus)throw Error('حالة الطائرة المخزنة تتغير بإجراء عودة للخدمة');const changed=aircraftCriticalChanged(previous,data);if(previous?.profileStatus==='verified'&&changed&&!String(options.reason||'').trim())throw Error('أدخل سبب تعديل بيانات سبق التحقق منها');data.profileStatus=previous?.profileVersion===aircraftProfileVersion&&previous.profileStatus==='verified'&&!changed?'verified':'draft';
  for(const key of ['profileVerifiedBy','profileVerifiedEmail','profileVerifiedAt','counterSnapshot','counterEvidenceSnapshot']){if(previous?.[key]!==undefined)data[key]=previous[key];else delete data[key]}
  if(data.profileStatus!=='verified'){delete data.profileVerifiedBy;delete data.profileVerifiedEmail;delete data.profileVerifiedAt}

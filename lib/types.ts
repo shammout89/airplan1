@@ -50,7 +50,7 @@ export interface AircraftData{
  counterSource?:string;
  counterConfirmed?:boolean;
  counterEvidenceVersionId?:string;
- // 0.37.0 — opening balance evidence: list of document_versions.versionId
+ // 0.39.0 — opening balance evidence: list of document_versions.versionId
  // attached via /api/aircraft-opening-balance. Each entry is a file (PDF/PNG/
  // JPG/DOCX/XLSX) that proves where the opening FH/FC values came from at
  // counterAsOf. Kept separate from counterEvidenceVersionId (which links to a

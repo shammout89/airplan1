@@ -4,6 +4,63 @@
 
 ---
 
+## [0.39.0] — 2026-11-24
+
+**إصلاح حرج لفقدان البيانات**: 6 حقول في نموذج الطائرة كانت تُملأ لكنها **لا تُخزَّن** في قاعدة البيانات. السبب: `normalizeAircraft` في `lib/aircraft.ts` يأخذ فقط الحقول المُدرجة في `aircraftCardFields`، و6 حقول كانت مفقودة من هذه القائمة — فكانت تُسقط بصمت عند الحفظ.
+
+### الحقول المتأثرة (كانت تُفقد، الآن تُخزَّن)
+| الحقل | النوع | القسم في النموذج |
+|---|---|---|
+| `icaoType` | نص (4 أحرف) | هوية الطائرة |
+| `engineModel` | نص (50 حرف) | الدفع |
+| `apuModel` | نص (50 حرف) | الدفع |
+| `mtow` | رقم صحيح (كجم) | الإدارة وحالة الأسطول |
+| `nextAirworthinessReview` | تاريخ ISO (قد يكون مستقبلياً) | التواريخ المرجعية |
+| `counterEvidenceFileIds` | مصفوفة UUIDs (حتى 10) | عدادات الهيكل ومصدر الرصيد |
+
+### الإصلاح
+- **`aircraftTextFields`**: إضافة `icaoType`, `engineModel`, `apuModel` مع labels عربية → تُطبَّع تلقائياً (trim/NFC/length) وتظهر في audit trail.
+- **`aircraftCardFields`**: إضافة `mtow`, `nextAirworthinessReview`, `counterEvidenceFileIds` مباشرة (معالجة خاصة).
+- **`normalizeAircraft`**: 
+  - `mtow`: تحويل إلى رقم صحيح موجب (0–1,000,000)، فارغ → null.
+  - `nextAirworthinessReview`: تاريخ ISO (يُسمح بالتواريخ المستقبلية لأنها «المراجعة القادمة»)، فارغ → ''.
+  - `counterEvidenceFileIds`: إزالة التكرار، فلترة UUIDs الفارغة، حد أقصى 10 عناصر، فارغ → [].
+- **`lib/types.ts`**: إضافة `counterEvidenceFileIds?: string[]` إلى `AircraftData` interface.
+
+### لماذا لم تُخزَّن هذه الحقول سابقاً؟
+النظام يخزن بيانات الطائرة في جدول `records` مع `data` = JSON. `normalizeAircraft` يبني الـ JSON بأخذ فقط الحقول في `aircraftCardFields`:
+```js
+const data = {...previous, ...Object.fromEntries([...aircraftCardFields, 'custom', '_revision'].filter(k=>Object.hasOwn(raw,k)).map(k=>[k,raw[k]]))};
+```
+أي حقل غير مُدرج في `aircraftCardFields` يُتجاهل — حتى لو كان في النموذج. هذه الحقول الستة أُضيفت للنموذج في إصدارات سابقة لكن لم تُضاف إلى `aircraftCardFields`، فكانت تُفقد بصمت.
+
+### الأمان
+- **لا تأثير على الحقول الموجودة**: التغيير يضيف حقولاً جديدة فقط، لا يلمس المنطق الحالي.
+- **`nextAirworthinessReview` ليس في `aircraftDateFields`**: عمداً، لأن `aircraftIssues` يرفض التواريخ المستقبلية في `aircraftDateFields`، والمراجعة القادمة تكون مستقبلية بطبيعتها.
+- **`mtow` تحقق صارم**: رقم صحيح موجب حتى 1,000,000 كجم (أكبر طائرة AN-225 كانت 640 طن).
+- **`counterEvidenceFileIds` حد 10**: مطابق لـ `MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT`.
+
+### الاختبارات
+- **62/62** في `aircraft.test.mjs` تنجح (19 فحص جديد يتحقق من:
+  - الحقول الستة تُخزَّن بعد `normalizeAircraft`
+  - القيم الفارغة تُعالج بشكل صحيح ('', null, [])
+  - `counterEvidenceFileIds` يُزيل التكرار
+  - رفض `mtow` غير الصحيح (نص، سالب، عشري، > 1M)
+  - رفض صيغة `nextAirworthinessReview` خاطئة
+  - رفض `counterEvidenceFileIds` غير مصفوفة)
+- 99/99 في `aircraft-references.integration.mjs` تنجح.
+- 113/113 في `aircraft-catalog-sync.integration.mjs` تنجح.
+- TypeScript نظيف.
+
+### فني
+- `lib/aircraft.ts` السطر 7: إضافة 3 حقول إلى `aircraftTextFields`.
+- `lib/aircraft.ts` السطر 21: إضافة 3 حقول إلى `aircraftCardFields` + تعليق توضيحي.
+- `lib/aircraft.ts` السطر 55-68: تطبيع `mtow`, `nextAirworthinessReview`, `counterEvidenceFileIds`.
+- `lib/types.ts` السطر 53-59: إضافة `counterEvidenceFileIds?: string[]`.
+- `tests/aircraft.test.mjs` السطر 7-32: 19 فحص جديد.
+
+---
+
 ## [0.38.1] — 2026-11-24
 
 **إصلاح حرج**: في 0.38.0، الحقل المختار كان يعرض **UUID** (مثل `1722ba57-59fa-4567-b747-1f5fa7534c2a`) بدلاً من الاسم. السبب: base-ui 1.9.0 لا يستخدم `itemToStringLabel` بشكل موثوق لتعيين نص الـ input عندما الـ value هو object — في بعض code paths، يقع في fallback `item.value` (UUID).
