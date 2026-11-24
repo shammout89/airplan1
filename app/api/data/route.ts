@@ -77,5 +77,8 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  const taskHistory=kind==='task'?taskEventWrites(raw,a,id,encoded,data,'prepared',taskPrepared.archived?{previousApproval:taskPrepared.archived}:{}):[];
  const result=await raw.batch([write,...fieldHistory,...taskHistory,raw.prepare('INSERT INTO audit (id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM records WHERE id=? AND owner=? AND data=?)').bind(crypto.randomUUID(),owner,a.email+' — '+(kind==='aircraft'?aircraftAudit(prior?JSON.parse(prior.data):null,data,aircraftReason):((body.id?'تعديل':'إضافة')+' — '+(data.name||data.label))),now,id,owner,encoded)]);
  if(!result[0].meta.changes)throw new AccessError('تغير السجل أو بيانات الطائرة أثناء الحفظ، أو تكررت هويتها. حدّث الصفحة',409);
- return Response.json({ok:true});
+ // 0.37.1 — return the record id so callers (e.g. AircraftFields auto-save-draft
+ // before uploading an opening-balance document) can immediately use it without
+ // an extra round-trip. Existing callers ignore this field; adding it is safe.
+ return Response.json({ok:true,id});
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}}

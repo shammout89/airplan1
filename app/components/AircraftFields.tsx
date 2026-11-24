@@ -8,7 +8,7 @@ import {useAircraftCatalog} from './AircraftCatalogProvider';
 import {aircraftReferenceOptions,refreshDraftAircraftReferences,aircraftCatalogSelectionIssues} from '../../lib/aircraft-catalog-view';
 import {referenceTypes,changeAircraftReference,type ReferenceType} from '../../lib/aircraft-reference-types';
 import {aircraftIssues,aircraftPlanningBlock,aircraftCriticalChanged,fleetStates} from '../../lib/aircraft';
-export default function AircraftFields({data,onChange,previous,id,readOnlyCounters=false,baselineLocked=false,order=[]}:{data:any,onChange:(data:any)=>void,previous?:any,id?:string,readOnlyCounters?:boolean,baselineLocked?:boolean,order?:string[]}){
+export default function AircraftFields({data,onChange,previous,id,readOnlyCounters=false,baselineLocked=false,order=[],onSaveDraft}:{data:any,onChange:(data:any)=>void,previous?:any,id?:string,readOnlyCounters?:boolean,baselineLocked?:boolean,order?:string[],onSaveDraft?:()=>Promise<string|undefined>}){
  const sourceLocked=readOnlyCounters&&!!previous?.counterSnapshot,catalogState=useAircraftCatalog(),catalog=catalogState.items,catalogError=catalogState.error,catalogLoading=!catalogState.ready;
  const loadCatalog=()=>{void catalogState.refresh(true)};
  useEffect(()=>{if(!catalogState.ready||catalogError)return;const next=refreshDraftAircraftReferences(data,previous,catalog);if(next!==data)onChange(next)},[catalogState.ready,catalogError,catalog,data,previous,onChange]);
@@ -34,7 +34,22 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  };
  useEffect(()=>{void reloadEvidence()},[id]);
  const onUploadFile=async(file:File)=>{
-  if(!id){setEvidenceError('احفظ الطائرة أولًا قبل رفع المستندات');return}
+  // 0.37.1 — Solution 1: auto-save the aircraft as a draft when the user clicks
+  // upload before the aircraft exists in the database. The opening-balance
+  // upload API needs an aircraftId, so we save the draft (without activating
+  // planning) and use the returned id. This is opt-in: if onSaveDraft is not
+  // provided, we fall back to the original "save first" hint.
+  if(!id){
+   if(!onSaveDraft){setEvidenceError('احفظ الطائرة أولًا قبل رفع المستندات');return}
+   setEvidenceError('');setEvidenceUploading(true);
+   let newId:string|undefined;
+   try{newId=await onSaveDraft()}catch(e:any){setEvidenceError(e?.message||'تعذّر حفظ المسودة تلقائيًا');setEvidenceUploading(false);return}
+   if(!newId){setEvidenceUploading(false);return}
+   // The parent (page.tsx) updates modal.id from the returned id; AircraftFields
+   // re-renders with the new id. We use the returned id directly for the upload
+   // so the user does not have to click twice.
+   id=newId;
+  }
   if(sourceLocked){setEvidenceError('الرصيد الافتتاحي متحقق منه ومقفل؛ لا يمكن رفع مستندات إضافية');return}
   setEvidenceError('');
   const allowed=['.pdf','.jpg','.jpeg','.png','.docx','.xlsx'];
