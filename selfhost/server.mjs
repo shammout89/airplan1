@@ -112,7 +112,10 @@ export async function startServer(options={}){
       const url=new URL(req.url,publicURL);
       if(url.origin!==publicURL.origin){json(res,400,{error:'عنوان طلب غير صالح'});return}
       const read=['GET','HEAD'].includes(req.method);
-      if(!read&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
+      // The OOOI push route is a machine endpoint: it authenticates with its own bearer
+      // credential, so it is exempt from the browser session and CSRF-origin gate.
+      const machineRoute=url.pathname==='/api/ingest/oooi';
+      if(!read&&!machineRoute&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
       if(Number(req.headers['content-length']||0)>12*1024*1024){json(res,413,{error:'الطلب أكبر من الحد المسموح'});return}
       if(url.pathname==='/healthz'&&read){
         db.sqlite.prepare('SELECT 1').get();json(res,auth.owner()?200:503,{status:auth.owner()?'ok':'initialization_required',version:SELFHOST_VERSION,buildFingerprint:runtime.buildFingerprint,backups:backups.health()});return;
@@ -196,10 +199,10 @@ export async function startServer(options={}){
         if(['/auth/admin/create','/auth/admin/invite','/auth/admin/reset'].includes(url.pathname)){if(user.id!==auth.owner().id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
         json(res,404,{error:'المسار غير موجود'});return;
       }
-      if(!user){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}
-      for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-'))delete req.headers[name];
-      req.headers['oai-authenticated-user-id']=user.id;
-      req.headers['oai-authenticated-user-email']=user.email;
+      if(!user&&!machineRoute){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}
+      for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-')||machineRoute&&name==='cookie')delete req.headers[name];
+      if(user){req.headers['oai-authenticated-user-id']=user.id;
+      req.headers['oai-authenticated-user-email']=user.email;}
       // Origin was checked against PUBLIC_URL above. Internal Node requests use http.
       if(!read)req.headers.origin='http://'+publicURL.host;
       framework.call(native.server,req,res);

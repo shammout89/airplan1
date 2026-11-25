@@ -83,6 +83,9 @@ try{
   for(const asset of ['/auth/session-sync.js','/auth/session-page.js']){const resource=await request(asset);assert.match(resource.headers.get('content-type'),/javascript/);assert((await resource.text()).length>0)}
   await request('/api/schedule-variations',{status:401});
   await request('/api/data',{status:401,headers:{'oai-authenticated-user-id':'forged','oai-authenticated-user-email':'shammout89@gmail.com'}});
+  assert.match((await (await request('/api/ingest/oooi',{body:{messages:[{registration:'SYN-A'}]},status:401})).json()).error,/Authorization/);
+  await request('/api/ingest/oooi',{status:405});
+  assert.match((await (await request('/api/ingest/oooi',{body:{messages:[{registration:'SYN-A'}]},headers:{authorization:'Bearer aero_'+'x'.repeat(43)},status:401})).json()).error,/صالح|ملغى/);
   assert.equal((await request('/',{status:303})).headers.get('location'),'/auth/login');
   assert.match(await (await request('/auth/login')).text(),/dir="rtl"/);
   await request('/auth/login',{form:form({email:'docker-owner@example.test',password:'Docker-test-only!123'}),headers:{origin:'https://evil.test'},status:403});
@@ -92,6 +95,10 @@ try{
   let ownerCookie=await login('docker-owner@example.test');
   const state=await (await request('/api/data',{cookie:ownerCookie})).json();assert.equal(state.session.role,'admin');assert.equal(state.session.authProvider,'local');
   const ownerId=state.session.userId,epoch=state.session.recoveryEpoch;
+  const minted=await (await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'create',label:'HTTP SYNTHETIC ACARS'}})).json();assert.match(minted.token,/^aero_[A-Za-z0-9_-]{43}$/);checks++;
+  const pushed=await (await request('/api/ingest/oooi',{body:{messages:[{externalId:'HTTP-SYN-1',registration:'HTTP-UNKNOWN',flightNumber:'SYN1',from:'AAA',to:'BBB',out:'2026-11-05T08:00:00.000Z',off:'2026-11-05T08:10:00.000Z',on:'2026-11-05T09:40:00.000Z',in:'2026-11-05T09:55:00.000Z'}]},headers:{authorization:'Bearer '+minted.token}})).json();assert.equal(pushed.invalid,1);assert.match(pushed.messages[0].error,/تسجيل الطائرة/);checks+=2;
+  await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'revoke',id:minted.id}});
+  await request('/api/ingest/oooi',{body:{messages:[]},headers:{authorization:'Bearer '+minted.token},status:401});
   const setupBefore=await (await request('/api/company',{cookie:ownerCookie})).json();assert.equal(setupBefore.versionId,null);assert.equal(setupBefore.operationalAcceptance,'requires_independent_verification');
   await request('/api/company',{status:401});
   await request('/api/company',{cookie:ownerCookie,body:{data:{companyName:'SYN HTTP Airline',departmentName:'SYN Planning',reference:'SYNTHETIC ONLY',changeReason:'SYN initial company setup'},expectedVersion:null},headers:{origin:'https://evil.test'},status:403});

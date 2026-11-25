@@ -1,0 +1,85 @@
+import {env} from 'cloudflare:workers';
+import {AccessError} from '../../../../lib/permissions';
+import {authenticateIngest} from '../../../../lib/ingest-auth';
+import {normalizeOooiBatch} from '../../../../lib/oooi';
+import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
+import {canonical,sha256} from '../../../../lib/backup-format';
+
+export const dynamic = 'force-dynamic';
+
+// Push counterpart of the pull connector: an ACARS / Flight Ops gateway posts OOOI
+// messages here. The message is journaled through the same immutable integration_event
+// rows the pull adapter uses, so idempotency, conflict detection and the operator
+// review screen are identical. A flight that the aircraft's own rules reject (defect
+// or MEL restrictions, counter gaps, maintenance status) is journaled as failed with
+// the server's reason; it is never acknowledged automatically.
+const SOURCE = 'oooi';
+
+async function eventFor(db: any, workspace: string, externalId: string, hash: string) {
+  const code = await sha256(SOURCE + '|operations|' + externalId + '|' + hash);
+  return await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='integration_event' AND code=?").bind(workspace, code).first();
+}
+
+export async function POST(req: Request) {
+  try {
+    const token = await authenticateIngest(env.DB, req);
+    if (token.scope !== integrationScope) throw new AccessError('رمز الاستقبال لا يخص مساحة عمل الموصلات', 403);
+    const control: any = await env.DB.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
+    if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
+    if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
+    const body: any = await req.json().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
+    const messages = normalizeOooiBatch(body);
+    const received: any[] = [];
+    for (const message of messages) {
+      const hash = await sha256(canonical(message.payload));
+      const prior = await eventFor(env.DB, integrationScope, message.externalId, hash);
+      received.push({message, hash, prior});
+    }
+    await stageIntegration(env.DB, SOURCE, 'operations', messages.map((m: any) => ({externalId: m.externalId, payload: m.payload})));
+    // A message that already failed is retried on a repeated POST; a message that was
+    // applied stays immutable and is reported as a duplicate.
+    const retryable: string[] = [];
+    for (const entry of received) {
+      const event = entry.prior || await eventFor(env.DB, integrationScope, entry.message.externalId, entry.hash);
+      if (event && ['ready', 'failed'].includes(event.state)) retryable.push(event.id);
+    }
+    if (retryable.length) await commitIntegration(env.DB, SOURCE, retryable);
+    const results: any[] = [];
+    for (const entry of received) {
+      const event = await eventFor(env.DB, integrationScope, entry.message.externalId, entry.hash);
+      if (!event) {
+        results.push({externalId: entry.message.externalId, reference: entry.message.payload.flight.reference, state: 'invalid', flightId: null, eventId: null, error: 'لم تُسجل الرسالة في دفتر الاستقبال'});
+        continue;
+      }
+      const data = JSON.parse(event.data);
+      const state = entry.prior && entry.prior.state === 'applied' ? 'duplicate' : event.state;
+      results.push({
+        externalId: entry.message.externalId,
+        reference: entry.message.payload.flight.reference,
+        airborneMinutes: entry.message.oooi.airborneMinutes,
+        state,
+        journalState: event.state,
+        flightId: data.applied?.id || null,
+        eventId: event.id,
+        error: event.state === 'applied' || state === 'duplicate' ? '' : String(data.error || ''),
+      });
+    }
+    const count = (state: string) => results.filter(r => r.state === state).length;
+    return Response.json({
+      received: results.length,
+      applied: count('applied'),
+      duplicate: count('duplicate'),
+      conflict: count('conflict'),
+      invalid: count('invalid'),
+      failed: count('failed'),
+      pending: count('ready'),
+      messages: results,
+    });
+  } catch (error) {
+    return Response.json({error: error instanceof Error ? error.message : 'تعذر استقبال رسائل OOOI'}, {status: error instanceof AccessError ? error.status : 400});
+  }
+}
+
+export async function GET() {
+  return Response.json({error: 'استقبال OOOI يقبل POST فقط'}, {status: 405});
+}

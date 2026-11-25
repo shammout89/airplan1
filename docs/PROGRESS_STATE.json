@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.20.0",
- "updatedAt": "2026-11-25T12:05:00.000Z",
+ "updatedAt": "2026-11-25T15:20:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
@@ -656,7 +656,7 @@
    ]
   }
  ],
- "nextAction": "Deploy the 0.46.0 build to the Windows/Docker target and complete real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md; the local browser acceptance checks are executed.",
+ "nextAction": "Axis 2 (lease maintenance reserves and redelivery forecasting) is next in the agreed order; axes 3-5 remain unstarted and need an offline/PKI design, a long-term simulation design, and an explicit Postgres/SSO target decision.",
  "checkpoints": [
   {
    "id": "recovered-source",
@@ -1295,6 +1295,37 @@
      "real-company acceptance"
     ]
    }
+  },
+  {
+   "id": "oooi-ingest-0.47.0-2026-11-25",
+   "status": "software_verified",
+   "at": "2026-11-25T15:20:00.000Z",
+   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+   "defectsFixed": [
+    "settings-upgrade migration baseline assumed a single pending migration; the simulated old installation is now the previous release (< 0012)"
+   ],
+   "results": {
+    "typescript": "passed",
+    "productionBuild": "passed",
+    "unitChecks": 47,
+    "ingestIntegrationChecks": 56,
+    "productionHttpChecks": 255,
+    "httpChecksAdded": 7,
+    "regressionGroups": 55,
+    "apiChecks": 911,
+    "assertionFailures": 0,
+    "oooiSuccess": "posted 90 airborne minutes and 1 cycle, airframe counters 1000/500 -> 1001.5/501",
+    "idempotency": "identical retry created no second flight and was reported as duplicate",
+    "conflict": "same identity with different payload stayed a conflict; the posted flight was unchanged",
+    "blockedFlight": "maintenance-status aircraft journaled failed with its reason and wrote no flight or counter; retry succeeded after the status was restored",
+    "credential": "token stored as SHA-256 only, never listed again, rejected immediately after revocation",
+    "machineRoute": "self-hosted Node server bypasses the browser session and CSRF-origin gate only for /api/ingest/oooi, strips incoming identity headers and cookies, and still serves 401/405 correctly"
+   },
+   "notExecuted": [
+    "real ACARS/flight-ops provider connection, OAuth or vendor signature exchange",
+    "Windows/Docker target and cloud deployment",
+    "browser check of the new settings panel"
+   ]
   }
  ],
  "lastRecovery": {
@@ -1314,5 +1345,54 @@
   "proposedDeployment": "Independent installation per customer; shared-SaaS isolation not established",
   "nextSoftwareMilestone": "Target Windows/Docker deployment, operational signoff, and company acceptance",
   "requirementsDocument": "docs/PRODUCT_READINESS_AR.md"
+ },
+ "strategicRoadmap": {
+  "updatedAt": "2026-11-25T15:20:00.000Z",
+  "axes": [
+   {
+    "id": "aviation-integrations",
+    "status": "partially_delivered_0.47.0",
+    "delivered": "OOOI push endpoint (OUT/OFF/ON/IN -> flight posting) with hashed machine credentials, journal, idempotency, conflicts and failure retention; existing generic pull connector and Excel/CSV imports retained",
+    "remaining": [
+     "PIREP / e-TechLog intake",
+     "S1000D / ATA iSpec 2200 / Spec 2000 import",
+     "vendor adapters and OAuth token exchange"
+    ]
+   },
+   {
+    "id": "mobile-offline",
+    "status": "not_started",
+    "remaining": [
+     "offline-first tablet client and sync conflict resolution",
+     "PKI/biometric CRS signature",
+     "interactive damage mapping against SRM"
+    ]
+   },
+   {
+    "id": "leasing",
+    "status": "not_started",
+    "remaining": [
+     "maintenance reserve accrual (airframe/engine/APU/gear)",
+     "redelivery condition forecasting"
+    ]
+   },
+   {
+    "id": "long-term-planning",
+    "status": "not_started",
+    "remaining": [
+     "5-10 year fleet heavy-maintenance simulation",
+     "predictive health/trend monitoring"
+    ]
+   },
+   {
+    "id": "enterprise",
+    "status": "not_started",
+    "remaining": [
+     "SSO/SAML/SCIM",
+     "PostgreSQL migration decision",
+     "external repair orders, pools and loans"
+    ]
+   }
+  ]
  }
 }

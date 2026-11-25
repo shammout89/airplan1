@@ -1,0 +1,46 @@
+import assert from 'node:assert/strict';import {build} from 'esbuild';import {mkdir} from 'node:fs/promises';await mkdir('.sites-runtime',{recursive:true});await build({entryPoints:['lib/oooi.ts'],outfile:'.sites-runtime/oooi-test.mjs',bundle:true,platform:'node',format:'esm'});const {normalizeOooiMessage,normalizeOooiBatch}=await import('../.sites-runtime/oooi-test.mjs');
+let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++},reject=(fn,label)=>{assert.throws(fn,undefined,label);checks++};
+const base={registration:'syn-a',flightNumber:'syn100',from:'aaa',to:'bbb',out:'2026-11-05T01:00:00.000Z',off:'2026-11-05T01:10:00.000Z',on:'2026-11-05T02:40:00.000Z',in:'2026-11-05T02:55:00.000Z'};
+const m=normalizeOooiMessage(base);
+eq(m.payload.registration,'SYN-A');eq(m.payload.flight.from,'AAA');eq(m.payload.flight.to,'BBB');eq(m.payload.flight.flightNumber,'SYN100');
+eq(m.oooi.airborneMinutes,90);eq(m.oooi.blockMinutes,115);eq(m.payload.flight.durationMinutes,90);eq(m.payload.flight.cycles,1);
+eq(m.payload.flight.departure,base.out);eq(m.payload.flight.reference,'SYN-A-SYN100-2026-11-05T01:00:00.000Z');
+eq(m.externalId,'SYN-A-SYN100-2026-11-05T01:00:00.000Z');eq(m.payload.confirmOpening,false);eq(m.payload.openingAsOf,'');
+eq(m.payload.flight.notes.includes('حجب 115 دقيقة'),true);
+// Stable identity: the same message derived twice produces the same external id, so a retry is a duplicate, not a second flight.
+eq(normalizeOooiMessage({...base}).externalId,m.externalId);
+eq(normalizeOooiMessage({...base,externalId:'ACARS-1',reference:'acars-1',cycles:2,notes:'from acars',confirmOpening:true,openingAsOf:'2026-11-01T00:00:00.000Z'}).payload.flight.reference,'ACARS-1');
+eq(normalizeOooiMessage({...base,externalId:'ACARS-1',cycles:2}).payload.flight.cycles,2);
+eq(normalizeOooiMessage({...base,confirmOpening:true,openingAsOf:'2026-11-01T00:00:00.000Z'}).payload.confirmOpening,true);
+// Rejections: ordering, identity, contract drift, counter basis and opening evidence.
+reject(()=>normalizeOooiMessage({...base,out:'2026-11-05T01:20:00.000Z'}),'OUT after OFF');
+reject(()=>normalizeOooiMessage({...base,on:'2026-11-05T01:05:00.000Z'}),'ON before OFF');
+reject(()=>normalizeOooiMessage({...base,in:'2026-11-05T02:30:00.000Z'}),'IN before ON');
+reject(()=>normalizeOooiMessage({...base,on:'2026-11-05T01:10:20.000Z'}),'airborne under one minute');
+reject(()=>normalizeOooiMessage({...base,on:'2026-11-08T01:10:00.000Z',in:'2026-11-08T01:20:00.000Z'}),'airborne over 48 hours');
+reject(()=>normalizeOooiMessage({...base,from:'BBB'}),'same station');
+reject(()=>normalizeOooiMessage({...base,from:'BB'}),'two letter station');
+reject(()=>normalizeOooiMessage({...base,departure:'2026-11-05T01:00:00.000Z'}),'unknown field');
+reject(()=>normalizeOooiMessage({...base,out:'2026-11-05T01:00:00+03:00'}),'offset timestamp');
+reject(()=>normalizeOooiMessage({...base,out:'2026-11-05T01:00:00.000'}),'no zone timestamp');
+reject(()=>normalizeOooiMessage({...base,registration:''}),'missing registration');
+reject(()=>normalizeOooiMessage({...base,registration:'SYN A'}),'space in registration');
+reject(()=>normalizeOooiMessage({...base,flightNumber:''}),'missing flight number');
+reject(()=>normalizeOooiMessage({...base,cycles:0}),'zero cycles');
+reject(()=>normalizeOooiMessage({...base,cycles:1.5}),'fractional cycles');
+reject(()=>normalizeOooiMessage({...base,cycles:'1'}),'text cycles');
+reject(()=>normalizeOooiMessage({...base,confirmOpening:true}),'opening confirmation without instant');
+reject(()=>normalizeOooiMessage({...base,openingAsOf:'2026-11-01T00:00:00.000Z'}),'opening instant without confirmation');
+reject(()=>normalizeOooiMessage({...base,confirmOpening:true,openingAsOf:'2026-11-06T00:00:00.000Z'}),'opening after departure');
+reject(()=>normalizeOooiMessage({...base,confirmOpening:'true',openingAsOf:'2026-11-01T00:00:00.000Z'}),'opening flag as text');
+reject(()=>normalizeOooiMessage({...base,notes:'x'.repeat(2001)}),'notes too long');
+reject(()=>normalizeOooiMessage(null),'null message');
+reject(()=>normalizeOooiMessage([base]),'array message');
+// Batch contract: array or {messages}, bounded.
+eq(normalizeOooiBatch({messages:[base]}).length,1);
+eq(normalizeOooiBatch([base,{...base,externalId:'X2',out:'2026-11-05T05:00:00.000Z',off:'2026-11-05T05:10:00.000Z',on:'2026-11-05T06:00:00.000Z',in:'2026-11-05T06:10:00.000Z'}]).length,2);
+reject(()=>normalizeOooiBatch({messages:[]}),'empty batch');
+reject(()=>normalizeOooiBatch({messages:Array.from({length:201},()=>base)}),'batch over 200');
+reject(()=>normalizeOooiBatch({rows:[base]}),'unsupported envelope');
+reject(()=>normalizeOooiBatch(null),'null batch');
+console.log(`${checks} OOOI contract checks passed: OOOI ordering, airborne vs block time, stable identity, opening evidence, cycles and envelope bounds.`);

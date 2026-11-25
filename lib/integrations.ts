@@ -1,7 +1,8 @@
 import {canonical,sha256} from './backup-format';
 import {postActualFlight} from './flight-post';
 import {AccessError} from './permissions';
-const scope='maintenance-department';
+export const integrationScope='maintenance-department';
+const scope=integrationScope;
 const parse=(r:any)=>({...r,data:JSON.parse(r.data)});
 export async function integrationRows(db:any,limit=200,offset=0){return (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='integration_event' ORDER BY updated DESC,id LIMIT ? OFFSET ?").bind(scope,limit,offset).all()).results.map(parse)}
 export async function stageIntegration(db:any,source:string,type:string,rows:any[]){
