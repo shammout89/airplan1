@@ -38,3 +38,25 @@ export function normalizeReasonList(raw:any,prior?:any):{items:ReasonItem[]}{
  }
  return {items};
 }
+// 0.44.0 — Phase 3+4+5: per-kind metadata for correction types
+// Phase 3: per-kind reason codes (which reason codes apply to which kind)
+// Phase 4: variable approval level (two_person vs three_person based on severity)
+// Phase 5: regulatory impact (description of regulatory consequences)
+export type ApprovalLevel='two_person'|'three_person';
+export interface CorrectionKindMeta{
+ kind:string;
+ approvalLevel:ApprovalLevel;
+ regulatoryImpact:string;
+ reasonCodes:string[];
+}
+export const correctionKindMeta:Record<string,CorrectionKindMeta>={
+ counters:{kind:'counters',approvalLevel:'two_person',regulatoryImpact:'لا تأثير تنظيمي مباشر؛ تأثير على حسابات الاستحقاق',reasonCodes:['data_entry','reading_error','maintenance_effect','audit_finding','system_migration','other']},
+ identity:{kind:'identity',approvalLevel:'three_person',regulatoryImpact:'⚠️ إشعار الجهة الرقابية إلزامي — تغيير MSN أو بلد التسجيل يتطلب تحديث التسجيل الرسمي',reasonCodes:['data_entry','audit_finding','system_migration','other']},
+ flight:{kind:'flight',approvalLevel:'two_person',regulatoryImpact:'لا تأثير تنظيمي مباشر؛ تأثير على عدادات الاستخدام',reasonCodes:['data_entry','audit_finding','system_migration','other']},
+ completion:{kind:'completion',approvalLevel:'two_person',regulatoryImpact:'لا تأثير تنظيمي مباشر؛ تأثير على حسابات الاستحقاق',reasonCodes:['data_entry','maintenance_effect','audit_finding','other']},
+ independent_counters:{kind:'independent_counters',approvalLevel:'two_person',regulatoryImpact:'لا تأثير تنظيمي مباشر؛ تأثير على عمر المكوّن',reasonCodes:['reading_error','maintenance_effect','audit_finding','other']},
+ configuration:{kind:'configuration',approvalLevel:'three_person',regulatoryImpact:'⚠️ تحديث دليل الصيانة可能 مطلوب — تغيير مرجع التركيب يؤثر على تتبّع المكوّنات',reasonCodes:['data_entry','audit_finding','system_migration','other']},
+};
+export function kindReasonCodes(kind:string):string[]{return correctionKindMeta[kind]?.reasonCodes||Object.keys(correctionReasonCodes)}
+export function kindApprovalLevel(kind:string):ApprovalLevel{return correctionKindMeta[kind]?.approvalLevel||'two_person'}
+export function kindRegulatoryImpact(kind:string):string{return correctionKindMeta[kind]?.regulatoryImpact||'غير محدد'}
