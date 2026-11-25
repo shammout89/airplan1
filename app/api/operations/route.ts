@@ -35,8 +35,15 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  const approvedGuard='EXISTS(SELECT 1 FROM corrections WHERE id=? AND etag=? AND state=\'approved\')';
  if(state==='approved'){
  const planeAfter={...plan.planeAfter,_revision:token,lastCorrectionId:old.id};statements.push(db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+approvedGuard).bind(JSON.stringify(planeAfter),now,plan.plane.id,a.scope,old.id,token));
- if(old.kind!=='counters')statements.push(db.prepare('INSERT INTO effective_values(id,workspace_id,kind,target_id,version,data) SELECT ?,?,?,?,?,? WHERE '+approvedGuard+' ON CONFLICT(workspace_id,kind,target_id) DO UPDATE SET version=excluded.version,data=excluded.data').bind(crypto.randomUUID(),a.scope,old.kind,old.target_id,old.id,JSON.stringify(plan.after),old.id,token));
- for(const task of plan.updates){const data={...task.newData,_revision:crypto.randomUUID(),lastCorrectionId:old.id,schedule:{...task.newData.schedule,baselineCorrectionId:old.id}};statements.push(db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+approvedGuard).bind(JSON.stringify(data),now,task.id,a.scope,old.id,token));}
+ // 0.43.0 — exclude identity/independent_counters/configuration from effective_values;
+ // they update the original record directly (aircraft or planning_items)
+ if(!['counters','identity','independent_counters','configuration'].includes(old.kind))statements.push(db.prepare('INSERT INTO effective_values(id,workspace_id,kind,target_id,version,data) SELECT ?,?,?,?,?,? WHERE '+approvedGuard+' ON CONFLICT(workspace_id,kind,target_id) DO UPDATE SET version=excluded.version,data=excluded.data').bind(crypto.randomUUID(),a.scope,old.kind,old.target_id,old.id,JSON.stringify(plan.after),old.id,token));
+ for(const task of plan.updates){
+  // 0.43.0 — handle planning_items updates (independent_counters, configuration)
+  // vs records updates (completion child tasks)
+  if(task.table==='planning_items'){statements.push(db.prepare('UPDATE planning_items SET data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=? AND '+approvedGuard).bind(JSON.stringify(task.newData),crypto.randomUUID(),now,task.id,a.scope,task.etag||task.data?.etag||'',old.id,token));}
+  else{const data={...task.newData,_revision:crypto.randomUUID(),lastCorrectionId:old.id,schedule:{...task.newData.schedule,baselineCorrectionId:old.id}};statements.push(db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+approvedGuard).bind(JSON.stringify(data),now,task.id,a.scope,old.id,token));}
+ }
  }
  statements.push(db.prepare('INSERT INTO audit(id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM corrections WHERE id=? AND etag=?)').bind(crypto.randomUUID(),a.scope,`${a.email} — تصحيح ${body.action} / ${old.kind} / ${stored.reference}`,now,old.id,token));const result=await db.batch(statements);if(!result[0].meta.changes)throw new AccessError('تغيرت البيانات أثناء تطبيق التصحيح',409);return Response.json({ok:true});
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
