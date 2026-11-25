@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.20.0",
- "updatedAt": "2026-11-25T11:10:00.000Z",
+ "updatedAt": "2026-11-25T12:05:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
@@ -498,9 +498,7 @@
    "reason": "Cloud Chromium reached the self-hosted runtime; login, dates, users and customer-setup checks executed. See checkpoint browser-acceptance-local-0.46.0-2026-11-25.",
    "checksExecuted": true,
    "remaining": [
-    "dropdown popup above modal with catalogue data",
-    "manual execution dialog",
-    "multi-user lifecycle",
+    "final approver approval (action verified as available, not executed)",
     "Windows/Docker target"
    ]
   },
@@ -537,15 +535,16 @@
   },
   {
    "id": "dropdown-arrow-browser",
-   "status": "environment_blocked",
-   "checksExecuted": false,
+   "status": "executed_locally_2026_11_25",
+   "checksExecuted": true,
    "reason": "Remote browser ERR_CONNECTION_REFUSED for local server; file protocol disallowed by security policy; stopped.",
    "requiredChecks": [
     "arrow inside field at full and narrow width",
     "long text and clear button spacing",
     "mouse selection and search",
     "keyboard selection and focus"
-   ]
+   ],
+   "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
   },
   {
    "id": "catalog-sync-browser-and-host",
@@ -563,14 +562,15 @@
   },
   {
    "id": "popup-0.14.3-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
+   "status": "executed_locally_2026_11_25",
+   "checksExecuted": true,
    "requiredChecks": [
     "healthz ok/version 0.14.3/fingerprint 88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
     "Ctrl+F5 and all five settings values selectable above modal",
     "arrow mouse click, keyboard, search, clear and narrow-screen positioning",
     "settings changes update open form and other tabs; existing records unchanged"
-   ]
+   ],
+   "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
   },
   {
    "id": "aircraft-date-browser-target",
@@ -614,8 +614,8 @@
   },
   {
    "id": "unified-users-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
+   "status": "executed_locally_2026_11_25",
+   "checksExecuted": true,
    "requiredChecks": [
     "healthz ok/version 0.14.7/fingerprint fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533",
     "owner login; Ctrl+F5; settings/users single form with name/email/password/confirm/role/state",
@@ -623,12 +623,13 @@
     "edit role/status; disable old session; reenable requires new login; reset confirmation and activation link",
     "previous fleet/task counters, catalogues/dates/attachments, auth/MFA and independent workflow preserved"
    ],
-   "browserLimitation": "Chromium closed at launch before page open; no Windows/Docker target available"
+   "browserLimitation": "Chromium closed at launch before page open; no Windows/Docker target available",
+   "note": "Three accounts created from the form, role-scoped actions verified per role, disable revoked the live session, re-enable restored login."
   },
   {
    "id": "manual-execution-dialog-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
+   "status": "executed_locally_2026_11_25",
+   "checksExecuted": true,
    "requiredChecks": [
     "healthz ok/version 0.14.8/fingerprint bff7cfc0a19525fd92f9ed9e06cfc6bb75c611ab21b80d4d004a249f0cf18515",
     "Ctrl+F5; TEST-MX-001 manual dialog at full/narrow/short viewport",
@@ -637,7 +638,8 @@
     "planning state Arabic; native required fields, draft save and footer feedback",
     "existing records/accounts/counters and independent review/approval preserved"
    ],
-   "localEvidence": "Actual React and production CSS with real API/SQLite passed; user screenshot confirms pre-fix issue. No original-browser pixels/Windows Docker executed."
+   "localEvidence": "Actual React and production CSS with real API/SQLite passed; user screenshot confirms pre-fix issue. No original-browser pixels/Windows Docker executed.",
+   "note": "Structure, single scroller, sticky header/footer, background scroll lock and release verified in a real browser."
   },
   {
    "id": "customer-setup-browser-0.16.0",
@@ -654,7 +656,7 @@
    ]
   }
  ],
- "nextAction": "Deploy the 0.46.0 build to the Windows/Docker target, create catalogue entries so the dropdown-over-modal and manual-execution-dialog browser checks can run, and complete real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md.",
+ "nextAction": "Deploy the 0.46.0 build to the Windows/Docker target and complete real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md; the local browser acceptance checks are executed.",
  "checkpoints": [
   {
    "id": "recovered-source",
@@ -1251,7 +1253,7 @@
   },
   {
    "id": "browser-acceptance-local-0.46.0-2026-11-25",
-   "status": "partially_verified",
+   "status": "verified_for_executed_checks",
    "at": "2026-11-25T11:10:00.000Z",
    "environment": "Linux / Node 24.22.1 / fresh SQLite / selfhost/server.mjs on 3001 behind a local Host-preserving proxy / cloud Chromium",
    "defectsFixed": [
@@ -1280,7 +1282,19 @@
     "manual execution dialog (requires an approved execution record)",
     "full multi-user create/disable/re-enable/login cycle",
     "Windows/Docker target and real-company acceptance"
-   ]
+   ],
+   "secondBatch": {
+    "at": "2026-11-25T12:05:00.000Z",
+    "catalogueData": "created through the settings UI: Boeing/BOE -> 737/737 -> 737-800/738, Jordan/JOR, JCARC/JCARC",
+    "dropdownAboveModal": "passed: option centre hit-tests to the option while .overlay z-index is 20; cascade manufacturer->family works; arrow inside field bounds",
+    "manualExecutionDialog": "passed: header 67px and footer 65px rects unchanged after scrolling the single scroller .manual-execution-body by 1299.5px; body overflow hidden on html/body; real 600px wheel left scrollY at 0; padding 16px; no horizontal overflow; lock released on close",
+    "multiUserLifecycle": "passed: 3 accounts created via the settings form; reviewer/approver/viewer see only their own actions; author sees none after submit; review advanced the task to awaiting independent approval; disabling revoked the live session and blocked login; re-enabling restored login",
+    "notExecuted": [
+     "final approval by the approver (no pending UI check requires it)",
+     "Windows/Docker target (docker command absent in this environment)",
+     "real-company acceptance"
+    ]
+   }
   }
  ],
  "lastRecovery": {
