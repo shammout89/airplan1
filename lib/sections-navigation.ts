@@ -39,7 +39,7 @@ const SECTION_SPECS: SectionSpec[] = [
   //   3. التصحيحات (corrections)   — fix errors in execution records (secondary action)
   //   4. اختبارات القبول (acceptance) — final quality gate (system-level)
   // The flow: perform → discover issues → correct records → accept quality.
-  { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'defects', 'corrections', 'acceptance'] },
+  { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'defects', 'fieldwork', 'corrections', 'acceptance'] },
   { id: 'resources', title: 'الموارد والوثائق', icon: 'inventory', tabs: ['inventory', 'documents', 'technical'] },
   { id: 'reports', title: 'التقارير والمتابعة', icon: 'insights', tabs: ['insights', 'reliability', 'notifications'] },
   { id: 'integrations', title: 'التكاملات', icon: 'imports', tabs: ['services', 'imports'] },

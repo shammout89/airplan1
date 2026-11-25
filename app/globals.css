@@ -609,3 +609,23 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .pu-timeline-content{flex:1;min-width:0}
 .pu-timeline-content strong{display:block;font-size:12px;color:#172a3c}
 .pu-timeline-content small{display:block;font-size:10px;color:#6c7f8f;line-height:1.6}
+.fieldworksection{display:grid;gap:22px}
+.damage-canvas{position:relative;border:1px solid #d6e4df;border-radius:10px;background:#f7fbfa;height:280px;margin:14px 0 18px;color:#7fa39a;overflow:hidden}
+.damage-canvas.placing{cursor:crosshair;border-color:#16816d;box-shadow:0 0 0 2px #16816d22}
+.damage-airframe{width:100%;height:100%;display:block}
+.damage-marker{position:absolute;transform:translate(-50%,-50%);width:28px;height:28px;display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:#6b7f89;color:#fff;cursor:pointer;box-shadow:0 1px 6px #0003;padding:0}
+.damage-marker.ok{background:#16816d}.damage-marker.overdue{background:#c0392b}.damage-marker.unknown{background:#b5892f}
+.damage-marker.active{outline:3px solid #0f5d54;z-index:2}
+.damage-hint{position:absolute;inset-inline-start:12px;top:10px;display:flex;gap:6px;align-items:center;background:#0f3d38cc;color:#fff;padding:6px 10px;border-radius:6px;font-size:12px}
+.fielddevice{display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;border:1px solid #dbe7e3;border-radius:9px;padding:16px 18px;background:#f8fbfa;margin-bottom:16px}
+.fielddevice small{display:block;color:#6d837c;font-size:11px;margin-top:4px;overflow-wrap:anywhere}
+.fielddevice strong{display:block;margin-top:6px}
+.fieldregister{display:flex;gap:14px;align-items:flex-end;flex-wrap:wrap}
+.fieldregister>div{flex:1;min-width:240px}
+.fieldregister small.hint{display:flex;gap:6px;align-items:center;margin-top:8px}
+.lease-stats{margin:16px 0}
+.lease-returngrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:16px 22px}
+.lease-return,.lease-accrual{border:1px solid #e2ebe7;border-radius:8px;padding:14px;display:grid;gap:6px;background:#fbfdfc}
+.lease-return small,.lease-accrual small{color:#6d837c;font-size:11px}
+.lease-assumptions{padding:8px 24px 18px;line-height:1.9}
+@media(max-width:800px){.lease-returngrid{grid-template-columns:1fr}.damage-canvas{height:200px}}
