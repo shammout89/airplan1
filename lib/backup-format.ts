@@ -6,6 +6,7 @@ import {referenceKind,referenceRevisionKind,validateReferenceSnapshot} from './a
 import {permissionCeiling} from './permissions';
 import {normalizeContract,validateIntegrationSnapshots} from './integration-contracts';
 import {normalizeSectorRows} from './future';
+import {validateLeaseData} from './lease';
 import {reportingKinds,validateReportingSnapshot} from './reporting-controls';
 import {qualityKinds,validateQualitySnapshot} from './quality';
 import {normalizeEffectivity} from './effectivity';
@@ -104,6 +105,7 @@ export async function validateSnapshot(snapshot:any,expectedScope?:string,expect
  else if(x.kind==='ad_directive'){if(canonical(normalizeDirective(d,{state:x.state}))!==canonical(d))throw Error('بيانات توجيه إلزامي غير صحيحة');}
  else if(x.kind==='ad_compliance'){const directive=extensions.find((r:any)=>r.id===d.directiveId&&r.kind==='ad_directive'),plane=records.find((r:any)=>r.id===d.aircraftId&&r.kind==='aircraft');ref(extIds,d.directiveId,'توجيه الامتثال');ref(planeIds,d.aircraftId,'طائرة الامتثال');if(canonical(normalizeCompliance(d,{state:x.state},directive,plane))!==canonical(d))throw Error('بيانات امتثال توجيه غير صحيحة');if(d.evidenceVersionId)ref(versionIds,d.evidenceVersionId,'دليل امتثال التوجيه');}
  else if(x.kind==='aircraft_certificate'){const plane=records.find((r:any)=>r.id===d.aircraftId&&r.kind==='aircraft');ref(planeIds,d.aircraftId,'طائرة الشهادة');if(canonical(normalizeCertificate(d,{data:d},plane))!==canonical(d))throw Error('بيانات شهادة طائرة غير صحيحة');if(d.fileVersionId){ref(versionIds,d.fileVersionId,'ملف الشهادة');const fv=versions.find((v:any)=>v.id===d.fileVersionId);if(!fv?.published)throw Error('ملف الشهادة غير منشور');}}
+ else if(x.kind==='lease_contract'){ref(planeIds,d.aircraftId,'طائرة عقد الإيجار');const lease=validateLeaseData(d);if(lease.reference!==d.reference||lease.accrualStart!==d.accrualStart||lease.redeliveryDate!==d.redeliveryDate||JSON.stringify(lease.reserves)!==JSON.stringify(d.reserves))throw Error('بيانات عقد إيجار غير مطابقة لصيغتها المعتمدة');}
  else throw Error('نوع امتداد غير معروف: '+x.kind);
  for(const id of d.evidenceVersionIds||[])ref(versionIds,id,'دليل السجل');}
 

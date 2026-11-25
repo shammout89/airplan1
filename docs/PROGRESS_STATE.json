@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.20.0",
- "updatedAt": "2026-11-25T15:20:00.000Z",
+ "release": "0.48.0",
+ "updatedAt": "2026-11-25T16:05:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
  "sourceFiles": 325,
  "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
- "scope": "0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
+ "scope": "0.48.0: aircraft lease contracts with maintenance-reserve (MR) accrual from the recorded flight journal and redelivery forecasting. New controlled kind lease_contract on the existing three-stage approval path (manage_technical), aircraft-scoped, with up to 12 reserve lines on FH/FC/complete-calendar-month bases, opening balances, optional caps, optional utililisation assumption, return limits for hours/cycles, and explicit partial/assumption output instead of invented numbers. New GET /api/leasing lease portfolio, Leasing tab inside the Fleet section, backup-format validation and restore rejection for corrupted lease rows, no schema change or migration. Verified: 60 unit checks, 42 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. Also fixed the one remaining tsc error in app/api/ingest/oooi/route.ts (env.DB non-null assertion). 0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
  "completionRule": {
   "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
   "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "ad-directive-management-software-verified",
+ "currentPhase": "lease-mr-software-verified",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files; new and refactored UX modules (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx) pass eslint cleanly with 0 errors and 0 warnings.",
@@ -654,9 +654,15 @@
     "explicit partial view export, pending search metadata and complete-backup handoff",
     "existing users/MFA/records and company acceptance"
    ]
+  },
+  {
+   "id": "leasing-ui-visual",
+   "status": "not_executed",
+   "reason": "The new Leasing tab has not been opened in a browser with a live session and company data.",
+   "checksExecuted": false
   }
  ],
- "nextAction": "Axis 2 (lease maintenance reserves and redelivery forecasting) is next in the agreed order; axes 3-5 remain unstarted and need an offline/PKI design, a long-term simulation design, and an explicit Postgres/SSO target decision.",
+ "nextAction": "Axis 3 (field/offline-first, PKI signatures and damage mapping) is next in the agreed order; axes 4 (long-term fleet simulation) and 5 (SSO/SCIM, repair orders/pools, Postgres decision) remain unstarted.",
  "checkpoints": [
   {
    "id": "recovered-source",
@@ -1326,6 +1332,37 @@
     "Windows/Docker target and cloud deployment",
     "browser check of the new settings panel"
    ]
+  },
+  {
+   "id": "lease-mr-0.48.0-2026-11-25",
+   "status": "software_verified",
+   "at": "2026-11-25T16:05:00.000Z",
+   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+   "defectsFixed": [
+    "app/api/ingest/oooi/route.ts used env.DB without a non-null assertion, so tsc --noEmit failed on the previous milestone; runtime behaviour is unchanged"
+   ],
+   "results": {
+    "typescript": "passed",
+    "productionBuild": "passed",
+    "leaseUnitChecks": 60,
+    "leaseIntegrationChecks": 42,
+    "regressionGroups": 57,
+    "apiChecks": 911,
+    "productionHttpChecks": 255,
+    "assertionFailures": 0,
+    "accrual": "2 journal flights inside the window (5 FH / 3 FC) accrued AIRFRAME 500, ENGINE 60 (cap 100, 40 left) and MONTHLY 5000 (cap reached, opening 500) = 5560 total",
+    "excludedFlights": "a sector before accrualStart and a sector after redelivery were not counted",
+    "utilisationFallback": "no-history contract used the planned 5 FH/day assumption and was labelled a planning estimate; a contract with neither history nor assumption returned null projections and partial=true",
+    "returnLimits": "limit 1000 FH against a 1000.6 FH projection was flagged exceeded with a -0.6 margin",
+    "overlap": "a second overlapping contract for the same aircraft was refused (400) and the portfolio stayed at one contract",
+    "permissions": "viewer save refused with 403; planner prepared, reviewer reviewed, approver approved",
+    "backup": "sealed snapshot accepted the lease kind; a resealed snapshot with duplicated reserve codes was rejected"
+   },
+   "notExecuted": [
+    "browser visual check of the new Leasing tab with a live session and company data",
+    "Windows/Docker target host",
+    "real lessor MR settlement statement or vendor connection"
+   ]
   }
  ],
  "lastRecovery": {
@@ -1347,7 +1384,7 @@
   "requirementsDocument": "docs/PRODUCT_READINESS_AR.md"
  },
  "strategicRoadmap": {
-  "updatedAt": "2026-11-25T15:20:00.000Z",
+  "updatedAt": "2026-11-25T16:05:00.000Z",
   "axes": [
    {
     "id": "aviation-integrations",
@@ -1370,11 +1407,12 @@
    },
    {
     "id": "leasing",
-    "status": "not_started",
+    "status": "delivered_0.48.0",
     "remaining": [
-     "maintenance reserve accrual (airframe/engine/APU/gear)",
-     "redelivery condition forecasting"
-    ]
+     "MR settlement/credit-note reconciliation against lessor statements",
+     "engine LLP and landing-gear shop-visit thresholds beyond FH/FC/calendar caps"
+    ],
+    "delivered": "Lease contract records with MR accrual from the flight journal (FH/FC/complete calendar months), opening balances, per-line caps, utilisation assumptions, redelivery hour/cycle forecasting with explicit partial results, aircraft-scoped read API, three-stage approval, fleet-section UI and backup restore validation."
    },
    {
     "id": "long-term-planning",

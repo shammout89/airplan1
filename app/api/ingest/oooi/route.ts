@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   try {
     const token = await authenticateIngest(env.DB, req);
     if (token.scope !== integrationScope) throw new AccessError('رمز الاستقبال لا يخص مساحة عمل الموصلات', 403);
-    const control: any = await env.DB.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
+    const control: any = await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
     const body: any = await req.json().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
