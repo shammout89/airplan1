@@ -24,11 +24,11 @@ export default function AssemblyWizard({
  const selectedParent=data.components.find((c:any)=>c.id===form.parentId);
 
  // Occupied positions in the selected parent
- const occupiedPositions=useMemo(()=>{
+ const occupiedPositions=useMemo(():Set<string>=>{
   if(!form.parentId)return new Set<string>();
-  return new Set(data.components
+  return new Set<string>(data.components
    .filter((c:any)=>c.data.assembly?.parentId===form.parentId&&c.id!==form.componentId)
-   .map((c:any)=>c.data.assembly.position));
+   .map((c:any)=>String(c.data.assembly.position)));
  },[form.parentId,form.componentId,data.components]);
 
  // Standard positions (used by international systems for engine modules)

@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.20.0",
- "updatedAt": "2026-11-23T18:30:00.000Z",
+ "updatedAt": "2026-11-25T11:10:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
@@ -494,10 +494,15 @@
  "pending": [
   {
    "id": "browser",
-   "status": "environment_blocked",
-   "reason": "Chromium socket() failed: Operation not permitted (1)",
-   "checksExecuted": false,
-   "lastAttemptAt": "2026-11-16T16:26:00.331358+00:00"
+   "status": "executed_locally_2026_11_25",
+   "reason": "Cloud Chromium reached the self-hosted runtime; login, dates, users and customer-setup checks executed. See checkpoint browser-acceptance-local-0.46.0-2026-11-25.",
+   "checksExecuted": true,
+   "remaining": [
+    "dropdown popup above modal with catalogue data",
+    "manual execution dialog",
+    "multi-user lifecycle",
+    "Windows/Docker target"
+   ]
   },
   {
    "id": "windows-docker",
@@ -649,7 +654,7 @@
    ]
   }
  ],
- "nextAction": "Deploy updated build to target Windows/Docker environment and execute native browser operational signoff and real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md (now against version 0.18.0).",
+ "nextAction": "Deploy the 0.46.0 build to the Windows/Docker target, create catalogue entries so the dropdown-over-modal and manual-execution-dialog browser checks can run, and complete real-company acceptance per CUSTOMER_SETUP_0_16_0_AR.md.",
  "checkpoints": [
   {
    "id": "recovered-source",
@@ -1243,6 +1248,39 @@
    },
    "targetWindowsDockerExecuted": false,
    "companyAcceptanceExecuted": false
+  },
+  {
+   "id": "browser-acceptance-local-0.46.0-2026-11-25",
+   "status": "partially_verified",
+   "at": "2026-11-25T11:10:00.000Z",
+   "environment": "Linux / Node 24.22.1 / fresh SQLite / selfhost/server.mjs on 3001 behind a local Host-preserving proxy / cloud Chromium",
+   "defectsFixed": [
+    "AssemblyWizard.tsx Set<string> typing broke npx tsc --noEmit in 0.46.0",
+    "admin-managed custom correction reason codes were filtered out of the correction request form",
+    "scheduling/access/technical suites ran the three-step approval path on two-person correction kinds"
+   ],
+   "results": {
+    "lockedInstall": "passed (737 packages)",
+    "typescript": "passed",
+    "productionBuild": "passed",
+    "regressionGroups": 53,
+    "productionHttpChecks": 245,
+    "apiChecks": 911,
+    "assertionFailures": 0,
+    "realOwnerLogin": "passed via selfhost/admin.mjs init and browser sign-in",
+    "aircraftDateInputs": "5/5 rejected overlong year and impossible day; valid date accepted; min/max bounds present",
+    "usersScreen": "single creation form with name/email/role/state/password+confirm; owner protected",
+    "customerSetupScreen": "rendered with guided steps",
+    "consoleErrors": 0,
+    "horizontalOverflow1440": 0,
+    "horizontalOverflow390": 0
+   },
+   "notExecuted": [
+    "dropdown popup above modal with real catalogue data (fresh install has no active catalogue entries)",
+    "manual execution dialog (requires an approved execution record)",
+    "full multi-user create/disable/re-enable/login cycle",
+    "Windows/Docker target and real-company acceptance"
+   ]
   }
  ],
  "lastRecovery": {
