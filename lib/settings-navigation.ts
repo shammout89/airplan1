@@ -13,5 +13,5 @@ export const settingsSections=[
 export function permittedSettings(session:any){return settingsSections.filter(s=>s.ownerOnly?session?.isOwner===true:s.permissions.some(p=>session?.permissions?.includes(p)))}
 export function settingsVisible(session:any){return permittedSettings(session).length>0}
 // Tab order within sections follows the aviation maintenance lifecycle.
-export const dailyNavigation=['dashboard','aircraft','usage','ad_directives','aircraft_certificates','leasing','program','task','forecast','packages','resources','components','powerunits','execution','defects','fieldwork','corrections','acceptance','documents','technical','inventory','insights','reliability','notifications'];
+export const dailyNavigation=['dashboard','aircraft','usage','ad_directives','aircraft_certificates','leasing','program','task','forecast','fleetplan','packages','resources','components','powerunits','execution','defects','fieldwork','corrections','acceptance','documents','technical','inventory','insights','reliability','notifications'];
 export function mainNavigation(session:any){return [...dailyNavigation,...(session?.isOwner&&session?.authProvider==='local'?['services']:[]),...(session?.permissions?.includes('import_data')?['imports']:[]),...(settingsVisible(session)?['settings']:[])]}

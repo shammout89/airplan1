@@ -31,7 +31,7 @@ const SECTION_SPECS: SectionSpec[] = [
   //   3. توقع الاستحقاقات (forecast) — when tasks become due based on utilisation
   //   4. حزم العمل (packages)        — grouping due tasks into work packages / checks (A-check, C-check …)
   //   5. موارد الصيانة (resources)   — personnel, tools, parts needed to execute the work packages
-  { id: 'plan', title: 'خطة الصيانة', icon: 'program', tabs: ['program', 'task', 'forecast', 'packages', 'resources'] },
+  { id: 'plan', title: 'خطة الصيانة', icon: 'program', tabs: ['program', 'task', 'forecast', 'fleetplan', 'packages', 'resources'] },
   // Execution & Quality tab order follows the international MRO workflow
   // (TRAX, Ramco, AMOS, Ultramain pattern):
   //   1. سجل التنفيذ (execution)   — what was accomplished (primary view)

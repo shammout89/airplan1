@@ -629,3 +629,16 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .lease-return small,.lease-accrual small{color:#6d837c;font-size:11px}
 .lease-assumptions{padding:8px 24px 18px;line-height:1.9}
 @media(max-width:800px){.lease-returngrid{grid-template-columns:1fr}.damage-canvas{height:200px}}
+.inlinefield{display:grid;gap:4px;font-size:11px;color:#557067}
+.inlinefield input,.inlinefield select{min-width:120px}
+.simulationlayout{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;margin:6px 0 18px}
+.simtrack{display:inline-block;width:120px;height:8px;background:#e8f0ec;border-radius:5px;overflow:hidden;vertical-align:middle}
+.simbar{display:block;height:100%;background:#16816d;border-radius:5px}
+.simbar.over{background:#c0392b}
+.simpeaks{list-style:none;padding:0;margin:0;display:grid;gap:8px}
+.simpeaks li{display:grid;grid-template-columns:64px 1fr auto;gap:8px;align-items:center;font-size:12px}
+.simpeaks em{color:#c0392b;font-size:10px;grid-column:2/4}
+.simwarnings{font-size:11px;color:#6a5a2e;line-height:1.9;margin:8px 0 0;padding-inline-start:18px}
+.simdefinitions{padding:12px 24px;border-top:1px solid #e6ece8;font-size:12px;line-height:1.9}
+.simdefinitions summary{cursor:pointer;color:#2a6352;font-weight:bold}
+@media(max-width:900px){.simulationlayout{grid-template-columns:1fr}.simtrack{width:80px}}
