@@ -134,3 +134,13 @@ lib/
 ## سجل التغييرات
 
 [CHANGELOG.md](CHANGELOG.md) — جميع التغييرات الجوهرية موثّقة.
+
+## License / الترخيص
+
+AeroPlan is proprietary software. All rights reserved. Use, copying, modification
+and distribution require a separate written agreement with the copyright holder.
+See [LICENSE](LICENSE) (English is the authoritative text; the Arabic summary is
+informative only). Third-party dependencies keep their own licences.
+
+AeroPlan برنامج مملوك لصاحبه وجميع الحقوق محفوظة؛ لا يُرخص استخدامه أو نسخه أو
+تعديله أو توزيعه إلا باتفاق كتابي منفصل. التفاصيل في [LICENSE](LICENSE).

@@ -32,8 +32,33 @@ if (tsCsp && gatewayCsp && tsCsp !== gatewayCsp) {
   problems.push("DOCUMENT_CSP differs between lib/security-headers.ts and selfhost/server.mjs");
 }
 
+// Proprietary licensing: the LICENSE file and the package metadata must agree,
+// so a stray open-source header cannot slip in unnoticed.
+const licenseField = pkg.license ?? null;
+const lockLicense = lock.packages?.[""]?.license ?? null;
+if (licenseField !== "UNLICENSED") {
+  problems.push(`package.json license is ${JSON.stringify(licenseField)}, expected "UNLICENSED" (proprietary)`);
+}
+if (lockLicense !== licenseField) {
+  problems.push(`package-lock.json root license ${JSON.stringify(lockLicense)} != package.json ${JSON.stringify(licenseField)}`);
+}
+let licenseText = "";
+try {
+  licenseText = read("LICENSE");
+} catch {
+  problems.push("LICENSE file is missing");
+}
+if (licenseText) {
+  if (!/^PROPRIETARY/i.test(licenseText.trimStart())) problems.push("LICENSE must open with PROPRIETARY and its terms");
+  if (!/All rights reserved/i.test(licenseText)) problems.push('LICENSE must state "All rights reserved"');
+  const licenceBody = licenseText.split("---")[0];
+  if (/\b(MIT License|Apache License|GNU (General|Lesser) Public License|BSD License)\b/i.test(licenceBody)) {
+    problems.push("LICENSE body names an open-source licence although the project is proprietary");
+  }
+}
+
 if (problems.length) {
   console.error("Consistency check failed:\n- " + problems.join("\n- "));
   process.exit(1);
 }
-console.log(`release ${release.version} consistent across package.json, release.json and compose.yaml; CSP identical in both layers`);
+console.log(`release ${release.version} consistent across package.json, release.json and compose.yaml; CSP identical in both layers; LICENSE proprietary and matching UNLICENSED metadata`);

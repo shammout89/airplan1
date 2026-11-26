@@ -1,0 +1,66 @@
+PROPRIETARY AND CONFIDENTIAL
+
+Copyright (c) 2026 AeroPlan. All rights reserved.
+
+This software, including its source code, user interface, database schemas,
+migrations, documentation, configuration and any accompanying materials
+(the "Software"), is proprietary and confidential property of the copyright
+holder.
+
+1. NO LICENCE GRANTED. This repository and the Software are made available
+   for evaluation, maintenance or operation only under a separate written
+   agreement with the copyright holder. Nothing in this file, in the
+   repository or in any distribution grants any licence, right, title or
+   interest in the Software, by implication, estoppel or otherwise.
+
+2. RESTRICTIONS. Unless a separate written agreement expressly permits it,
+   you may not copy, reproduce, modify, translate, merge, publish,
+   distribute, sublicense, sell, rent, lease, lend, host for third parties,
+   reverse engineer, decompile, disassemble, or create derivative works of
+   the Software, in whole or in part. You may not remove or alter any
+   copyright, trademark or other proprietary notice.
+
+3. CONFIDENTIALITY. The Software is confidential information. You must
+   protect it with at least the care you use for your own confidential
+   information of similar importance, and you may not disclose it to any
+   third party without the prior written consent of the copyright holder.
+
+4. THIRD-PARTY COMPONENTS. Dependencies listed in `package.json` and
+   `package-lock.json` remain governed by their own licences. This file does
+   not alter those terms and does not grant rights to any third-party
+   component beyond what its own licence allows.
+
+5. NO WARRANTY. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY
+   KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+   MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, ACCURACY AND
+   NON-INFRINGEMENT. THE COPYRIGHT HOLDER DOES NOT WARRANT THAT THE SOFTWARE
+   IS ERROR-FREE OR FIT FOR ANY OPERATIONAL, AIRWORTHINESS, REGULATORY OR
+   SAFETY PURPOSE.
+
+6. LIMITATION OF LIABILITY. TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE
+   COPYRIGHT HOLDER SHALL NOT BE LIABLE FOR ANY DIRECT, INDIRECT,
+   INCIDENTAL, SPECIAL, EXEMPLARY OR CONSEQUENTIAL DAMAGES, OR FOR ANY LOSS
+   OF DATA, PROFITS, BUSINESS OR GOODWILL, ARISING OUT OF OR IN CONNECTION
+   WITH THE SOFTWARE OR ITS USE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+   DAMAGES.
+
+7. TERMINATION. Any breach of these terms terminates, automatically and
+   without notice, every permission to hold or use the Software; you must
+   then stop using it and destroy all copies in your control, except copies
+   you are required by law to retain.
+
+8. GOVERNING LAW. These terms are governed by the laws of the copyright
+   holder's place of establishment, without regard to conflict-of-law rules,
+   unless a separate written agreement states otherwise.
+
+For licensing, support or redistribution requests, contact the repository
+owner.
+
+---
+
+ملخص عربي (غير ملزم قانونياً؛ النص الإنجليزي أعلاه هو النص المعتمد):
+
+هذا البرنامج ومصدره ووثائقه ملكية خاصة. جميع الحقوق محفوظة. لا يُمنح أي
+ترخيص أو حق نسخ أو تعديل أو توزيع أو استخدام تجاري إلا بموجب اتفاق كتابي
+منفصل مع صاحب حقوق النشر. البرنامج يُقدَّم "كما هو" بلا أي ضمان، ولا يصلح
+باعتباره بديلاً عن أي قبول تنظيمي أو تشغيلي أو سلامة جوية.

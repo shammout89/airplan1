@@ -2,6 +2,7 @@
   "name": "aeroplan",
   "version": "0.52.0",
   "private": true,
+  "license": "UNLICENSED",
   "engines": {
     "node": ">=22.13.0"
   },
