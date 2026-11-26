@@ -642,3 +642,10 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .simdefinitions{padding:12px 24px;border-top:1px solid #e6ece8;font-size:12px;line-height:1.9}
 .simdefinitions summary{cursor:pointer;color:#2a6352;font-weight:bold}
 @media(max-width:900px){.simulationlayout{grid-template-columns:1fr}.simtrack{width:80px}}
+.pool-stats{margin:16px 0}
+.pool-detail .programmeta{grid-template-columns:repeat(4,1fr)}
+.pool-receipt{padding:6px 22px 18px}
+.pool-receipt h3{font-size:15px;margin:12px 0}
+.poolfleet{margin-top:26px}
+.poolpanel table td .badge{margin-inline-end:6px}
+@media(max-width:800px){.pool-detail .programmeta{grid-template-columns:1fr}}

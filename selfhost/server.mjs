@@ -11,7 +11,9 @@ import {pathToFileURL} from 'node:url';
 import {startProdServer} from 'vinext/server/prod-server';
 import {localRuntime} from './runtime.mjs';
 import {migrate,bootstrapWorkspace} from './migrate.mjs';
-import {LocalAuth,localRoles} from './auth.mjs';
+import {LocalAuth,localRoles,roleLabels} from './auth.mjs';
+import {SSOStore} from './sso.mjs';
+import {SCIMService,SCHEMAS,CONTENT as SCIM_CONTENT} from './scim.mjs';
 import {enrollmentMarkup,confirmEnrollmentForm} from './mfa-enrollment.mjs';
 
 const labels={admin:'مدير النظام',planner:'مخطط',reviewer:'مراجع',approver:'معتمد',viewer:'مشاهد'};
@@ -35,7 +37,7 @@ function page(title,content,error='',authenticated=false){
   *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#15253d;font:16px/1.8 system-ui,sans-serif}main{max-width:920px;margin:5vh auto;padding:28px}.brand{font-size:26px;font-weight:800;color:#12584b}h1{font-size:25px;margin:8px 0 20px}h2{font-size:19px}section{background:white;border:1px solid #dce5eb;border-radius:16px;padding:24px;margin:18px 0}form{display:grid;gap:15px;max-width:490px}label{display:grid;gap:5px;font-weight:600}input,select,button{font:inherit;border:1px solid #bccbd6;border-radius:8px;padding:10px;min-width:0}input{direction:ltr;text-align:start;width:100%}input[name=name]{direction:rtl}button{background:#12584b;color:white;border:0;cursor:pointer}a{color:#126655}nav{display:flex;gap:20px;flex-wrap:wrap}.auth-actions{display:flex;gap:12px;flex-wrap:wrap}summary{cursor:pointer;font-weight:700}.muted{color:#5c6b7e;font-size:14px}.error{background:#fff0ef;color:#9c2b20;padding:12px;border-radius:8px}.success{background:#edf9f2;border:1px solid #b5deca;padding:16px;border-radius:10px;overflow-wrap:anywhere}.link{direction:ltr;text-align:left;display:block;word-break:break-all}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-bottom:1px solid #e0e8ee;padding:10px}td form{display:block}td button{padding:6px 10px;font-size:13px}.table{overflow:auto}@media(max-width:600px){main{padding:16px;margin:0}section{padding:18px}}.mfa-scan{margin:20px 0;text-align:center;max-width:340px}.mfa-qr{display:block;width:320px;max-width:100%;height:auto;background:white;margin:0 auto}.mfa-scan figcaption{font-size:14px;color:#5c6b7e;margin:10px 0}.mfa-manual{margin:20px 0;padding:14px;border:1px solid #dce5eb;border-radius:10px}.mfa-manual strong{overflow-wrap:anywhere}:focus-visible{outline:3px solid #3187cc;outline-offset:3px}
   </style><main><div class="brand" dir="ltr">AeroPlan</div><h1>${escape(title)}</h1>${error?`<p class="error" role="alert">${escape(error)}</p>`:''}${content}<p class="muted">تخطيط صيانة الطائرات · النسخة المحلية ${SELFHOST_VERSION}</p></main>${authenticated?'<script type="module" src="/auth/session-page.js"></script>':''}</html>`;
 }
-const loginPage=error=>page('تسجيل الدخول',`<section><form method="post" action="/auth/login">${input('email','البريد الإلكتروني','email','maxlength="200" autocomplete="username"')}${password('password','كلمة المرور','current-password')}${otp(false)}${button('دخول النظام')}</form></section><p class="muted">يُنشئ مالك المساحة حسابات الدخول من الإعدادات ← المستخدمون والصلاحيات.</p>`,error);
+const loginPage=(error,ssoEnabled)=>page('تسجيل الدخول',`<section><form method="post" action="/auth/login">${input('email','البريد الإلكتروني','email','maxlength="200" autocomplete="username"')}${password('password','كلمة المرور','current-password')}${otp(false)}${button('دخول النظام')}</form>${ssoEnabled?'<p class="auth-actions"><a href="/auth/sso/start">الدخول الموحّد للمؤسسة (SSO)</a></p>':''}</section><p class="muted">يُنشئ مالك المساحة حسابات الدخول من الإعدادات ← المستخدمون والصلاحيات.</p>`,error);
 const activatePage=(token,error)=>page('تفعيل الحساب',`<section><p>اختر كلمة مرور لحسابك. رابط التفعيل صالح لمرة واحدة ولمدة 24 ساعة.</p><form method="post" action="/auth/activate"><input type="hidden" name="token" value="${escape(token)}">${password('password','كلمة المرور')}${password('confirm','تأكيد كلمة المرور')}${button('تفعيل الحساب')}</form></section><a href="/auth/login">العودة لتسجيل الدخول</a>`,error);
 const accountPage=(user,isOwner,error)=>page('حسابي',`
 <nav><a href="/">العودة للنظام</a><a href="/auth/mfa">المصادقة الإضافية</a>${isOwner?'<a href="/?settings=team">المستخدمون والصلاحيات</a><a href="/auth/audit">فحص التدقيق الموقع</a>':''}</nav>
@@ -45,6 +47,33 @@ const accountPage=(user,isOwner,error)=>page('حسابي',`
 <form method="post" action="/auth/logout-all" data-auth-action="logout-all">${button('تسجيل الخروج من جميع الأجهزة')}</form>
 </div></section>
 <section><details${error?' open':''}><summary>تغيير كلمة المرور</summary><p class="muted">اختياري. حفظ كلمة مرور جديدة ينهي جميع جلسات حسابك.</p><form method="post" action="/auth/password" data-auth-action="password">${password('current','كلمة المرور الحالية','current-password')}${password('password','كلمة المرور الجديدة')}${password('confirm','تأكيد كلمة المرور الجديدة')}${button('حفظ كلمة المرور وإنهاء جميع الجلسات')}</form></details></section>`,error,true);
+function ssoPage({config,tokens,callbackURL,error,message,issued}){
+ const secrets=tokens.map(t=>`<tr><td>${escape(t.name)}</td><td dir="ltr">${escape(t.created.slice(0,10))}</td><td dir="ltr">${escape((t.last_used||'—').slice(0,19).replace('T',' '))}</td><td>${t.revoked?'ملغى':'نشط'}</td><td>${t.revoked?'':`<form method="post" action="/auth/sso/scim-token/revoke"><input type="hidden" name="id" value="${escape(t.id)}">${button('إلغاء')}</form>`}</td></tr>`).join('');
+ return page('الدخول الموحّد وتزويد المستخدمين',`
+<nav><a href="/auth/account">حسابي</a><a href="/">النظام</a><a href="/?settings=team">المستخدمون والصلاحيات</a></nav>
+${message?`<p class="success" role="status">${escape(message)}</p>`:''}
+${issued?`<section><h2>رمز تزويد SCIM الجديد</h2><p>يظهر هذا الرمز مرة واحدة. استخدمه في مزود الهوية كـ Bearer token، وخزّنه في مخزن أسرار المزود.</p><pre class="link" dir="ltr">${escape(issued)}</pre></section>`:''}
+<section><h2>الدخول الموحّد (OpenID Connect)</h2>
+<p class="muted">يُقبل فقط رمز هوية موقّع من مزود الهوية. يتم إنشاء العضو تلقائيًا عند أول دخول ناجح ضمن النطاقات المسموحة. لا يلغي هذا الإعداد الدخول المحلي.</p>
+<p>عنوان الاستدعاء المُسجل في مزود الهوية:</p><p class="link" dir="ltr">${escape(callbackURL)}</p>
+<form method="post" action="/auth/sso/config">
+<label><span>تفعيل الدخول الموحّد</span><input type="checkbox" name="enabled" value="1" ${config.enabled?'checked':''}></label>
+<label>مُصدر الهوية (Issuer)<input name="issuer" dir="ltr" maxlength="300" value="${escape(config.issuer)}" placeholder="https://idp.example.com"></label>
+<label>معرّف العميل (Client ID)<input name="clientId" dir="ltr" maxlength="200" value="${escape(config.clientId)}"></label>
+<label>سر العميل (Client secret)<input name="clientSecret" type="password" dir="ltr" maxlength="400" autocomplete="new-password" placeholder="${config.hasSecret?'محفوظ ومشفّر — اتركه فارغًا للإبقاء':'مطلوب للتفعيل'}"></label>
+<label>الدور الافتراضي للأعضاء الجدد<select name="defaultRole">${localRoles.map(role=>`<option value="${role}" ${config.defaultRole===role?'selected':''}>${escape(roleLabels[role]||role)}</option>`).join('')}</select></label>
+<label>نطاقات البريد المسموحة (مفصولة بفواصل؛ فارغة = كل النطاقات)<input name="domains" dir="ltr" maxlength="600" value="${escape(config.domains.join(', '))}"></label>
+<label>خريطة مجموعات المزود إلى الأدوار (JSON)<textarea name="roleMap" rows="4" dir="ltr" maxlength="4000" style="font-family:monospace">${escape(JSON.stringify(config.roleMap))}</textarea></label>
+${button('حفظ إعداد الدخول الموحّد')}
+</form>
+<p class="muted">ملاحظة: بروتوكول SAML غير مُفعّل في هذه النسخة (انظر docs/ENTERPRISE_0_51_0_AR.md). الحسابات التي فعّلت مصادقة إضافية محلية تستخدم الدخول المحلي.</p>
+</section>
+<section><h2>تزويد المستخدمين SCIM 2.0</h2>
+<p>عناوين SCIM: <span dir="ltr">/scim/v2/Users</span> و<span dir="ltr">/scim/v2/Groups</span> و<span dir="ltr">/scim/v2/ServiceProviderConfig</span>. المجموعات عرض افتراضي لأدوار المساحة؛ الدور يُضبط على المستخدم.</p>
+<form method="post" action="/auth/sso/scim-token"><label>اسم الرمز<input name="name" required maxlength="100" placeholder="Okta production"></label>${button('إصدار رمز تزويد')}</form>
+<div class="table"><table><thead><tr><th>الاسم</th><th>أُنشئ</th><th>آخر استخدام</th><th>الحالة</th><th></th></tr></thead><tbody>${secrets||'<tr><td colspan="5">لا رموز تزويد.</td></tr>'}</tbody></table></div>
+</section>`,error||'',true);
+}
 async function formData(req){
   if(!String(req.headers['content-type']||'').startsWith('application/x-www-form-urlencoded'))throw Error('نوع طلب غير صالح');
   const parts=[];let size=0;
@@ -81,6 +110,8 @@ export async function startServer(options={}){
   const publicURL=new URL(options.publicURL||process.env.PUBLIC_URL||'http://localhost:8080');
   if(!['http:','https:'].includes(publicURL.protocol)||publicURL.pathname!=='/'||publicURL.search||publicURL.hash||publicURL.username||publicURL.password)throw Error('PUBLIC_URL must be an http(s) origin without a path or credentials');
   runtime.publicOrigin=publicURL.origin;
+  const sso=new SSOStore(db,{dataDir:options.dataDir||runtime.directory||'data'});sso.publicOrigin=publicURL.origin;
+  const scim=new SCIMService(db,{auth});
   const cookie=token=>`aeroplan_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token?28800:0}${publicURL.protocol==='https:'?'; Secure':''}`;
   const wantsJSON=req=>String(req.headers.accept||'').includes('application/json');
   const finishLogout=(req,res,session,all)=>{
@@ -115,7 +146,8 @@ export async function startServer(options={}){
       // The OOOI push route is a machine endpoint: it authenticates with its own bearer
       // credential, so it is exempt from the browser session and CSRF-origin gate.
       const machineRoute=url.pathname==='/api/ingest/oooi';
-      if(!read&&!machineRoute&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
+      const scimRoute=url.pathname.startsWith('/scim/v2/');
+      if(!read&&!machineRoute&&!scimRoute&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
       if(Number(req.headers['content-length']||0)>12*1024*1024){json(res,413,{error:'الطلب أكبر من الحد المسموح'});return}
       if(url.pathname==='/healthz'&&read){
         db.sqlite.prepare('SELECT 1').get();json(res,auth.owner()?200:503,{status:auth.owner()?'ok':'initialization_required',version:SELFHOST_VERSION,buildFingerprint:runtime.buildFingerprint,backups:backups.health()});return;
@@ -129,6 +161,11 @@ export async function startServer(options={}){
       }
       if(read&&sessionAssets.has(url.pathname)){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});res.end(sessionAssets.get(url.pathname));return}
       if(!auth.owner()){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير وتفعيل عضويته، ثم حدّث هذه الصفحة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
+      if(scimRoute){
+        if(!['GET','POST','PUT','PATCH','DELETE'].includes(req.method)){json(res,405,{schemas:[SCHEMAS.error],detail:'الطريقة غير مسموحة',status:'405'});return}
+        let body;if(!read){let text='';for await(const chunk of req){text+=chunk.toString();if(Buffer.byteLength(text)>65536){json(res,413,{schemas:[SCHEMAS.error],detail:'الطلب أكبر من الحد المسموح',status:'413'});return}}if(text.trim()){try{body=JSON.parse(text)}catch{json(res,400,{schemas:[SCHEMAS.error],detail:'JSON غير صالح',scimType:'invalidSyntax',status:'400'});return}}}
+        try{const result=await scim.handle({method:req.method,pathname:url.pathname,query:Object.fromEntries(url.searchParams),body,authorization:req.headers.authorization});res.writeHead(result.status||200,{'Content-Type':SCIM_CONTENT});res.end(result.status===204?'':JSON.stringify(result.body));}catch(e){json(res,e.status||400,{schemas:[SCHEMAS.error],detail:String(e.message).slice(0,300),status:String(e.status||400),...(e.scimType?{scimType:e.scimType}:{})})}return;
+      }
       const session=auth.session(req.headers.cookie),user=session?.user;if(user&&auth.requiresMFA(user.id)&&!auth.mfa.state(user.id).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
       if(url.pathname==='/api/local-audit'){if(!user||user.id!==auth.owner().id){json(res,user?403:401,{error:'فحص وتصدير التدقيق متاحان للمالك'});return}if(!read){json(res,405,{error:'الفحص يتطلب GET'});return}try{if(url.searchParams.get('format')==='export'){res.setHeader('Content-Disposition','attachment; filename=\"AeroPlan-signed-audit.json\"');json(res,200,auditIntegrity.export())}else json(res,200,auditIntegrity.verify())}catch(e){json(res,409,{valid:false,error:e.message})}return}
       if(url.pathname==='/api/local-services'||url.pathname==='/api/local-metrics'){
@@ -148,7 +185,33 @@ export async function startServer(options={}){
         if(read){
           if(['/auth/logout','/auth/logout-all','/auth/password'].includes(url.pathname)){res.setHeader('Allow','POST');json(res,405,{error:'هذا الإجراء يتطلب POST'});return}
           if(url.pathname==='/auth/session'){if(!user)json(res,401,{error:'يلزم تسجيل الدخول'});else json(res,200,{userId:user.id,sessionId:session.scope});return}
-          if(url.pathname==='/auth/login'){if(user)redirect(res,'/');else html(res,200,loginPage());return}
+          if(url.pathname==='/auth/login'){if(user)redirect(res,'/');else html(res,200,loginPage('',sso.config().enabled));return}
+          if(url.pathname==='/auth/sso/start'){
+            if(user){redirect(res,'/');return}
+            try{const begun=await sso.begin(url.searchParams.get('returnTo')||'/');res.setHeader('Set-Cookie','aeroplan_sso='+begun.state+'; HttpOnly; SameSite=Lax; Path=/auth/sso; Max-Age=600'+(publicURL.protocol==='https:'?'; Secure':''));redirect(res,begun.url)}
+            catch(e){html(res,400,loginPage(String(e.message).slice(0,300),sso.config().enabled))}
+            return;
+          }
+          if(url.pathname==='/auth/sso/callback'){
+            if(user){redirect(res,'/');return}
+            const jars=Object.fromEntries(String(req.headers.cookie||'').split(';').map(v=>v.trim()).filter(Boolean).map(v=>{const i=v.indexOf('=');return i<0?[v,'']:[v.slice(0,i),decodeURIComponent(v.slice(i+1))]}));
+            if(url.searchParams.get('error')){html(res,401,loginPage('رفض مزود الهوية تسجيل الدخول',sso.config().enabled));return}
+            try{
+              const identity=await sso.complete({code:url.searchParams.get('code')||'',state:url.searchParams.get('state')||'',expectedState:jars.aeroplan_sso||''});
+              let account=auth.externalFind(identity.email);
+              if(account){const member=auth.membership(account.id);if(!account.enabled||member?.state!=='active')throw Error('حسابك غير مفعّل أو العضوية معطلة')}
+              else account=auth.externalProvision({email:identity.email,name:identity.name,role:identity.role,source:'sso'});
+              const signed=auth.issueSession(account.id);
+              res.setHeader('Set-Cookie',[cookie(signed.token),'aeroplan_sso=; HttpOnly; SameSite=Lax; Path=/auth/sso; Max-Age=0']);
+              redirect(res,signed.needsMFASetup?'/auth/mfa':identity.returnTo);
+            }catch(e){html(res,401,loginPage(String(e.message).slice(0,300),sso.config().enabled))}
+            return;
+          }
+          if(url.pathname==='/auth/sso'){
+            if(!user){redirect(res,'/auth/login');return}
+            if(user.id!==auth.owner()?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
+            html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI()}));return;
+          }
           if(url.pathname==='/auth/activate'){html(res,200,activatePage(url.searchParams.get('token')||''));return}
           if(!user){redirect(res,'/auth/login');return}
           if(url.pathname==='/auth/audit'){if(user.id!==auth.owner().id){json(res,403,{error:'فحص التوقيع متاح للمالك'});return}try{const v=auditIntegrity.verify();html(res,200,page('سلامة سجل التدقيق',`<nav><a href="/auth/account">حسابي</a></nav><section><h2>اجتاز التحقق</h2><p>عدد الأحداث الموقعة: ${v.events}</p><p>وقت الفحص: ${escape(v.checkedAt)}</p><p>بصمة مفتاح التحقق:</p><p dir="ltr">${escape(v.anchor.keyId)}</p><p>يبدأ إثبات السلسلة من وقت تهيئة التوقيع. احتفظ بالبصمة وتصدير موقع في مكان مستقل لمراجعة السجل لاحقًا.</p><a href="/api/local-audit?format=export">تنزيل سجل موقع قابل للتحقق المستقل</a></section>`,undefined,true))}catch(e){html(res,409,page('فشل تحقق التدقيق','<section><p>توقف عن اعتماد هذا السجل حتى معالجة نتيجة الفحص.</p></section>',e.message,true))}return}if(url.pathname==='/auth/mfa'){html(res,200,mfaPage(auth,user));return}if(url.pathname==='/auth/account'){html(res,200,accountPage(user,user.id===auth.owner().id));return}
@@ -168,6 +231,20 @@ export async function startServer(options={}){
             if(url.pathname==='/auth/mfa/policy'){auth.requireOwner(user);await auth.proveMFA(user,form.current,form.otp);auth.setMFAPolicy(user,localRoles.filter(role=>form['role_'+role]==='1'));html(res,200,mfaPage(auth,user));return}
             json(res,404,{error:'الإجراء غير موجود'});return;
           }catch(e){html(res,400,mfaPage(auth,user,{error:e.message}));return}finally{expensive--}
+        }
+        if(url.pathname.startsWith('/auth/sso/')){
+          if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}
+          if(user.id!==auth.owner()?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
+          if(expensive>=1&&url.pathname==='/auth/sso/config'){json(res,429,{error:'الخادم مشغول؛ أعد المحاولة'});return}
+          try{
+            if(url.pathname==='/auth/sso/config'){
+              const config=await sso.configure(user,{enabled:form.enabled==='1',issuer:form.issuer,clientId:form.clientId,clientSecret:form.clientSecret,defaultRole:form.defaultRole,domains:form.domains,roleMap:form.roleMap,clearSecret:form.clearSecret==='1'});
+              html(res,200,ssoPage({config,tokens:scim.tokens(),callbackURL:sso.redirectURI(),message:'حُفظ إعداد الدخول الموحّد'}));return;
+            }
+            if(url.pathname==='/auth/sso/scim-token'){const issued=scim.issueToken(user,form.name);html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),issued:issued.token,message:'أُصدر رمز تزويد جديد'}));return}
+            if(url.pathname==='/auth/sso/scim-token/revoke'){scim.revokeToken(user,form.id);html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),message:'أُلغي رمز التزويد'}));return}
+            json(res,404,{error:'الإجراء غير موجود'});return;
+          }catch(e){html(res,400,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
         }
         if(url.pathname==='/auth/login'||url.pathname==='/auth/activate'||url.pathname==='/auth/password'){
           // Bound memory use for password hashing instead of admitting an unbounded queue.
@@ -200,7 +277,7 @@ export async function startServer(options={}){
         json(res,404,{error:'المسار غير موجود'});return;
       }
       if(!user&&!machineRoute){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}
-      for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-')||machineRoute&&name==='cookie')delete req.headers[name];
+      for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-')||(machineRoute||scimRoute)&&name==='cookie')delete req.headers[name];
       if(user){req.headers['oai-authenticated-user-id']=user.id;
       req.headers['oai-authenticated-user-email']=user.email;}
       // Origin was checked against PUBLIC_URL above. Internal Node requests use http.

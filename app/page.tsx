@@ -14,6 +14,7 @@ import {AircraftCatalogProvider} from './components/AircraftCatalogProvider';
 import SettingsHub from './components/SettingsHub';
 import IngestTokens from './components/IngestTokens';
 import Leasing from './components/Leasing';
+import RepairPools from './components/RepairPools';
 import FieldWork from './components/FieldWork';
 import FleetPlanning from './components/FleetPlanning';
 import AircraftReferences from './components/AircraftReferences';
@@ -198,6 +199,7 @@ export default function Page(){const [exportContext,setExportContext]=useState<a
  {tab==='ad_directives'&&<AirworthinessDirectives permissions={session?.permissions||[]} onChanged={async()=>{await refresh(true)}}/>}
  {tab==='aircraft_certificates'&&<AircraftCertificates permissions={session?.permissions||[]} onChanged={async()=>{await refresh(true)}}/>}
  {tab==='leasing'&&<Leasing permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
+ {tab==='repairpools'&&<RepairPools permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
  {tab==='fieldwork'&&<FieldWork permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
  {tab==='fleetplan'&&<FleetPlanning/>}
  {tab==='task'&&<section className="panel"><div className="toolbar"><Search size={17}/><input placeholder="بحث باسم المهمة أو المرجع…" value={query} onChange={e=>{setPage(1);setQuery(e.target.value)}}/><select value={filter} onChange={e=>{setPage(1);setFilter(e.target.value)}}><option value="all">كل الحالات</option>{Object.entries(states).map(([k,v]:any)=><option value={k} key={k}>{v}</option>)}</select><button type="button" className={onlyMyTasks?'primary':'secondary'} aria-pressed={onlyMyTasks} onClick={()=>setOnlyMyTasks(v=>!v)}>مهامي المعيّنة ({myTasksCount})</button></div>{(()=>{const bulkAction=computeBulkAction();const showBulkBar=selectedTaskObjects.length>0&&(can('edit_planning')||bulkAction);if(!showBulkBar)return null;return <div className="bulk-bar"><span>تم تحديد {selectedTaskObjects.length} مهام</span>{selectedAircraftIds.length>1&&can('edit_planning')&&<small className="error-text">اختر مهام لطائرة واحدة فقط لإنشاء حزمة عمل.</small>}<div className="bulk-bar-actions">{bulkAction&&<button type="button" className="primary" disabled={saving} onClick={()=>bulkWorkflow(bulkAction.action)}>{bulkAction.label}</button>}{can('edit_planning')&&<button type="button" className="primary" disabled={!canBuildPackageFromSelection} onClick={()=>{const planeId=selectedAircraftIds[0];const ids=selectedTaskObjects.map(t=>t.id);setSelectedTaskIds([]);setDraftPackagePreset({aircraftId:planeId,taskIds:ids});nav('packages')}}><PackagePlus size={16}/> إنشاء حزمة عمل ({selectedTaskObjects.length})</button>}<button type="button" className="secondary" onClick={()=>setSelectedTaskIds([])}>إلغاء التحديد</button></div></div>})()}{taskTable(visibleTasks,true)}<div className="opactions pagination"><button className="secondary" disabled={page<=1} onClick={()=>setPage(page-1)}>السابق</button><span>صفحة {page} · {paging?.total??0} مهمة مطابقة</span><button className="secondary" disabled={page*50>=(paging?.total??0)} onClick={()=>setPage(page+1)}>التالي</button></div></section>}

@@ -3,6 +3,7 @@ import {randomBytes,randomUUID,createHash,scrypt as scryptCallback,timingSafeEqu
 import {promisify} from 'node:util';
 const scrypt=promisify(scryptCallback),hash=value=>createHash('sha256').update(value).digest('hex');
 export const localRoles=['admin','planner','reviewer','approver','viewer'];
+export const roleLabels={admin:'مدير النظام',planner:'مخطط',reviewer:'مراجع',approver:'معتمد',viewer:'مشاهد'};
 export function emailAddress(value){const email=String(value||'').trim().toLowerCase();if(email.length>200||!/^\S+@[^\s@]+\.[^\s@]+$/.test(email)||/[\x00-\x20<>"'\\]/.test(email))throw Error('أدخل بريدًا إلكترونيًا صالحًا');return email}
 export function passwordPolicy(value){if(typeof value!=='string'||value.length<12||value.length>128)throw Error('كلمة المرور مطلوبة بطول 12 إلى 128 حرفًا');return value}
 async function encodePassword(password){passwordPolicy(password);const salt=randomBytes(16),key=await scrypt(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});return salt.toString('hex')+':'+Buffer.from(key).toString('hex')}
@@ -107,4 +108,68 @@ export class LocalAuth{
   });
  }
  accounts(actor){this.requireOwner(actor);return this.sql.prepare("SELECT u.id,u.email,u.name,u.password IS NOT NULL AS enrolled,u.enabled,m.role,m.state FROM _local_users u LEFT JOIN members m ON m.user_id=u.id AND m.workspace_id='maintenance-department' ORDER BY u.created").all().map(r=>({...r}))}
+
+ // ---- externally provisioned identities (SSO / SCIM) ----
+ // These methods are only called by trusted server code after a signed identity
+ // assertion or an owner-issued SCIM token has been verified. They never accept
+ // a role or state that the browser chose.
+ externalFind(email){email=emailAddress(email);return this.sql.prepare('SELECT id,email,name,enabled,created FROM _local_users WHERE email=?').get(email)||null}
+ externalProvision({email,name,role,source='sso'}){
+  email=emailAddress(email);name=String(name||email).trim().slice(0,100)||email;
+  if(!localRoles.includes(role))throw Error('دور غير صالح');
+  return this.transaction(()=>{
+   if(this.sql.prepare('SELECT id FROM _local_users WHERE email=?').get(email))throw Error('الحساب موجود مسبقًا؛ أعد ربطه من إعدادات المستخدمين');
+   const prior=this.sql.prepare("SELECT * FROM members WHERE workspace_id='maintenance-department' AND email=?").get(email);
+   if(prior?.user_id)throw Error('العضوية مرتبطة بهوية أخرى؛ لن يُعاد ربطها تلقائيًا');
+   const id='local:'+randomUUID(),created=new Date().toISOString();
+   this.sql.prepare('INSERT INTO _local_users(id,email,name,password,enabled,created) VALUES(?,?,?,NULL,1,?)').run(id,email,name,created);
+   if(prior)this.sql.prepare('UPDATE members SET user_id=?,role=?,state=?,updated=? WHERE id=?').run(id,role,'active',created,prior.id);
+   else this.sql.prepare("INSERT INTO members VALUES(?,'maintenance-department',?,?,?,?,?,?)").run(randomUUID(),email,id,role,'active',created,created);
+   this.audit('system:'+source,source+'-provision',id);
+   return this.user(id);
+  });
+ }
+ externalRename(id,name){
+  name=String(name||'').trim().slice(0,100);if(!name)throw Error('اسم المستخدم مطلوب');
+  return this.transaction(()=>{const user=this.user(id);if(!user)throw Error('الحساب غير موجود');this.sql.prepare('UPDATE _local_users SET name=? WHERE id=?').run(name,id);this.audit('system:scim','scim-rename',id);return this.user(id)});
+ }
+ externalSetRole(id,role){
+  if(!localRoles.includes(role))throw Error('دور غير صالح');
+  return this.transaction(()=>{
+   const user=this.user(id);if(!user)throw Error('الحساب غير موجود');
+   if(user.id===this.owner()?.id)throw Error('صلاحيات المالك محمية ولا يمكن تغيير دوره');
+   const member=this.membership(id);if(!member)throw Error('العضوية غير موجودة');
+   this.sql.prepare('UPDATE members SET role=?,updated=? WHERE id=?').run(role,new Date().toISOString(),member.id);
+   this.audit('system:scim','scim-role',id);
+   return this.user(id);
+  });
+ }
+ externalSetState(id,active){
+  return this.transaction(()=>{
+   const user=this.user(id);if(!user)throw Error('الحساب غير موجود');
+   if(user.id===this.owner()?.id)throw Error('صلاحيات المالك محمية ولا يمكن تعطيله');
+   const member=this.membership(id);if(!member)throw Error('العضوية غير موجودة');
+   const now=new Date().toISOString();
+   this.sql.prepare('UPDATE _local_users SET enabled=? WHERE id=?').run(active?1:0,id);
+   this.sql.prepare('UPDATE members SET state=?,updated=? WHERE id=?').run(active?'active':'disabled',now,member.id);
+   if(!active)this.sql.prepare('DELETE FROM _local_sessions WHERE user_id=?').run(id);
+   this.audit('system:scim',active?'scim-enable':'scim-disable',id);
+   return this.user(id);
+  });
+ }
+ // A signed single sign-on identity still passes the local account gates.
+ // A locally enrolled second factor is never bypassed: such accounts must use
+ // the local password flow (see docs/ENTERPRISE_0_51_0_AR.md).
+ issueSession(userId){
+  const user=this.user(userId),member=this.membership(userId);
+  if(!user?.enabled||member?.state!=='active')throw Error('الحساب غير مفعّل أو العضوية معطلة');
+  if(this.mfa.state(userId).enabled)throw Error('هذا الحساب محمي بمصادقة إضافية محلية؛ استخدم الدخول المحلي');
+  return this.transaction(()=>{
+   const token=randomBytes(32).toString('hex'),now=Date.now();
+   this.sql.prepare('DELETE FROM _local_sessions WHERE expires<=?').run(now);
+   this.sql.prepare('INSERT INTO _local_sessions VALUES(?,?,?,?)').run(hash(token),user.id,now+8*60*60*1000,now);
+   this.audit(user.id,'sso-login',user.id);
+   return {token,user:this.user(user.id),needsMFASetup:this.requiresMFA(user.id)};
+  });
+ }
 }

@@ -11,6 +11,8 @@ export const dynamic='force-dynamic';
 function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(!d)return null;
  if(kind==='lease_contract'||kind==='damage_finding')return d.aircraftId?[d.aircraftId]:[];
+ if(['repair_order','repair_receipt','pool_loan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
+ if(kind==='component_pool')return [];
  if(['storage_plan','return_to_service','sector_plan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
  if(kind==='engineering_change'){
   if(d.aircraftId)return [d.aircraftId];

@@ -95,6 +95,17 @@ try{
   let ownerCookie=await login('docker-owner@example.test');
   const state=await (await request('/api/data',{cookie:ownerCookie})).json();assert.equal(state.session.role,'admin');assert.equal(state.session.authProvider,'local');
   const ownerId=state.session.userId,epoch=state.session.recoveryEpoch;
+  // Enterprise identity wiring: SCIM is a machine route with its own bearer token,
+  // and the SSO settings page is owner-only.
+  await request('/scim/v2/Users',{status:401});
+  await request('/scim/v2/Users',{headers:{authorization:'Bearer scim_'+'x'.repeat(40)},status:401});
+  const ssoSettings=await request('/auth/sso',{cookie:ownerCookie});assert.match(await ssoSettings.text(),/الدخول الموحّد/);
+  const ssoSaved=await (await request('/auth/sso/config',{cookie:ownerCookie,form:form({issuer:'https://idp.example.test',clientId:'aeroplan-http',clientSecret:'synthetic-http-secret',defaultRole:'viewer',domains:'example.test',roleMap:'{}'})})).text();assert.match(ssoSaved,/حُفظ إعداد الدخول الموحّد/);
+  const scimPage=await (await request('/auth/sso/scim-token',{cookie:ownerCookie,form:form({name:'HTTP SYNTHETIC SCIM'})})).text();
+  const scimToken=scimPage.match(/scim_[A-Za-z0-9_-]{30,}/)?.[0];assert(scimToken,'issuing a SCIM token must display it once');
+  const provider=await (await request('/scim/v2/ServiceProviderConfig',{headers:{authorization:'Bearer '+scimToken}})).json();assert.equal(provider.patch.supported,true);assert.equal(provider.bulk.supported,false);
+  const scimList=await (await request('/scim/v2/Users',{headers:{authorization:'Bearer '+scimToken}})).json();assert.equal(scimList.schemas[0],'urn:ietf:params:scim:api:messages:2.0:ListResponse');assert(Array.isArray(scimList.Resources));assert.equal(scimList.Resources.some(user=>user.userName==='docker-owner@example.test'),true);
+  await request('/scim/v2/Users',{headers:{authorization:'Bearer '+scimToken},body:{userName:'not-an-email'},status:400});
   const minted=await (await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'create',label:'HTTP SYNTHETIC ACARS'}})).json();assert.match(minted.token,/^aero_[A-Za-z0-9_-]{43}$/);checks++;
   const pushed=await (await request('/api/ingest/oooi',{body:{messages:[{externalId:'HTTP-SYN-1',registration:'HTTP-UNKNOWN',flightNumber:'SYN1',from:'AAA',to:'BBB',out:'2026-11-05T08:00:00.000Z',off:'2026-11-05T08:10:00.000Z',on:'2026-11-05T09:40:00.000Z',in:'2026-11-05T09:55:00.000Z'}]},headers:{authorization:'Bearer '+minted.token}})).json();assert.equal(pushed.invalid,1);assert.match(pushed.messages[0].error,/تسجيل الطائرة/);checks+=2;
   await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'revoke',id:minted.id}});
