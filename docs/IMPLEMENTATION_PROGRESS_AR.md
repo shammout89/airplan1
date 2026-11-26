@@ -1,5 +1,12 @@
 # سجل تقدم AeroPlan 0.17.1 — إصلاح النسخ الاحتياطية لأنواع الأسطول والمطارات
 
+## 2026-11-26 — P1 جزئي: ترابط الطلبات وتضييق أنواع الصلاحيات
+
+- **نُفِّذ:** `X-Request-Id` على مساري Worker والبوابة مع تحقق من صيغة المعرّف، وسجل `event:request` يستخدم المعرّف نفسه؛ `AccessContext`/`AccessDb` صريحة في `lib/access.ts` (اللينت 3251→3250).
+- **لم يُنفَّذ:** مخططات zod لـ42 مسار كتابة، ترقيم SQL للمسار الافتراضي، حد معدل عام، قياس تغطية c8. الأسباب في `docs/P1_ROBUSTNESS_0_52_0_AR.md`.
+- **الأدلة:** `npx tsc --noEmit` نجح؛ `npm run lint:gate` 3250/197؛ `npm run build:docker` نجح؛ `npm run test:docker` 53 مجموعة؛ `node selfhost/http.test.mjs` 267 فحصاً.
+
+
 ## 2026-11-26 — P0: أمن وسلامة الإصدار (0.52.0)
 
 - **بوابة اعتماديات:** حُذف `audit=false`، وأُضيفت `npm audit --omit=dev --audit-level=high` وDependabot الأسبوعي. النتيجة: `found 0 vulnerabilities`.

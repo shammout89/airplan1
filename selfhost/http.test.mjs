@@ -149,6 +149,11 @@ try{
   assert.equal(documentHeaders.get('x-content-type-options'),'nosniff');
   assert.match(documentHeaders.get('permissions-policy')||'',/camera=\(\)/);
   assert.equal((await request('/api/data',{cookie:ownerCookie})).headers.get('x-content-type-options'),'nosniff');
+  // P1 gate: request correlation is echoed on every response and trusted only in our own format.
+  const correlation=(await request('/api/data',{cookie:ownerCookie,headers:{'x-request-id':'test-request-id-0001'}})).headers;
+  assert.equal(correlation.get('x-request-id'),'test-request-id-0001');
+  const generated=(await request('/api/data',{cookie:ownerCookie,headers:{'x-request-id':'not valid; injected'}})).headers.get('x-request-id')||'';
+  assert.match(generated,/^[0-9a-f-]{36}$/);
   const asset=home.match(/(?:src|href)="([^"\s]+\.(?:js|css))"/)?.[1];assert(asset,'SSR must reference a client asset');
   assert((await (await request(asset,{cookie:ownerCookie})).arrayBuffer()).byteLength>0);
   await request('/api/data',{cookie:ownerCookie,body:{kind:'aircraft',data:{}},headers:{origin:'https://evil.test'},status:403});

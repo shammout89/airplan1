@@ -7,11 +7,16 @@ import {AircraftScopePolicy,DEFAULT_AIRCRAFT_SCOPE,extractScopedAircraftIds,norm
 import {programToday} from './program';
 import {WORKSPACE_ID} from './workspace';
 const WORKSPACE=WORKSPACE_ID;
+// Explicit domain shape for the authorization context. The database handle stays
+// dynamically typed (Drizzle/D1 union) but every field the routes rely on is typed.
+export type AccessRecordRow={id:string;kind?:string;owner?:string;updated?:string;data:unknown};
+export type AccessDb=ReturnType<typeof getDb>;
+export type AccessContext={db:AccessDb;userId:string;email:string;role:string;workspace:{id:string;name:string;ownerUserId:string};scope:string;isOwner:boolean;permissions:string[];aircraftScope:AircraftScopePolicy;memberId:string;memberUpdated:string;grantProof:string|null};
 // The verified site owner comes from server configuration, never from the
 // request. AEROPLAN_OWNER_EMAIL accepts one address or a comma-separated list.
 // Never grant administration to the first visitor.
 function configuredOwners(){return (process.env.AEROPLAN_OWNER_EMAIL||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean)}
-export async function access(){
+export async function access():Promise<AccessContext>{
  const h=await headers();const userId=h.get('oai-authenticated-user-id');const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase();
  if(!userId||!email)throw new AccessError('يلزم تسجيل الدخول',401);
  const db=getDb();let ws=(await db.select().from(workspaces).where(eq(workspaces.id,WORKSPACE)))[0];
@@ -26,17 +31,17 @@ export async function access(){
  if(!member||member.state!=='active')throw new AccessError('حسابك غير مضاف لمساحة العمل أو تم تعطيله');
  const base=rolePermissions[member.role]||[];const grant=ws.ownerUserId===userId?null:(await db.select().from(extensionItems).where(and(eq(extensionItems.workspaceId,WORKSPACE),eq(extensionItems.kind,'access_grant'),eq(extensionItems.state,'approved'),sql`json_extract(${extensionItems.data},'$.userId')=${userId}`)).orderBy(desc(extensionItems.updated)).limit(1))[0];let permissions=base;let aircraftScope:AircraftScopePolicy=DEFAULT_AIRCRAFT_SCOPE;if(grant){const policy=JSON.parse(grant.data);if(!Array.isArray(policy.permissions))throw new AccessError('تعذر توثيق سياسة صلاحيات العضو');permissions=policy.validUntil&&policy.validUntil<programToday()?['read']:permissionCeiling(member.role).filter(p=>policy.permissions.includes(p));try{aircraftScope=normalizeAircraftScope(policy)}catch{aircraftScope=policy?.aircraftScopeMode==='restricted'?{mode:'restricted',aircraftIds:[],models:[]}:DEFAULT_AIRCRAFT_SCOPE}}return {db,userId,email,role:member.role,workspace:ws,scope:WORKSPACE,isOwner:ws.ownerUserId===userId,permissions,aircraftScope,memberId:member.id,memberUpdated:member.updated,grantProof:grant?grant.id+':'+grant.etag:null};
 }
-export async function requireAircraftIdInScope(a:{db:any,scope:string,isOwner?:boolean,aircraftScope?:AircraftScopePolicy},aircraftId:string|null|undefined){
+export async function requireAircraftIdInScope(a:AccessContext,aircraftId:string|null|undefined){
  if(a.isOwner||!a.aircraftScope||a.aircraftScope.mode!=='restricted')return;
  if(!aircraftId)throw new AccessError('ليس لديك صلاحية على هذا الإجراء خارج نطاق طائراتك',403);
  const row=(await a.db.select().from(records).where(and(eq(records.id,aircraftId),eq(records.owner,a.scope),eq(records.kind,'aircraft'))))[0];
  if(!row)throw new AccessError('الطائرة غير موجودة',404);
  requireAircraftInScope(a,{id:row.id,...JSON.parse(row.data)});
 }
-export async function scopedAircraftSet(a:{db:any,scope:string,isOwner?:boolean,aircraftScope?:AircraftScopePolicy},planesInput?:any[]):Promise<Set<string>|null>{
+export async function scopedAircraftSet(a:AccessContext,planesInput?:any[]):Promise<Set<string>|null>{
  if(a.isOwner||!a.aircraftScope||a.aircraftScope.mode!=='restricted')return null;
  const rows=planesInput||(await a.db.select().from(records).where(and(eq(records.owner,a.scope),eq(records.kind,'aircraft'))));
- const normalized=rows.map((r:any)=>{const d=typeof r.data==='string'?JSON.parse(r.data):(r.data||r);return {id:r.id,model:d.model,type:d.type,name:d.name}});
+ const normalized=rows.map((r:any)=>{const raw:any=r.data,d=typeof raw==='string'?JSON.parse(raw):(raw||r);return {id:r.id,model:d.model,type:d.type,name:d.name}});
  return extractScopedAircraftIds(a.aircraftScope,normalized);
 }
 export function checkOrigin(req:Request){const origin=req.headers.get('origin');if(!origin)throw new AccessError('طلب غير مسموح');let originUrl:URL;try{originUrl=new URL(origin)}catch{throw new AccessError('طلب غير مسموح')}const reqUrl=new URL(req.url);if(originUrl.origin===reqUrl.origin)return;const host=(req.headers.get('x-forwarded-host')||req.headers.get('host')||'').split(',')[0].trim();if(host&&originUrl.host===host)return;throw new AccessError('طلب غير مسموح')}

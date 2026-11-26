@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.52.0",
- "updatedAt": "2026-11-26T08:50:15.783Z",
+ "updatedAt": "2026-11-26T09:04:09.888Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.22.3 / Linux / SQLite",
  "sourceFingerprint": "beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "p0-security-and-quality-gates-software-verified",
+ "currentPhase": "p1-partial-request-correlation-and-access-typing",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files; new and refactored UX modules (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx) pass eslint cleanly with 0 errors and 0 warnings.",
@@ -692,7 +692,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P0 gates are software-verified in 0.52.0. Next: P1 (zod input schemas, /api/data pagination, API rate limiting, coverage measurement, any reduction at the permission/route boundary, requestId).",
+ "nextAction": "P1 is partially delivered (requestId, access typing). Remaining P1: per-route zod write schemas with payload tests, SQL-level pagination with scope filtering, configurable API rate limiting under load tests, and c8 coverage with a graded gate.",
  "checkpoints": [
   {
    "id": "recovered-source",
@@ -1496,6 +1496,29 @@
     "cspOnDocument": "asserted in selfhost/http.test.mjs"
    },
    "limitations": "Docker image build and in-container HTTP checks not executed (Docker unavailable); no browser pixel check of CSP; self-hosted workspace id remains a literal in selfhost/*.mjs."
+  },
+  {
+   "id": "p1-partial-0.52.0-2026-11-26",
+   "status": "software_verified_partial",
+   "at": "2026-11-26T09:04:09.888Z",
+   "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
+   "delivered": [
+    "requestId correlation on both request paths with structured log and 2 new HTTP assertions",
+    "explicit AccessContext/AccessDb typing at the authorization boundary (lint 3251 -> 3250)"
+   ],
+   "notDelivered": [
+    "zod schemas for the 42 write routes",
+    "SQL pagination for the default /api/data payload",
+    "general API rate limiting",
+    "measured coverage with c8"
+   ],
+   "results": {
+    "typescript": "passed",
+    "lintGate": "3250/197 equals updated baseline",
+    "productionBuild": "passed",
+    "regressionSuites": 53,
+    "productionHttpChecks": 267
+   }
   }
  ],
  "lastRecovery": {
