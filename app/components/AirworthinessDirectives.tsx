@@ -4,6 +4,7 @@ import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Downloa
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
 import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies} from '../../lib/fleet-compliance';
+import {COLORS} from '../../lib/design-tokens';
 
 interface DirectiveData{
  directiveNumber:string;
@@ -84,8 +85,8 @@ interface ComplianceModalState{
 }
 
 const statusIcons:Record<string,LucideIcon>={compliant:Check,in_progress:Clock,overdue:AlertTriangle,not_applicable:MinusCircle};
-const statusColors:Record<string,string>={compliant:'#15803d',in_progress:'#1e73be',overdue:'#b91c1c',not_applicable:'#6b7280'};
-const dueColors:Record<string,string>={overdue:'#b91c1c',due_soon:'#b45309',ok:'#15803d'};
+const statusColors:Record<string,string>={compliant:COLORS.success,in_progress:COLORS.info,overdue:COLORS.danger,not_applicable:COLORS.neutral};
+const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 const dueLabels:Record<string,string>={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
 const stateLabels:Record<string,string>={active:'ساري',superseded:'مُستبدل بإصدار أحدث',cancelled:'ملغى من الجهة المصدرة'};
 const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModelsText:'',recurring:false,recurringIntervalDays:'',supersedesNumber:'',sourceReference:'',sourceDocumentVersionId:'',complianceMethod:''});
@@ -332,20 +333,20 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?'لا نتائج مطابقة للتصفية':'لا توجد توجيهات بعد'}</h3><p>{matrix.length?'عدّل البحث أو الفلاتر لعرض التوجيهات.':'أضف أول توجيه إلزامي لبدء تتبّع الامتثال.'}</p></div>:
  <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>النوع</th><th>الموضوع</th><th>الجهة</th><th>الفئة</th><th>الإصدار</th><th>الموعد</th><th>الاستحقاق القادم</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
  <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCell=row.aircraft.map(c=>c.forecast).filter(f=>f?.nextDueDate).sort((a,b)=>String(a!.nextDueDate)<String(b!.nextDueDate)?-1:1)[0];const models=(d.applicableModels||[]).join('، ');return <tr key={row.directive.id}>
-  <td><strong className="mono">{d.directiveNumber}</strong>{d.recurring===true&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {d.recurringIntervalDays}ي</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:'#64748b',fontSize:10}}>تطبق على: {models}</small>}</td>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.recurring===true&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {d.recurringIntervalDays}ي</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>تطبق على: {models}</small>}</td>
   <td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
   <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
   <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
   <td style={{fontSize:11}}>{categories.find(c=>c.id===d.complianceCategory)?.label||'—'}</td>
   <td className="mono">{d.revision||'—'}</td><td className="mono">{d.deadline||'—'}</td>
   <td className="mono" title={nextDueCell?.basis||''}>{nextDueCell?.nextDueDate||'—'}</td>
-  {row.aircraft.filter(cell=>shownAircraft.some(p=>p.id===cell.aircraft.id)).map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||'#6b7280';const due=cell.forecast?.dueState;const dueColor=due?dueColors[due]:null;const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;const inScope=directiveApplies(row.directive,cell.aircraft.data?.model||'');const tip=[cell.compliance?.plannedDate?'مخطط: '+cell.compliance.plannedDate:'',cell.compliance?.dueDate?'استحقاق: '+cell.compliance.dueDate:'',due?dueLabels[due]+(cell.forecast?.basis?' — '+cell.forecast.basis:''):'',(cell.compliance?.notes||'').slice(0,120),!inScope?'خارج نطاق الطراز المعلن للتوجيه':''].filter(Boolean).join('\n');return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
+  {row.aircraft.filter(cell=>shownAircraft.some(p=>p.id===cell.aircraft.id)).map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||COLORS.neutral;const due=cell.forecast?.dueState;const dueColor=due?dueColors[due]:null;const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;const inScope=directiveApplies(row.directive,cell.aircraft.data?.model||'');const tip=[cell.compliance?.plannedDate?'مخطط: '+cell.compliance.plannedDate:'',cell.compliance?.dueDate?'استحقاق: '+cell.compliance.dueDate:'',due?dueLabels[due]+(cell.forecast?.basis?' — '+cell.forecast.basis:''):'',(cell.compliance?.notes||'').slice(0,120),!inScope?'خارج نطاق الطراز المعلن للتوجيه':''].filter(Boolean).join('\n');return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
    <div style={{display:'inline-flex',alignItems:'center',gap:4}} title={tip||undefined}>
     {dueColor&&due&&<span aria-label={`حالة الاستحقاق ${d.directiveNumber} للطائرة ${aircraftName}: ${dueLabels[due]||''}`} style={{width:8,height:8,borderRadius:'50%',background:dueColor,display:'inline-block',flexShrink:0}}/>}
     {can?<select aria-label={`حالة امتثال ${d.directiveNumber} للطائرة ${aircraftName}`} value={cell.compliance?.status||''} onChange={e=>void handleStatusChange(row,cell,e.target.value)} disabled={busy} style={{fontSize:10,padding:'2px 4px',borderColor:color,color}}>
      <option value="">—</option>{states.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}
     </select>:<Icon size={16} color={color}/>}
-    {(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?'تفاصيل وتعديل الامتثال':'تسجيل تفاصيل الامتثال'} aria-label={`تفاصيل الامتثال ${d.directiveNumber} للطائرة ${aircraftName}`} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:'#64748b'}/></button>}
+    {(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?'تفاصيل وتعديل الامتثال':'تسجيل تفاصيل الامتثال'} aria-label={`تفاصيل الامتثال ${d.directiveNumber} للطائرة ${aircraftName}`} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:COLORS.muted}/></button>}
    </div>
   </td>})}
  </tr>})}</tbody></table></div>}
@@ -364,11 +365,11 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label>الجهة المصدرة<input value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} maxLength={150} placeholder="FAA / EASA / CAA…"/></label>
   <label>الإصدار (Revision)<input className="mono" value={modal.revision} onChange={e=>setModal({...modal,revision:e.target.value})} maxLength={40} placeholder="R1 / R2…"/></label>
   <label>فئة الامتثال<select value={modal.complianceCategory} onChange={e=>setModal({...modal,complianceCategory:e.target.value})}><option value="">—</option>{categories.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-  <label>الطرازات المنطبقة (فاصلة بينها){modelsHint&&<small style={{display:'block',color:'#64748b'}}>الأسطول: {modelsHint}</small>}<input value={modal.applicableModelsText} onChange={e=>setModal({...modal,applicableModelsText:e.target.value})} placeholder="A320, A321"/><small style={{display:'block',color:'#64748b'}}>اتركه فارغًا لينطبق على كامل الأسطول</small></label>
+  <label>الطرازات المنطبقة (فاصلة بينها){modelsHint&&<small style={{display:'block',color:COLORS.muted}}>الأسطول: {modelsHint}</small>}<input value={modal.applicableModelsText} onChange={e=>setModal({...modal,applicableModelsText:e.target.value})} placeholder="A320, A321"/><small style={{display:'block',color:COLORS.muted}}>اتركه فارغًا لينطبق على كامل الأسطول</small></label>
   <label className="check"><input type="checkbox" checked={modal.recurring} onChange={e=>setModal({...modal,recurring:e.target.checked})}/> توجيه تكراري (Repetitive AD)</label>
   <label>مدة التكرار (يوم)<input type="number" min={1} max={36500} step={1} required={modal.recurring} disabled={!modal.recurring} value={modal.recurringIntervalDays} onChange={e=>setModal({...modal,recurringIntervalDays:e.target.value})} placeholder="200"/></label>
   <label className={modal.id?'':'ad-wide'}>يحل محل التوجيه<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
-  {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:'#64748b'}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
+  {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:COLORS.muted}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
   <p className="ad-form-sec">المصدر وطريقة الامتثال</p>
   <div className="ad-wide"><DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} documentVersionId={modal.sourceDocumentVersionId||''} onChange={(text:string,docVersionId:string)=>setModal({...modal,sourceReference:text,sourceDocumentVersionId:docVersionId})}/></div>
   <label className="ad-wide">طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>

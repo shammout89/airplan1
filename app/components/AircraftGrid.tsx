@@ -1,6 +1,7 @@
 'use client';
 import {Plane,Search,AlertTriangle} from 'lucide-react';
 import {aircraftPlanningReady,aircraftPlanningBlock,fleetStates} from '../../lib/aircraft';
+import {COLORS} from '../../lib/design-tokens';
 
 /**
  * AircraftGrid (Recommendation 5.1): extracted from page.tsx.
@@ -9,7 +10,7 @@ import {aircraftPlanningReady,aircraftPlanningBlock,fleetStates} from '../../lib
 export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen}:{aircraft:any[];fields:any[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:any)=>void}){
  const filtered=aircraft.filter(a=>JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase()));
  // Airworthiness review status
- const arcStatus=(d:string):{label:string;color:string}|null=>{if(!d)return null;const now=new Date().toISOString().slice(0,10);const days=(Date.parse(d)-Date.parse(now))/86400000;if(days<0)return{label:'مراجعة الصلاحية متأخرة',color:'#b91c1c'};if(days<=30)return{label:`مراجعة الصلاحية خلال ${Math.ceil(days)} يوم`,color:'#b45309'};return null};
+ const arcStatus=(d:string):{label:string;color:string}|null=>{if(!d)return null;const now=new Date().toISOString().slice(0,10);const days=(Date.parse(d)-Date.parse(now))/86400000;if(days<0)return{label:'مراجعة الصلاحية متأخرة',color:COLORS.danger};if(days<=30)return{label:`مراجعة الصلاحية خلال ${Math.ceil(days)} يوم`,color:COLORS.warning};return null};
  return <>
   <div className="toolbar"><Search size={17}/><input placeholder="بحث بالتسجيل أو نوع الطائرة…" value={query} onChange={e=>onQueryChange(e.target.value)}/><span>{aircraft.length} طائرات</span></div>
   <div className="airgrid">

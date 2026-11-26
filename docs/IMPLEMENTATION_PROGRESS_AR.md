@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-26 (الجلسة السابعة) — P2 #15: رموز تصميمية وبوابة ألوان
+
+- **نُفِّذ:** `lib/design-tokens.ts` بـ17 رمزاً دلالياً بقيم مطابقة حرفياً لما كان مكتوباً (14 لوناً + 3 لتقرير الطباعة)، واستُبدلت كل 54 موضع hex خام في ثمانية ملفات (`AircraftCertificates` 17، `AirworthinessDirectives` 13، `AssemblyWizard` 11، `PowerUnits` 6، `AircraftGrid` 2، `Planning` 1، `Reliability` 1، `frozen-reports` 3).
+- **بوابة:** `scripts/design-tokens.mjs` (`npm run check:tokens`) تمنع أي hex خام في `app/lib` TypeScript، وتجمّد `app/globals.css` عند 716 موضعاً / 389 قيمة مميزة ببصمة SHA-256 لمجموعة القيم (`scripts/design-tokens-baseline.json`)؛ أُضيفت إلى CI. اختبار الفشل: ملف مؤقت بـ`'#123456'` → فشل (exit 1) ثم نجح بعد الحذف.
+- **خطأ حقيقي كشفته البوابة:** الاستبدال الأول في `frozen-reports` وضع `${COLORS.print.ink}` داخل نص مفرد التنصيص فصار HTML الطباعة يعرض النص حرفياً بدل اللون؛ كشفه تحذير eslint بعد نجاح اختبارات التقارير، فأُعيد بربط نصي. **هذا مثال على أن نجاح الاختبارات لا يثبت صحة التوليد النصي.**
+- **لم يُنفَّذ:** لا تحقق بصري/لقطات (لا متصفح)؛ CSS لم يُحوَّل إلى متغيرات (716 موضعاً تحتاج مراجعة بصرية)؛ لا فحص Windows/Docker image.
+- **الأدلة:** `check:tokens` نجح (17 رمزاً، 0 hex، 8 ملفات)؛ `tests/design-tokens.test.mjs` = 8؛ `tsc` = 0؛ `lint:gate` 3247/194؛ `build:docker` نجح (بصمة `a09c82d4…`, 376 ملفاً)؛ `test:coverage` = 0 فشل + 281 HTTP + 75.09%؛ `coverage:gate` نجح؛ certificates 181، airworthiness 31، assemblies 108، reporting 56، reliability-statistics 17.
+- **الخطوة التالية:** P2 #16 (a11y آلي) — يحتاج قراراً: `eslint-plugin-jsx-a11y` (يضيف ديناً يفشل بوابة اللينت) أو فحص ثابت محدود بلا متصفح.
+
 ## 2026-11-26 (الجلسة السادسة) — P2 #17: ترخيص خاص (proprietary)
 
 - **القرار:** صاحب المشروع اختار **خاص (proprietary)**؛ لا ترخيص مفتوح.

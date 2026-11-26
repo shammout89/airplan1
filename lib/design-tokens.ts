@@ -1,0 +1,45 @@
+// Single source of truth for semantic UI colours used from TypeScript/TSX.
+// Values are byte-identical to the ones previously inlined in components, so
+// moving a call site to a token cannot change any rendered colour. The CSS
+// side keeps its own values in app/globals.css and is counted by
+// scripts/design-tokens.mjs; raw hex literals are no longer allowed in
+// app/**/*.ts(x) or lib/**/*.ts outside this file.
+export const COLORS = {
+  /** Secondary text on light surfaces. */
+  muted: '#64748b',
+  /** Destructive or overdue state. */
+  danger: '#b91c1c',
+  /** Warning or near-due state. */
+  warning: '#b45309',
+  /** Compliant or healthy state. */
+  success: '#15803d',
+  /** Inactive / not applicable state. */
+  neutral: '#6b7280',
+  /** Informational state (in progress). */
+  info: '#1e73be',
+  /** Body-copy colour on panels. */
+  body: '#526b7d',
+  /** De-emphasised hint text. */
+  hint: '#8a98a4',
+  /** Primary brand teal used for chart strokes. */
+  brand: '#146a5a',
+  /** Brand teal that meets contrast for inline notes. */
+  brandText: '#227667',
+  /** Text on the warning surface. */
+  warningText: '#8a6a1f',
+  /** Warning banner background. */
+  warningSurface: '#fff6e6',
+  /** Warning banner border. */
+  warningBorder: '#ecd9b0',
+  /** Hairline divider on panels and modal footers. */
+  divider: '#edf1f4',
+  /** Colours of the standalone printable report document. */
+  print: {
+    ink: '#183029',
+    rule: '#baccc4',
+    head: '#edf4ef',
+  },
+} as const;
+
+export type ColorToken = (typeof COLORS)[keyof Omit<typeof COLORS, 'print'>];
+export type PrintColorToken = (typeof COLORS.print)[keyof typeof COLORS.print];

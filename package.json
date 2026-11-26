@@ -14,6 +14,7 @@
     "lint": "eslint . --ignore-pattern dist --ignore-pattern .next",
     "lint:gate": "node scripts/lint-baseline.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
+    "check:tokens": "node scripts/design-tokens.mjs",
     "db:generate": "drizzle-kit generate",
     "build:docker": "node selfhost/build.mjs",
     "start:docker": "node selfhost/server.mjs",

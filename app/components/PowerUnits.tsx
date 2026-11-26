@@ -7,6 +7,7 @@ import {apiFetch} from '../client-fetch';
 import OperationalForm,{OpField,WorkflowActions,EvidenceList} from './OperationalForm';
 import {unitKinds} from '../../lib/power-units';
 import {planningStateLabels} from '../../lib/planning';
+import {COLORS} from '../../lib/design-tokens';
 const options=(o:Record<string,string>)=>Object.entries(o).map(([value,label])=>({value,label}));
 const eventNames:Record<string,string>={unit_classification:'تصنيف وحدة',unit_usage:'قراءة استخدام',unit_correction:'تصحيح عدادات',unit_service:'صيانة وحدة'};
 const STANDARD_POSITIONS=['POS 1 — يسار','POS 2 — يمين','POS 3 — ذيل/APU','POS 4','POS 5','POS 6'];
@@ -39,15 +40,15 @@ export default function PowerUnits({permissions,onChanged}:{permissions:string[]
 
  // Overhaul progress bar color
  const overhaulColor=(u:any)=>{
-  if(!u.life?.overhaulLeftHours&&!u.life?.overhaulLeftCycles&&!u.life?.overhaulLeftDays)return '#6b7280';
-  if(u.life.status==='expired')return '#b91c1c';
+  if(!u.life?.overhaulLeftHours&&!u.life?.overhaulLeftCycles&&!u.life?.overhaulLeftDays)return COLORS.neutral;
+  if(u.life.status==='expired')return COLORS.danger;
   const lim=u.data.overhaulLimitHours||u.data.overhaulLimitCycles;
-  if(!lim)return '#6b7280';
+  if(!lim)return COLORS.neutral;
   const left=u.life.overhaulLeftHours||u.life.overhaulLeftCycles;
   const pct=left/lim*100;
-  if(pct<=10)return '#b91c1c';
-  if(pct<=20)return '#b45309';
-  return '#15803d';
+  if(pct<=10)return COLORS.danger;
+  if(pct<=20)return COLORS.warning;
+  return COLORS.success;
  };
 
  // Overhaul progress percentage

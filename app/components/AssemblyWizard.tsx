@@ -2,6 +2,7 @@
 import {useState,useMemo} from 'react';
 import {X,ChevronLeft,ChevronRight,Check,AlertTriangle,Lock,FileText} from 'lucide-react';
 import DocumentReferenceField from './DocumentReferenceField';
+import {COLORS} from '../../lib/design-tokens';
 
 /**
  * AssemblyWizard: 3-step guided assembly configuration form.
@@ -36,21 +37,21 @@ export default function AssemblyWizard({
 
  // Component status preview
  const componentStatus=selectedComponent?(()=>{
-  if(selectedComponent.error)return{label:'خطأ في العمر',color:'#b91c1c'};
-  if(selectedComponent.data.condition==='scrapped')return{label:'مستبعد',color:'#b91c1c'};
-  if(selectedComponent.data.condition==='quarantine')return{label:'حجر',color:'#b45309'};
-  if(selectedComponent.data.condition==='suspected')return{label:'مشتبه به',color:'#b45309'};
-  if(selectedComponent.life?.status==='expired')return{label:'منتهي العمر',color:'#b91c1c'};
+  if(selectedComponent.error)return{label:'خطأ في العمر',color:COLORS.danger};
+  if(selectedComponent.data.condition==='scrapped')return{label:'مستبعد',color:COLORS.danger};
+  if(selectedComponent.data.condition==='quarantine')return{label:'حجر',color:COLORS.warning};
+  if(selectedComponent.data.condition==='suspected')return{label:'مشتبه به',color:COLORS.warning};
+  if(selectedComponent.life?.status==='expired')return{label:'منتهي العمر',color:COLORS.danger};
   if(selectedComponent.data.category==='LLP'&&selectedComponent.life?.limitsKnown){
    const leftH=selectedComponent.life.leftHours,leftC=selectedComponent.life.leftCycles;
    const minLeft=Math.min(...[leftH,leftC].filter(v=>v!==null).map(v=>Number(v)));
    const limitH=Number(selectedComponent.data.limitHours)||Infinity,limitC=Number(selectedComponent.data.limitCycles)||Infinity;
    const pct=Math.min(...[leftH/limitH*100,leftC/limitC*100].filter(v=>Number.isFinite(v)));
-   if(pct<=10)return{label:`LLP ⚠ ${pct.toFixed(0)}% متبقي`,color:'#b91c1c'};
-   if(pct<=20)return{label:`LLP ⚠ ${pct.toFixed(0)}% متبقي`,color:'#b45309'};
-   return{label:`LLP — ${pct.toFixed(0)}% متبقي`,color:'#15803d'};
+   if(pct<=10)return{label:`LLP ⚠ ${pct.toFixed(0)}% متبقي`,color:COLORS.danger};
+   if(pct<=20)return{label:`LLP ⚠ ${pct.toFixed(0)}% متبقي`,color:COLORS.warning};
+   return{label:`LLP — ${pct.toFixed(0)}% متبقي`,color:COLORS.success};
   }
-  return{label:'صالح',color:'#15803d'};
+  return{label:'صالح',color:COLORS.success};
  })():null;
 
  // Parent counters display
@@ -64,7 +65,7 @@ export default function AssemblyWizard({
  })():null;
 
  // LLP warning for attach
- const llpWarning=form.operation==='attach'&&componentStatus&&componentStatus.color==='#b91c1c'&&componentStatus.label.includes('منتهي');
+ const llpWarning=form.operation==='attach'&&componentStatus&&componentStatus.color===COLORS.danger&&componentStatus.label.includes('منتهي');
 
  // Step validation
  const step1Valid=!!form.operation&&!!form.componentId;
@@ -204,7 +205,7 @@ export default function AssemblyWizard({
     </select></label>
 
     {/* LLP final warning */}
-    {form.operation==='attach'&&componentStatus&&componentStatus.color==='#b45309'&&<div className="assembly-llp-warning amber"><AlertTriangle size={14}/> تنبيه: هذا المكوّن LLP ومتبقي منه أقل من 20% — تأكد من مراجعة العمر قبل الاعتماد.</div>}
+    {form.operation==='attach'&&componentStatus&&componentStatus.color===COLORS.warning&&<div className="assembly-llp-warning amber"><AlertTriangle size={14}/> تنبيه: هذا المكوّن LLP ومتبقي منه أقل من 20% — تأكد من مراجعة العمر قبل الاعتماد.</div>}
 
     {/* Summary */}
     <div className="assembly-summary">
