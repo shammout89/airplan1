@@ -1,5 +1,15 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-26 (الجلسة الثامنة) — P2 #16: فحص a11y ثابت وإصلاح كل ما كشفه
+
+- **القرار:** فحص ثابت ضيّق بدل `eslint-plugin-jsx-a11y` (قياس: 0 `<img>`، 366 زر معظمها نص مرئي، 5 نقرات على div/span، 372 label ملحقة أصلاً) — الإضافة كانت ستضيف مئات المخالفات الميكانيكية إلى دين اللينت بلا قيمة مقابلة.
+- **نُفِّذ:** `scripts/a11y-audit.mjs` (`npm run check:a11y`) بستّ قواعد: نقر على عنصر غير تفاعلي يحتاج `role` (وإن كان الدور تفاعلياً فمسار لوحة مفاتيح)، منع `tabIndex>0`، `alt` للصور، `aria-label/title` للأزرار الأيقونية، ربط `<label>` بحقل أو طفل عنصر، و`lang`/`dir` في `app/layout.tsx`.
+- **الإصلاحات (10 مخالفات أولية):** `role="presentation"` لستّة خلفيات نوافذ (حيث الإغلاق بزر/`Escape`)؛ `DamageMap`: **مسار لوحة مفاتيح حقيقي** (أسهم تحرّك مؤشراً 2%، 10% مع Shift، و`Enter`/مسافة تثبت الموضع، `tabIndex` أثناء التحديد فقط) عبر `placeAt(x,y)` مشتركة؛ `TaskTable`: «ملاحظة إدارية» صارت `span` مع `aria-label` على `textarea`؛ `AircraftFields`: إنذار كاذب صُحِّحت القاعدة بسببه (label تلفّ مكوّناً مخصّصاً).
+- **النتيجة:** 0 مخالفة على 137 ملف TSX؛ `tests/a11y-audit.test.mjs` = 7 فحوص مسجّلة في `selfhost/test.mjs`؛ خطوة CI بعد `check:tokens`. اختبار الفشل: `<div onClick>` بلا دور → فشل، ثم نجح بعد الحذف.
+- **لم يُنفَّذ:** لا متصفح ولا قارئ شاشة (ترتيب Tab، الإعلان الصوتي، التباين، تركيز مرئي كلها غير متحقَّقة)؛ لا فحص `aria-*` متقدمة (live regions، expanded)؛ لا Windows/Docker image.
+- **الأدلة:** `check:a11y` نجح؛ `tsc` = 0؛ `lint:gate` 3247/194 (بلا دين جديد بفضل أنواع `KeyboardEvent` بدل `any`)؛ `build:docker` نجح (بصمة `95b961a9…`, 376 ملفاً)؛ `test:coverage` = 0 فشل + 281 HTTP + 75.09%؛ `coverage:gate` و`check:consistency` نجحا؛ damage 56، field 74، certificates 181، airworthiness 31، task-approval-ui 72، flight-detail 12، assemblies 108، quality 73.
+- **الخطوة التالية:** P3 (PostgreSQL/multi-tenant، `/v1` + OpenAPI + SBOM، تحسين حزمة العميل) — أو استكمال بقية مسارات P1 (36 مسار كتابة بلا zod) حسب الأولوية.
+
 ## 2026-11-26 (الجلسة السابعة) — P2 #15: رموز تصميمية وبوابة ألوان
 
 - **نُفِّذ:** `lib/design-tokens.ts` بـ17 رمزاً دلالياً بقيم مطابقة حرفياً لما كان مكتوباً (14 لوناً + 3 لتقرير الطباعة)، واستُبدلت كل 54 موضع hex خام في ثمانية ملفات (`AircraftCertificates` 17، `AirworthinessDirectives` 13، `AssemblyWizard` 11، `PowerUnits` 6، `AircraftGrid` 2، `Planning` 1، `Reliability` 1، `frozen-reports` 3).

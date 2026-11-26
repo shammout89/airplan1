@@ -198,9 +198,9 @@ export default function TaskTable({
          {/* Recommendation 7: inline-editable administrative note in the expanded row. */}
          {canInlineEdit(t)&&(
           <div className="task-inline-note-row">
-           <label className="task-inline-note-label">ملاحظة إدارية</label>
+           <span className="task-inline-note-label">ملاحظة إدارية</span>
            {isEditing(t.id,'administrativeNote')?(
-            <textarea className="task-inline-edit task-inline-note" autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')} maxLength={2000} placeholder="أدخل ملاحظة ثم Ctrl+Enter للحفظ…"/>
+            <textarea className="task-inline-edit task-inline-note" aria-label="ملاحظة إدارية" autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')} maxLength={2000} placeholder="أدخل ملاحظة ثم Ctrl+Enter للحفظ…"/>
            ):(
             <div className={'task-inline-note-display'+(t.data.administrativeNote?'':' task-inline-note-empty')} title="انقر مرتين للتحرير" onDoubleClick={()=>startEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}>{t.data.administrativeNote||'— انقر مرتين لإضافة ملاحظة —'}</div>
            )}

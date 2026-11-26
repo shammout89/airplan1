@@ -118,6 +118,7 @@ export default function AssignmentModal({
   return (
     <div
       className="overlay"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget && !saving) onClose();
       }}

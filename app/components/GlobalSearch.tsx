@@ -127,6 +127,7 @@ export default function GlobalSearch({
   return (
     <div
       className="overlay"
+      role="presentation"
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}

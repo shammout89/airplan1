@@ -1,5 +1,5 @@
 'use client';
-import {useEffect, useState} from 'react';
+import {useEffect, useState, type KeyboardEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, MapPin, Crosshair} from 'lucide-react';
 import {damageAssessmentLabels, damageTypes, damageViews} from '../../lib/field-protocol';
@@ -41,6 +41,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
   const [view, setView] = useState('left');
   const [form, setForm] = useState<any>(null);
   const [placing, setPlacing] = useState(false);
+  const [keyboardCursor, setKeyboardCursor] = useState({x: 0.5, y: 0.5});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
@@ -70,13 +71,34 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       return json;
     } catch (e: any) { setError(e.message); return null; } finally { setBusy(false); }
   }
-  function openNew() { setError(''); setMessage(''); setPlacing(true); setForm(null); }
+  function openNew() { setError(''); setMessage(''); setKeyboardCursor({x: 0.5, y: 0.5}); setPlacing(true); setForm(null); }
+  function placeAt(x: number, y: number) {
+    setForm((previous: any) => ({...(previous || newDamageDraft(data.aircraft[0]?.id || '')), view, x, y}));
+    setPlacing(false);
+  }
   function place(event: any) {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, Math.round(((event.clientX - rect.left) / rect.width) * 10000) / 10000));
     const y = Math.min(1, Math.max(0, Math.round(((event.clientY - rect.top) / rect.height) * 10000) / 10000));
-    setForm((previous: any) => ({...(previous || newDamageDraft(data.aircraft[0]?.id || '')), view, x, y}));
-    setPlacing(false);
+    placeAt(x, y);
+  }
+  // Keyboard placement: arrows move a cursor over the map (Shift = coarse) and
+  // Enter/Space places the marker there, so the map is not pointer-only.
+  function placeByKeyboard(event: KeyboardEvent<HTMLDivElement>) {
+    if (!placing) return;
+    const step = event.shiftKey ? 0.1 : 0.02;
+    const moves: Record<string, [number, number]> = {ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step]};
+    const move = moves[event.key];
+    if (move) {
+      event.preventDefault();
+      setKeyboardCursor((previous: {x: number; y: number}) => ({
+        x: Math.min(1, Math.max(0, Math.round((previous.x + move[0]) * 10000) / 10000)),
+        y: Math.min(1, Math.max(0, Math.round((previous.y + move[1]) * 10000) / 10000)),
+      }));
+    } else if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      placeAt(keyboardCursor.x, keyboardCursor.y);
+    }
   }
   async function save(event: any) {
     event.preventDefault();
@@ -101,7 +123,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
     {message && <div className="notice" role="status">{message}</div>}
     {error && !form && <div className="error" role="alert">{error}</div>}
     {!data.aircraft.length && <div className="empty">أضف طائرة متحققًا منها أولًا؛ لا يمكن تقييم ضرر بلا بطاقة طائرة.</div>}
-    <div className={placing ? 'damage-canvas placing' : 'damage-canvas'} onClick={placing ? place : undefined} role={placing ? 'button' : 'img'} aria-label={placing ? 'انقر على المخطط لتحديد موضع الضرر' : 'مخطط الطائرة مع مواضع الأضرار'}>
+    <div className={placing ? 'damage-canvas placing' : 'damage-canvas'} onClick={placing ? place : undefined} onKeyDown={placeByKeyboard} tabIndex={placing ? 0 : undefined} role={placing ? 'button' : 'img'} aria-label={placing ? 'تحديد موضع الضرر: انقر على المخطط، أو حرّك المؤشر بأسهم لوحة المفاتيح ثم Enter' : 'مخطط الطائرة مع مواضع الأضرار'}>
       <Airframe view={view}/>
       {markers.map((row) => <button key={row.id} type="button" className={'damage-marker ' + (selected === row.id ? 'active' : '') + ' ' + assessmentBadge(row.data.assessment?.status)} style={{left: row.data.x * 100 + '%', top: row.data.y * 100 + '%'}} title={row.data.zoneCode + ' — ' + (damageTypes[row.data.damageType] || row.data.damageType)} aria-label={'ضرر ' + row.data.zoneCode} onClick={(e) => { e.stopPropagation(); setSelected(row.id); }}><MapPin size={16}/></button>)}
       {placing && <div className="damage-hint"><Crosshair size={16}/> انقر على المخطط لتحديد موضع الضرر</div>}

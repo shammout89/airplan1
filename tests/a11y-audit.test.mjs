@@ -1,0 +1,28 @@
+// Static accessibility checks (P2 #16).
+// No browser and no screen reader are involved: this proves structural rules in
+// the source, not that the UI is operable or announced correctly at runtime.
+import {auditAccessibility} from '../scripts/a11y-audit.mjs';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+
+const {problems, stats} = auditAccessibility();
+assert.deepEqual(problems, [], `accessibility problems:\n${problems.join('\n')}`);
+assert.ok(stats.files >= 100, `only ${stats.files} TSX files scanned`);
+assert.equal(stats.clicks - stats.interactiveClicks >= 6, true, 'modal backdrops should be declared role="presentation"');
+assert.ok(stats.labels >= 300, `only ${stats.labels} labels found`);
+assert.ok(stats.iconButtons >= 8, `only ${stats.iconButtons} icon-only buttons found`);
+
+const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
+assert.match(layout, /<html[^>]*\slang=/, 'document root must declare lang');
+assert.match(layout, /<html[^>]*\sdir=/, 'document root must declare dir');
+
+const damage = readFileSync(new URL('../app/components/DamageMap.tsx', import.meta.url), 'utf8');
+assert.match(damage, /onKeyDown=\{placeByKeyboard\}/, 'damage map must keep its keyboard placement handler');
+assert.match(damage, /'ArrowLeft'|ArrowLeft:/, 'damage map must keep arrow-key movement');
+
+console.log(
+  `${7} accessibility checks passed: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
+    `(${stats.interactiveClicks} with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared non-interactive), ` +
+    `${stats.iconButtons} labelled icon-only buttons, ${stats.labels} associated labels, lang/dir declared ` +
+    '(static source rules; no browser, keyboard or screen-reader test).',
+);

@@ -15,6 +15,7 @@
     "lint:gate": "node scripts/lint-baseline.mjs",
     "check:consistency": "node scripts/check-consistency.mjs",
     "check:tokens": "node scripts/design-tokens.mjs",
+    "check:a11y": "node scripts/a11y-audit.mjs",
     "db:generate": "drizzle-kit generate",
     "build:docker": "node selfhost/build.mjs",
     "start:docker": "node selfhost/server.mjs",

@@ -21,6 +21,7 @@ jobs:
       - run: npm run lint:gate
       - run: npm run check:consistency
       - run: npm run check:tokens
+      - run: npm run check:a11y
       - run: docker compose config --quiet
       - run: npm run build:docker
       - run: npm run test:coverage
