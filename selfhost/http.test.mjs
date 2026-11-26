@@ -82,7 +82,7 @@ try{
   await request('/auth/session',{status:401});
   for(const asset of ['/auth/session-sync.js','/auth/session-page.js']){const resource=await request(asset);assert.match(resource.headers.get('content-type'),/javascript/);assert((await resource.text()).length>0)}
   await request('/api/schedule-variations',{status:401});
-  await request('/api/data',{status:401,headers:{'oai-authenticated-user-id':'forged','oai-authenticated-user-email':'shammout89@gmail.com'}});
+  await request('/api/data',{status:401,headers:{'oai-authenticated-user-id':'forged','oai-authenticated-user-email':'owner@example.test'}});
   assert.match((await (await request('/api/ingest/oooi',{body:{messages:[{registration:'SYN-A'}]},status:401})).json()).error,/Authorization/);
   await request('/api/ingest/oooi',{status:405});
   assert.match((await (await request('/api/ingest/oooi',{body:{messages:[{registration:'SYN-A'}]},headers:{authorization:'Bearer aero_'+'x'.repeat(43)},status:401})).json()).error,/صالح|ملغى/);
@@ -141,6 +141,14 @@ try{
 
   assert.match(await (await request('/',{cookie:ownerCookie})).text(),/AeroPlan/);
   const home=await (await request('/',{cookie:ownerCookie})).text();
+  // P0 gate: every application document carries the shared CSP and header set.
+  const documentHeaders=(await request('/',{cookie:ownerCookie})).headers;
+  assert.match(documentHeaders.get('content-security-policy')||'',/frame-ancestors 'none'/);
+  assert.match(documentHeaders.get('content-security-policy')||'',/default-src 'none'/);
+  assert.equal(documentHeaders.get('x-frame-options'),'DENY');
+  assert.equal(documentHeaders.get('x-content-type-options'),'nosniff');
+  assert.match(documentHeaders.get('permissions-policy')||'',/camera=\(\)/);
+  assert.equal((await request('/api/data',{cookie:ownerCookie})).headers.get('x-content-type-options'),'nosniff');
   const asset=home.match(/(?:src|href)="([^"\s]+\.(?:js|css))"/)?.[1];assert(asset,'SSR must reference a client asset');
   assert((await (await request(asset,{cookie:ownerCookie})).arrayBuffer()).byteLength>0);
   await request('/api/data',{cookie:ownerCookie,body:{kind:'aircraft',data:{}},headers:{origin:'https://evil.test'},status:403});

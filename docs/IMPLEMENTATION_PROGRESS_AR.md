@@ -1,4 +1,16 @@
 # سجل تقدم AeroPlan 0.17.1 — إصلاح النسخ الاحتياطية لأنواع الأسطول والمطارات
+
+## 2026-11-26 — P0: أمن وسلامة الإصدار (0.52.0)
+
+- **بوابة اعتماديات:** حُذف `audit=false`، وأُضيفت `npm audit --omit=dev --audit-level=high` وDependabot الأسبوعي. النتيجة: `found 0 vulnerabilities`.
+- **ترويسات أمنية موحّدة:** CSP + XFO + Permissions-Policy + Referrer-Policy + nosniff على مساري Worker والبوابة؛ صفحات المصادقة تحتفظ بسياستها الأضيق. أُثبتت بـ265 فحص HTTP إنتاجي (+2).
+- **بوابات CI:** `npx tsc --noEmit` (نجح) وسقف لينت `3251/197` يفشل عند أي زيادة (نجح)، و`npm run check:consistency` (نجح).
+- **هوية المالك:** حُذف البريد الشخصي من الشيفرة؛ `AEROPLAN_OWNER_EMAIL` مطلوب لتهيئة المساحة، و`AEROPLAN_WORKSPACE_ID` في `lib/workspace.ts`.
+- **الإصدار:** 0.52.0 موحّد في `package.json` و`release.json` و`compose.yaml`، واسم الحزمة `aeroplan`.
+- **الدليل:** `docs/P0_HARDENING_0_52_0_AR.md` — `npm run build:docker` نجح، `npm run test:docker` 53 مجموعة نجحت.
+- **القيود:** Docker غير متاح هنا (بناء الصورة وفحوص الحاوية لم تُنفَّذ)، ولا فحص متصفح بصري لـCSP.
+- **التالي:** P1 — مخططات zod، ترقيم `/api/data`، تقييد معدل، تغطية، تقليل `any`، `requestId`.
+
 ## 2026-11-25 — إصلاحات 0.46.0 وفحص قبول المتصفح المحلي
 
 آخر تحديث: 2026-11-25 بتوقيت عمّان.

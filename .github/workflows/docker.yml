@@ -6,14 +6,20 @@ on:
 jobs:
   docker:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: npm
-      - run: npm ci --no-audit --no-fund
+      - run: npm ci --no-fund
+      # Supply-chain gate: fail on a high or critical advisory in production deps.
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npx tsc --noEmit
+      # Ratchet: the documented legacy debt may not grow.
+      - run: npm run lint:gate
+      - run: npm run check:consistency
       - run: docker compose config --quiet
       - run: npm run build:docker
       - run: npm run test:docker

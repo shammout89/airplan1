@@ -1,3 +1,4 @@
+process.env.AEROPLAN_OWNER_EMAIL='owner@example.test';
 import {fixtureRequest} from './reference-fixture.mjs';
 // Exercises actual route handlers against disposable D1 or local SQLite; only identity headers are mocked.
 import assert from 'node:assert/strict';
@@ -15,7 +16,7 @@ const mf=local?{getD1Database:async()=>localDB,getR2Bucket:async()=>new LocalBuc
 try{const db=await mf.getD1Database('DB');globalThis.__testEnv={DB:db,BUCKET:await mf.getR2Bucket('BUCKET'),BACKUP_SERVICE_TOKEN:'test-only-secret-012345678901234567890123456789'};
 for(const file of (await readdir('drizzle')).filter(f=>f.endsWith('.sql')).sort()){const text=await readFile('drizzle/'+file,'utf8');for(const stmt of text.split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean))await db.prepare(stmt).run()}
 const api=await import('../.sites-runtime/routes-test.mjs');let checks=0;
-const owner={id:'owner-id',email:'shammout89@gmail.com'},planner={id:'planner-id',email:'planner@example.test'},reviewer={id:'reviewer-id',email:'reviewer@example.test'},approver={id:'approver-id',email:'approver@example.test'},viewer={id:'viewer-id',email:'viewer@example.test'},outsider={id:'outsider',email:'outsider@example.test'};
+const owner={id:'owner-id',email:'owner@example.test'},planner={id:'planner-id',email:'planner@example.test'},reviewer={id:'reviewer-id',email:'reviewer@example.test'},approver={id:'approver-id',email:'approver@example.test'},viewer={id:'viewer-id',email:'viewer@example.test'},outsider={id:'outsider',email:'outsider@example.test'};
 async function callRaw(who,fn,body,expected=200,origin='https://test.local'){body=await fixtureRequest(db,'maintenance-department',fn,body);globalThis.__testHeaders=new Headers(who?{'oai-authenticated-user-id':who.id,'oai-authenticated-user-email':who.email}:{});const r=await api[fn](new Request('https://test.local/api/'+fn,{method:body?'POST':'GET',headers:{origin,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}));const j=await r.json();assert.equal(r.status,expected,`${fn}: ${JSON.stringify(j)}`);checks++;return j}
 async function call(who,fn,body,expected=200,origin='https://test.local'){
  if(fn==='write'&&body?.kind==='aircraft')body={...body,action:'activateAircraft',data:{manufacturer:'SYNTHETIC',msn:'TEST-'+body.data.name,registrationCountry:'TEST',fleetStatus:'in_service',counterAsOf:'2026-09-01T00:00:00.000Z',counterSource:'SYNTHETIC TEST ONLY',profileChangeReason:'Synthetic fixture amendment',...body.data,counterConfirmed:true}};

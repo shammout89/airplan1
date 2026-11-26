@@ -5,7 +5,8 @@ import {unitTaskView} from './unit-tasks';
 import {settings,matches} from './settings';
 import {insightRows} from './insights';
 import {sha256,canonical} from './backup-format';
-const scope='maintenance-department',decode=(r:any)=>({...r,data:JSON.parse(r.data)});
+import {WORKSPACE_ID} from './workspace';
+const scope=WORKSPACE_ID,decode=(r:any)=>({...r,data:JSON.parse(r.data)});
 async function insert(db:any,kind:string,code:string,state:string,data:any){const now=new Date().toISOString();await db.prepare('INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),scope,kind,code,state,JSON.stringify(data),crypto.randomUUID(),'system:notifications',now,now).run()}
 async function update(db:any,r:any,state:string,data:any){return db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind(state,JSON.stringify(data),crypto.randomUUID(),new Date().toISOString(),r.id,scope,r.etag).run()}
 export async function notificationSummary(db:any,limit=100,offset=0){const incidents=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='alert_incident' ORDER BY updated DESC,id LIMIT ? OFFSET ?").bind(scope,limit,offset).all()).results.map(decode),jobs=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='notification_job' ORDER BY created DESC,id LIMIT ? OFFSET ?").bind(scope,limit,offset).all()).results.map(decode),counts=(await db.prepare("SELECT kind,state,count(*) count FROM extension_items WHERE workspace_id=? AND kind IN ('alert_incident','notification_job') GROUP BY kind,state").bind(scope).all()).results;return {incidents,jobs,counts}}

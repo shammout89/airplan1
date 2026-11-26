@@ -82,11 +82,15 @@ async function formData(req){
   if([...form.keys()].some(k=>form.getAll(k).length!==1))throw Error('قيم مكررة غير مسموحة');
   return Object.fromEntries(form);
 }
+const DOCUMENT_CSP="default-src 'none'; script-src 'self' 'unsafe-inline'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self'; worker-src 'self' blob:; manifest-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'";
 function headers(res){
   res.setHeader('Cache-Control','no-store');
   res.setHeader('X-AeroPlan-Release',SELFHOST_VERSION);
   res.setHeader('X-Content-Type-Options','nosniff');
   res.setHeader('X-Frame-Options','DENY');
+  res.setHeader('Permissions-Policy','camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=()');
+  // Hand-written pages override this with their stricter default-src 'none' policy.
+  res.setHeader('Content-Security-Policy',DOCUMENT_CSP);
   // Native form POSTs use Origin: null under no-referrer. Keep same-origin
   // form origins intact without sending referrers to other sites.
   res.setHeader('Referrer-Policy','same-origin');

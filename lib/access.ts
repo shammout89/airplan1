@@ -5,14 +5,17 @@ import {and,eq,or,isNull,sql,desc} from 'drizzle-orm';
 import {AccessError,requirePermission,rolePermissions,permissionCeiling} from './permissions';
 import {AircraftScopePolicy,DEFAULT_AIRCRAFT_SCOPE,extractScopedAircraftIds,normalizeAircraftScope,requireAircraftInScope} from './aircraft-scope';
 import {programToday} from './program';
-const WORKSPACE='maintenance-department';
-// Verified Site owner from the Sites access policy. Never grant administration to the first visitor.
-const OWNER_EMAIL='shammout89@gmail.com';
+import {WORKSPACE_ID} from './workspace';
+const WORKSPACE=WORKSPACE_ID;
+// The verified site owner comes from server configuration, never from the
+// request. AEROPLAN_OWNER_EMAIL accepts one address or a comma-separated list.
+// Never grant administration to the first visitor.
+function configuredOwners(){return (process.env.AEROPLAN_OWNER_EMAIL||'').split(',').map(v=>v.trim().toLowerCase()).filter(Boolean)}
 export async function access(){
  const h=await headers();const userId=h.get('oai-authenticated-user-id');const email=h.get('oai-authenticated-user-email')?.trim().toLowerCase();
  if(!userId||!email)throw new AccessError('يلزم تسجيل الدخول',401);
  const db=getDb();let ws=(await db.select().from(workspaces).where(eq(workspaces.id,WORKSPACE)))[0];
- if(!ws){if(email!==OWNER_EMAIL)throw new AccessError('ينبغي أن يهيئ مالك الموقع مساحة العمل أولًا');
+ if(!ws){const owners=configuredOwners();if(!owners.length)throw new AccessError('لم يُضبط بريد مالك الموقع في إعداد الخادم (AEROPLAN_OWNER_EMAIL)',503);if(!owners.includes(email))throw new AccessError('ينبغي أن يهيئ مالك الموقع مساحة العمل أولًا');
  const now=new Date().toISOString();await db.insert(workspaces).values({id:WORKSPACE,name:'دائرة تخطيط صيانة الطائرات',ownerUserId:userId,created:now}).onConflictDoNothing();ws=(await db.select().from(workspaces).where(eq(workspaces.id,WORKSPACE)))[0];}
  if(ws.ownerUserId===userId){const now=new Date().toISOString();await db.insert(members).values({id:'workspace-owner',workspaceId:WORKSPACE,email,userId,role:'admin',state:'active',created:now,updated:now}).onConflictDoNothing();
  // Move only the verified owner's legacy records. Other personal records remain isolated.

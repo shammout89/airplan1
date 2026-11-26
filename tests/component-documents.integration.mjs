@@ -1,3 +1,4 @@
+process.env.AEROPLAN_OWNER_EMAIL='owner@example.test';
 // 0.31.0 — ملف وثيقة الإصدار المرفق لسجل المكوّن: رفع/استبدال/حذف عبر /api/component-documents
 // مع قفل المسودة، تحقق الملكية عبر document_id، بصمة SHA-256، وصولاً للتنزيل عبر /api/documents?version=.
 // Actual route handlers, isolated LocalDatabase + LocalBucket, real bytes — no synthetic shortcuts.
@@ -16,7 +17,7 @@ async function uploadRaw(who,componentId,etag,file,status){globalThis.__testHead
 const mk=(bytes,name,type)=>new File([Buffer.from(bytes)],name,{type});
 try{const db=ldb;globalThis.__testEnv={DB:db,BUCKET:bucket,SYSTEM_SERVICE_TOKEN:'synthetic-only-service-token-01234567890123456789',INSTALLATION_ID:'SYNTHETIC-INSTALLATION'};for(const f of (await readdir('drizzle')).filter(f=>f.endsWith('.sql')).sort())for(const s of (await readFile('drizzle/'+f,'utf8')).split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean))await db.prepare(s).run();
 const api2=await import('../.sites-runtime/comp-doc-test.mjs');api=api2;
-const owner={id:'owner',email:'shammout89@gmail.com'},planner={id:'planner',email:'planner@example.test'},reviewer={id:'reviewer',email:'reviewer@example.test'},approver={id:'approver',email:'approver@example.test'},viewer={id:'viewer',email:'viewer@example.test'};
+const owner={id:'owner',email:'owner@example.test'},planner={id:'planner',email:'planner@example.test'},reviewer={id:'reviewer',email:'reviewer@example.test'},approver={id:'approver',email:'approver@example.test'},viewer={id:'viewer',email:'viewer@example.test'};
 async function call(who,fn,body,status=200,search=''){globalThis.__testHeaders=new Headers(who?{'oai-authenticated-user-id':who.id,'oai-authenticated-user-email':who.email}:{});const r=await api[fn](new Request('https://test.local/api/'+fn+search,{method:body?'POST':'GET',headers:{origin:'https://test.local','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}));const j=await r.json().catch(()=>({}));assert.equal(r.status,status,`${fn}: ${JSON.stringify(j)}`);checks++;return j}
 const part=async(id)=>{const r=await db.prepare('SELECT * FROM planning_items WHERE id=?').bind(id).first();return {...r,data:JSON.parse(r.data)}};
 await call(null,'compDocs',null,401,'?componentId=x');

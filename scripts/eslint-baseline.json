@@ -1,0 +1,6 @@
+{
+  "measuredAt": "2026-11-26",
+  "errors": 3251,
+  "warnings": 197,
+  "note": "Legacy ESLint debt recorded after the 0.52.0 P0 gates (mostly @typescript-eslint/no-explicit-any in untouched legacy files). CI fails when either count grows; lower this file only when the debt genuinely drops."
+}
