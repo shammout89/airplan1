@@ -4,10 +4,11 @@ import {access,checkOrigin,failure,requirePermission} from '../../../lib/access'
 import {members,audit} from '../../../db/schema';
 import {and,eq} from 'drizzle-orm';
 import {roleLabels,AccessError} from '../../../lib/permissions';
+import {readJson,teamWriteSchema} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 function localAuth(){const auth=(env as any).LOCAL_AUTH;if(!auth)throw new AccessError('تعذر الوصول إلى إدارة المستخدمين المحلية',503);return auth}
 export async function GET(){try{const a=await access();requirePermission(a,'manage_members');if(env.AUTH_PROVIDER==='local'){const auth=localAuth();return Response.json({members:auth.directory(auth.user(a.userId)),ownerUserId:a.workspace.ownerUserId,local:true,canCreate:a.isOwner})}return Response.json({members:await a.db.select().from(members).where(eq(members.workspaceId,a.scope)),ownerUserId:a.workspace.ownerUserId})}catch(e){return failure(e)}}
-export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();requirePermission(a,'manage_members');lease=await acquireWrite(a,req);const text=await req.text();if(new TextEncoder().encode(text).length>16384)throw new AccessError('الطلب أكبر من الحد المسموح',413);let body:any;try{body=JSON.parse(text)}catch{throw new Error('طلب غير صالح')}if(!body||typeof body!=='object'||Array.isArray(body))throw new Error('طلب غير صالح');const now=new Date().toISOString();
+export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();requirePermission(a,'manage_members');lease=await acquireWrite(a,req);const body:any=await readJson(req,teamWriteSchema,16384);const now=new Date().toISOString();
  if(env.AUTH_PROVIDER==='local'){
   const auth=localAuth(),actor=auth.user(a.userId),action=body.action||(body.id?'update':'create');
   if(!['create','invite','update','reset'].includes(action))throw new Error('إجراء غير صالح');

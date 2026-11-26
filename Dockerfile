@@ -20,6 +20,8 @@ WORKDIR /app
 COPY --from=dependencies --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist-node ./dist-node
 COPY --from=build --chown=node:node /app/selfhost ./selfhost
+# The gateway imports the shared rate limiter, so this one module ships beside it.
+COPY --from=build --chown=node:node /app/lib/api-rate-limit.mjs ./lib/api-rate-limit.mjs
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
 COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/release.json ./release.json

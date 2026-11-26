@@ -1,3 +1,18 @@
+# سجل تقدم AeroPlan 0.52.0 — P1: ميزانية الـAPI والترقيم وعقود الكتابة
+
+## 2026-11-26 (الجلسة الثانية) — P1 الجزء الثاني: ميزانية عامة، ترقيم SQL، عقود zod
+
+- **نُفِّد:**
+  - `lib/api-rate-limit.mjs` + توصيله في `worker/index.ts` و`selfhost/server.mjs`: نافذة ثابتة لكل هوية نقل (غير قابلة للانتحال)، 1200 طلب/60 ثانية افتراضياً، `AEROPLAN_API_RATE_LIMIT` و`AEROPLAN_API_RATE_WINDOW_MS`، تعطيل بـ`0`، `429` مع `Retry-After` و`X-RateLimit-*`، ويُطبَّق قبل المصادقة. استُثني `/api/system-service` (قناة loopback داخلية).
+  - `lib/record-query.ts` + `GET /api/data?view=records`: فلترة `kind/q/status` وعدّ و`LIMIT/OFFSET` داخل SQLite، وفلترة نطاق الطائرات داخل `WHERE` لا بعد القراءة. المسار الافتراضي بلا `view` لم يتغيّر.
+  - `lib/payload.ts` (`readJson` + `recordWriteSchema` + `teamWriteSchema` + `referenceWriteSchema`) وُصل بـ`POST /api/data` و`POST /api/team`: رفض `413` قبل القراءة، `400` بمسارات الحقول، ومخططات `loose` لا ترفض أي حمولة كان النظام يقبلها.
+  - إصلاح عيب في اختبار قديم: `tests/component-status.test.mjs` كان يبني التواريخ من UTC بينما التطبيق يستخدم تقويم `Asia/Amman`، فسقط بين 21:00 و24:00 UTC. أُصلح الاختبار نفسه (271 فحصاً ناجحاً)، ولم يتغيّر كود التطبيق.
+- **لم يُنفَّذ:** قياس التغطية (`c8`)؛ توصيل zod ببقية 40 مسار كتابة؛ ميزانية مشتركة بين عدة نسخ؛ بقية `any` في `app/api/*`. الأسباب في `docs/P1_ROBUSTNESS_0_52_0_AR.md`.
+- **الأدلة:** `npx tsc --noEmit` = 0؛ `npm run lint:gate` = 3250/197 (السقف)؛ `npm run check:consistency` نجح؛ `npm run build:docker` نجح؛ `npm run test:docker` = **55 مجموعة**؛ `node selfhost/http.test.mjs` = **281 فحصاً**؛ اختباران جديدان: 38 فحص ميزانية و59 فحص ترقيم/عقود؛ `npm run benchmark:docker` = 40 طلباً، 0 أخطاء، p95 1123ms.
+- **الخطوة التالية:** توسيع عقود zod مساراً بمسار، ثم `c8` ببوابة مبنية على قياس فعلي، ثم P2.
+
+## سجل سابق
+
 # سجل تقدم AeroPlan 0.17.1 — إصلاح النسخ الاحتياطية لأنواع الأسطول والمطارات
 
 ## 2026-11-26 — P1 جزئي: ترابط الطلبات وتضييق أنواع الصلاحيات

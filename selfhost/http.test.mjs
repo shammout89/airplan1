@@ -116,6 +116,12 @@ try{
   const companyBody={data:{companyName:'SYN HTTP Airline',departmentName:'SYN Planning',reference:'SYNTHETIC ONLY',changeReason:'SYN initial company setup'},expectedVersion:null};
   const setupSaved=await (await request('/api/company',{cookie:ownerCookie,body:companyBody})).json();assert(setupSaved.versionId);assert.equal(setupSaved.profile.companyName,'SYN HTTP Airline');
   assert.equal((await (await request('/api/data?view=workspace',{cookie:ownerCookie})).json()).session.workspace,'SYN HTTP Airline');
+  // P1: SQL-paged read model, write-envelope validation and the API budget header.
+  const paged=await (await request('/api/data?view=records&kind=aircraft&limit=2&page=1',{cookie:ownerCookie})).json();assert.equal(paged.paging.limit,2);assert.equal(paged.paging.page,1);assert(Array.isArray(paged.records));checks+=3;
+  const beyond=await (await request('/api/data?view=records&kind=aircraft&limit=2&page=999',{cookie:ownerCookie})).json();assert.deepEqual(beyond.records,[]);assert.equal(beyond.paging.hasMore,false);checks+=2;
+  await request('/api/data',{cookie:ownerCookie,body:{kind:'component',data:{}},status:400});
+  await request('/api/team',{cookie:ownerCookie,body:{role:'planner',state:'archived'},status:400});
+  const budgeted=await request('/api/data?view=selectors',{cookie:ownerCookie});assert.equal(budgeted.headers.get('x-ratelimit-limit'),'1200');checks++;
   await request('/api/company',{cookie:ownerCookie,body:companyBody,status:409});
   assert.equal((await (await request('/api/company',{cookie:ownerCookie})).json()).history.length,1);
 
@@ -198,6 +204,7 @@ try{
   await request('/api/data',{cookie:people.viewer,body:aircraft,headers:{...guard,'oai-authenticated-user-id':ownerId,'oai-authenticated-user-email':'docker-owner@example.test'},status:403});
   await request('/api/data',{cookie:people.planner,body:aircraft,headers:guard});
   const plane=(await (await request('/api/data',{cookie:ownerCookie})).json()).records.find(r=>r.data.name===aircraft.data.name);assert(plane);
+  const pagedAircraft=await (await request('/api/data?view=records&kind=aircraft&limit=5',{cookie:ownerCookie})).json();assert(pagedAircraft.paging.total>=1);assert(pagedAircraft.records.some(row=>row.data?.name==='HTTP-TEST-001'));checks+=2;
   await request('/api/data',{cookie:people.planner,headers:guard,body:{kind:'task',data:{name:'HTTP task',aircraftId:plane.id,date:'',hours:200,cycles:'',status:'open',custom:{}}}});
   const task=(await (await request('/api/data',{cookie:ownerCookie})).json()).records.find(r=>r.kind==='task');assert(task);
   await request('/api/workflow',{cookie:people.planner,headers:guard,body:{id:task.id,action:'submit'}});

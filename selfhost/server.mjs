@@ -15,6 +15,7 @@ import {LocalAuth,localRoles,roleLabels} from './auth.mjs';
 import {SSOStore} from './sso.mjs';
 import {SCIMService,SCHEMAS,CONTENT as SCIM_CONTENT} from './scim.mjs';
 import {enrollmentMarkup,confirmEnrollmentForm} from './mfa-enrollment.mjs';
+import {ApiRateLimiter,RATE_LIMIT_MESSAGE,isRateLimitedPath,rateLimitSettings,requestIdentity} from '../lib/api-rate-limit.mjs';
 
 const labels={admin:'مدير النظام',planner:'مخطط',reviewer:'مراجع',approver:'معتمد',viewer:'مشاهد'};
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -134,6 +135,7 @@ export async function startServer(options={}){
   await new Promise((resolve,reject)=>native.server.close(e=>e?reject(e):resolve()));
   if(listeners.length!==1)throw Error('Unsupported Vinext production request listener');
   const framework=listeners[0];let expensive=0;
+  const apiLimiter=new ApiRateLimiter(rateLimitSettings(process.env));
   runtime.withPasswordOperation=async operation=>{if(expensive>=2)throw Object.assign(Error('الخادم مشغول؛ أعد المحاولة'),{status:429});expensive++;try{return await operation()}finally{expensive--}};
   const metrics={startedAt:new Date().toISOString(),requests:0,active:0,errors:0,statuses:{},durations:[]};let services;
   const sameSecret=(a,b)=>{const x=Buffer.from(String(a)),y=Buffer.from(String(b));return x.length===y.length&&timingSafeEqual(x,y)};
@@ -162,6 +164,16 @@ export async function startServer(options={}){
         if(!loopback||req.method!=='POST'||!sameSecret(req.headers.authorization,'Bearer '+runtime.serviceToken)){json(res,404,{error:'المسار غير موجود'});return}
         for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-'))delete req.headers[name];
         req.headers.origin='http://'+publicURL.host;framework.call(native.server,req,res);return;
+      }
+      // Global API budget, applied before authentication so a login-less flood is
+      // bounded too. Pages, assets, health checks and the loopback service channel
+      // keep their own gates (see lib/api-rate-limit.mjs).
+      if(isRateLimitedPath(url.pathname)){
+        const verdict=apiLimiter.check(requestIdentity(req,req.socket.remoteAddress));
+        res.setHeader('X-RateLimit-Limit',String(verdict.limit));
+        res.setHeader('X-RateLimit-Remaining',String(verdict.remaining));
+        res.setHeader('X-RateLimit-Reset',new Date(verdict.resetAt).toISOString());
+        if(!verdict.allowed){res.setHeader('Retry-After',String(verdict.retryAfter));json(res,429,{error:RATE_LIMIT_MESSAGE,requestId});return}
       }
       if(read&&sessionAssets.has(url.pathname)){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});res.end(sessionAssets.get(url.pathname));return}
       if(!auth.owner()){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير وتفعيل عضويته، ثم حدّث هذه الصفحة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
