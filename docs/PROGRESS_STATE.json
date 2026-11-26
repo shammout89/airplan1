@@ -1,1717 +1,1717 @@
 {
- "schemaVersion": 1,
- "project": "AeroPlan",
- "release": "0.52.0",
- "updatedAt": "2026-11-26T22:55:00.000Z",
- "displayTimeZone": "Asia/Amman",
- "runtime": "v24.22.3 / Linux / SQLite",
- "sourceFingerprint": "fcf24b0fd7dee41a7136a8093b68ce8382507437c2cd40878772879ce10f91c8",
- "sourceFiles": 374,
- "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
- "scope": "0.51.0: enterprise identity and external shop control. OpenID Connect single sign-on (Authorization Code + PKCE, signed ID-token verification against the provider JWKS with RS256/ES256 only, hashed single-use state, issuer/audience/nonce/expiry checks, domain allow-list, JIT linking by verified email only, AES-256-GCM sealed client secret, and a locally enrolled second factor that is never bypassed), SCIM 2.0 user provisioning (owner-issued SHA-256-hashed bearer tokens, immediate revocation, filter/pagination, PATCH deactivation with session revocation, role extension, read-only role groups, owner protection), repair_order/repair_receipt/component_pool/pool_loan controlled records on the existing three-stage approval path with derived at_vendor/due_soon/overdue/received states, per-currency estimated loan fees, a read-only /api/pools scoped read model, a Repair Orders and Component Pools tab in the Fleet section, restore-time validation for all four kinds, and a documented decision to remain on SQLite until explicit triggers are met. SAML 2.0, SLO and the PostgreSQL migration are explicitly not delivered. Verified: 65 SSO checks, 66 SCIM checks, 112 repair/pool unit checks, 62 repair/pool SQLite integration checks, 911 API checks, 263 production HTTP checks, clean tsc and production build. 0.50.0: 5-10 year fleet simulation and predictive health. Deterministic projection of recurring tasks (date/hour/cycle axes), one-time component life and expiry events, observed monthly utilisation per aircraft from the last twelve months of flights, heavy-check classification by interval, scenario man-hours, optional monthly capacity with overload months, yearly/monthly buckets, per-aircraft summary and explicit data warnings. Predictive health: monthly defect rate per 1000 FH, least-squares slope and direction, open defects, overdue/near tasks, component consumption, a transparent 0-100 score with drivers, months to the alert threshold, and fleet medians. New read-only /api/simulation and /api/health scoped to the user, a Fleet Simulation and Health tab in the Maintenance Plan section, and no schema change. Verified: 65 simulation checks, 53 health checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.49.0: offline field capture, device signatures and SRM damage mapping. Signed ECDSA P-256 packets (private key stays in the browser), a durable IndexedDB outbox, deterministic record ids so retries are duplicates, per-packet outcomes, device ownership/validity/revocation checks, and a revision conflict that never overwrites the server record. Interactive four-view airframe map with normalised coordinates, numeric SRM allowable assessment (within/exceeded/undetermined), and a controlled damage_finding record on the existing three-stage approval path with restore-time evaluation. New /api/field/devices and /api/field/sync, a Field Work tab in the Execution section, and backup validation for field_device, field_report and damage_finding. No schema change or migration. Verified: 56 protocol/damage unit checks, 74 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.48.0: aircraft lease contracts with maintenance-reserve (MR) accrual from the recorded flight journal and redelivery forecasting. New controlled kind lease_contract on the existing three-stage approval path (manage_technical), aircraft-scoped, with up to 12 reserve lines on FH/FC/complete-calendar-month bases, opening balances, optional caps, optional utililisation assumption, return limits for hours/cycles, and explicit partial/assumption output instead of invented numbers. New GET /api/leasing lease portfolio, Leasing tab inside the Fleet section, backup-format validation and restore rejection for corrupted lease rows, no schema change or migration. Verified: 60 unit checks, 42 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. Also fixed the one remaining tsc error in app/api/ingest/oooi/route.ts (env.DB non-null assertion). 0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
- "completionRule": {
-  "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
-  "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",
-  "unexecutedCheckIsPass": false,
-  "syntheticEvidenceIsCompanyAcceptance": false,
-  "promiseOfNoFutureDefects": false
- },
- "currentPhase": "p2-extracted-field-indexes",
- "finalClosure": false,
- "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
-  "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files; new and refactored UX modules (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx) pass eslint cleanly with 0 errors and 0 warnings.",
-  "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) cannot execute in this runtime because miniflare was removed during AI Studio migration."
- ],
- "stages": [
-  {
-   "order": 1,
-   "id": "task-data",
-   "title": "صحة التواريخ وحدود الساعات والدورات",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "80 فحص معالجة؛ رفض البيانات الفاسدة في الإدخال والاعتماد والاستعادة",
-   "testFiles": [
-    "tests/remediation.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
+  "schemaVersion": 1,
+  "project": "AeroPlan",
+  "release": "0.52.0",
+  "updatedAt": "2026-11-26T23:10:00.000Z",
+  "displayTimeZone": "Asia/Amman",
+  "runtime": "v24.22.3 / Linux / SQLite",
+  "sourceFingerprint": "e982b17e35578876eb164bf223c04dd3069737923d93fd3a90ba1cfd9e12d580",
+  "sourceFiles": 375,
+  "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
+  "scope": "0.51.0: enterprise identity and external shop control. OpenID Connect single sign-on (Authorization Code + PKCE, signed ID-token verification against the provider JWKS with RS256/ES256 only, hashed single-use state, issuer/audience/nonce/expiry checks, domain allow-list, JIT linking by verified email only, AES-256-GCM sealed client secret, and a locally enrolled second factor that is never bypassed), SCIM 2.0 user provisioning (owner-issued SHA-256-hashed bearer tokens, immediate revocation, filter/pagination, PATCH deactivation with session revocation, role extension, read-only role groups, owner protection), repair_order/repair_receipt/component_pool/pool_loan controlled records on the existing three-stage approval path with derived at_vendor/due_soon/overdue/received states, per-currency estimated loan fees, a read-only /api/pools scoped read model, a Repair Orders and Component Pools tab in the Fleet section, restore-time validation for all four kinds, and a documented decision to remain on SQLite until explicit triggers are met. SAML 2.0, SLO and the PostgreSQL migration are explicitly not delivered. Verified: 65 SSO checks, 66 SCIM checks, 112 repair/pool unit checks, 62 repair/pool SQLite integration checks, 911 API checks, 263 production HTTP checks, clean tsc and production build. 0.50.0: 5-10 year fleet simulation and predictive health. Deterministic projection of recurring tasks (date/hour/cycle axes), one-time component life and expiry events, observed monthly utilisation per aircraft from the last twelve months of flights, heavy-check classification by interval, scenario man-hours, optional monthly capacity with overload months, yearly/monthly buckets, per-aircraft summary and explicit data warnings. Predictive health: monthly defect rate per 1000 FH, least-squares slope and direction, open defects, overdue/near tasks, component consumption, a transparent 0-100 score with drivers, months to the alert threshold, and fleet medians. New read-only /api/simulation and /api/health scoped to the user, a Fleet Simulation and Health tab in the Maintenance Plan section, and no schema change. Verified: 65 simulation checks, 53 health checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.49.0: offline field capture, device signatures and SRM damage mapping. Signed ECDSA P-256 packets (private key stays in the browser), a durable IndexedDB outbox, deterministic record ids so retries are duplicates, per-packet outcomes, device ownership/validity/revocation checks, and a revision conflict that never overwrites the server record. Interactive four-view airframe map with normalised coordinates, numeric SRM allowable assessment (within/exceeded/undetermined), and a controlled damage_finding record on the existing three-stage approval path with restore-time evaluation. New /api/field/devices and /api/field/sync, a Field Work tab in the Execution section, and backup validation for field_device, field_report and damage_finding. No schema change or migration. Verified: 56 protocol/damage unit checks, 74 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.48.0: aircraft lease contracts with maintenance-reserve (MR) accrual from the recorded flight journal and redelivery forecasting. New controlled kind lease_contract on the existing three-stage approval path (manage_technical), aircraft-scoped, with up to 12 reserve lines on FH/FC/complete-calendar-month bases, opening balances, optional caps, optional utililisation assumption, return limits for hours/cycles, and explicit partial/assumption output instead of invented numbers. New GET /api/leasing lease portfolio, Leasing tab inside the Fleet section, backup-format validation and restore rejection for corrupted lease rows, no schema change or migration. Verified: 60 unit checks, 42 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. Also fixed the one remaining tsc error in app/api/ingest/oooi/route.ts (env.DB non-null assertion). 0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
+  "completionRule": {
+    "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
+    "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",
+    "unexecutedCheckIsPass": false,
+    "syntheticEvidenceIsCompanyAcceptance": false,
+    "promiseOfNoFutureDefects": false
   },
-  {
-   "order": 2,
-   "id": "accomplishments",
-   "title": "إغلاق المهام بإنجاز موثق وتصحيح يحفظ الأصل",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "80 فحص معالجة و77 فحص تصحيح إنجازات الوحدات",
-   "testFiles": [
-    "tests/remediation.integration.mjs",
-    "tests/unit-amendments.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 3,
-   "id": "overhaul-forecast",
-   "title": "توقع العمر والعمرة والعدادات المستقلة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "34 فحص مجال متقدم ومجموعة المعالجة والتكامل المتقدم",
-   "testFiles": [
-    "tests/advanced-domain.test.mjs",
-    "tests/remediation.integration.mjs",
-    "tests/advanced.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 4,
-   "id": "package-schedule",
-   "title": "جدولة كل مهمة والتبعيات وسعة الموارد",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "20 فحص جدول الحزمة مع اختبارات التخطيط والتكامل",
-   "testFiles": [
-    "tests/package-schedule.test.mjs",
-    "tests/planning.test.mjs",
-    "tests/access.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 5,
-   "id": "dependency-security",
-   "title": "تحديث الحزم وفحص اعتماديات الإنتاج والبناء",
-   "status": "software_verified",
-   "currentRunVerified": false,
-   "evidence": "Locked npm ci passed. Three pinned dev-only DOM test tools added (38 lock entries); previous production dependency entries unchanged. No new audit; earlier automatic-review restriction preserved.",
-   "testFiles": [
-    "package-lock.json",
-    "docs/proof/revalidation-2026-11-16/audit.json"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 6,
-   "id": "amp-library",
-   "title": "مكتبة برنامج صيانة كبيرة واستيراد بمعاينة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "اختبار برنامج اصطناعي من 10000 تعريف ضمن 80 فحص معالجة",
-   "testFiles": [
-    "tests/remediation.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 7,
-   "id": "opening-status",
-   "title": "ترحيل Last Done وNext Due بمصدر واعتماد",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "16 فحص حساب افتتاحي مع فحوص الاستيراد والمراجعة",
-   "testFiles": [
-    "tests/opening.test.mjs",
-    "tests/remediation.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 8,
-   "id": "unit-hierarchy",
-   "title": "شجرة المكونات ومهام المحرك وAPU وانتقال العمر",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "108 فحوص تجميعات مع حفظ العمر ورفض الدورة والموضع المشغول",
-   "testFiles": [
-    "tests/assemblies.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 9,
-   "id": "amp-transition",
-   "title": "مقارنة إصدارات البرنامج وخطة الانتقال",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "اختبارات تغيير الفاصل والإضافة والسحب مع حفظ التاريخ ضمن 108 فحوص",
-   "testFiles": [
-    "tests/assemblies.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 10,
-   "id": "future-sectors",
-   "title": "التوقع من قطاعات الرحلات المستقبلية",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "14 فحص قطاع مع اختبارات السيناريوهات والاعتماد",
-   "testFiles": [
-    "tests/future.test.mjs",
-    "tests/assemblies.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 11,
-   "id": "engineering",
-   "title": "الانطباق والتعديلات والإصلاحات والتخزين والعودة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "67 فحصًا هندسيًا؛ حفظ الحالة المجهولة ومنع العودة دون أدلة",
-   "testFiles": [
-    "tests/engineering.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 12,
-   "id": "workcard-quality",
-   "title": "مؤهلات العاملين والمعايرة والدفعات وبطاقات العمل",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "73 فحص جودة؛ صلاحية النطاق والمعايرة والمواد والفحص المستقل",
-   "testFiles": [
-    "tests/quality.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 13,
-   "id": "reliability-reports",
-   "title": "الاعتمادية والإجراءات التصحيحية والتقارير المجمدة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "27 فحصًا إحصائيًا و17 فحص تعرض وتصنيف و56 فحص تقرير",
-   "testFiles": [
-    "tests/statistics.test.mjs",
-    "tests/reliability-statistics.test.mjs",
-    "tests/reporting.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 14,
-   "id": "access-security",
-   "title": "الصلاحيات والمصادقة الثانية والتدقيق الموقع",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "57 MFA checks, independent QR decoding of 9 images (60 assertions), 30 access-policy checks and 21 audit checks passed.",
-   "testFiles": [
-    "tests/security-policy.integration.mjs",
-    "selfhost/mfa.test.mjs",
-    "selfhost/audit-integrity.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 15,
-   "id": "integration-recovery",
-   "title": "عقود الربط والنسخ المشفر والاستعادة والحمل",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "50 فحص عقد و34 فحص خدمات و35 فحص نسخ؛ نجح قياس الحمل والاستعادة",
-   "testFiles": [
-    "tests/integration-contracts.integration.mjs",
-    "selfhost/services.test.mjs",
-    "selfhost/full-backup.test.mjs",
-    "tests/load.mjs",
-    "tests/recovery-load.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 16,
-   "id": "regression-build",
-   "title": "البناء والمجموعة الشاملة وهوية المصدر المسترجع",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "0.16.0: TypeScript, production build and all 43 groups passed; 72 customer API, 54 mounted UI and 226 production HTTP checks; source fingerprint matches build. Native browser/Windows acceptance pending.",
-   "testFiles": [
-    "selfhost/test.mjs",
-    "selfhost/build.mjs",
-    "selfhost/build-fingerprint.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 17,
-   "id": "settings-catalogues",
-   "title": "الإعدادات الموحدة وقوائم الطائرات المترابطة والتفويض",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "99 catalogue + 56 static UI/state + 16 existing-installation upgrade checks; full 32 groups, production build and 164 HTTP passed",
-   "testFiles": [
-    "tests/aircraft-references.integration.mjs",
-    "tests/settings-ui.test.mjs",
-    "tests/settings-upgrade.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 18,
-   "id": "dropdown-arrow-layout",
-   "title": "إطار واحد لقوائم البحث وسهم داخل الصندوق",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "Scoped explicit CSS plus native disabled propagation; TypeScript, production build and 32 regression groups passed. Browser visual/interaction checks blocked and unexecuted.",
-   "testFiles": [
-    "tests/settings-ui.test.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "browserValidation": "blocked",
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 19,
-   "id": "catalog-client-synchronization",
-   "title": "مزامنة قوائم الإعدادات ونموذج الطائرة والتبويبات",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "103 actual API/client-controller synchronization checks with simulated browser events; production build and all 33 groups passed. Actual browser/target-host checks unexecuted.",
-   "testFiles": [
-    "tests/aircraft-catalog-sync.integration.mjs",
-    "tests/settings-ui.test.mjs",
-    "tests/aircraft-references.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 20,
-   "id": "dropdown-popup-layer",
-   "title": "إظهار قوائم الطائرة فوق النافذة واختبار المكونات مع API",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "Before-fix DOM probe reproduced a rendered option at z-index 0 behind modal 20. Fixed positioner z-index 50; 47 mounted React/API checks passed with production CSS, plus build/types and 34 regression groups. Actual browser and target-host update pending.",
-   "testFiles": [
-    "tests/aircraft-dropdown-dom.integration.mjs",
-    "selfhost/test.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "browserPixelsChecked": false,
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 21,
-   "id": "aircraft-manual-date-input",
-   "title": "تصحيح الإدخال اليدوي لتواريخ الطائرة فقط",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "Baseline reproduced extended year entering aircraft data. Scoped native date inputs reject overlong years, impossible calendar dates and unsafe UTC conversion. 86 DOM/domain checks + 16 API requests, types/build and all 35 groups passed. Existing API/migrations/auth/catalogue logic unchanged.",
-   "testFiles": [
-    "tests/aircraft-dates-dom.integration.mjs"
-   ],
-   "browserPixelsChecked": false,
-   "finalOperationalAcceptance": "pending",
-   "followUp": "0.14.4 field tests missed stale custom validity after a rejected candidate. Actual Page reproduction and fix added in 0.14.5; original 86 date checks still pass."
-  },
-  {
-   "order": 22,
-   "id": "aircraft-form-layout-save",
-   "title": "محاذاة نموذج الطائرة وإصلاح الحفظ ورسائل الرفض",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "Baseline actual Page probe found displayed valid date with stale customValidity. Scoped fix plus alignment and inline validation; 43 full-Page actual read/write API checks, all 36 groups, types and production build passed. No server rules weakened.",
-   "testFiles": [
-    "tests/aircraft-form-save.integration.mjs",
-    "tests/aircraft-dates-dom.integration.mjs",
-    "tests/aircraft-dropdown-dom.integration.mjs"
-   ],
-   "actualBrowserPixelsChecked": false,
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 23,
-   "id": "local-account-password-creation",
-   "title": "تعيين كلمة المرور وتأكيدها عند إنشاء الحساب المحلي",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "75 local-account + 179 production HTTP + 44 actual previous-version upgrade checks; all 37 groups, TypeScript and production build passed. Old accounts/data preserved. Target Windows/browser pending.",
-   "testFiles": [
-    "selfhost/accounts.test.mjs",
-    "selfhost/http.test.mjs",
-    "docs/proof/local-accounts-0.14.6-2026-11-17/verify-previous-installation.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 24,
-   "id": "unified-local-users",
-   "title": "إدارة المستخدمين وكلمات المرور والأدوار من شاشة واحدة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "137 actual prior-version upgrade / API / SQLite / mounted React checks; 184 production HTTP; types/build and all 38 regression groups passed. Browser native/Windows acceptance pending.",
-   "testFiles": [
-    "tests/users-management.integration.mjs",
-    "selfhost/accounts.test.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 25,
-   "id": "manual-execution-dialog-layout",
-   "title": "هوامش نافذة الإنجاز اليدوي وثبات العنوان والأزرار والتمرير وتعريب الحالة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "39 groups + TypeScript/build passed; 89 actual-component production CSS/API/SQLite checks and 8 UI POSTs; prior user/account/aircraft regressions retained. Browser pixels/Windows pending.",
-   "testFiles": [
-    "tests/manual-execution-dialog.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 26,
-   "id": "task-approval-policy",
-   "title": "سياسة اعتماد التخطيط ومسارا المراجعة والاعتماد",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "docs/proof/task-approval-0.15.0-2026-11-18/results.json",
-   "testFiles": [
-    "tests/task-approval-policy.integration.mjs",
-    "tests/task-approval-ui.integration.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 27,
-   "id": "customer-setup-view-export",
-   "title": "تهيئة الشركة وخطوات البدء وتحديد نطاق التصدير",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "docs/proof/commercial-foundation-2026-11-18/results.json",
-   "testFiles": [
-    "tests/customer-setup.integration.mjs",
-    "tests/customer-setup-ui.integration.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "results": {
-    "lockedInstall": "passed",
-    "dependencyVersions": "unchanged",
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 43,
-    "customerApiChecks": 72,
-    "customerUiChecks": 54,
-    "productionHttpChecks": 226,
-    "previousApprovalPolicyChecks": 204,
-    "previousApprovalUiChecks": 70,
-    "previousUserChecks": 137,
-    "previousManualDialogChecks": 89
-   },
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 28,
-   "id": "planning-ux-suite",
-   "title": "تحسينات تجربة التخطيط: القوائم المطوية، البحث الشامل، صندوق الإجراءات، تعيين المسؤول وتسليم المناوبة، الإنشاء المجمع ومخطط Gantt والطباعة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "lib/planning-ux.test.ts (5/5), tests/ux-planning-security.integration.mjs (24/24), eslint on 11 new modules (0 errors/warnings), npm run build:docker, 37 SQLite/Node/DOM/HTTP regression suites including selfhost/http.test.mjs (226 checks), compile_applet, and headless Chromium playwright-cli checks at 1440x900 & 390x844 (0 console errors, 0 overflow).",
-   "testFiles": [
-    "lib/planning-ux.test.ts",
-    "tests/ux-planning-security.integration.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 29,
-   "id": "aircraft-scope-enforcement",
-   "title": "تقييد نطاق الطائرات في الصلاحيات والتفويضات (access_grant و authorization)",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "lib/aircraft-scope.test.ts (6/6), tests/aircraft-scope.integration.mjs (32 checks), regression suites (security-policy 30, task-approval-policy 204, users-management 137, quality 73, ux-planning-security 24, planning.test 36, selfhost/http 226), npm run build:docker, compile_applet, and headless Chromium playwright-cli captures (r2-scope-access-grant.png, r2-scope-authorization.png, r1-scope-mobile.png).",
-   "testFiles": [
-    "lib/aircraft-scope.ts",
-    "lib/aircraft-scope.test.ts",
-    "tests/aircraft-scope.integration.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 30,
-   "id": "task-modal-field-ordering",
-   "title": "إعادة ترتيب حقول نموذج إضافة وتعديل مهمة صيانة (الطائرة أولًا قبل إصدار برنامج الصيانة)",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "lib/aircraft-scope.test.ts + lib/planning-ux.test.ts (11/11), 40 SQLite/Node/DOM/HTTP regression suites (including security-policy 30, task-approval-policy 204, task-approval-ui 70, aircraft-scope 32, ux-planning-security 24, users-management 137, customer-setup 72/54, manual-execution-dialog 89, quality 73, planning.test 36, selfhost/http 226), npm run build:docker, compile_applet, and headless Chromium playwright-cli captures (r1-task-modal-desktop.png, r1-task-modal-mobile.png).",
-   "testFiles": [
-    "tests/task-approval-ui.integration.mjs",
-    "tests/task-approval-policy.integration.mjs",
-    "tests/security-policy.integration.mjs",
-    "tests/aircraft-scope.integration.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 31,
-   "id": "task-due-date-validation-fix",
-   "title": "منع السنوات الزائدة عن أربعة أرقام (مثل 202700-02-19) في حقل تاريخ الاستحقاق بنموذج المهمة والحقول المخصصة",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "lib/aircraft-date-input.test.ts + lib/aircraft-scope.test.ts + lib/planning-ux.test.ts (14/14), aircraft-dates-dom (86+16), aircraft-form-save (43), task-approval-ui (70), flexibility (20), task-approval-policy (204), security-policy (30), aircraft-scope (32), selfhost/http (226), npm run build:docker, compile_applet, and headless Chromium playwright-cli keyboard/fill verification (r2-task-date-desktop.png).",
-   "testFiles": [
-    "lib/aircraft-date-input.test.ts",
-    "tests/aircraft-dates-dom.integration.mjs",
-    "tests/aircraft-form-save.integration.mjs",
-    "tests/task-approval-ui.integration.mjs",
-    "tests/flexibility.test.mjs",
-    "selfhost/http.test.mjs"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "order": 32,
-   "id": "backup-compliance-kinds-fix",
-   "title": "إصلاح رفض مدقق النسخ الاحتياطي لأنواع الأسطول والمطارات، وثغرات إعادة الرفع والحذف في شهادات الطائرة، وخطأي TypeScript",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/",
-   "testFiles": [
-    "selfhost/http.test.mjs"
-   ],
-   "results": "42/42 suites passed; 240 production HTTP checks (was 226, +14 for the new kinds incl. re-upload reuse, backup with 2 files, drill verified, restart persistence); npx tsc --noEmit clean; npm run build:docker passed; fingerprint beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9 (325 files)",
-   "at": "2026-11-22T14:29:46.000Z",
-   "limitations": "Browser/Windows-Docker and real-company acceptance remain pending as before; ESLint no-explicit-any legacy debt unchanged (same error count before/after)."
-  },
-  {
-   "order": 33,
-   "id": "ad-directive-management",
-   "title": "إدارة التوجيهات الإلزامية بنمط البرامج العالمية: دورة حياة، تكرار وتنبؤ لكل طائرة، مؤشرات وتصفية وتصدير تنظيمي",
-   "status": "software_verified",
-   "currentRunVerified": true,
-   "evidence": "docs/proof/ad-management-0.18.0-2026-11-22/ — 31 component checks (tests/airworthiness-directives.integration.mjs), 245 production HTTP checks including recurring directive forecast (dueState=overdue, missed next due 2026-05-31), etag supersede to archive plus restore path, and full backup drill accepting the new conditional fields; strict TypeScript and production build passed.",
-   "testFiles": [
-    "tests/airworthiness-directives.integration.mjs",
-    "selfhost/http.test.mjs",
-    "lib/fleet-compliance.ts"
-   ],
-   "finalOperationalAcceptance": "pending"
-  }
- ],
- "pending": [
-  {
-   "id": "browser",
-   "status": "executed_locally_2026_11_25",
-   "reason": "Cloud Chromium reached the self-hosted runtime; login, dates, users and customer-setup checks executed. See checkpoint browser-acceptance-local-0.46.0-2026-11-25.",
-   "checksExecuted": true,
-   "remaining": [
-    "final approver approval (action verified as available, not executed)",
-    "Windows/Docker target"
-   ]
-  },
-  {
-   "id": "windows-docker",
-   "status": "target_host_not_available",
-   "checksExecuted": false
-  },
-  {
-   "id": "real-company-inputs",
-   "status": "not_supplied",
-   "details": "Approved programmes, fleet/component histories, authorisations and certificates."
-  },
-  {
-   "id": "real-external-connections",
-   "status": "not_configured",
-   "details": "Company endpoints, SMTP and independent backup destination/key custody."
-  },
-  {
-   "id": "independent-company-signoff",
-   "status": "pending"
-  },
-  {
-   "id": "qr-phone-enrollment",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
-   "details": "Install the QR update in the existing aeroplan Compose project; scan with the user phone, confirm enrollment, preserve recovery codes and verify a new login."
-  },
-  {
-   "id": "settings-catalogues-browser-acceptance",
-   "status": "user_reported_defect_under_0.14.2",
-   "checksExecuted": false,
-   "details": "User confirmed healthz ok/version 0.14.2 and continued dropdown problem. Popup layer issue reproduced and patched in 0.14.3; target validation pending."
-  },
-  {
-   "id": "dropdown-arrow-browser",
-   "status": "executed_locally_2026_11_25",
-   "checksExecuted": true,
-   "reason": "Remote browser ERR_CONNECTION_REFUSED for local server; file protocol disallowed by security policy; stopped.",
-   "requiredChecks": [
-    "arrow inside field at full and narrow width",
-    "long text and clear button spacing",
-    "mouse selection and search",
-    "keyboard selection and focus"
-   ],
-   "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
-  },
-  {
-   "id": "catalog-sync-browser-and-host",
-   "status": "0.14.2_runtime_confirmed_ui_acceptance_pending",
-   "checksExecuted": false,
-   "requiredChecks": [
-    "healthz version 0.14.2",
-    "same-page and cross-tab list changes",
-    "fresh draft names and preserved historical records",
-    "visible polling from another browser",
-    "network failure and retry",
-    "arrow, mouse/keyboard and narrow-screen placement"
-   ],
-   "details": "User supplied status ok and version 0.14.2, without fingerprint. This confirms runtime only; latest UI report is unresolved on target. Next verify 0.14.3 and actual interaction."
-  },
-  {
-   "id": "popup-0.14.3-browser-target",
-   "status": "executed_locally_2026_11_25",
-   "checksExecuted": true,
-   "requiredChecks": [
-    "healthz ok/version 0.14.3/fingerprint 88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
-    "Ctrl+F5 and all five settings values selectable above modal",
-    "arrow mouse click, keyboard, search, clear and narrow-screen positioning",
-    "settings changes update open form and other tabs; existing records unchanged"
-   ],
-   "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
-  },
-  {
-   "id": "aircraft-date-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
-   "requiredChecks": [
-    "source baseline 0.14.3; apply date-only patch",
-    "healthz ok/version 0.14.4/fingerprint 90e4b12c7eef4351131b91cef3f019e3ae3dc2cfd77265cf613ffe925b232818",
-    "Ctrl+F5; native manual year entry and impossible day in all five aircraft date fields",
-    "native calendar choice, correction, clear, UTC and save/reopen; existing aircraft/non-date values unchanged"
-   ],
-   "reason": "Chromium blocked at startup: socket() failed: Operation not permitted (1); Windows/Docker target unavailable here."
-  },
-  {
-   "id": "aircraft-form-layout-save-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
-   "requiredChecks": [
-    "apply cumulative update to source 0.14.3 or 0.14.4, preserving current files and volumes",
-    "healthz ok/version 0.14.5/fingerprint 3c1bfdc7ecdb3851fad9b3c4004a4933e2a7e7eec4148df13af9845cd870a715",
-    "Ctrl+F5; alignment at wide and narrow widths",
-    "save draft after rejected invalid date with retained valid visible value",
-    "visible duplicate/incomplete/native validation feedback, preserved inputs",
-    "all five linked choices and successful activation; existing records unchanged"
-   ],
-   "browserLimitation": "No original browser/Windows-Docker test in this run; previous Chromium socket restriction recorded."
-  },
-  {
-   "id": "local-account-password-browser-target",
-   "status": "awaiting-target-host-update",
-   "checksExecuted": false,
-   "requiredChecks": [
-    "healthz ok/version 0.14.6/fingerprint d18fb89c9427191ceac8cd5a107649a28f921faebdb3c437a1f2423874840557",
-    "existing owner login; Ctrl+F5; password and confirmation on /auth/admin",
-    "create distinct reviewer and approver with 12–128-character matching passwords; log in immediately",
-    "reject mismatched/short passwords; preserve typed identity and do not create partial account",
-    "existing aircraft, task, catalogues, dates, accounts, MFA policy and pending links preserved",
-    "independent review/approval of TEST-MX-001 on target"
-   ],
-   "localEvidence": "Actual HTTP/native DOM/SQLite and prior-version upgrade passed; original browser pixels and Windows/Docker not executed."
-  },
-  {
-   "id": "unified-users-browser-target",
-   "status": "executed_locally_2026_11_25",
-   "checksExecuted": true,
-   "requiredChecks": [
-    "healthz ok/version 0.14.7/fingerprint fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533",
-    "owner login; Ctrl+F5; settings/users single form with name/email/password/confirm/role/state",
-    "complete existing unlinked membership without duplicate; create reviewer/approver and log in",
-    "edit role/status; disable old session; reenable requires new login; reset confirmation and activation link",
-    "previous fleet/task counters, catalogues/dates/attachments, auth/MFA and independent workflow preserved"
-   ],
-   "browserLimitation": "Chromium closed at launch before page open; no Windows/Docker target available",
-   "note": "Three accounts created from the form, role-scoped actions verified per role, disable revoked the live session, re-enable restored login."
-  },
-  {
-   "id": "manual-execution-dialog-browser-target",
-   "status": "executed_locally_2026_11_25",
-   "checksExecuted": true,
-   "requiredChecks": [
-    "healthz ok/version 0.14.8/fingerprint bff7cfc0a19525fd92f9ed9e06cfc6bb75c611ab21b80d4d004a249f0cf18515",
-    "Ctrl+F5; TEST-MX-001 manual dialog at full/narrow/short viewport",
-    "header and action bar remain visible; only body scrolls; all text has padding and wraps",
-    "background page scroll stops during open and returns on close",
-    "planning state Arabic; native required fields, draft save and footer feedback",
-    "existing records/accounts/counters and independent review/approval preserved"
-   ],
-   "localEvidence": "Actual React and production CSS with real API/SQLite passed; user screenshot confirms pre-fix issue. No original-browser pixels/Windows Docker executed.",
-   "note": "Structure, single scroller, sticky header/footer, background scroll lock and release verified in a real browser."
-  },
-  {
-   "id": "customer-setup-browser-0.16.0",
-   "status": "target_host_acceptance_pending",
-   "checksExecuted": false,
-   "attemptAt": "2026-11-18T20:13:24.630748+03:00",
-   "reason": "Native Chromium launched through desktop UI; localhost:8187 refused connection from the browser and from a separate command while the originating server session remained active. No visual acceptance recorded.",
-   "requiredChecks": [
-    "healthz 0.16.0 plus fingerprint",
-    "owner-only company setup/history and preserved stale inputs",
-    "guided setup links and wide/narrow/short rendering",
-    "explicit partial view export, pending search metadata and complete-backup handoff",
-    "existing users/MFA/records and company acceptance"
-   ]
-  },
-  {
-   "id": "leasing-ui-visual",
-   "status": "not_executed",
-   "reason": "The new Leasing tab has not been opened in a browser with a live session and company data.",
-   "checksExecuted": false
-  },
-  {
-   "id": "fieldwork-ui-visual",
-   "status": "not_executed",
-   "reason": "The Field Work tab, device enrolment, IndexedDB outbox and damage map have not been exercised in a browser with a live session.",
-   "checksExecuted": false
-  },
-  {
-   "id": "fleetplan-endpoints",
-   "status": "not_executed",
-   "reason": "The two read-only endpoints have not been requested from a production process with a live session.",
-   "checksExecuted": false
-  },
-  {
-   "id": "fleetplan-visual",
-   "status": "not_executed",
-   "reason": "The Fleet Simulation and Health tab has not been opened in a browser.",
-   "checksExecuted": false
-  },
-  {
-   "id": "sso-scim-real-idp",
-   "status": "not_configured",
-   "checksExecuted": false,
-   "details": "No production identity-provider tenant or network access in this environment; OIDC and SCIM were verified against a local HTTP IdP with a real RSA key and real SCIM calls, not an Okta/Entra tenant."
-  },
-  {
-   "id": "saml-and-slo",
-   "status": "not_delivered",
-   "checksExecuted": false,
-   "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
-  }
- ],
- "nextAction": "P2 #14 is delivered: migration 0013 adds seven partial expression indexes over the record JSON and the audit list, proven by EXPLAIN QUERY PLAN and a measured 0.12ms vs 20.16ms lookup on 20000 tasks, with the existing-installation upgrade test updated to derive the migration count. Remaining P2: route-to-service decomposition (#13), design-token unification (#15, needs a browser pass), automated a11y (#16), LICENSE (#17, needs the owner's choice). P3 has not been started.",
- "checkpoints": [
-  {
-   "id": "p2-extracted-field-indexes",
-   "status": "software_verified",
-   "at": "2026-11-26T22:55:00.000Z",
-   "sourceFingerprint": "fcf24b0fd7dee41a7136a8093b68ce8382507437c2cd40878772879ce10f91c8",
-   "sourceFiles": 374,
-   "evidence": "docs/P2_PERFORMANCE_0_52_0_AR.md",
-   "results": {
-    "typescript": "passed",
-    "lintGate": "3250 errors / 197 warnings (unchanged baseline)",
-    "consistency": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 56,
-    "productionHttpChecks": 281,
-    "indexChecks": 17,
-    "existingInstallationUpgradeChecks": 17,
-    "coverage": {
-     "scope": "selfhost/**",
-     "lines": 75.09,
-     "branches": 75.82,
-     "functions": 91.05,
-     "gate": "passed"
+  "currentPhase": "p2-route-decomposition-data",
+  "finalClosure": false,
+  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
+    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings after P2 #13; baseline tightened). New and refactored UX modules pass eslint cleanly.",
+    "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) cannot execute in this runtime because miniflare was removed during AI Studio migration."
+  ],
+  "stages": [
+    {
+      "order": 1,
+      "id": "task-data",
+      "title": "صحة التواريخ وحدود الساعات والدورات",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "80 فحص معالجة؛ رفض البيانات الفاسدة في الإدخال والاعتماد والاستعادة",
+      "testFiles": [
+        "tests/remediation.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
     },
-    "measuredLookup": {
-     "rows": 20000,
-     "withIndexMs": 0.12,
-     "withoutIndexMs": 20.16
-    }
-   },
-   "delivered": [
-    "migration 0013 with seven partial expression indexes (aircraft name, aircraft identity, task aircraft, task status, audit owner+created, opening-status task lookup, installed component by aircraft)",
-    "query-plan and timing test proving each index is chosen and that the task-by-aircraft lookup drops from 20.16ms to 0.12ms on 20000 rows",
-    "existing-installation upgrade test now derives the expected migration count from drizzle/ instead of a hardcoded +1"
-   ],
-   "limitations": [
-    "measurements are synthetic in-process rows, not company data on the Windows/Docker host",
-    "no scheduled ANALYZE; LIKE '%q%' search still needs FTS5",
-    "remaining P2 items (route decomposition, design tokens, a11y, LICENSE) are not started"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "id": "p1-part3-six-write-contracts-and-measured-coverage-gate",
-   "status": "software_verified",
-   "at": "2026-11-26T22:10:00.000Z",
-   "sourceFingerprint": "c3039dbb7352fdb2ac87b99ce961ebf6fb7633d4163e55971c5a696c35397634",
-   "sourceFiles": 373,
-   "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
-   "results": {
-    "typescript": "passed",
-    "lintGate": "3250 errors / 197 warnings (unchanged baseline)",
-    "consistency": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 55,
-    "productionHttpChecks": 281,
-    "paginationPayloadChecks": 85,
-    "rateLimitChecks": 38,
-    "coverage": {
-     "command": "npm run test:coverage",
-     "scope": "selfhost/**",
-     "lines": 75.09,
-     "statements": 75.09,
-     "branches": 75.82,
-     "functions": 91.05,
-     "gate": "passed"
+    {
+      "order": 2,
+      "id": "accomplishments",
+      "title": "إغلاق المهام بإنجاز موثق وتصحيح يحفظ الأصل",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "80 فحص معالجة و77 فحص تصحيح إنجازات الوحدات",
+      "testFiles": [
+        "tests/remediation.integration.mjs",
+        "tests/unit-amendments.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
     },
-    "benchmarkP95Ms": 1123
-   },
-   "delivered": [
-    "zod write envelopes for workflow, settings, notifications and company, on top of data and team (6 of 42 routes), with route-owned status codes preserved",
-    "c8 coverage measured and a 0.5-point ratchet gate in scripts/coverage-baseline.json, run in CI before the Docker image build"
-   ],
-   "limitations": [
-    "36 write routes still parse their payload without a zod schema",
-    "coverage covers selfhost/** only; lib/*.ts is bundled per test and cannot be attributed to source",
-    "the rate budget is per process/isolate",
-    "Docker image build, Windows and browser acceptance remain unexecuted here"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "id": "p1-part2-api-budget-pagination-and-write-contracts",
-   "status": "software_verified",
-   "at": "2026-11-26T21:30:49.000Z",
-   "sourceFingerprint": "786cf76064fbeca02f995b241cc3d43f701919bad64f6b67dbf69c6b54d5095d",
-   "sourceFiles": 372,
-   "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
-   "results": {
-    "typescript": "passed",
-    "lintGate": "3250 errors / 197 warnings (unchanged baseline; new modules clean)",
-    "consistency": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 55,
-    "productionHttpChecks": 281,
-    "rateLimitChecks": 38,
-    "paginationPayloadChecks": 59,
-    "benchmark": {
-     "requests": 40,
-     "errors": 0,
-     "p50Ms": 460,
-     "p95Ms": 1123,
-     "throttled": 0
+    {
+      "order": 3,
+      "id": "overhaul-forecast",
+      "title": "توقع العمر والعمرة والعدادات المستقلة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "34 فحص مجال متقدم ومجموعة المعالجة والتكامل المتقدم",
+      "testFiles": [
+        "tests/advanced-domain.test.mjs",
+        "tests/remediation.integration.mjs",
+        "tests/advanced.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 4,
+      "id": "package-schedule",
+      "title": "جدولة كل مهمة والتبعيات وسعة الموارد",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "20 فحص جدول الحزمة مع اختبارات التخطيط والتكامل",
+      "testFiles": [
+        "tests/package-schedule.test.mjs",
+        "tests/planning.test.mjs",
+        "tests/access.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 5,
+      "id": "dependency-security",
+      "title": "تحديث الحزم وفحص اعتماديات الإنتاج والبناء",
+      "status": "software_verified",
+      "currentRunVerified": false,
+      "evidence": "Locked npm ci passed. Three pinned dev-only DOM test tools added (38 lock entries); previous production dependency entries unchanged. No new audit; earlier automatic-review restriction preserved.",
+      "testFiles": [
+        "package-lock.json",
+        "docs/proof/revalidation-2026-11-16/audit.json"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 6,
+      "id": "amp-library",
+      "title": "مكتبة برنامج صيانة كبيرة واستيراد بمعاينة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "اختبار برنامج اصطناعي من 10000 تعريف ضمن 80 فحص معالجة",
+      "testFiles": [
+        "tests/remediation.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 7,
+      "id": "opening-status",
+      "title": "ترحيل Last Done وNext Due بمصدر واعتماد",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "16 فحص حساب افتتاحي مع فحوص الاستيراد والمراجعة",
+      "testFiles": [
+        "tests/opening.test.mjs",
+        "tests/remediation.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 8,
+      "id": "unit-hierarchy",
+      "title": "شجرة المكونات ومهام المحرك وAPU وانتقال العمر",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "108 فحوص تجميعات مع حفظ العمر ورفض الدورة والموضع المشغول",
+      "testFiles": [
+        "tests/assemblies.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 9,
+      "id": "amp-transition",
+      "title": "مقارنة إصدارات البرنامج وخطة الانتقال",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "اختبارات تغيير الفاصل والإضافة والسحب مع حفظ التاريخ ضمن 108 فحوص",
+      "testFiles": [
+        "tests/assemblies.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 10,
+      "id": "future-sectors",
+      "title": "التوقع من قطاعات الرحلات المستقبلية",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "14 فحص قطاع مع اختبارات السيناريوهات والاعتماد",
+      "testFiles": [
+        "tests/future.test.mjs",
+        "tests/assemblies.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 11,
+      "id": "engineering",
+      "title": "الانطباق والتعديلات والإصلاحات والتخزين والعودة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "67 فحصًا هندسيًا؛ حفظ الحالة المجهولة ومنع العودة دون أدلة",
+      "testFiles": [
+        "tests/engineering.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 12,
+      "id": "workcard-quality",
+      "title": "مؤهلات العاملين والمعايرة والدفعات وبطاقات العمل",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "73 فحص جودة؛ صلاحية النطاق والمعايرة والمواد والفحص المستقل",
+      "testFiles": [
+        "tests/quality.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 13,
+      "id": "reliability-reports",
+      "title": "الاعتمادية والإجراءات التصحيحية والتقارير المجمدة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "27 فحصًا إحصائيًا و17 فحص تعرض وتصنيف و56 فحص تقرير",
+      "testFiles": [
+        "tests/statistics.test.mjs",
+        "tests/reliability-statistics.test.mjs",
+        "tests/reporting.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 14,
+      "id": "access-security",
+      "title": "الصلاحيات والمصادقة الثانية والتدقيق الموقع",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "57 MFA checks, independent QR decoding of 9 images (60 assertions), 30 access-policy checks and 21 audit checks passed.",
+      "testFiles": [
+        "tests/security-policy.integration.mjs",
+        "selfhost/mfa.test.mjs",
+        "selfhost/audit-integrity.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 15,
+      "id": "integration-recovery",
+      "title": "عقود الربط والنسخ المشفر والاستعادة والحمل",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "50 فحص عقد و34 فحص خدمات و35 فحص نسخ؛ نجح قياس الحمل والاستعادة",
+      "testFiles": [
+        "tests/integration-contracts.integration.mjs",
+        "selfhost/services.test.mjs",
+        "selfhost/full-backup.test.mjs",
+        "tests/load.mjs",
+        "tests/recovery-load.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 16,
+      "id": "regression-build",
+      "title": "البناء والمجموعة الشاملة وهوية المصدر المسترجع",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "0.16.0: TypeScript, production build and all 43 groups passed; 72 customer API, 54 mounted UI and 226 production HTTP checks; source fingerprint matches build. Native browser/Windows acceptance pending.",
+      "testFiles": [
+        "selfhost/test.mjs",
+        "selfhost/build.mjs",
+        "selfhost/build-fingerprint.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 17,
+      "id": "settings-catalogues",
+      "title": "الإعدادات الموحدة وقوائم الطائرات المترابطة والتفويض",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "99 catalogue + 56 static UI/state + 16 existing-installation upgrade checks; full 32 groups, production build and 164 HTTP passed",
+      "testFiles": [
+        "tests/aircraft-references.integration.mjs",
+        "tests/settings-ui.test.mjs",
+        "tests/settings-upgrade.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 18,
+      "id": "dropdown-arrow-layout",
+      "title": "إطار واحد لقوائم البحث وسهم داخل الصندوق",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Scoped explicit CSS plus native disabled propagation; TypeScript, production build and 32 regression groups passed. Browser visual/interaction checks blocked and unexecuted.",
+      "testFiles": [
+        "tests/settings-ui.test.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "browserValidation": "blocked",
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 19,
+      "id": "catalog-client-synchronization",
+      "title": "مزامنة قوائم الإعدادات ونموذج الطائرة والتبويبات",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "103 actual API/client-controller synchronization checks with simulated browser events; production build and all 33 groups passed. Actual browser/target-host checks unexecuted.",
+      "testFiles": [
+        "tests/aircraft-catalog-sync.integration.mjs",
+        "tests/settings-ui.test.mjs",
+        "tests/aircraft-references.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 20,
+      "id": "dropdown-popup-layer",
+      "title": "إظهار قوائم الطائرة فوق النافذة واختبار المكونات مع API",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Before-fix DOM probe reproduced a rendered option at z-index 0 behind modal 20. Fixed positioner z-index 50; 47 mounted React/API checks passed with production CSS, plus build/types and 34 regression groups. Actual browser and target-host update pending.",
+      "testFiles": [
+        "tests/aircraft-dropdown-dom.integration.mjs",
+        "selfhost/test.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "browserPixelsChecked": false,
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 21,
+      "id": "aircraft-manual-date-input",
+      "title": "تصحيح الإدخال اليدوي لتواريخ الطائرة فقط",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Baseline reproduced extended year entering aircraft data. Scoped native date inputs reject overlong years, impossible calendar dates and unsafe UTC conversion. 86 DOM/domain checks + 16 API requests, types/build and all 35 groups passed. Existing API/migrations/auth/catalogue logic unchanged.",
+      "testFiles": [
+        "tests/aircraft-dates-dom.integration.mjs"
+      ],
+      "browserPixelsChecked": false,
+      "finalOperationalAcceptance": "pending",
+      "followUp": "0.14.4 field tests missed stale custom validity after a rejected candidate. Actual Page reproduction and fix added in 0.14.5; original 86 date checks still pass."
+    },
+    {
+      "order": 22,
+      "id": "aircraft-form-layout-save",
+      "title": "محاذاة نموذج الطائرة وإصلاح الحفظ ورسائل الرفض",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Baseline actual Page probe found displayed valid date with stale customValidity. Scoped fix plus alignment and inline validation; 43 full-Page actual read/write API checks, all 36 groups, types and production build passed. No server rules weakened.",
+      "testFiles": [
+        "tests/aircraft-form-save.integration.mjs",
+        "tests/aircraft-dates-dom.integration.mjs",
+        "tests/aircraft-dropdown-dom.integration.mjs"
+      ],
+      "actualBrowserPixelsChecked": false,
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 23,
+      "id": "local-account-password-creation",
+      "title": "تعيين كلمة المرور وتأكيدها عند إنشاء الحساب المحلي",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "75 local-account + 179 production HTTP + 44 actual previous-version upgrade checks; all 37 groups, TypeScript and production build passed. Old accounts/data preserved. Target Windows/browser pending.",
+      "testFiles": [
+        "selfhost/accounts.test.mjs",
+        "selfhost/http.test.mjs",
+        "docs/proof/local-accounts-0.14.6-2026-11-17/verify-previous-installation.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 24,
+      "id": "unified-local-users",
+      "title": "إدارة المستخدمين وكلمات المرور والأدوار من شاشة واحدة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "137 actual prior-version upgrade / API / SQLite / mounted React checks; 184 production HTTP; types/build and all 38 regression groups passed. Browser native/Windows acceptance pending.",
+      "testFiles": [
+        "tests/users-management.integration.mjs",
+        "selfhost/accounts.test.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 25,
+      "id": "manual-execution-dialog-layout",
+      "title": "هوامش نافذة الإنجاز اليدوي وثبات العنوان والأزرار والتمرير وتعريب الحالة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "39 groups + TypeScript/build passed; 89 actual-component production CSS/API/SQLite checks and 8 UI POSTs; prior user/account/aircraft regressions retained. Browser pixels/Windows pending.",
+      "testFiles": [
+        "tests/manual-execution-dialog.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 26,
+      "id": "task-approval-policy",
+      "title": "سياسة اعتماد التخطيط ومسارا المراجعة والاعتماد",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "docs/proof/task-approval-0.15.0-2026-11-18/results.json",
+      "testFiles": [
+        "tests/task-approval-policy.integration.mjs",
+        "tests/task-approval-ui.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 27,
+      "id": "customer-setup-view-export",
+      "title": "تهيئة الشركة وخطوات البدء وتحديد نطاق التصدير",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "docs/proof/commercial-foundation-2026-11-18/results.json",
+      "testFiles": [
+        "tests/customer-setup.integration.mjs",
+        "tests/customer-setup-ui.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "results": {
+        "lockedInstall": "passed",
+        "dependencyVersions": "unchanged",
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 43,
+        "customerApiChecks": 72,
+        "customerUiChecks": 54,
+        "productionHttpChecks": 226,
+        "previousApprovalPolicyChecks": 204,
+        "previousApprovalUiChecks": 70,
+        "previousUserChecks": 137,
+        "previousManualDialogChecks": 89
+      },
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 28,
+      "id": "planning-ux-suite",
+      "title": "تحسينات تجربة التخطيط: القوائم المطوية، البحث الشامل، صندوق الإجراءات، تعيين المسؤول وتسليم المناوبة، الإنشاء المجمع ومخطط Gantt والطباعة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/planning-ux.test.ts (5/5), tests/ux-planning-security.integration.mjs (24/24), eslint on 11 new modules (0 errors/warnings), npm run build:docker, 37 SQLite/Node/DOM/HTTP regression suites including selfhost/http.test.mjs (226 checks), compile_applet, and headless Chromium playwright-cli checks at 1440x900 & 390x844 (0 console errors, 0 overflow).",
+      "testFiles": [
+        "lib/planning-ux.test.ts",
+        "tests/ux-planning-security.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 29,
+      "id": "aircraft-scope-enforcement",
+      "title": "تقييد نطاق الطائرات في الصلاحيات والتفويضات (access_grant و authorization)",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/aircraft-scope.test.ts (6/6), tests/aircraft-scope.integration.mjs (32 checks), regression suites (security-policy 30, task-approval-policy 204, users-management 137, quality 73, ux-planning-security 24, planning.test 36, selfhost/http 226), npm run build:docker, compile_applet, and headless Chromium playwright-cli captures (r2-scope-access-grant.png, r2-scope-authorization.png, r1-scope-mobile.png).",
+      "testFiles": [
+        "lib/aircraft-scope.ts",
+        "lib/aircraft-scope.test.ts",
+        "tests/aircraft-scope.integration.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 30,
+      "id": "task-modal-field-ordering",
+      "title": "إعادة ترتيب حقول نموذج إضافة وتعديل مهمة صيانة (الطائرة أولًا قبل إصدار برنامج الصيانة)",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/aircraft-scope.test.ts + lib/planning-ux.test.ts (11/11), 40 SQLite/Node/DOM/HTTP regression suites (including security-policy 30, task-approval-policy 204, task-approval-ui 70, aircraft-scope 32, ux-planning-security 24, users-management 137, customer-setup 72/54, manual-execution-dialog 89, quality 73, planning.test 36, selfhost/http 226), npm run build:docker, compile_applet, and headless Chromium playwright-cli captures (r1-task-modal-desktop.png, r1-task-modal-mobile.png).",
+      "testFiles": [
+        "tests/task-approval-ui.integration.mjs",
+        "tests/task-approval-policy.integration.mjs",
+        "tests/security-policy.integration.mjs",
+        "tests/aircraft-scope.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 31,
+      "id": "task-due-date-validation-fix",
+      "title": "منع السنوات الزائدة عن أربعة أرقام (مثل 202700-02-19) في حقل تاريخ الاستحقاق بنموذج المهمة والحقول المخصصة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/aircraft-date-input.test.ts + lib/aircraft-scope.test.ts + lib/planning-ux.test.ts (14/14), aircraft-dates-dom (86+16), aircraft-form-save (43), task-approval-ui (70), flexibility (20), task-approval-policy (204), security-policy (30), aircraft-scope (32), selfhost/http (226), npm run build:docker, compile_applet, and headless Chromium playwright-cli keyboard/fill verification (r2-task-date-desktop.png).",
+      "testFiles": [
+        "lib/aircraft-date-input.test.ts",
+        "tests/aircraft-dates-dom.integration.mjs",
+        "tests/aircraft-form-save.integration.mjs",
+        "tests/task-approval-ui.integration.mjs",
+        "tests/flexibility.test.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 32,
+      "id": "backup-compliance-kinds-fix",
+      "title": "إصلاح رفض مدقق النسخ الاحتياطي لأنواع الأسطول والمطارات، وثغرات إعادة الرفع والحذف في شهادات الطائرة، وخطأي TypeScript",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/",
+      "testFiles": [
+        "selfhost/http.test.mjs"
+      ],
+      "results": "42/42 suites passed; 240 production HTTP checks (was 226, +14 for the new kinds incl. re-upload reuse, backup with 2 files, drill verified, restart persistence); npx tsc --noEmit clean; npm run build:docker passed; fingerprint beb4fc37945cc3307f51a4d1c12dda766fe57b0123098b0923e7a798825820d9 (325 files)",
+      "at": "2026-11-22T14:29:46.000Z",
+      "limitations": "Browser/Windows-Docker and real-company acceptance remain pending as before; ESLint no-explicit-any legacy debt unchanged (same error count before/after)."
+    },
+    {
+      "order": 33,
+      "id": "ad-directive-management",
+      "title": "إدارة التوجيهات الإلزامية بنمط البرامج العالمية: دورة حياة، تكرار وتنبؤ لكل طائرة، مؤشرات وتصفية وتصدير تنظيمي",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "docs/proof/ad-management-0.18.0-2026-11-22/ — 31 component checks (tests/airworthiness-directives.integration.mjs), 245 production HTTP checks including recurring directive forecast (dueState=overdue, missed next due 2026-05-31), etag supersede to archive plus restore path, and full backup drill accepting the new conditional fields; strict TypeScript and production build passed.",
+      "testFiles": [
+        "tests/airworthiness-directives.integration.mjs",
+        "selfhost/http.test.mjs",
+        "lib/fleet-compliance.ts"
+      ],
+      "finalOperationalAcceptance": "pending"
     }
-   },
-   "delivered": [
-    "shared API rate limiter in the Worker and the self-hosted gateway (before authentication, non-spoofable transport identity, 429 with Retry-After, X-RateLimit-* headers, env-configurable, 0 disables)",
-    "GET /api/data?view=records: filtered COUNT + LIMIT/OFFSET inside SQLite with the aircraft scope restriction in the WHERE clause; the default full response is unchanged",
-    "lib/payload.ts write-envelope validation wired to POST /api/data and POST /api/team (413 before reading, 400 with field paths, loose schemas so no previously accepted payload is rejected)",
-    "pre-existing time-window defect in tests/component-status.test.mjs fixed (UTC base date vs the Asia/Amman department calendar); no threshold changed"
-   ],
-   "limitations": [
-    "c8 coverage was not added and no coverage figure is claimed",
-    "40 of 42 write routes still parse their payload without a zod schema",
-    "the rate budget is per process/isolate, not shared across instances",
-    "tests/advanced.integration.mjs, tests/scheduling.integration.mjs and tests/access.integration.mjs remain unexecutable here (miniflare removed); Docker image build and AEROPLAN_HTTP_DOCKER=1 checks unexecuted (no docker binary); no browser visual check"
-   ],
-   "finalOperationalAcceptance": "pending"
-  },
-  {
-   "id": "recovered-source",
-   "status": "passed",
-   "evidence": "Imported ZIP SHA-256 d5e0c882ae8e7802117a894ef1f08e3746839490c8e74d488fad41973d6a8d02; CRC, protected-path checks and 192-file source fingerprint matched."
-  },
-  {
-   "id": "install-build-audit",
-   "status": "passed",
-   "evidence": "npm ci installed 701 locked packages; TypeScript, production build and local storage passed; full audit zero."
-  },
-  {
-   "id": "full-regression",
-   "status": "passed",
-   "evidence": "All 29 scripts in selfhost/test.mjs exited successfully, including actual production HTTP."
-  },
-  {
-   "id": "representative-load-recovery",
-   "status": "passed",
-   "evidence": "P95 275 ms, errors 0; restore 1452 ms; maintenance gateway 5741 ms."
-  },
-  {
-   "id": "target-host-operational-acceptance",
-   "status": "pending",
-   "evidence": "Browser prevented before page open; Docker/PowerShell unavailable; real company acceptance not performed."
-  },
-  {
-   "id": "mfa-qr-local-verification",
-   "status": "software_verified",
-   "at": "2026-11-16T13:57:45.375236+00:00",
-   "evidence": "docs/proof/mfa-qr-2026-11-16/",
-   "results": {
-    "mfaChecks": 57,
-    "productionHttpChecks": 159,
-    "regressionGroups": 29,
-    "qrAssertions": 60,
-    "independentlyDecodedQrImages": 9
-   },
-   "targetHostEnrollment": "not yet performed"
-  },
-  {
-   "id": "settings-catalogues-local-verification",
-   "status": "software_verified",
-   "at": "2026-11-16T16:29:27.476961+00:00",
-   "evidence": "docs/proof/settings-0.14-2026-11-16/",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 32,
-    "catalogueChecks": 99,
-    "settingsUiStateChecks": 56,
-    "existingInstallationUpgradeChecks": 16,
-    "productionHttpChecks": 164,
-    "baseApiChecks": 799,
-    "advancedApiChecks": 358,
-    "mfaChecks": 57
-   },
-   "targetHost": "0.14 not deployed on the user host here"
-  },
-  {
-   "id": "settings-patch-extraction-rebuild",
-   "status": "passed",
-   "at": "2026-11-16T16:31:11.601086+00:00",
-   "evidence": "docs/proof/settings-0.14-2026-11-16/package-rehearsal.json",
-   "sourceFingerprint": "787d193f7e2cfb239071229b03a826349c83ce86d3f39663bcc3b752530cca02",
-   "results": {
-    "protectedSentinels": 5,
-    "crcAndFileHashes": "passed",
-    "extractedBuild": "passed",
-    "extractedTypeScript": "passed",
-    "extractedUpgradeChecks": 16,
-    "extractedHttpChecks": 164
-   },
-   "targetHost": "native Linux; Windows/Docker remains pending"
-  },
-  {
-   "id": "dropdown-layout-code-and-regression",
-   "status": "software_verified",
-   "at": "2026-11-16T18:44:50.268078+00:00",
-   "evidence": "docs/proof/dropdown-0.14.1-2026-11-16/",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 32,
-    "uiStateChecks": 56,
-    "catalogueChecks": 99,
-    "upgradePreservationChecks": 16,
-    "productionHttpChecks": 164,
-    "baseApiChecks": 799,
-    "mfaChecks": 57
-   },
-   "visualAndInteractionPassed": false
-  },
-  {
-   "id": "dropdown-patch-package-validation",
-   "status": "passed",
-   "evidence": "docs/proof/dropdown-0.14.1-2026-11-16/package-validation.json",
-   "sourceFingerprint": "1b3b5e9abda283ec1ba7db68426ae7b759eccfd81489be58c30d4a51d513fe52",
-   "results": {
-    "crcAndHashes": "passed",
-    "fullAndPatchedSources": "matched tested production build",
-    "protectedSentinelsPreserved": 5
-   },
-   "browserChecksExecuted": false
-  },
-  {
-   "id": "user-reported-host-0.14.0",
-   "status": "user_reported",
-   "evidence": {
-    "status": "ok",
-    "version": "0.14.0",
-    "buildFingerprint": "787d193f7e2cfb239071229b03a826349c83ce86d3f39663bcc3b752530cca02",
-    "source": "User supplied /healthz output in this conversation; not a 0.14.2 deployment check."
-   },
-   "currentReleaseDeployment": false
-  },
-  {
-   "id": "catalog-sync-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-16T20:13:21.585018+00:00",
-   "evidence": "docs/proof/catalog-sync-0.14.2-2026-11-16",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 33,
-    "clientSynchronizationChecks": 103,
-    "referenceApiChecks": 99,
-    "uiStaticAndStateChecks": 56,
-    "upgradePreservationChecks": 16,
-    "productionHttpChecks": 164,
-    "baseApiChecks": 799,
-    "advancedApiChecks": 358,
-    "mfaChecks": 57
-   },
-   "browserInteractionsExecuted": false
-  },
-  {
-   "id": "catalog-sync-cumulative-package",
-   "status": "passed",
-   "evidence": "docs/proof/catalog-sync-0.14.2-2026-11-16/package-validation.json",
-   "results": {
-    "crcAndFileHashes": "passed",
-    "fullAndPatchedSourceFingerprints": "matched tested production build",
-    "protectedSentinels": 5
-   },
-   "targetHostDeployed": false
-  },
-  {
-   "id": "user-confirmed-host-0.14.2-with-ui-defect",
-   "status": "user_reported",
-   "evidence": {
-    "status": "ok",
-    "version": "0.14.2",
-    "buildFingerprint": "not provided",
-    "continuedIssue": "Aircraft dropdowns still do not show settings values"
-   },
-   "currentReleaseDeployment": false
-  },
-  {
-   "id": "popup-layer-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-16T21:03:41.030197+00:00",
-   "evidence": "docs/proof/popup-0.14.3-2026-11-16/",
-   "sourceFingerprint": "88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
-   "results": {
-    "domApiChecks": 47,
-    "productionCssPopupZIndex": 50,
-    "modalZIndex": 20,
-    "catalogSynchronizationChecks": 103,
-    "catalogApiChecks": 99,
-    "staticUiStateChecks": 56,
-    "existingInstallationPreservationChecks": 16,
-    "productionHttpChecks": 164,
-    "baseApiChecks": 799,
-    "advancedApiChecks": 358,
-    "mfaChecks": 57
-   },
-   "regressionGroups": 34,
-   "typescript": "passed",
-   "productionBuild": "passed",
-   "actualBrowserPixelsChecked": false,
-   "targetWindowsDockerUpdated": false
-  },
-  {
-   "id": "popup-0.14.3-package-validation",
-   "status": "passed",
-   "at": "2026-11-16T21:05:16.475524+00:00",
-   "evidence": "docs/proof/popup-0.14.3-2026-11-16/package-validation.json",
-   "results": {
-    "baseline": "Original AeroPlan-Docker-0.14.2.zip SHA-256 verified",
-    "crcAndSafePaths": "passed",
-    "fileBytesHashesAndFullMatch": "passed",
-    "fixedComboboxWrapper": "included",
-    "protectedSentinelFiles": 5,
-    "unchangedCriticalFiles": 27,
-    "fullAndPatchedFingerprint": "matches tested production build"
-   },
-   "sourceFingerprint": "88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
-   "windowsDockerAndActualBrowserExecuted": false
-  },
-  {
-   "id": "aircraft-date-input-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-17T07:47:30.064056+00:00",
-   "evidence": "docs/proof/aircraft-dates-0.14.4-2026-11-17/",
-   "sourceFingerprint": "90e4b12c7eef4351131b91cef3f019e3ae3dc2cfd77265cf613ffe925b232818",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 35,
-    "dateChecks": 86,
-    "dateApiRequests": 16,
-    "unchangedComparedFiles": 224,
-    "upgradeChecks": 16,
-    "productionHttpChecks": 164
-   },
-   "browserAndTargetWindowsDockerExecuted": false
-  },
-  {
-   "id": "aircraft-date-patch-package-verification",
-   "status": "passed",
-   "at": "2026-11-17T07:49:48.320909+00:00",
-   "evidence": "docs/proof/aircraft-dates-0.14.4-2026-11-17/package-validation.json",
-   "results": {
-    "baselineVersion": "0.14.3",
-    "crcAndFileHashes": "passed",
-    "protectedSentinelsPreserved": 5,
-    "unchangedPriorFilesCompared": 224,
-    "fullAndPatchedSourceFingerprint": "matched tested build"
-   },
-   "targetWindowsDockerAndBrowserExecuted": false
-  },
-  {
-   "id": "aircraft-form-layout-save-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-17T08:23:54.077629+00:00",
-   "evidence": "docs/proof/aircraft-form-0.14.5-2026-11-17/",
-   "sourceFingerprint": "3c1bfdc7ecdb3851fad9b3c4004a4933e2a7e7eec4148df13af9845cd870a715",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 36,
-    "fullPageFormChecks": 43,
-    "actualApiWrites": 5,
-    "successfulDrafts": 2,
-    "successfulActivatedAircraft": 1,
-    "dateChecks": 86,
-    "dateApiRequests": 16,
-    "unchangedPriorFilesCompared": 472
-   },
-   "browserPixelsAndTargetWindowsDockerExecuted": false
-  },
-  {
-   "id": "aircraft-form-cumulative-package-verification",
-   "status": "passed",
-   "at": "2026-11-17T08:26:43.247862+00:00",
-   "evidence": "docs/proof/aircraft-form-0.14.5-2026-11-17/package-validation.json",
-   "results": {
-    "baselineVersions": [
-     "0.14.3",
-     "0.14.4"
-    ],
-    "crcSafePathsFileHashesAndFullMatch": "passed",
-    "protectedSentinelsPerBaseline": 5,
-    "unchangedPrior0_14_4Files": 472,
-    "allPatchedAndFullFingerprints": "matched tested production source"
-   },
-   "actualBrowserOrTargetWindowsDockerExecuted": false
-  },
-  {
-   "id": "local-account-password-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-17T12:12:44.248988+00:00",
-   "evidence": "docs/proof/local-accounts-0.14.6-2026-11-17/",
-   "sourceFingerprint": "d18fb89c9427191ceac8cd5a107649a28f921faebdb3c437a1f2423874840557",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 37,
-    "accountChecks": 75,
-    "productionHttpChecks": 179,
-    "actualPreviousVersionUpgradeChecks": 44,
-    "mfaChecks": 57,
-    "fullPageAircraftFormChecks": 43,
-    "unchangedDependencyVersions": true,
-    "newMigrations": 0
-   },
-   "actualBrowserPixelsChecked": false,
-   "targetWindowsDockerUpdated": false
-  },
-  {
-   "id": "local-account-cumulative-package-verification",
-   "status": "passed",
-   "at": "2026-11-17T12:16:35.088617+00:00",
-   "evidence": "docs/proof/local-accounts-0.14.6-2026-11-17/package-rehearsal.json and extracted-*.log",
-   "results": {
-    "baselineVersions": [
-     "0.14.3",
-     "0.14.4",
-     "0.14.5"
-    ],
-    "crcAndHashes": "passed",
-    "fullAndPatchedSourceFingerprints": "match tested production build",
-    "protectedSentinelsPerBaseline": 8,
-    "extractedProductionBuild": "passed",
-    "extractedTypeScript": "passed",
-    "extractedLocalAccountChecks": 75,
-    "extractedProductionHttpChecks": 179,
-    "extractedActualPreviousVersionUpgradeChecks": 44
-   },
-   "targetWindowsDockerAndBrowserExecuted": false
-  },
-  {
-   "id": "unified-users-0.14.7",
-   "status": "software_verified",
-   "evidence": "docs/proof/unified-users-0.14.7-2026-11-17/results.json",
-   "sourceFingerprint": "fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533"
-  },
-  {
-   "id": "unified-users-package-rehearsal",
-   "status": "passed",
-   "evidence": "docs/proof/unified-users-0.14.7-2026-11-17/package-rehearsal.json",
-   "protectedSamples": 12,
-   "unifiedUserChecks": 137,
-   "productionHTTPChecks": 184,
-   "sameSourceFingerprint": "fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533",
-   "windowsDocker": false
-  },
-  {
-   "id": "manual-dialog-0.14.8-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-17T18:49:41.239840+00:00",
-   "evidence": "docs/proof/manual-execution-0.14.8-2026-11-17/",
-   "sourceFingerprint": "bff7cfc0a19525fd92f9ed9e06cfc6bb75c611ab21b80d4d004a249f0cf18515",
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 39,
-    "manualDialogChecks": 89,
-    "manualDialogUiPosts": 8,
-    "unifiedUserChecks": 137,
-    "accountChecks": 75,
-    "productionHttpChecks": 184,
-    "mfaChecks": 57,
-    "newMigrations": 0,
-    "unchangedDependencyVersions": true
-   },
-   "actualBrowserPixelsChecked": false,
-   "targetWindowsDockerUpdated": false
-  },
-  {
-   "id": "manual-dialog-cumulative-package-verification",
-   "status": "passed",
-   "at": "2026-11-17T18:56:51.883674+00:00",
-   "evidence": "docs/proof/manual-execution-0.14.8-2026-11-17/package-rehearsal.json and extracted-*.log",
-   "results": {
-    "compatibleSources": [
-     "0.14.6",
-     "0.14.7"
-    ],
-    "crcHashesSizesSafePathsAndNoSymlinks": "passed",
-    "protectedSentinelsPerSource": 12,
-    "fullAndPatchedFingerprint": "matches tested production",
-    "extractedProductionBuild": "passed",
-    "extractedTypeScript": "passed",
-    "extractedManualDialogChecks": 89,
-    "extractedUnifiedUserChecks": 137,
-    "extractedProductionHttpChecks": 184
-   },
-   "targetWindowsDockerAndBrowserExecuted": false
-  },
-  {
-   "id": "task-policy-implementation-and-targeted-verification",
-   "status": "in_verification",
-   "at": "2026-11-18T07:34:36.890268+00:00",
-   "targetedScenarios": "Task-policy integration and mounted UI scenarios passed; full regression and release packaging in progress.",
-   "targetWindowsDockerAndBrowserExecuted": false
-  },
-  {
-   "id": "task-policy-0.15.0-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-18T07:44:54.223011+00:00",
-   "evidence": "docs/proof/task-approval-0.15.0-2026-11-18",
-   "sourceFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff",
-   "results": {
-    "command": "npm run test:docker",
-    "exitCode": 0,
-    "groups": 41,
-    "taskPolicyAssertions": 204,
-    "taskPolicyUiAssertions": 70,
-    "taskPolicyUiPosts": 6,
-    "productionHttpChecks": 219,
-    "manualDialogAssertions": 89,
-    "unifiedUserChecks": 137,
-    "accountsChecks": 75,
-    "mfaChecks": 57
-   },
-   "nativeBrowserPixelsChecked": false,
-   "targetWindowsDockerUpdated": false
-  },
-  {
-   "id": "task-policy-cumulative-package-verification",
-   "status": "passed",
-   "at": "2026-11-18T07:50:43.408462+00:00",
-   "evidence": "docs/proof/task-approval-0.15.0-2026-11-18/package-rehearsal.json",
-   "results": {
-    "compatibleSources": [
-     "0.14.6",
-     "0.14.7",
-     "0.14.8"
-    ],
-    "protectedSentinelsPerSource": 12,
-    "crcHashesSizesSafePathsAndNoSymlinks": "passed",
-    "fullAndPatchedRuntimeFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff",
-    "extractedChecks": {
-     "sourceBaseline": "0.14.6",
-     "typescriptExitCode": 0,
-     "productionBuildExitCode": 0,
-     "taskPolicyAssertions": 204,
-     "taskUiAssertions": 70,
-     "taskUiPosts": 6,
-     "unifiedUserAssertions": 137,
-     "manualDialogAssertions": 89,
-     "productionHttpAssertions": 219,
-     "productionSourceFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff"
+  ],
+  "pending": [
+    {
+      "id": "browser",
+      "status": "executed_locally_2026_11_25",
+      "reason": "Cloud Chromium reached the self-hosted runtime; login, dates, users and customer-setup checks executed. See checkpoint browser-acceptance-local-0.46.0-2026-11-25.",
+      "checksExecuted": true,
+      "remaining": [
+        "final approver approval (action verified as available, not executed)",
+        "Windows/Docker target"
+      ]
+    },
+    {
+      "id": "windows-docker",
+      "status": "target_host_not_available",
+      "checksExecuted": false
+    },
+    {
+      "id": "real-company-inputs",
+      "status": "not_supplied",
+      "details": "Approved programmes, fleet/component histories, authorisations and certificates."
+    },
+    {
+      "id": "real-external-connections",
+      "status": "not_configured",
+      "details": "Company endpoints, SMTP and independent backup destination/key custody."
+    },
+    {
+      "id": "independent-company-signoff",
+      "status": "pending"
+    },
+    {
+      "id": "qr-phone-enrollment",
+      "status": "awaiting-target-host-update",
+      "checksExecuted": false,
+      "details": "Install the QR update in the existing aeroplan Compose project; scan with the user phone, confirm enrollment, preserve recovery codes and verify a new login."
+    },
+    {
+      "id": "settings-catalogues-browser-acceptance",
+      "status": "user_reported_defect_under_0.14.2",
+      "checksExecuted": false,
+      "details": "User confirmed healthz ok/version 0.14.2 and continued dropdown problem. Popup layer issue reproduced and patched in 0.14.3; target validation pending."
+    },
+    {
+      "id": "dropdown-arrow-browser",
+      "status": "executed_locally_2026_11_25",
+      "checksExecuted": true,
+      "reason": "Remote browser ERR_CONNECTION_REFUSED for local server; file protocol disallowed by security policy; stopped.",
+      "requiredChecks": [
+        "arrow inside field at full and narrow width",
+        "long text and clear button spacing",
+        "mouse selection and search",
+        "keyboard selection and focus"
+      ],
+      "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
+    },
+    {
+      "id": "catalog-sync-browser-and-host",
+      "status": "0.14.2_runtime_confirmed_ui_acceptance_pending",
+      "checksExecuted": false,
+      "requiredChecks": [
+        "healthz version 0.14.2",
+        "same-page and cross-tab list changes",
+        "fresh draft names and preserved historical records",
+        "visible polling from another browser",
+        "network failure and retry",
+        "arrow, mouse/keyboard and narrow-screen placement"
+      ],
+      "details": "User supplied status ok and version 0.14.2, without fingerprint. This confirms runtime only; latest UI report is unresolved on target. Next verify 0.14.3 and actual interaction."
+    },
+    {
+      "id": "popup-0.14.3-browser-target",
+      "status": "executed_locally_2026_11_25",
+      "checksExecuted": true,
+      "requiredChecks": [
+        "healthz ok/version 0.14.3/fingerprint 88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
+        "Ctrl+F5 and all five settings values selectable above modal",
+        "arrow mouse click, keyboard, search, clear and narrow-screen positioning",
+        "settings changes update open form and other tabs; existing records unchanged"
+      ],
+      "note": "Verified in a real browser against the current build; see checkpoint browser-acceptance-local-0.46.0-2026-11-25."
+    },
+    {
+      "id": "aircraft-date-browser-target",
+      "status": "awaiting-target-host-update",
+      "checksExecuted": false,
+      "requiredChecks": [
+        "source baseline 0.14.3; apply date-only patch",
+        "healthz ok/version 0.14.4/fingerprint 90e4b12c7eef4351131b91cef3f019e3ae3dc2cfd77265cf613ffe925b232818",
+        "Ctrl+F5; native manual year entry and impossible day in all five aircraft date fields",
+        "native calendar choice, correction, clear, UTC and save/reopen; existing aircraft/non-date values unchanged"
+      ],
+      "reason": "Chromium blocked at startup: socket() failed: Operation not permitted (1); Windows/Docker target unavailable here."
+    },
+    {
+      "id": "aircraft-form-layout-save-browser-target",
+      "status": "awaiting-target-host-update",
+      "checksExecuted": false,
+      "requiredChecks": [
+        "apply cumulative update to source 0.14.3 or 0.14.4, preserving current files and volumes",
+        "healthz ok/version 0.14.5/fingerprint 3c1bfdc7ecdb3851fad9b3c4004a4933e2a7e7eec4148df13af9845cd870a715",
+        "Ctrl+F5; alignment at wide and narrow widths",
+        "save draft after rejected invalid date with retained valid visible value",
+        "visible duplicate/incomplete/native validation feedback, preserved inputs",
+        "all five linked choices and successful activation; existing records unchanged"
+      ],
+      "browserLimitation": "No original browser/Windows-Docker test in this run; previous Chromium socket restriction recorded."
+    },
+    {
+      "id": "local-account-password-browser-target",
+      "status": "awaiting-target-host-update",
+      "checksExecuted": false,
+      "requiredChecks": [
+        "healthz ok/version 0.14.6/fingerprint d18fb89c9427191ceac8cd5a107649a28f921faebdb3c437a1f2423874840557",
+        "existing owner login; Ctrl+F5; password and confirmation on /auth/admin",
+        "create distinct reviewer and approver with 12–128-character matching passwords; log in immediately",
+        "reject mismatched/short passwords; preserve typed identity and do not create partial account",
+        "existing aircraft, task, catalogues, dates, accounts, MFA policy and pending links preserved",
+        "independent review/approval of TEST-MX-001 on target"
+      ],
+      "localEvidence": "Actual HTTP/native DOM/SQLite and prior-version upgrade passed; original browser pixels and Windows/Docker not executed."
+    },
+    {
+      "id": "unified-users-browser-target",
+      "status": "executed_locally_2026_11_25",
+      "checksExecuted": true,
+      "requiredChecks": [
+        "healthz ok/version 0.14.7/fingerprint fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533",
+        "owner login; Ctrl+F5; settings/users single form with name/email/password/confirm/role/state",
+        "complete existing unlinked membership without duplicate; create reviewer/approver and log in",
+        "edit role/status; disable old session; reenable requires new login; reset confirmation and activation link",
+        "previous fleet/task counters, catalogues/dates/attachments, auth/MFA and independent workflow preserved"
+      ],
+      "browserLimitation": "Chromium closed at launch before page open; no Windows/Docker target available",
+      "note": "Three accounts created from the form, role-scoped actions verified per role, disable revoked the live session, re-enable restored login."
+    },
+    {
+      "id": "manual-execution-dialog-browser-target",
+      "status": "executed_locally_2026_11_25",
+      "checksExecuted": true,
+      "requiredChecks": [
+        "healthz ok/version 0.14.8/fingerprint bff7cfc0a19525fd92f9ed9e06cfc6bb75c611ab21b80d4d004a249f0cf18515",
+        "Ctrl+F5; TEST-MX-001 manual dialog at full/narrow/short viewport",
+        "header and action bar remain visible; only body scrolls; all text has padding and wraps",
+        "background page scroll stops during open and returns on close",
+        "planning state Arabic; native required fields, draft save and footer feedback",
+        "existing records/accounts/counters and independent review/approval preserved"
+      ],
+      "localEvidence": "Actual React and production CSS with real API/SQLite passed; user screenshot confirms pre-fix issue. No original-browser pixels/Windows Docker executed.",
+      "note": "Structure, single scroller, sticky header/footer, background scroll lock and release verified in a real browser."
+    },
+    {
+      "id": "customer-setup-browser-0.16.0",
+      "status": "target_host_acceptance_pending",
+      "checksExecuted": false,
+      "attemptAt": "2026-11-18T20:13:24.630748+03:00",
+      "reason": "Native Chromium launched through desktop UI; localhost:8187 refused connection from the browser and from a separate command while the originating server session remained active. No visual acceptance recorded.",
+      "requiredChecks": [
+        "healthz 0.16.0 plus fingerprint",
+        "owner-only company setup/history and preserved stale inputs",
+        "guided setup links and wide/narrow/short rendering",
+        "explicit partial view export, pending search metadata and complete-backup handoff",
+        "existing users/MFA/records and company acceptance"
+      ]
+    },
+    {
+      "id": "leasing-ui-visual",
+      "status": "not_executed",
+      "reason": "The new Leasing tab has not been opened in a browser with a live session and company data.",
+      "checksExecuted": false
+    },
+    {
+      "id": "fieldwork-ui-visual",
+      "status": "not_executed",
+      "reason": "The Field Work tab, device enrolment, IndexedDB outbox and damage map have not been exercised in a browser with a live session.",
+      "checksExecuted": false
+    },
+    {
+      "id": "fleetplan-endpoints",
+      "status": "not_executed",
+      "reason": "The two read-only endpoints have not been requested from a production process with a live session.",
+      "checksExecuted": false
+    },
+    {
+      "id": "fleetplan-visual",
+      "status": "not_executed",
+      "reason": "The Fleet Simulation and Health tab has not been opened in a browser.",
+      "checksExecuted": false
+    },
+    {
+      "id": "sso-scim-real-idp",
+      "status": "not_configured",
+      "checksExecuted": false,
+      "details": "No production identity-provider tenant or network access in this environment; OIDC and SCIM were verified against a local HTTP IdP with a real RSA key and real SCIM calls, not an Okta/Entra tenant."
+    },
+    {
+      "id": "saml-and-slo",
+      "status": "not_delivered",
+      "checksExecuted": false,
+      "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
-   },
-   "targetWindowsDockerAndBrowserExecuted": false
+  ],
+  "nextAction": "P2 #14 is delivered: migration 0013 adds seven partial expression indexes over the record JSON and the audit list, proven by EXPLAIN QUERY PLAN and a measured 0.12ms vs 20.16ms lookup on 20000 tasks, with the existing-installation upgrade test updated to derive the migration count. Remaining P2: route-to-service decomposition (#13), design-token unification (#15, needs a browser pass), automated a11y (#16), LICENSE (#17, needs the owner's choice). P3 has not been started.",
+  "checkpoints": [
+    {
+      "id": "p2-extracted-field-indexes",
+      "status": "software_verified",
+      "at": "2026-11-26T22:55:00.000Z",
+      "sourceFingerprint": "fcf24b0fd7dee41a7136a8093b68ce8382507437c2cd40878772879ce10f91c8",
+      "sourceFiles": 374,
+      "evidence": "docs/P2_PERFORMANCE_0_52_0_AR.md",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3250 errors / 197 warnings (unchanged baseline)",
+        "consistency": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 56,
+        "productionHttpChecks": 281,
+        "indexChecks": 17,
+        "existingInstallationUpgradeChecks": 17,
+        "coverage": {
+          "scope": "selfhost/**",
+          "lines": 75.09,
+          "branches": 75.82,
+          "functions": 91.05,
+          "gate": "passed"
+        },
+        "measuredLookup": {
+          "rows": 20000,
+          "withIndexMs": 0.12,
+          "withoutIndexMs": 20.16
+        }
+      },
+      "delivered": [
+        "migration 0013 with seven partial expression indexes (aircraft name, aircraft identity, task aircraft, task status, audit owner+created, opening-status task lookup, installed component by aircraft)",
+        "query-plan and timing test proving each index is chosen and that the task-by-aircraft lookup drops from 20.16ms to 0.12ms on 20000 rows",
+        "existing-installation upgrade test now derives the expected migration count from drizzle/ instead of a hardcoded +1"
+      ],
+      "limitations": [
+        "measurements are synthetic in-process rows, not company data on the Windows/Docker host",
+        "no scheduled ANALYZE; LIKE '%q%' search still needs FTS5",
+        "remaining P2 items (route decomposition, design tokens, a11y, LICENSE) are not started"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "id": "p1-part3-six-write-contracts-and-measured-coverage-gate",
+      "status": "software_verified",
+      "at": "2026-11-26T22:10:00.000Z",
+      "sourceFingerprint": "c3039dbb7352fdb2ac87b99ce961ebf6fb7633d4163e55971c5a696c35397634",
+      "sourceFiles": 373,
+      "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3250 errors / 197 warnings (unchanged baseline)",
+        "consistency": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 55,
+        "productionHttpChecks": 281,
+        "paginationPayloadChecks": 85,
+        "rateLimitChecks": 38,
+        "coverage": {
+          "command": "npm run test:coverage",
+          "scope": "selfhost/**",
+          "lines": 75.09,
+          "statements": 75.09,
+          "branches": 75.82,
+          "functions": 91.05,
+          "gate": "passed"
+        },
+        "benchmarkP95Ms": 1123
+      },
+      "delivered": [
+        "zod write envelopes for workflow, settings, notifications and company, on top of data and team (6 of 42 routes), with route-owned status codes preserved",
+        "c8 coverage measured and a 0.5-point ratchet gate in scripts/coverage-baseline.json, run in CI before the Docker image build"
+      ],
+      "limitations": [
+        "36 write routes still parse their payload without a zod schema",
+        "coverage covers selfhost/** only; lib/*.ts is bundled per test and cannot be attributed to source",
+        "the rate budget is per process/isolate",
+        "Docker image build, Windows and browser acceptance remain unexecuted here"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "id": "p1-part2-api-budget-pagination-and-write-contracts",
+      "status": "software_verified",
+      "at": "2026-11-26T21:30:49.000Z",
+      "sourceFingerprint": "786cf76064fbeca02f995b241cc3d43f701919bad64f6b67dbf69c6b54d5095d",
+      "sourceFiles": 372,
+      "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3250 errors / 197 warnings (unchanged baseline; new modules clean)",
+        "consistency": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 55,
+        "productionHttpChecks": 281,
+        "rateLimitChecks": 38,
+        "paginationPayloadChecks": 59,
+        "benchmark": {
+          "requests": 40,
+          "errors": 0,
+          "p50Ms": 460,
+          "p95Ms": 1123,
+          "throttled": 0
+        }
+      },
+      "delivered": [
+        "shared API rate limiter in the Worker and the self-hosted gateway (before authentication, non-spoofable transport identity, 429 with Retry-After, X-RateLimit-* headers, env-configurable, 0 disables)",
+        "GET /api/data?view=records: filtered COUNT + LIMIT/OFFSET inside SQLite with the aircraft scope restriction in the WHERE clause; the default full response is unchanged",
+        "lib/payload.ts write-envelope validation wired to POST /api/data and POST /api/team (413 before reading, 400 with field paths, loose schemas so no previously accepted payload is rejected)",
+        "pre-existing time-window defect in tests/component-status.test.mjs fixed (UTC base date vs the Asia/Amman department calendar); no threshold changed"
+      ],
+      "limitations": [
+        "c8 coverage was not added and no coverage figure is claimed",
+        "40 of 42 write routes still parse their payload without a zod schema",
+        "the rate budget is per process/isolate, not shared across instances",
+        "tests/advanced.integration.mjs, tests/scheduling.integration.mjs and tests/access.integration.mjs remain unexecutable here (miniflare removed); Docker image build and AEROPLAN_HTTP_DOCKER=1 checks unexecuted (no docker binary); no browser visual check"
+      ],
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "id": "recovered-source",
+      "status": "passed",
+      "evidence": "Imported ZIP SHA-256 d5e0c882ae8e7802117a894ef1f08e3746839490c8e74d488fad41973d6a8d02; CRC, protected-path checks and 192-file source fingerprint matched."
+    },
+    {
+      "id": "install-build-audit",
+      "status": "passed",
+      "evidence": "npm ci installed 701 locked packages; TypeScript, production build and local storage passed; full audit zero."
+    },
+    {
+      "id": "full-regression",
+      "status": "passed",
+      "evidence": "All 29 scripts in selfhost/test.mjs exited successfully, including actual production HTTP."
+    },
+    {
+      "id": "representative-load-recovery",
+      "status": "passed",
+      "evidence": "P95 275 ms, errors 0; restore 1452 ms; maintenance gateway 5741 ms."
+    },
+    {
+      "id": "target-host-operational-acceptance",
+      "status": "pending",
+      "evidence": "Browser prevented before page open; Docker/PowerShell unavailable; real company acceptance not performed."
+    },
+    {
+      "id": "mfa-qr-local-verification",
+      "status": "software_verified",
+      "at": "2026-11-16T13:57:45.375236+00:00",
+      "evidence": "docs/proof/mfa-qr-2026-11-16/",
+      "results": {
+        "mfaChecks": 57,
+        "productionHttpChecks": 159,
+        "regressionGroups": 29,
+        "qrAssertions": 60,
+        "independentlyDecodedQrImages": 9
+      },
+      "targetHostEnrollment": "not yet performed"
+    },
+    {
+      "id": "settings-catalogues-local-verification",
+      "status": "software_verified",
+      "at": "2026-11-16T16:29:27.476961+00:00",
+      "evidence": "docs/proof/settings-0.14-2026-11-16/",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 32,
+        "catalogueChecks": 99,
+        "settingsUiStateChecks": 56,
+        "existingInstallationUpgradeChecks": 16,
+        "productionHttpChecks": 164,
+        "baseApiChecks": 799,
+        "advancedApiChecks": 358,
+        "mfaChecks": 57
+      },
+      "targetHost": "0.14 not deployed on the user host here"
+    },
+    {
+      "id": "settings-patch-extraction-rebuild",
+      "status": "passed",
+      "at": "2026-11-16T16:31:11.601086+00:00",
+      "evidence": "docs/proof/settings-0.14-2026-11-16/package-rehearsal.json",
+      "sourceFingerprint": "787d193f7e2cfb239071229b03a826349c83ce86d3f39663bcc3b752530cca02",
+      "results": {
+        "protectedSentinels": 5,
+        "crcAndFileHashes": "passed",
+        "extractedBuild": "passed",
+        "extractedTypeScript": "passed",
+        "extractedUpgradeChecks": 16,
+        "extractedHttpChecks": 164
+      },
+      "targetHost": "native Linux; Windows/Docker remains pending"
+    },
+    {
+      "id": "dropdown-layout-code-and-regression",
+      "status": "software_verified",
+      "at": "2026-11-16T18:44:50.268078+00:00",
+      "evidence": "docs/proof/dropdown-0.14.1-2026-11-16/",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 32,
+        "uiStateChecks": 56,
+        "catalogueChecks": 99,
+        "upgradePreservationChecks": 16,
+        "productionHttpChecks": 164,
+        "baseApiChecks": 799,
+        "mfaChecks": 57
+      },
+      "visualAndInteractionPassed": false
+    },
+    {
+      "id": "dropdown-patch-package-validation",
+      "status": "passed",
+      "evidence": "docs/proof/dropdown-0.14.1-2026-11-16/package-validation.json",
+      "sourceFingerprint": "1b3b5e9abda283ec1ba7db68426ae7b759eccfd81489be58c30d4a51d513fe52",
+      "results": {
+        "crcAndHashes": "passed",
+        "fullAndPatchedSources": "matched tested production build",
+        "protectedSentinelsPreserved": 5
+      },
+      "browserChecksExecuted": false
+    },
+    {
+      "id": "user-reported-host-0.14.0",
+      "status": "user_reported",
+      "evidence": {
+        "status": "ok",
+        "version": "0.14.0",
+        "buildFingerprint": "787d193f7e2cfb239071229b03a826349c83ce86d3f39663bcc3b752530cca02",
+        "source": "User supplied /healthz output in this conversation; not a 0.14.2 deployment check."
+      },
+      "currentReleaseDeployment": false
+    },
+    {
+      "id": "catalog-sync-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-16T20:13:21.585018+00:00",
+      "evidence": "docs/proof/catalog-sync-0.14.2-2026-11-16",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 33,
+        "clientSynchronizationChecks": 103,
+        "referenceApiChecks": 99,
+        "uiStaticAndStateChecks": 56,
+        "upgradePreservationChecks": 16,
+        "productionHttpChecks": 164,
+        "baseApiChecks": 799,
+        "advancedApiChecks": 358,
+        "mfaChecks": 57
+      },
+      "browserInteractionsExecuted": false
+    },
+    {
+      "id": "catalog-sync-cumulative-package",
+      "status": "passed",
+      "evidence": "docs/proof/catalog-sync-0.14.2-2026-11-16/package-validation.json",
+      "results": {
+        "crcAndFileHashes": "passed",
+        "fullAndPatchedSourceFingerprints": "matched tested production build",
+        "protectedSentinels": 5
+      },
+      "targetHostDeployed": false
+    },
+    {
+      "id": "user-confirmed-host-0.14.2-with-ui-defect",
+      "status": "user_reported",
+      "evidence": {
+        "status": "ok",
+        "version": "0.14.2",
+        "buildFingerprint": "not provided",
+        "continuedIssue": "Aircraft dropdowns still do not show settings values"
+      },
+      "currentReleaseDeployment": false
+    },
+    {
+      "id": "popup-layer-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-16T21:03:41.030197+00:00",
+      "evidence": "docs/proof/popup-0.14.3-2026-11-16/",
+      "sourceFingerprint": "88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
+      "results": {
+        "domApiChecks": 47,
+        "productionCssPopupZIndex": 50,
+        "modalZIndex": 20,
+        "catalogSynchronizationChecks": 103,
+        "catalogApiChecks": 99,
+        "staticUiStateChecks": 56,
+        "existingInstallationPreservationChecks": 16,
+        "productionHttpChecks": 164,
+        "baseApiChecks": 799,
+        "advancedApiChecks": 358,
+        "mfaChecks": 57
+      },
+      "regressionGroups": 34,
+      "typescript": "passed",
+      "productionBuild": "passed",
+      "actualBrowserPixelsChecked": false,
+      "targetWindowsDockerUpdated": false
+    },
+    {
+      "id": "popup-0.14.3-package-validation",
+      "status": "passed",
+      "at": "2026-11-16T21:05:16.475524+00:00",
+      "evidence": "docs/proof/popup-0.14.3-2026-11-16/package-validation.json",
+      "results": {
+        "baseline": "Original AeroPlan-Docker-0.14.2.zip SHA-256 verified",
+        "crcAndSafePaths": "passed",
+        "fileBytesHashesAndFullMatch": "passed",
+        "fixedComboboxWrapper": "included",
+        "protectedSentinelFiles": 5,
+        "unchangedCriticalFiles": 27,
+        "fullAndPatchedFingerprint": "matches tested production build"
+      },
+      "sourceFingerprint": "88f56ca0d59d25e1e1dafa03f62132f66cfc2b862fbeec54afa8f9a04fb45c40",
+      "windowsDockerAndActualBrowserExecuted": false
+    },
+    {
+      "id": "aircraft-date-input-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-17T07:47:30.064056+00:00",
+      "evidence": "docs/proof/aircraft-dates-0.14.4-2026-11-17/",
+      "sourceFingerprint": "90e4b12c7eef4351131b91cef3f019e3ae3dc2cfd77265cf613ffe925b232818",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 35,
+        "dateChecks": 86,
+        "dateApiRequests": 16,
+        "unchangedComparedFiles": 224,
+        "upgradeChecks": 16,
+        "productionHttpChecks": 164
+      },
+      "browserAndTargetWindowsDockerExecuted": false
+    },
+    {
+      "id": "aircraft-date-patch-package-verification",
+      "status": "passed",
+      "at": "2026-11-17T07:49:48.320909+00:00",
+      "evidence": "docs/proof/aircraft-dates-0.14.4-2026-11-17/package-validation.json",
+      "results": {
+        "baselineVersion": "0.14.3",
+        "crcAndFileHashes": "passed",
+        "protectedSentinelsPreserved": 5,
+        "unchangedPriorFilesCompared": 224,
+        "fullAndPatchedSourceFingerprint": "matched tested build"
+      },
+      "targetWindowsDockerAndBrowserExecuted": false
+    },
+    {
+      "id": "aircraft-form-layout-save-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-17T08:23:54.077629+00:00",
+      "evidence": "docs/proof/aircraft-form-0.14.5-2026-11-17/",
+      "sourceFingerprint": "3c1bfdc7ecdb3851fad9b3c4004a4933e2a7e7eec4148df13af9845cd870a715",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 36,
+        "fullPageFormChecks": 43,
+        "actualApiWrites": 5,
+        "successfulDrafts": 2,
+        "successfulActivatedAircraft": 1,
+        "dateChecks": 86,
+        "dateApiRequests": 16,
+        "unchangedPriorFilesCompared": 472
+      },
+      "browserPixelsAndTargetWindowsDockerExecuted": false
+    },
+    {
+      "id": "aircraft-form-cumulative-package-verification",
+      "status": "passed",
+      "at": "2026-11-17T08:26:43.247862+00:00",
+      "evidence": "docs/proof/aircraft-form-0.14.5-2026-11-17/package-validation.json",
+      "results": {
+        "baselineVersions": [
+          "0.14.3",
+          "0.14.4"
+        ],
+        "crcSafePathsFileHashesAndFullMatch": "passed",
+        "protectedSentinelsPerBaseline": 5,
+        "unchangedPrior0_14_4Files": 472,
+        "allPatchedAndFullFingerprints": "matched tested production source"
+      },
+      "actualBrowserOrTargetWindowsDockerExecuted": false
+    },
+    {
+      "id": "local-account-password-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-17T12:12:44.248988+00:00",
+      "evidence": "docs/proof/local-accounts-0.14.6-2026-11-17/",
+      "sourceFingerprint": "d18fb89c9427191ceac8cd5a107649a28f921faebdb3c437a1f2423874840557",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 37,
+        "accountChecks": 75,
+        "productionHttpChecks": 179,
+        "actualPreviousVersionUpgradeChecks": 44,
+        "mfaChecks": 57,
+        "fullPageAircraftFormChecks": 43,
+        "unchangedDependencyVersions": true,
+        "newMigrations": 0
+      },
+      "actualBrowserPixelsChecked": false,
+      "targetWindowsDockerUpdated": false
+    },
+    {
+      "id": "local-account-cumulative-package-verification",
+      "status": "passed",
+      "at": "2026-11-17T12:16:35.088617+00:00",
+      "evidence": "docs/proof/local-accounts-0.14.6-2026-11-17/package-rehearsal.json and extracted-*.log",
+      "results": {
+        "baselineVersions": [
+          "0.14.3",
+          "0.14.4",
+          "0.14.5"
+        ],
+        "crcAndHashes": "passed",
+        "fullAndPatchedSourceFingerprints": "match tested production build",
+        "protectedSentinelsPerBaseline": 8,
+        "extractedProductionBuild": "passed",
+        "extractedTypeScript": "passed",
+        "extractedLocalAccountChecks": 75,
+        "extractedProductionHttpChecks": 179,
+        "extractedActualPreviousVersionUpgradeChecks": 44
+      },
+      "targetWindowsDockerAndBrowserExecuted": false
+    },
+    {
+      "id": "unified-users-0.14.7",
+      "status": "software_verified",
+      "evidence": "docs/proof/unified-users-0.14.7-2026-11-17/results.json",
+      "sourceFingerprint": "fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533"
+    },
+    {
+      "id": "unified-users-package-rehearsal",
+      "status": "passed",
+      "evidence": "docs/proof/unified-users-0.14.7-2026-11-17/package-rehearsal.json",
+      "protectedSamples": 12,
+      "unifiedUserChecks": 137,
+      "productionHTTPChecks": 184,
+      "sameSourceFingerprint": "fbdaf02c20067aaf0fcb4bd4bf0f8b4be678e88db3b982e66294ee20189fc533",
+      "windowsDocker": false
+    },
+    {
+      "id": "manual-dialog-0.14.8-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-17T18:49:41.239840+00:00",
+      "evidence": "docs/proof/manual-execution-0.14.8-2026-11-17/",
+      "sourceFingerprint": "bff7cfc0a19525fd92f9ed9e06cfc6bb75c611ab21b80d4d004a249f0cf18515",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 39,
+        "manualDialogChecks": 89,
+        "manualDialogUiPosts": 8,
+        "unifiedUserChecks": 137,
+        "accountChecks": 75,
+        "productionHttpChecks": 184,
+        "mfaChecks": 57,
+        "newMigrations": 0,
+        "unchangedDependencyVersions": true
+      },
+      "actualBrowserPixelsChecked": false,
+      "targetWindowsDockerUpdated": false
+    },
+    {
+      "id": "manual-dialog-cumulative-package-verification",
+      "status": "passed",
+      "at": "2026-11-17T18:56:51.883674+00:00",
+      "evidence": "docs/proof/manual-execution-0.14.8-2026-11-17/package-rehearsal.json and extracted-*.log",
+      "results": {
+        "compatibleSources": [
+          "0.14.6",
+          "0.14.7"
+        ],
+        "crcHashesSizesSafePathsAndNoSymlinks": "passed",
+        "protectedSentinelsPerSource": 12,
+        "fullAndPatchedFingerprint": "matches tested production",
+        "extractedProductionBuild": "passed",
+        "extractedTypeScript": "passed",
+        "extractedManualDialogChecks": 89,
+        "extractedUnifiedUserChecks": 137,
+        "extractedProductionHttpChecks": 184
+      },
+      "targetWindowsDockerAndBrowserExecuted": false
+    },
+    {
+      "id": "task-policy-implementation-and-targeted-verification",
+      "status": "in_verification",
+      "at": "2026-11-18T07:34:36.890268+00:00",
+      "targetedScenarios": "Task-policy integration and mounted UI scenarios passed; full regression and release packaging in progress.",
+      "targetWindowsDockerAndBrowserExecuted": false
+    },
+    {
+      "id": "task-policy-0.15.0-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-18T07:44:54.223011+00:00",
+      "evidence": "docs/proof/task-approval-0.15.0-2026-11-18",
+      "sourceFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff",
+      "results": {
+        "command": "npm run test:docker",
+        "exitCode": 0,
+        "groups": 41,
+        "taskPolicyAssertions": 204,
+        "taskPolicyUiAssertions": 70,
+        "taskPolicyUiPosts": 6,
+        "productionHttpChecks": 219,
+        "manualDialogAssertions": 89,
+        "unifiedUserChecks": 137,
+        "accountsChecks": 75,
+        "mfaChecks": 57
+      },
+      "nativeBrowserPixelsChecked": false,
+      "targetWindowsDockerUpdated": false
+    },
+    {
+      "id": "task-policy-cumulative-package-verification",
+      "status": "passed",
+      "at": "2026-11-18T07:50:43.408462+00:00",
+      "evidence": "docs/proof/task-approval-0.15.0-2026-11-18/package-rehearsal.json",
+      "results": {
+        "compatibleSources": [
+          "0.14.6",
+          "0.14.7",
+          "0.14.8"
+        ],
+        "protectedSentinelsPerSource": 12,
+        "crcHashesSizesSafePathsAndNoSymlinks": "passed",
+        "fullAndPatchedRuntimeFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff",
+        "extractedChecks": {
+          "sourceBaseline": "0.14.6",
+          "typescriptExitCode": 0,
+          "productionBuildExitCode": 0,
+          "taskPolicyAssertions": 204,
+          "taskUiAssertions": 70,
+          "taskUiPosts": 6,
+          "unifiedUserAssertions": 137,
+          "manualDialogAssertions": 89,
+          "productionHttpAssertions": 219,
+          "productionSourceFingerprint": "069ccbe05899e5488bfe526deba296c09438cb6df9af46da62ccd00097b25aff"
+        }
+      },
+      "targetWindowsDockerAndBrowserExecuted": false
+    },
+    {
+      "id": "customer-setup-0.16.0-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-18T20:13:24.630748+03:00",
+      "evidence": "docs/proof/commercial-foundation-2026-11-18/results.json",
+      "sourceFingerprint": "dd333b06a9dcc75abf29a28b278c3c9b6eeae2211cc68a03d3926244b3899385",
+      "results": {
+        "lockedInstall": "passed",
+        "dependencyVersions": "unchanged",
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 43,
+        "customerApiChecks": 72,
+        "customerUiChecks": 54,
+        "productionHttpChecks": 226,
+        "previousApprovalPolicyChecks": 204,
+        "previousApprovalUiChecks": 70,
+        "previousUserChecks": 137,
+        "previousManualDialogChecks": 89
+      },
+      "actualBrowserPixelsChecked": false,
+      "targetWindowsDockerUpdated": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "customer-setup-0.16.0-package-rehearsal",
+      "status": "passed",
+      "at": "2026-11-18T20:17:57.082083+03:00",
+      "evidence": "docs/proof/commercial-foundation-2026-11-18/package-rehearsal.json",
+      "sourceRelease": "0.15.0",
+      "protectedSentinels": 12,
+      "unprotectedFilesMatchFull": true,
+      "extractedBuild": "passed",
+      "extractedTypeScript": "passed",
+      "extractedCustomerApi": 72,
+      "extractedCustomerUi": 54,
+      "extractedUsers": 137,
+      "extractedHttp": 226,
+      "targetWindowsDockerExecuted": false
+    },
+    {
+      "id": "planning-ux-enhancements-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-19T05:18:00.000Z",
+      "evidence": "Headless Chromium playwright-cli captures + lib/planning-ux.test.ts + tests/ux-planning-security.integration.mjs",
+      "results": {
+        "eslintNewModules": "0 errors, 0 warnings (11 files)",
+        "unitTests": "5/5 passed (lib/planning-ux.test.ts)",
+        "uxSecurityAndBackupIntegration": "24/24 passed (tests/ux-planning-security.integration.mjs)",
+        "dockerProductionBuild": "passed (npm run build:docker)",
+        "sqliteNodeDomHttpRegressionSuites": "37 suites passed including selfhost/http.test.mjs (226 checks)",
+        "miniflareSuitesSkipped": [
+          "tests/advanced.integration.mjs",
+          "tests/scheduling.integration.mjs",
+          "tests/access.integration.mjs"
+        ],
+        "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on workspace APIs, Ctrl+K global search navigation, collapsible sidebar groups, Gantt empty state, zero mobile horizontal overflow"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "aircraft-scope-enforcement-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-19T06:02:00.000Z",
+      "evidence": "lib/aircraft-scope.test.ts + tests/aircraft-scope.integration.mjs + headless Chromium playwright-cli screenshots",
+      "results": {
+        "unitTests": "11/11 passed (lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
+        "aircraftScopeIntegration": "32/32 checks passed (restricted grant persistence, read filtering, 403 out-of-scope write enforcement across data/workflow/planning/assignments/operations, model normalization matching, expired read-only scope retention, authorization.aircraftIds narrowing, and backup snapshot validation)",
+        "regressionSuitesPassed": "security-policy (30), task-approval-policy (204), users-management (137), quality (73), ux-planning-security (24), planning.test (36), selfhost/http (226)",
+        "dockerProductionBuild": "passed (npm run build:docker)",
+        "eslint": "lib/aircraft-scope.ts clean (0 errors, 0 warnings); zero new lint issues introduced in modified routes/components",
+        "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on control/planning/workspace APIs, verified restricted scope fields in access_grant modal (Settings -> Team) and optional aircraftIds field in authorization modal (Maintenance Resources)"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "task-modal-field-ordering-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-19T12:01:00.000Z",
+      "evidence": "Headless Chromium playwright-cli captures (1440x900 & 390x844) + npm run build:docker + 40 SQLite/Node/DOM/HTTP regression suites",
+      "results": {
+        "unitTests": "11/11 passed (lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
+        "securityAndPolicyRegression": "aircraft-scope (32), security-policy (30), task-approval-policy (204), task-approval-ui (70), ux-planning-security (24), users-management (137), accounts (75), mfa (57), audit-integrity (21), full-backup (35)",
+        "technicalAndDomainRegression": "storage, advanced-domain (34), aircraft (43), aircraft-references (99), aircraft-catalog-sync (103), aircraft-dropdown-dom (47), aircraft-dates-dom (86+16), aircraft-form-save (43), manual-execution-dialog (89), customer-setup (72), customer-setup-ui (54), settings-ui (56), settings-upgrade (16), remediation (80), assemblies (108), engineering (67), quality (73), reporting (56), integration-contracts (50), recurrence (35), future (14), statistics (27), reliability-statistics (17), unit-amendments (77), scheduling (62), opening (16), operations (23), package-schedule (20), planning (36), flexibility (20), services (34), selfhost/http (226)",
+        "miniflareSuitesSkipped": [
+          "tests/advanced.integration.mjs",
+          "tests/scheduling.integration.mjs",
+          "tests/access.integration.mjs"
+        ],
+        "dockerProductionBuild": "passed (npm run build:docker)",
+        "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on workspace APIs, الطائرة renders first before إصدار برنامج الصيانة, zero mobile horizontal overflow (scrollWidth 390 === innerWidth 390)"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "task-due-date-validation-fix-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-19T12:21:00.000Z",
+      "evidence": "lib/aircraft-date-input.test.ts (14/14 suite) + Chromium playwright-cli keyboard/fill test (r2-task-date-desktop.png) + npm run build:docker + targeted regression suites",
+      "results": {
+        "unitTests": "14/14 passed (lib/aircraft-date-input.test.ts + lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
+        "regressionSuitesPassed": "aircraft-dates-dom (86+16), aircraft-form-save (43), task-approval-ui (70), flexibility (20), task-approval-policy (204), security-policy (30), aircraft-scope (32), selfhost/http (226)",
+        "dockerProductionBuild": "passed (npm run build:docker)",
+        "browserVerification": "passed in headless Chromium (1440x900): min=1900-01-01 & max=9999-12-31 enforced natively; typing extra digits after 4-digit year does not produce 6-digit years (202700); valid future date 2027-02-19 accepted with 0 console errors/warnings"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "ui-ux-clarity-and-lifecycle-guidance-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-20T10:39:00.000Z",
+      "evidence": "lib/task-workflow-guide.test.ts + lib/planning-ux.test.ts (20/20 suite) + 42 SQLite/Node/DOM/HTTP integration suites + seeded Headless Chromium playwright-cli desktop (1440x900) & mobile (390x844) verification",
+      "results": {
+        "eslintNewAndRefactoredUxModules": "0 errors, 0 warnings (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx)",
+        "unitTests": "20/20 passed (lib/task-workflow-guide.test.ts, lib/planning-ux.test.ts, lib/aircraft-scope.test.ts, lib/aircraft-date-input.test.ts)",
+        "integrationAndSecuritySuitesPassed": "42 SQLite/Node/DOM/HTTP suites passed including selfhost/http.test.mjs (226 checks), task-approval-policy, task-approval-ui (70 checks), manual-execution-dialog, ux-planning-security, security-policy, aircraft-scope (32 checks), customer-setup (72 checks), customer-setup-ui (54 checks), users-management (137 checks), remediation (80 checks), assemblies (108 checks), quality (73 checks), reporting (56 checks), engineering (67 checks), planning (36 checks), scheduling (62 checks), accounts (75 checks), mfa (57 checks), audit-integrity (21 checks), full-backup (35 checks)",
+        "miniflareSuitesSkipped": [
+          "tests/advanced.integration.mjs",
+          "tests/scheduling.integration.mjs",
+          "tests/access.integration.mjs"
+        ],
+        "dockerProductionBuild": "passed (npm run build:docker) and compile_applet passed",
+        "browserVerification": "passed in seeded Headless Chromium (1440x900 & 390x844): 0 console/page errors, 0 HTTP >= 400 responses, verified ActionInbox execution routing, collapsed secondary sidebar groups, clean plan table execution sub-status, 4-stage TaskLifecycleBar with Arabic role-guidance callout, 3 accessible tabs inside Execution modal, AircraftDateInput on execution date, and zero mobile horizontal overflow (scrollW 390 === innerW 390)"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "program-save-button-label-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-20T11:25:30.000Z",
+      "evidence": "Headless Chromium playwright-cli test (r4-program-save-btn.png) + 20 unit tests + npm run build:docker + targeted API/UI/HTTP integration suites",
+      "results": {
+        "unitTests": "20/20 passed (lib/task-workflow-guide.test.ts, lib/planning-ux.test.ts, lib/aircraft-scope.test.ts, lib/aircraft-date-input.test.ts)",
+        "regressionSuitesPassed": "planning.test (36), remediation (80), engineering (67), aircraft-scope (32), task-approval-policy (204), task-approval-ui (70), manual-execution-dialog (89), customer-setup-ui (54), aircraft-form-save (43), selfhost/http (226)",
+        "dockerProductionBuild": "passed (npm run build:docker)",
+        "browserVerification": "passed in seeded Headless Chromium (1440x900): confirmed 'حفظ المسودة' replaced with 'حفظ' inside Programs modal, verified creating AMP-A320N Rev 01 and editing draft notes cleanly with 0 console/page errors and 0 HTTP >= 400 responses"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "backup-compliance-kinds-software-verification",
+      "status": "software_verified",
+      "at": "2026-11-22T14:29:46.000Z",
+      "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/ (regression-full-suite.log, http-targeted.log, build.log)",
+      "results": {
+        "rootCause": "backup validator lib/backup-format.ts threw \"نوع امتداد غير معروف: airport\" because commit cf934ea seeded 90 airport extension_items per workspace without teaching the validator the four new fleet kinds (airport, ad_directive, ad_compliance, aircraft_certificate)",
+        "fixes": [
+          "validator branches with re-normalization + digest matching for the four kinds",
+          "certificate document_versions accepted via fileVersionId reference + certificates/ source prefix",
+          "certificate re-upload updates the existing (document_id,revision) row and reuses its id",
+          "bucket object always overwritten on upload",
+          "certificate delete removes the document_versions row with the object and record",
+          "task-workflow-guide.ts optional status and assemblies route Map typing fixed"
+        ],
+        "regressionSuitesPassed": "42/42 files in selfhost/test.mjs; 240 production HTTP checks; 799 core API checks; typecheck clean; production build passed"
+      },
+      "targetWindowsDockerExecuted": false,
+      "companyAcceptanceExecuted": false
+    },
+    {
+      "id": "browser-acceptance-local-0.46.0-2026-11-25",
+      "status": "verified_for_executed_checks",
+      "at": "2026-11-25T11:10:00.000Z",
+      "environment": "Linux / Node 24.22.1 / fresh SQLite / selfhost/server.mjs on 3001 behind a local Host-preserving proxy / cloud Chromium",
+      "defectsFixed": [
+        "AssemblyWizard.tsx Set<string> typing broke npx tsc --noEmit in 0.46.0",
+        "admin-managed custom correction reason codes were filtered out of the correction request form",
+        "scheduling/access/technical suites ran the three-step approval path on two-person correction kinds"
+      ],
+      "results": {
+        "lockedInstall": "passed (737 packages)",
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "regressionGroups": 53,
+        "productionHttpChecks": 245,
+        "apiChecks": 911,
+        "assertionFailures": 0,
+        "realOwnerLogin": "passed via selfhost/admin.mjs init and browser sign-in",
+        "aircraftDateInputs": "5/5 rejected overlong year and impossible day; valid date accepted; min/max bounds present",
+        "usersScreen": "single creation form with name/email/role/state/password+confirm; owner protected",
+        "customerSetupScreen": "rendered with guided steps",
+        "consoleErrors": 0,
+        "horizontalOverflow1440": 0,
+        "horizontalOverflow390": 0
+      },
+      "notExecuted": [
+        "dropdown popup above modal with real catalogue data (fresh install has no active catalogue entries)",
+        "manual execution dialog (requires an approved execution record)",
+        "full multi-user create/disable/re-enable/login cycle",
+        "Windows/Docker target and real-company acceptance"
+      ],
+      "secondBatch": {
+        "at": "2026-11-25T12:05:00.000Z",
+        "catalogueData": "created through the settings UI: Boeing/BOE -> 737/737 -> 737-800/738, Jordan/JOR, JCARC/JCARC",
+        "dropdownAboveModal": "passed: option centre hit-tests to the option while .overlay z-index is 20; cascade manufacturer->family works; arrow inside field bounds",
+        "manualExecutionDialog": "passed: header 67px and footer 65px rects unchanged after scrolling the single scroller .manual-execution-body by 1299.5px; body overflow hidden on html/body; real 600px wheel left scrollY at 0; padding 16px; no horizontal overflow; lock released on close",
+        "multiUserLifecycle": "passed: 3 accounts created via the settings form; reviewer/approver/viewer see only their own actions; author sees none after submit; review advanced the task to awaiting independent approval; disabling revoked the live session and blocked login; re-enabling restored login",
+        "notExecuted": [
+          "final approval by the approver (no pending UI check requires it)",
+          "Windows/Docker target (docker command absent in this environment)",
+          "real-company acceptance"
+        ]
+      }
+    },
+    {
+      "id": "oooi-ingest-0.47.0-2026-11-25",
+      "status": "software_verified",
+      "at": "2026-11-25T15:20:00.000Z",
+      "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+      "defectsFixed": [
+        "settings-upgrade migration baseline assumed a single pending migration; the simulated old installation is now the previous release (< 0012)"
+      ],
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "unitChecks": 47,
+        "ingestIntegrationChecks": 56,
+        "productionHttpChecks": 255,
+        "httpChecksAdded": 7,
+        "regressionGroups": 55,
+        "apiChecks": 911,
+        "assertionFailures": 0,
+        "oooiSuccess": "posted 90 airborne minutes and 1 cycle, airframe counters 1000/500 -> 1001.5/501",
+        "idempotency": "identical retry created no second flight and was reported as duplicate",
+        "conflict": "same identity with different payload stayed a conflict; the posted flight was unchanged",
+        "blockedFlight": "maintenance-status aircraft journaled failed with its reason and wrote no flight or counter; retry succeeded after the status was restored",
+        "credential": "token stored as SHA-256 only, never listed again, rejected immediately after revocation",
+        "machineRoute": "self-hosted Node server bypasses the browser session and CSRF-origin gate only for /api/ingest/oooi, strips incoming identity headers and cookies, and still serves 401/405 correctly"
+      },
+      "notExecuted": [
+        "real ACARS/flight-ops provider connection, OAuth or vendor signature exchange",
+        "Windows/Docker target and cloud deployment",
+        "browser check of the new settings panel"
+      ]
+    },
+    {
+      "id": "lease-mr-0.48.0-2026-11-25",
+      "status": "software_verified",
+      "at": "2026-11-25T16:05:00.000Z",
+      "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+      "defectsFixed": [
+        "app/api/ingest/oooi/route.ts used env.DB without a non-null assertion, so tsc --noEmit failed on the previous milestone; runtime behaviour is unchanged"
+      ],
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "leaseUnitChecks": 60,
+        "leaseIntegrationChecks": 42,
+        "regressionGroups": 57,
+        "apiChecks": 911,
+        "productionHttpChecks": 255,
+        "assertionFailures": 0,
+        "accrual": "2 journal flights inside the window (5 FH / 3 FC) accrued AIRFRAME 500, ENGINE 60 (cap 100, 40 left) and MONTHLY 5000 (cap reached, opening 500) = 5560 total",
+        "excludedFlights": "a sector before accrualStart and a sector after redelivery were not counted",
+        "utilisationFallback": "no-history contract used the planned 5 FH/day assumption and was labelled a planning estimate; a contract with neither history nor assumption returned null projections and partial=true",
+        "returnLimits": "limit 1000 FH against a 1000.6 FH projection was flagged exceeded with a -0.6 margin",
+        "overlap": "a second overlapping contract for the same aircraft was refused (400) and the portfolio stayed at one contract",
+        "permissions": "viewer save refused with 403; planner prepared, reviewer reviewed, approver approved",
+        "backup": "sealed snapshot accepted the lease kind; a resealed snapshot with duplicated reserve codes was rejected"
+      },
+      "notExecuted": [
+        "browser visual check of the new Leasing tab with a live session and company data",
+        "Windows/Docker target host",
+        "real lessor MR settlement statement or vendor connection"
+      ]
+    },
+    {
+      "id": "field-offline-0.49.0-2026-11-25",
+      "status": "software_verified",
+      "at": "2026-11-25T16:55:00.000Z",
+      "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+      "defectsFixed": [
+        "Signing initially covered the un-normalised payload while the server verified the normalized projection; signingPayload now normalizes first so client and server sign identical bytes",
+        "Device re-enrolment reused the same deterministic code and hit the unique (workspace,kind,code) index; the revoked row is now reactivated instead of duplicated",
+        "Device fingerprint hashed the whole exported JWK (including key_ops/ext) on the client but only the curve point on the server; both now hash the curve point"
+      ],
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "damageProtocolChecks": 56,
+        "fieldIntegrationChecks": 74,
+        "regressionGroups": 59,
+        "apiChecks": 911,
+        "productionHttpChecks": 255,
+        "assertionFailures": 0,
+        "signature": "unsigned and post-signature-altered packets refused; valid signature from another user device refused as foreign device",
+        "idempotency": "replaying the same signed packet returned duplicate and left one report",
+        "revocation": "revoked device refused on the next packet; re-enrolling the same key reactivated the row",
+        "conflict": "stale damage_update stored as conflict with the server snapshot and did not change the damage etag; the fresh revision was accepted",
+        "assessment": "SRM 50 mm allowable with 40 mm governing dimension = within; 10 mm allowable = exceeded by 30 mm; no allowable stays undetermined",
+        "backup": "sealed snapshot accepted field devices, reports and damage findings; a resealed assessment tamper was rejected"
+      },
+      "notExecuted": [
+        "browser visual check of the Field Work tab, device enrolment and the damage map",
+        "real tablets and real offline sessions on the target host",
+        "service-worker app-shell caching, X.509 chain validation and WebAuthn/biometric attestation",
+        "Windows/Docker target host"
+      ]
+    },
+    {
+      "id": "fleet-simulation-0.50.0-2026-11-25",
+      "status": "software_verified",
+      "at": "2026-11-25T18:20:00.000Z",
+      "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
+      "defectsFixed": [
+        "The health module treated the any-typed domain context as an array, so every derived collection was implicitly any; typed local collections restored the compiler guarantees",
+        "Monthly series keys were built by appending a day to an already complete date, producing an invalid Date and a crash on the first health request",
+        "A summary object declared the attention count and the attention list under the same key, silently dropping the count"
+      ],
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "fleetSimulationChecks": 65,
+        "healthChecks": 53,
+        "regressionGroups": 61,
+        "apiChecks": 911,
+        "productionHttpChecks": 255,
+        "assertionFailures": 0,
+        "horizon": "5 years = 60 months (2026-01..2030-12); 10 years = 120 months with nine 12-month occurrences",
+        "recurrence": "a 12-month task dated 2027-01-01 first appears in 2027-01; an overdue task appears in the first month flagged late; a task without a repeat rule appears once",
+        "components": "1600 FH limit at 1000 FH and 300 FH/month appears in 2026-03; an expiry on 2026-06-01 appears there; a component on another aircraft never appears",
+        "capacity": "a 120 man-hour heavy visit exceeds a 100-hour monthly capacity, and overload months equal months above 100 man-hours",
+        "reconciliation": "monthly, yearly and total man-hours reconcile, and every month satisfies events = heavy + line + components",
+        "rates": "an aircraft without flights falls back to the scenario rate and raises no_history",
+        "health": "six defects over 3600 FH = 1.67 per 1000 FH with a rising slope; score = 100 - summed driver points; threshold 95 widens escalation without changing scores; no defects is reported as a data gap"
+      },
+      "notExecuted": [
+        "HTTP requests to /api/simulation and /api/health with a live session",
+        "browser visual check of the Fleet Simulation and Health tab",
+        "saved simulation scenarios, resource/cost-constrained simulation and confidence intervals",
+        "Windows/Docker target host"
+      ]
+    },
+    {
+      "id": "enterprise-0.51.0-2026-11-26",
+      "status": "software_verified",
+      "at": "2026-11-26T07:02:06.000Z",
+      "evidence": "docs/ENTERPRISE_0_51_0_AR.md; docs/TEST_REPORT_0_51_0_AR.md; docs/POSTGRES_DECISION_AR.md",
+      "results": {
+        "ssoChecks": 65,
+        "scimChecks": 66,
+        "repairPoolsUnitChecks": 112,
+        "repairPoolsIntegrationChecks": 62,
+        "apiChecks": 911,
+        "productionHttpChecks": 263,
+        "regressionGroups": 65,
+        "typescript": "passed",
+        "productionBuild": "passed"
+      },
+      "targetHost": "Windows/Docker and a real identity provider remain unperformed",
+      "limits": "No SAML, no SCIM group mutation/bulk, no PostgreSQL migration, no browser visual check of the new tab."
+    },
+    {
+      "id": "p0-hardening-0.52.0-2026-11-26",
+      "status": "software_verified",
+      "at": "2026-11-26T08:50:15.783Z",
+      "evidence": "docs/P0_HARDENING_0_52_0_AR.md",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3251 errors / 197 warnings equals baseline",
+        "productionAudit": "0 vulnerabilities",
+        "productionBuild": "passed",
+        "regressionSuites": 53,
+        "productionHttpChecks": 265,
+        "releaseConsistency": "passed",
+        "cspOnDocument": "asserted in selfhost/http.test.mjs"
+      },
+      "limitations": "Docker image build and in-container HTTP checks not executed (Docker unavailable); no browser pixel check of CSP; self-hosted workspace id remains a literal in selfhost/*.mjs."
+    },
+    {
+      "id": "p1-partial-0.52.0-2026-11-26",
+      "status": "software_verified_partial",
+      "at": "2026-11-26T09:04:09.888Z",
+      "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
+      "delivered": [
+        "requestId correlation on both request paths with structured log and 2 new HTTP assertions",
+        "explicit AccessContext/AccessDb typing at the authorization boundary (lint 3251 -> 3250)"
+      ],
+      "notDelivered": [
+        "zod schemas for the 42 write routes",
+        "SQL pagination for the default /api/data payload",
+        "general API rate limiting",
+        "measured coverage with c8"
+      ],
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3250/197 equals updated baseline",
+        "productionBuild": "passed",
+        "regressionSuites": 53,
+        "productionHttpChecks": 267
+      }
+    }
+  ],
+  "lastRecovery": {
+    "archiveCommit": "9d279c9732136066ff4fee5188502992e397362e",
+    "archiveSha256": "ffeb25b3d4ff3f348db0e8ccfb910015429f808a077a9da8bc82b4b68c269abf",
+    "importedBaselineCommit": "43e59a17f6c07d72d92cc5cc42fdd417541e61b0",
+    "preservedPriorImplementation": true
   },
-  {
-   "id": "customer-setup-0.16.0-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-18T20:13:24.630748+03:00",
-   "evidence": "docs/proof/commercial-foundation-2026-11-18/results.json",
-   "sourceFingerprint": "dd333b06a9dcc75abf29a28b278c3c9b6eeae2211cc68a03d3926244b3899385",
-   "results": {
-    "lockedInstall": "passed",
-    "dependencyVersions": "unchanged",
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 43,
-    "customerApiChecks": 72,
-    "customerUiChecks": 54,
-    "productionHttpChecks": 226,
-    "previousApprovalPolicyChecks": 204,
-    "previousApprovalUiChecks": 70,
-    "previousUserChecks": 137,
-    "previousManualDialogChecks": 89
-   },
-   "actualBrowserPixelsChecked": false,
-   "targetWindowsDockerUpdated": false,
-   "companyAcceptanceExecuted": false
+  "providedBaseline": {
+    "release": "0.15.0",
+    "archiveSha256": "f4adcb176eabb09c7586b0b35b6f5bc52b5b676637b2e2e08a8161ffd99333e2",
+    "runtimeFingerprintMatched": true
   },
-  {
-   "id": "customer-setup-0.16.0-package-rehearsal",
-   "status": "passed",
-   "at": "2026-11-18T20:17:57.082083+03:00",
-   "evidence": "docs/proof/commercial-foundation-2026-11-18/package-rehearsal.json",
-   "sourceRelease": "0.15.0",
-   "protectedSentinels": 12,
-   "unprotectedFilesMatchFull": true,
-   "extractedBuild": "passed",
-   "extractedTypeScript": "passed",
-   "extractedCustomerApi": 72,
-   "extractedCustomerUi": 54,
-   "extractedUsers": 137,
-   "extractedHttp": 226,
-   "targetWindowsDockerExecuted": false
+  "commercialReadiness": {
+    "status": "operational_acceptance_pending",
+    "productScope": "Sellable aircraft-maintenance planning and records product",
+    "proposedDeployment": "Independent installation per customer; shared-SaaS isolation not established",
+    "nextSoftwareMilestone": "Target Windows/Docker deployment, operational signoff, and company acceptance",
+    "requirementsDocument": "docs/PRODUCT_READINESS_AR.md"
   },
-  {
-   "id": "planning-ux-enhancements-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-19T05:18:00.000Z",
-   "evidence": "Headless Chromium playwright-cli captures + lib/planning-ux.test.ts + tests/ux-planning-security.integration.mjs",
-   "results": {
-    "eslintNewModules": "0 errors, 0 warnings (11 files)",
-    "unitTests": "5/5 passed (lib/planning-ux.test.ts)",
-    "uxSecurityAndBackupIntegration": "24/24 passed (tests/ux-planning-security.integration.mjs)",
-    "dockerProductionBuild": "passed (npm run build:docker)",
-    "sqliteNodeDomHttpRegressionSuites": "37 suites passed including selfhost/http.test.mjs (226 checks)",
-    "miniflareSuitesSkipped": [
-     "tests/advanced.integration.mjs",
-     "tests/scheduling.integration.mjs",
-     "tests/access.integration.mjs"
-    ],
-    "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on workspace APIs, Ctrl+K global search navigation, collapsible sidebar groups, Gantt empty state, zero mobile horizontal overflow"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "aircraft-scope-enforcement-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-19T06:02:00.000Z",
-   "evidence": "lib/aircraft-scope.test.ts + tests/aircraft-scope.integration.mjs + headless Chromium playwright-cli screenshots",
-   "results": {
-    "unitTests": "11/11 passed (lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
-    "aircraftScopeIntegration": "32/32 checks passed (restricted grant persistence, read filtering, 403 out-of-scope write enforcement across data/workflow/planning/assignments/operations, model normalization matching, expired read-only scope retention, authorization.aircraftIds narrowing, and backup snapshot validation)",
-    "regressionSuitesPassed": "security-policy (30), task-approval-policy (204), users-management (137), quality (73), ux-planning-security (24), planning.test (36), selfhost/http (226)",
-    "dockerProductionBuild": "passed (npm run build:docker)",
-    "eslint": "lib/aircraft-scope.ts clean (0 errors, 0 warnings); zero new lint issues introduced in modified routes/components",
-    "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on control/planning/workspace APIs, verified restricted scope fields in access_grant modal (Settings -> Team) and optional aircraftIds field in authorization modal (Maintenance Resources)"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "task-modal-field-ordering-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-19T12:01:00.000Z",
-   "evidence": "Headless Chromium playwright-cli captures (1440x900 & 390x844) + npm run build:docker + 40 SQLite/Node/DOM/HTTP regression suites",
-   "results": {
-    "unitTests": "11/11 passed (lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
-    "securityAndPolicyRegression": "aircraft-scope (32), security-policy (30), task-approval-policy (204), task-approval-ui (70), ux-planning-security (24), users-management (137), accounts (75), mfa (57), audit-integrity (21), full-backup (35)",
-    "technicalAndDomainRegression": "storage, advanced-domain (34), aircraft (43), aircraft-references (99), aircraft-catalog-sync (103), aircraft-dropdown-dom (47), aircraft-dates-dom (86+16), aircraft-form-save (43), manual-execution-dialog (89), customer-setup (72), customer-setup-ui (54), settings-ui (56), settings-upgrade (16), remediation (80), assemblies (108), engineering (67), quality (73), reporting (56), integration-contracts (50), recurrence (35), future (14), statistics (27), reliability-statistics (17), unit-amendments (77), scheduling (62), opening (16), operations (23), package-schedule (20), planning (36), flexibility (20), services (34), selfhost/http (226)",
-    "miniflareSuitesSkipped": [
-     "tests/advanced.integration.mjs",
-     "tests/scheduling.integration.mjs",
-     "tests/access.integration.mjs"
-    ],
-    "dockerProductionBuild": "passed (npm run build:docker)",
-    "browserVerification": "passed in headless Chromium (1440x900 & 390x844): 0 console errors/warnings, HTTP 200 on workspace APIs, الطائرة renders first before إصدار برنامج الصيانة, zero mobile horizontal overflow (scrollWidth 390 === innerWidth 390)"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "task-due-date-validation-fix-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-19T12:21:00.000Z",
-   "evidence": "lib/aircraft-date-input.test.ts (14/14 suite) + Chromium playwright-cli keyboard/fill test (r2-task-date-desktop.png) + npm run build:docker + targeted regression suites",
-   "results": {
-    "unitTests": "14/14 passed (lib/aircraft-date-input.test.ts + lib/aircraft-scope.test.ts + lib/planning-ux.test.ts)",
-    "regressionSuitesPassed": "aircraft-dates-dom (86+16), aircraft-form-save (43), task-approval-ui (70), flexibility (20), task-approval-policy (204), security-policy (30), aircraft-scope (32), selfhost/http (226)",
-    "dockerProductionBuild": "passed (npm run build:docker)",
-    "browserVerification": "passed in headless Chromium (1440x900): min=1900-01-01 & max=9999-12-31 enforced natively; typing extra digits after 4-digit year does not produce 6-digit years (202700); valid future date 2027-02-19 accepted with 0 console errors/warnings"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "ui-ux-clarity-and-lifecycle-guidance-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-20T10:39:00.000Z",
-   "evidence": "lib/task-workflow-guide.test.ts + lib/planning-ux.test.ts (20/20 suite) + 42 SQLite/Node/DOM/HTTP integration suites + seeded Headless Chromium playwright-cli desktop (1440x900) & mobile (390x844) verification",
-   "results": {
-    "eslintNewAndRefactoredUxModules": "0 errors, 0 warnings (lib/task-workflow-guide.ts, lib/task-workflow-guide.test.ts, lib/action-inbox.ts, lib/planning-ux.test.ts, app/components/TaskLifecycleBar.tsx, app/components/ActionInbox.tsx)",
-    "unitTests": "20/20 passed (lib/task-workflow-guide.test.ts, lib/planning-ux.test.ts, lib/aircraft-scope.test.ts, lib/aircraft-date-input.test.ts)",
-    "integrationAndSecuritySuitesPassed": "42 SQLite/Node/DOM/HTTP suites passed including selfhost/http.test.mjs (226 checks), task-approval-policy, task-approval-ui (70 checks), manual-execution-dialog, ux-planning-security, security-policy, aircraft-scope (32 checks), customer-setup (72 checks), customer-setup-ui (54 checks), users-management (137 checks), remediation (80 checks), assemblies (108 checks), quality (73 checks), reporting (56 checks), engineering (67 checks), planning (36 checks), scheduling (62 checks), accounts (75 checks), mfa (57 checks), audit-integrity (21 checks), full-backup (35 checks)",
-    "miniflareSuitesSkipped": [
-     "tests/advanced.integration.mjs",
-     "tests/scheduling.integration.mjs",
-     "tests/access.integration.mjs"
-    ],
-    "dockerProductionBuild": "passed (npm run build:docker) and compile_applet passed",
-    "browserVerification": "passed in seeded Headless Chromium (1440x900 & 390x844): 0 console/page errors, 0 HTTP >= 400 responses, verified ActionInbox execution routing, collapsed secondary sidebar groups, clean plan table execution sub-status, 4-stage TaskLifecycleBar with Arabic role-guidance callout, 3 accessible tabs inside Execution modal, AircraftDateInput on execution date, and zero mobile horizontal overflow (scrollW 390 === innerW 390)"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "program-save-button-label-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-20T11:25:30.000Z",
-   "evidence": "Headless Chromium playwright-cli test (r4-program-save-btn.png) + 20 unit tests + npm run build:docker + targeted API/UI/HTTP integration suites",
-   "results": {
-    "unitTests": "20/20 passed (lib/task-workflow-guide.test.ts, lib/planning-ux.test.ts, lib/aircraft-scope.test.ts, lib/aircraft-date-input.test.ts)",
-    "regressionSuitesPassed": "planning.test (36), remediation (80), engineering (67), aircraft-scope (32), task-approval-policy (204), task-approval-ui (70), manual-execution-dialog (89), customer-setup-ui (54), aircraft-form-save (43), selfhost/http (226)",
-    "dockerProductionBuild": "passed (npm run build:docker)",
-    "browserVerification": "passed in seeded Headless Chromium (1440x900): confirmed 'حفظ المسودة' replaced with 'حفظ' inside Programs modal, verified creating AMP-A320N Rev 01 and editing draft notes cleanly with 0 console/page errors and 0 HTTP >= 400 responses"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "backup-compliance-kinds-software-verification",
-   "status": "software_verified",
-   "at": "2026-11-22T14:29:46.000Z",
-   "evidence": "docs/proof/backup-compliance-kinds-2026-11-22/ (regression-full-suite.log, http-targeted.log, build.log)",
-   "results": {
-    "rootCause": "backup validator lib/backup-format.ts threw \"نوع امتداد غير معروف: airport\" because commit cf934ea seeded 90 airport extension_items per workspace without teaching the validator the four new fleet kinds (airport, ad_directive, ad_compliance, aircraft_certificate)",
-    "fixes": [
-     "validator branches with re-normalization + digest matching for the four kinds",
-     "certificate document_versions accepted via fileVersionId reference + certificates/ source prefix",
-     "certificate re-upload updates the existing (document_id,revision) row and reuses its id",
-     "bucket object always overwritten on upload",
-     "certificate delete removes the document_versions row with the object and record",
-     "task-workflow-guide.ts optional status and assemblies route Map typing fixed"
-    ],
-    "regressionSuitesPassed": "42/42 files in selfhost/test.mjs; 240 production HTTP checks; 799 core API checks; typecheck clean; production build passed"
-   },
-   "targetWindowsDockerExecuted": false,
-   "companyAcceptanceExecuted": false
-  },
-  {
-   "id": "browser-acceptance-local-0.46.0-2026-11-25",
-   "status": "verified_for_executed_checks",
-   "at": "2026-11-25T11:10:00.000Z",
-   "environment": "Linux / Node 24.22.1 / fresh SQLite / selfhost/server.mjs on 3001 behind a local Host-preserving proxy / cloud Chromium",
-   "defectsFixed": [
-    "AssemblyWizard.tsx Set<string> typing broke npx tsc --noEmit in 0.46.0",
-    "admin-managed custom correction reason codes were filtered out of the correction request form",
-    "scheduling/access/technical suites ran the three-step approval path on two-person correction kinds"
-   ],
-   "results": {
-    "lockedInstall": "passed (737 packages)",
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "regressionGroups": 53,
-    "productionHttpChecks": 245,
-    "apiChecks": 911,
-    "assertionFailures": 0,
-    "realOwnerLogin": "passed via selfhost/admin.mjs init and browser sign-in",
-    "aircraftDateInputs": "5/5 rejected overlong year and impossible day; valid date accepted; min/max bounds present",
-    "usersScreen": "single creation form with name/email/role/state/password+confirm; owner protected",
-    "customerSetupScreen": "rendered with guided steps",
-    "consoleErrors": 0,
-    "horizontalOverflow1440": 0,
-    "horizontalOverflow390": 0
-   },
-   "notExecuted": [
-    "dropdown popup above modal with real catalogue data (fresh install has no active catalogue entries)",
-    "manual execution dialog (requires an approved execution record)",
-    "full multi-user create/disable/re-enable/login cycle",
-    "Windows/Docker target and real-company acceptance"
-   ],
-   "secondBatch": {
-    "at": "2026-11-25T12:05:00.000Z",
-    "catalogueData": "created through the settings UI: Boeing/BOE -> 737/737 -> 737-800/738, Jordan/JOR, JCARC/JCARC",
-    "dropdownAboveModal": "passed: option centre hit-tests to the option while .overlay z-index is 20; cascade manufacturer->family works; arrow inside field bounds",
-    "manualExecutionDialog": "passed: header 67px and footer 65px rects unchanged after scrolling the single scroller .manual-execution-body by 1299.5px; body overflow hidden on html/body; real 600px wheel left scrollY at 0; padding 16px; no horizontal overflow; lock released on close",
-    "multiUserLifecycle": "passed: 3 accounts created via the settings form; reviewer/approver/viewer see only their own actions; author sees none after submit; review advanced the task to awaiting independent approval; disabling revoked the live session and blocked login; re-enabling restored login",
-    "notExecuted": [
-     "final approval by the approver (no pending UI check requires it)",
-     "Windows/Docker target (docker command absent in this environment)",
-     "real-company acceptance"
+  "strategicRoadmap": {
+    "updatedAt": "2026-11-26T07:02:06.000Z",
+    "axes": [
+      {
+        "id": "aviation-integrations",
+        "status": "partially_delivered_0.47.0",
+        "delivered": "OOOI push endpoint (OUT/OFF/ON/IN -> flight posting) with hashed machine credentials, journal, idempotency, conflicts and failure retention; existing generic pull connector and Excel/CSV imports retained",
+        "remaining": [
+          "PIREP / e-TechLog intake",
+          "S1000D / ATA iSpec 2200 / Spec 2000 import",
+          "vendor adapters and OAuth token exchange"
+        ]
+      },
+      {
+        "id": "mobile-offline",
+        "status": "delivered_0.49.0",
+        "remaining": [
+          "service-worker app-shell precache so the client boots with no connectivity",
+          "X.509 certificate chain validation and WebAuthn/biometric attestation",
+          "SRM-zone geometry rather than normalised schematic coordinates",
+          "offline photo capture and attachment upload"
+        ],
+        "delivered": "Signed offline field captures (ECDSA P-256 device keys, durable IndexedDB outbox, deterministic idempotency, per-packet failures), revision-conflict reporting without overwriting, controlled damage_finding records with SRM numeric assessment, and an interactive four-view damage map."
+      },
+      {
+        "id": "leasing",
+        "status": "delivered_0.48.0",
+        "remaining": [
+          "MR settlement/credit-note reconciliation against lessor statements",
+          "engine LLP and landing-gear shop-visit thresholds beyond FH/FC/calendar caps"
+        ],
+        "delivered": "Lease contract records with MR accrual from the flight journal (FH/FC/complete calendar months), opening balances, per-line caps, utilisation assumptions, redelivery hour/cycle forecasting with explicit partial results, aircraft-scoped read API, three-stage approval, fleet-section UI and backup restore validation."
+      },
+      {
+        "id": "long-term-planning",
+        "status": "delivered_0.50.0",
+        "remaining": [
+          "resource and cost constrained simulation rather than load projection alone",
+          "saved scenarios with historical comparison",
+          "statistical confidence intervals on rates and projections",
+          "fleet health data sources beyond recorded defects and consumption"
+        ],
+        "delivered": "5-10 year fleet simulation of recurring heavy/line tasks, backlog, component life and expiry with observed utilisation, capacity overload and yearly/monthly load; predictive health with monthly defect rates, trend slope, open/task/component penalties, score drivers and months to threshold."
+      },
+      {
+        "id": "enterprise",
+        "status": "delivered_0.51.0",
+        "remaining": [
+          "SAML 2.0 and single logout (needs a vetted XML-DSig/exclusive-C14N implementation)",
+          "SCIM group mutation, Bulk and IdP-side provisioning",
+          "PostgreSQL migration only when the documented triggers are met",
+          "repair-order budget/invoice reconciliation and automatic counter posting on receipt"
+        ],
+        "delivered": "OpenID Connect SSO with PKCE and verified signed ID tokens (sealed client secret, hashed single-use state, domain allow-list, JIT linking by verified email, local second factor never bypassed); SCIM 2.0 provisioning with owner-issued hashed tokens and immediate revocation; repair orders, return receipts, rotable pools and loans as controlled records with derived overdue states and per-currency fee estimates, a scoped read API and Fleet-section workspace; documented decision to keep SQLite until explicit triggers are met."
+      }
     ]
-   }
-  },
-  {
-   "id": "oooi-ingest-0.47.0-2026-11-25",
-   "status": "software_verified",
-   "at": "2026-11-25T15:20:00.000Z",
-   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
-   "defectsFixed": [
-    "settings-upgrade migration baseline assumed a single pending migration; the simulated old installation is now the previous release (< 0012)"
-   ],
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "unitChecks": 47,
-    "ingestIntegrationChecks": 56,
-    "productionHttpChecks": 255,
-    "httpChecksAdded": 7,
-    "regressionGroups": 55,
-    "apiChecks": 911,
-    "assertionFailures": 0,
-    "oooiSuccess": "posted 90 airborne minutes and 1 cycle, airframe counters 1000/500 -> 1001.5/501",
-    "idempotency": "identical retry created no second flight and was reported as duplicate",
-    "conflict": "same identity with different payload stayed a conflict; the posted flight was unchanged",
-    "blockedFlight": "maintenance-status aircraft journaled failed with its reason and wrote no flight or counter; retry succeeded after the status was restored",
-    "credential": "token stored as SHA-256 only, never listed again, rejected immediately after revocation",
-    "machineRoute": "self-hosted Node server bypasses the browser session and CSRF-origin gate only for /api/ingest/oooi, strips incoming identity headers and cookies, and still serves 401/405 correctly"
-   },
-   "notExecuted": [
-    "real ACARS/flight-ops provider connection, OAuth or vendor signature exchange",
-    "Windows/Docker target and cloud deployment",
-    "browser check of the new settings panel"
-   ]
-  },
-  {
-   "id": "lease-mr-0.48.0-2026-11-25",
-   "status": "software_verified",
-   "at": "2026-11-25T16:05:00.000Z",
-   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
-   "defectsFixed": [
-    "app/api/ingest/oooi/route.ts used env.DB without a non-null assertion, so tsc --noEmit failed on the previous milestone; runtime behaviour is unchanged"
-   ],
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "leaseUnitChecks": 60,
-    "leaseIntegrationChecks": 42,
-    "regressionGroups": 57,
-    "apiChecks": 911,
-    "productionHttpChecks": 255,
-    "assertionFailures": 0,
-    "accrual": "2 journal flights inside the window (5 FH / 3 FC) accrued AIRFRAME 500, ENGINE 60 (cap 100, 40 left) and MONTHLY 5000 (cap reached, opening 500) = 5560 total",
-    "excludedFlights": "a sector before accrualStart and a sector after redelivery were not counted",
-    "utilisationFallback": "no-history contract used the planned 5 FH/day assumption and was labelled a planning estimate; a contract with neither history nor assumption returned null projections and partial=true",
-    "returnLimits": "limit 1000 FH against a 1000.6 FH projection was flagged exceeded with a -0.6 margin",
-    "overlap": "a second overlapping contract for the same aircraft was refused (400) and the portfolio stayed at one contract",
-    "permissions": "viewer save refused with 403; planner prepared, reviewer reviewed, approver approved",
-    "backup": "sealed snapshot accepted the lease kind; a resealed snapshot with duplicated reserve codes was rejected"
-   },
-   "notExecuted": [
-    "browser visual check of the new Leasing tab with a live session and company data",
-    "Windows/Docker target host",
-    "real lessor MR settlement statement or vendor connection"
-   ]
-  },
-  {
-   "id": "field-offline-0.49.0-2026-11-25",
-   "status": "software_verified",
-   "at": "2026-11-25T16:55:00.000Z",
-   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
-   "defectsFixed": [
-    "Signing initially covered the un-normalised payload while the server verified the normalized projection; signingPayload now normalizes first so client and server sign identical bytes",
-    "Device re-enrolment reused the same deterministic code and hit the unique (workspace,kind,code) index; the revoked row is now reactivated instead of duplicated",
-    "Device fingerprint hashed the whole exported JWK (including key_ops/ext) on the client but only the curve point on the server; both now hash the curve point"
-   ],
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "damageProtocolChecks": 56,
-    "fieldIntegrationChecks": 74,
-    "regressionGroups": 59,
-    "apiChecks": 911,
-    "productionHttpChecks": 255,
-    "assertionFailures": 0,
-    "signature": "unsigned and post-signature-altered packets refused; valid signature from another user device refused as foreign device",
-    "idempotency": "replaying the same signed packet returned duplicate and left one report",
-    "revocation": "revoked device refused on the next packet; re-enrolling the same key reactivated the row",
-    "conflict": "stale damage_update stored as conflict with the server snapshot and did not change the damage etag; the fresh revision was accepted",
-    "assessment": "SRM 50 mm allowable with 40 mm governing dimension = within; 10 mm allowable = exceeded by 30 mm; no allowable stays undetermined",
-    "backup": "sealed snapshot accepted field devices, reports and damage findings; a resealed assessment tamper was rejected"
-   },
-   "notExecuted": [
-    "browser visual check of the Field Work tab, device enrolment and the damage map",
-    "real tablets and real offline sessions on the target host",
-    "service-worker app-shell caching, X.509 chain validation and WebAuthn/biometric attestation",
-    "Windows/Docker target host"
-   ]
-  },
-  {
-   "id": "fleet-simulation-0.50.0-2026-11-25",
-   "status": "software_verified",
-   "at": "2026-11-25T18:20:00.000Z",
-   "environment": "Linux / Node 24.22.1 / SQLite local / selfhost production build (dist-node)",
-   "defectsFixed": [
-    "The health module treated the any-typed domain context as an array, so every derived collection was implicitly any; typed local collections restored the compiler guarantees",
-    "Monthly series keys were built by appending a day to an already complete date, producing an invalid Date and a crash on the first health request",
-    "A summary object declared the attention count and the attention list under the same key, silently dropping the count"
-   ],
-   "results": {
-    "typescript": "passed",
-    "productionBuild": "passed",
-    "fleetSimulationChecks": 65,
-    "healthChecks": 53,
-    "regressionGroups": 61,
-    "apiChecks": 911,
-    "productionHttpChecks": 255,
-    "assertionFailures": 0,
-    "horizon": "5 years = 60 months (2026-01..2030-12); 10 years = 120 months with nine 12-month occurrences",
-    "recurrence": "a 12-month task dated 2027-01-01 first appears in 2027-01; an overdue task appears in the first month flagged late; a task without a repeat rule appears once",
-    "components": "1600 FH limit at 1000 FH and 300 FH/month appears in 2026-03; an expiry on 2026-06-01 appears there; a component on another aircraft never appears",
-    "capacity": "a 120 man-hour heavy visit exceeds a 100-hour monthly capacity, and overload months equal months above 100 man-hours",
-    "reconciliation": "monthly, yearly and total man-hours reconcile, and every month satisfies events = heavy + line + components",
-    "rates": "an aircraft without flights falls back to the scenario rate and raises no_history",
-    "health": "six defects over 3600 FH = 1.67 per 1000 FH with a rising slope; score = 100 - summed driver points; threshold 95 widens escalation without changing scores; no defects is reported as a data gap"
-   },
-   "notExecuted": [
-    "HTTP requests to /api/simulation and /api/health with a live session",
-    "browser visual check of the Fleet Simulation and Health tab",
-    "saved simulation scenarios, resource/cost-constrained simulation and confidence intervals",
-    "Windows/Docker target host"
-   ]
-  },
-  {
-   "id": "enterprise-0.51.0-2026-11-26",
-   "status": "software_verified",
-   "at": "2026-11-26T07:02:06.000Z",
-   "evidence": "docs/ENTERPRISE_0_51_0_AR.md; docs/TEST_REPORT_0_51_0_AR.md; docs/POSTGRES_DECISION_AR.md",
-   "results": {
-    "ssoChecks": 65,
-    "scimChecks": 66,
-    "repairPoolsUnitChecks": 112,
-    "repairPoolsIntegrationChecks": 62,
-    "apiChecks": 911,
-    "productionHttpChecks": 263,
-    "regressionGroups": 65,
-    "typescript": "passed",
-    "productionBuild": "passed"
-   },
-   "targetHost": "Windows/Docker and a real identity provider remain unperformed",
-   "limits": "No SAML, no SCIM group mutation/bulk, no PostgreSQL migration, no browser visual check of the new tab."
-  },
-  {
-   "id": "p0-hardening-0.52.0-2026-11-26",
-   "status": "software_verified",
-   "at": "2026-11-26T08:50:15.783Z",
-   "evidence": "docs/P0_HARDENING_0_52_0_AR.md",
-   "results": {
-    "typescript": "passed",
-    "lintGate": "3251 errors / 197 warnings equals baseline",
-    "productionAudit": "0 vulnerabilities",
-    "productionBuild": "passed",
-    "regressionSuites": 53,
-    "productionHttpChecks": 265,
-    "releaseConsistency": "passed",
-    "cspOnDocument": "asserted in selfhost/http.test.mjs"
-   },
-   "limitations": "Docker image build and in-container HTTP checks not executed (Docker unavailable); no browser pixel check of CSP; self-hosted workspace id remains a literal in selfhost/*.mjs."
-  },
-  {
-   "id": "p1-partial-0.52.0-2026-11-26",
-   "status": "software_verified_partial",
-   "at": "2026-11-26T09:04:09.888Z",
-   "evidence": "docs/P1_ROBUSTNESS_0_52_0_AR.md",
-   "delivered": [
-    "requestId correlation on both request paths with structured log and 2 new HTTP assertions",
-    "explicit AccessContext/AccessDb typing at the authorization boundary (lint 3251 -> 3250)"
-   ],
-   "notDelivered": [
-    "zod schemas for the 42 write routes",
-    "SQL pagination for the default /api/data payload",
-    "general API rate limiting",
-    "measured coverage with c8"
-   ],
-   "results": {
-    "typescript": "passed",
-    "lintGate": "3250/197 equals updated baseline",
-    "productionBuild": "passed",
-    "regressionSuites": 53,
-    "productionHttpChecks": 267
-   }
   }
- ],
- "lastRecovery": {
-  "archiveCommit": "9d279c9732136066ff4fee5188502992e397362e",
-  "archiveSha256": "ffeb25b3d4ff3f348db0e8ccfb910015429f808a077a9da8bc82b4b68c269abf",
-  "importedBaselineCommit": "43e59a17f6c07d72d92cc5cc42fdd417541e61b0",
-  "preservedPriorImplementation": true
- },
- "providedBaseline": {
-  "release": "0.15.0",
-  "archiveSha256": "f4adcb176eabb09c7586b0b35b6f5bc52b5b676637b2e2e08a8161ffd99333e2",
-  "runtimeFingerprintMatched": true
- },
- "commercialReadiness": {
-  "status": "operational_acceptance_pending",
-  "productScope": "Sellable aircraft-maintenance planning and records product",
-  "proposedDeployment": "Independent installation per customer; shared-SaaS isolation not established",
-  "nextSoftwareMilestone": "Target Windows/Docker deployment, operational signoff, and company acceptance",
-  "requirementsDocument": "docs/PRODUCT_READINESS_AR.md"
- },
- "strategicRoadmap": {
-  "updatedAt": "2026-11-26T07:02:06.000Z",
-  "axes": [
-   {
-    "id": "aviation-integrations",
-    "status": "partially_delivered_0.47.0",
-    "delivered": "OOOI push endpoint (OUT/OFF/ON/IN -> flight posting) with hashed machine credentials, journal, idempotency, conflicts and failure retention; existing generic pull connector and Excel/CSV imports retained",
-    "remaining": [
-     "PIREP / e-TechLog intake",
-     "S1000D / ATA iSpec 2200 / Spec 2000 import",
-     "vendor adapters and OAuth token exchange"
-    ]
-   },
-   {
-    "id": "mobile-offline",
-    "status": "delivered_0.49.0",
-    "remaining": [
-     "service-worker app-shell precache so the client boots with no connectivity",
-     "X.509 certificate chain validation and WebAuthn/biometric attestation",
-     "SRM-zone geometry rather than normalised schematic coordinates",
-     "offline photo capture and attachment upload"
-    ],
-    "delivered": "Signed offline field captures (ECDSA P-256 device keys, durable IndexedDB outbox, deterministic idempotency, per-packet failures), revision-conflict reporting without overwriting, controlled damage_finding records with SRM numeric assessment, and an interactive four-view damage map."
-   },
-   {
-    "id": "leasing",
-    "status": "delivered_0.48.0",
-    "remaining": [
-     "MR settlement/credit-note reconciliation against lessor statements",
-     "engine LLP and landing-gear shop-visit thresholds beyond FH/FC/calendar caps"
-    ],
-    "delivered": "Lease contract records with MR accrual from the flight journal (FH/FC/complete calendar months), opening balances, per-line caps, utilisation assumptions, redelivery hour/cycle forecasting with explicit partial results, aircraft-scoped read API, three-stage approval, fleet-section UI and backup restore validation."
-   },
-   {
-    "id": "long-term-planning",
-    "status": "delivered_0.50.0",
-    "remaining": [
-     "resource and cost constrained simulation rather than load projection alone",
-     "saved scenarios with historical comparison",
-     "statistical confidence intervals on rates and projections",
-     "fleet health data sources beyond recorded defects and consumption"
-    ],
-    "delivered": "5-10 year fleet simulation of recurring heavy/line tasks, backlog, component life and expiry with observed utilisation, capacity overload and yearly/monthly load; predictive health with monthly defect rates, trend slope, open/task/component penalties, score drivers and months to threshold."
-   },
-   {
-    "id": "enterprise",
-    "status": "delivered_0.51.0",
-    "remaining": [
-     "SAML 2.0 and single logout (needs a vetted XML-DSig/exclusive-C14N implementation)",
-     "SCIM group mutation, Bulk and IdP-side provisioning",
-     "PostgreSQL migration only when the documented triggers are met",
-     "repair-order budget/invoice reconciliation and automatic counter posting on receipt"
-    ],
-    "delivered": "OpenID Connect SSO with PKCE and verified signed ID tokens (sealed client secret, hashed single-use state, domain allow-list, JIT linking by verified email, local second factor never bypassed); SCIM 2.0 provisioning with owner-issued hashed tokens and immediate revocation; repair orders, return receipts, rotable pools and loans as controlled records with derived overdue states and per-currency fee estimates, a scoped read API and Fleet-section workspace; documented decision to keep SQLite until explicit triggers are met."
-   }
-  ]
- }
 }
