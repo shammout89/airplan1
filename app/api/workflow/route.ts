@@ -6,9 +6,10 @@ import {access,checkOrigin,failure,requireAircraftInScope} from '../../../lib/ac
 import {AccessError} from '../../../lib/permissions';
 import {transitionTask,taskHash} from '../../../lib/task-approval';
 import {workflowTaskSnapshot,checkTaskEvidence,evidenceGuard,taskEventWrites,taskActorGuard} from '../../../lib/task-approval-store';
+import {readJson,workflowWriteSchema} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await req.json();
+ checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await readJson(req,workflowWriteSchema);
  if(JSON.stringify(body).length>12000||!['submit','review','approve','return','close'].includes(body.action))throw Error('إجراء غير صالح');
  const raw=env.DB!,row:any=await raw.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.id,a.scope).first();if(!row)throw new AccessError('المهمة غير موجودة',404);
  const original=JSON.parse(row.data);

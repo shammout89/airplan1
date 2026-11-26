@@ -104,6 +104,60 @@ export const referenceWriteSchema = z
   })
   .loose();
 
+/**
+ * POST /api/workflow — task approval transitions.
+ * `id` and `expectedRevision` are optional here on purpose: the route answers a
+ * missing record with 404 and a missing or stale revision with 409, and clients
+ * show a different recovery prompt for each. The schema only rejects a malformed
+ * type, never the route's documented status for an absent field.
+ */
+export const workflowWriteSchema = z
+  .object({
+    id: identifier.optional(),
+    action: z.enum(["submit", "review", "approve", "return", "close"]),
+    expectedRevision: identifier.optional(),
+    expectedAircraftRevision: identifier.optional(),
+    reason: z.string().max(2000).optional(),
+  })
+  .loose()
+  .refine((body) => JSON.stringify(body).length <= 12000, {
+    path: ["body"],
+    message: "طلب الاعتماد أكبر من الحد المسموح",
+  });
+
+/** POST /api/settings — versioned settings and field previews. */
+export const settingsWriteSchema = z
+  .object({
+    kind: identifier,
+    code: identifier.nullable().optional(),
+    data: z.unknown().optional(),
+    preview: z.boolean().optional(),
+    previousId: identifier.nullable().optional(),
+    id: identifier.optional(),
+  })
+  .loose()
+  .refine((body) => JSON.stringify(body).length <= 40000, {
+    path: ["body"],
+    message: "إعداد أكبر من الحد المسموح",
+  });
+
+/** POST /api/notifications — incident acknowledgement. */
+export const notificationWriteSchema = z
+  .object({
+    action: z.enum(["acknowledge"]),
+    id: identifier.optional(),
+    reason: z.string().max(2000).optional(),
+  })
+  .loose();
+
+/** POST /api/company — company profile revision. */
+export const companyWriteSchema = z
+  .object({
+    data: dataObject,
+    expectedVersion: z.union([identifier, z.null()]),
+  })
+  .loose();
+
 /** Error body used by `failure()`; kept here so payload rejections stay uniform. */
 export function payloadFailure(error: PayloadError) {
   return Response.json({ error: error.message, fields: error.fields }, { status: error.status });

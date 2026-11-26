@@ -8,10 +8,10 @@ import {DatabaseSync} from 'node:sqlite';
 // real SQLite engine (JSON1 functions included).
 await mkdir('.sites-runtime',{recursive:true});
 await build({
-  stdin:{contents:`export {pagedRecords} from './lib/record-query';export {readJson,recordWriteSchema,teamWriteSchema,PayloadError} from './lib/payload';`,resolveDir:process.cwd(),loader:'ts'},
+  stdin:{contents:`export {pagedRecords} from './lib/record-query';export {readJson,recordWriteSchema,teamWriteSchema,workflowWriteSchema,settingsWriteSchema,notificationWriteSchema,companyWriteSchema,PayloadError} from './lib/payload';`,resolveDir:process.cwd(),loader:'ts'},
   outfile:'.sites-runtime/pagination-payload.mjs',bundle:true,platform:'node',format:'esm',
 });
-const {pagedRecords,readJson,recordWriteSchema,teamWriteSchema,PayloadError}=await import('../.sites-runtime/pagination-payload.mjs');
+const {pagedRecords,readJson,recordWriteSchema,teamWriteSchema,workflowWriteSchema,settingsWriteSchema,notificationWriteSchema,companyWriteSchema,PayloadError}=await import('../.sites-runtime/pagination-payload.mjs');
 
 let checks=0;
 const eq=(a,b)=>{assert.deepEqual(a,b);checks++};
@@ -118,5 +118,34 @@ eq(teamAccepted.action,'create');
 await rejection(jsonRequest({action:'delete'}),teamWriteSchema,'action');
 await rejection(jsonRequest({role:'planner',state:'archived'}),teamWriteSchema,'state');
 await rejection(jsonRequest({role:'planner',email:12345}),teamWriteSchema,'email');
+
+// The approval, settings, notification and company envelopes are validated the same
+// way: a complete body still passes (unknown fields included) and only structural
+// violations are refused.
+const workflowAccepted=await readJson(jsonRequest({id:'task-1',action:'return',expectedRevision:'rev-1',expectedAircraftRevision:'rev-plane',reason:'دليل ناقص',note:'حقل إضافي'}),workflowWriteSchema);
+eq(workflowAccepted.action,'return');
+eq(workflowAccepted.note,'حقل إضافي');
+await rejection(jsonRequest({id:'task-1',action:'delete',expectedRevision:'rev-1'}),workflowWriteSchema,'action');
+// A missing id or revision must reach the route so it keeps answering 404/409 with
+// the recovery prompt clients depend on; the schema only rejects wrong types.
+const missingRevision=await readJson(jsonRequest({id:'task-1',action:'submit'}),workflowWriteSchema);
+eq(missingRevision.expectedRevision,undefined);
+const missingId=await readJson(jsonRequest({action:'submit',expectedRevision:'rev-1'}),workflowWriteSchema);
+eq(missingId.id,undefined);
+
+const settingsAccepted=await readJson(jsonRequest({kind:'layout',code:'board',data:{columns:['a']},preview:true,previousId:null}),settingsWriteSchema);
+eq(settingsAccepted.kind,'layout');
+eq(settingsAccepted.previousId,null);
+await rejection(jsonRequest({kind:'layout',preview:'yes'}),settingsWriteSchema,'preview');
+await rejection(jsonRequest({kind:7}),settingsWriteSchema,'kind');
+
+const notificationAccepted=await readJson(jsonRequest({action:'acknowledge',id:'incident-1',reason:'متابعة'}),notificationWriteSchema);
+eq(notificationAccepted.id,'incident-1');
+await rejection(jsonRequest({action:'dismiss',id:'incident-1'}),notificationWriteSchema,'action');
+
+const companyAccepted=await readJson(jsonRequest({data:{companyName:'SYN Airline'},expectedVersion:null}),companyWriteSchema);
+eq(companyAccepted.expectedVersion,null);
+await rejection(jsonRequest({data:{companyName:'SYN Airline'},expectedVersion:{id:'x'}}),companyWriteSchema,'expectedVersion');
+await rejection(jsonRequest({expectedVersion:null}),companyWriteSchema,'data');
 
 console.log(`PASS: ${checks} pagination and write-payload checks (SQL paging with aircraft scope, filters, clamping, zod envelope rejection).`);

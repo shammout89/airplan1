@@ -1,0 +1,16 @@
+{
+  "measuredAt": "2026-11-26T22:00:00.000Z",
+  "scope": "selfhost/** executed by npm run test:docker (gateway, server, auth, MFA, SSO, SCIM, storage, backup, services)",
+  "lines": 75.09,
+  "statements": 75.09,
+  "functions": 91.05,
+  "branches": 75.82,
+  "run": {
+    "command": "npm run test:coverage",
+    "groups": 55,
+    "productionHttpChecks": 281,
+    "result": "passed"
+  },
+  "policy": "Ratchet only: the gate fails when a metric drops more than 0.5 percentage points below this measured value. Raise these numbers with a real run; never lower them to make the gate pass.",
+  "excludedFromScope": "lib/*.ts is bundled per test (esbuild/vite), so its coverage cannot be attributed to source files by this gate; the write-payload, pagination and rate-limit behaviour is covered by their own test suites instead."
+}

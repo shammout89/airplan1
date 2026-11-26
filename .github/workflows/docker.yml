@@ -22,7 +22,8 @@ jobs:
       - run: npm run check:consistency
       - run: docker compose config --quiet
       - run: npm run build:docker
-      - run: npm run test:docker
+      - run: npm run test:coverage
+      - run: npm run coverage:gate
       - run: docker build --tag aeroplan:test .
       - run: node selfhost/http.test.mjs
         env:
