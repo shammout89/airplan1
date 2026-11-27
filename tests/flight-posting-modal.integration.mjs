@@ -1,4 +1,4 @@
-// Flight posting modal contract (0.53.0) — owner-locked form.
+// Flight posting modal contract (0.53.0; inline-star rule 0.53.1) — owner-locked form.
 // Change-detector: pins the unified modal chrome (width class, sticky footer,
 // header description), the four locked sections, the seven required marks,
 // the bounded notes textarea, the Escape/backdrop close behavior and the
@@ -84,6 +84,19 @@ try{
  const sector=[...dlg.querySelectorAll('label')].find(l=>l.textContent.startsWith('مرجع القطاع'));
  assert.ok(sector&&!sector.querySelector('.required-mark'),'sector reference stays optional');checks++;
 
+ // 4b. 0.53.1: every star shares one inline wrapper (.fl-labeltext) with its
+ // field name and leads the label — the star renders on the name line,
+ // never dropped to its own row by the column-flex label.
+ const marks=[...dlg.querySelectorAll('.required-mark')];
+ assert.ok(marks.length===7,'seven marks present for the inline-star contract');
+ for(const m of marks){
+  const w=m.parentElement;
+  assert.equal(w?.className,'fl-labeltext','star shares one inline wrapper with its field name');
+  const lab=w?.closest('label');
+  assert.equal(lab?.firstElementChild,w,'name+star wrapper leads the label');
+ }
+ checks++;
+
  // 5. Notes is a bounded textarea.
  const notesLabel=[...dlg.querySelectorAll('label')].find(l=>l.textContent.startsWith('ملاحظات'));
  const ta=notesLabel?.querySelector('textarea');
@@ -131,7 +144,7 @@ try{
  await waitFor(()=>assert.equal(queryByRole(win.document,'dialog'),null,'modal closes after successful posting'));checks++;
 
  console.log(
-  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes, bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the eight normalized keys and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
+  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes and each star inline with its field name (fl-labeltext, 0.53.1), bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the eight normalized keys and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
  );
 }finally{
  try{root.unmount()}catch{}
