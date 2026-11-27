@@ -1,3 +1,14 @@
+// Correction request modal contract (0.54.0) — owner-locked form.
+// Change-detector: pins the sectioned chrome, the mandatory structured reason
+// code, the bounded reason textarea, live deltas and the configured reason
+// list; and — since 0.54.0 (owner-approved FULL replacement) — the mandatory
+// supporting-document UPLOAD drop zone (PDF/JPG/PNG, 10MB) with no text/link
+// field, client-side type rejection, the mandatory-attachment gate, the
+// multipart save payload (action/kind/targetId/reason/file) and the
+// detail-meta attachment link (absent on legacy text-only requests).
+// Any structural edit to this form intentionally fails here until the owner
+// re-approves it. DOM simulation with production components; no browser
+// pixels are involved.
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {mkdir} from 'node:fs/promises';
@@ -32,6 +43,7 @@ const correction={
  id:'corr-1',kind:'counters',state:'submitted',etag:'e1',target_id:'plane-1',
  data:{
   reference:'COR-TEST-001',
+  fileVersionId:'ver-1',file:{name:'audit-report.pdf',size:12345,type:'application/pdf',digest:'synthetic-digest'},
   reason:'تصحيح قراءة عدادات موثق بمستند تدقيق معتمد',
   reasonCode:'audit_finding',
   aircraftId:'plane-1',
@@ -42,9 +54,11 @@ const correction={
 };
 const legacyCorrection={id:'corr-0',kind:'counters',state:'draft',etag:'e0',target_id:'plane-1',data:{reference:'COR-TEST-000',reason:'مسودة قديمة قبل إضافة رمز السبب',aircraftId:'plane-1',before:{hours:121.5,cycles:46},proposed:{hours:122,cycles:46},impacts:[]}};
 
-globalThis.fetch=async(url)=>{
+const posts=[];
+globalThis.fetch=async(url,init={})=>{
  const u=new URL(String(url),'https://test.local');
  if(u.pathname==='/api/airports')return Response.json({airports:[]});
+ if(u.pathname==='/api/operations'&&init&&init.method==='POST'){posts.push(init.body);return Response.json({ok:true,id:'corr-new'})}
  return Response.json({});
 };
 
@@ -80,6 +94,12 @@ try{
  assert(win.document.body.textContent.includes('+2 FC'),'compare table shows FC delta chip');
  assert(win.document.body.textContent.includes('الأثر على الأصل عند الاعتماد فقط'),'detail describes independent approval');
 
+ // 1b) 0.54.0 — المستند المؤيد: رابط في تفاصيل الطلبات المرفقة، وغيابه عن الطلبات القديمة النصية.
+ const metaLink=[...win.document.querySelectorAll('.corr-detail-meta a')].find(a=>a.getAttribute('href')==='/api/documents?version=ver-1');
+ assert(metaLink&&metaLink.textContent==='audit-report.pdf','detail meta links the attached supporting document');
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[1])});
+ assert(![...win.document.querySelectorAll('.corr-detail-meta a')].some(a=>a.textContent==='audit-report.pdf'),'legacy text-only correction shows no attachment link');
+
  // 2) New correction request modal: sectioned form opens with live context
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/طلب تصحيح/}))});
  const dialog=await waitFor(()=>getByRole(win.document,'dialog'));
@@ -92,6 +112,16 @@ try{
  assert(dialog.textContent.includes('121.5 FH · 46 FC'),'current balance shown in target card');
  assert(dialog.textContent.includes('الحالي: 121.5'),'current value line under hours field');
  assert(win.document.querySelector('.correction-modal'),'wide modal class applied');
+
+ // 2b) 0.54.0 قفل المالك — حقل المستند المؤيد منطقة رفع حقيقية (استبدال كامل للنص/الربط).
+ const dropZone=dialog.querySelector('.cert-file-upload');assert(dropZone,'certificate-style drop zone present');
+ const fileInput=dropZone.querySelector('input[type=file]');assert(fileInput,'file input present');const acc=fileInput.getAttribute('accept')||'';assert(acc.includes('.pdf')&&acc.includes('application/pdf')&&acc.includes('.png'),'accept pins PDF/JPG/PNG');
+ assert.equal(fileInput.getAttribute('aria-label'),'المستند المؤيد للتصحيح','accessible name pinned');
+ assert(!dialog.querySelector('.doc-ref-field'),'text/link field fully replaced');
+ assert(![...dialog.querySelectorAll('button')].some(b=>b.textContent.includes('ربط')),'library link button removed');
+ assert(!dialog.querySelector('input[placeholder*="اكتب مرجعاً"]'),'no free-text reference input');
+ assert(dialog.textContent.includes('اختر ملف المستند المؤيد (PDF/JPG/PNG، حد أقصى 10 ميجابايت)'),'drop zone label pinned');
+ assert(dialog.textContent.includes('أو اسحب الملف وأفلته هنا'),'drag-and-drop hint pinned');
 
  // 3) Live delta chips while editing proposed values
  const spins=getAllByRole(win.document,'spinbutton');
@@ -114,7 +144,30 @@ try{
  await act(async()=>{fireEvent.change(reasonSelect,{target:{value:'data_entry'}})});
  assert.equal(reasonSelect.value,'data_entry','reason code selectable');
 
- // 5) Cancel closes the modal without side effects
+ // 4b) 0.54.0 — التحقق الواجهي وبوابة الإلزام وحمولة الحفظ multipart.
+ await act(async()=>{fireEvent.change(reason,{target:{value:'Synthetic multipart save flow reason'}})});
+ const submitBtn=[...dialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');assert(submitBtn,'primary save button inside the modal footer');
+ const prePosts=posts.length;
+ await act(async()=>{fireEvent.click(submitBtn)});
+ assert(posts.length===prePosts,'no POST without an attached document');
+ assert(win.document.body.textContent.includes('أرفق المستند المؤيد للتصحيح'),'mandatory-attachment gate message shown');
+ await act(async()=>{Object.defineProperty(fileInput,'files',{value:[new File(['hello'],'note.txt',{type:'text/plain'})],configurable:true});fireEvent.change(fileInput)});
+ assert(win.document.body.textContent.includes('نوع الملف غير مسموح'),'non-PDF/JPG/PNG rejected client-side');
+ await act(async()=>{Object.defineProperty(fileInput,'files',{value:[new File(['%PDF-1.4 synthetic evidence'],'audit-report.pdf',{type:'application/pdf'})],configurable:true});fireEvent.change(fileInput)});
+ assert(dialog.textContent.includes('الملف المختار: audit-report.pdf'),'chosen file name shown in the drop zone');
+ await act(async()=>{fireEvent.click(submitBtn)});
+ await waitFor(()=>{if(posts.length===prePosts)throw Error('multipart save not captured yet')});
+ const mBody=posts[posts.length-1];assert(mBody instanceof FormData,'save posts multipart FormData');
+ assert.equal(mBody.get('action'),'saveCorrection','action flag in multipart body');
+ assert.equal(mBody.get('kind'),'counters','kind carried');
+ assert.equal(mBody.get('targetId'),'plane-1','targetId carried');
+ assert(String(mBody.get('reason')).includes('Synthetic multipart'),'reason carried');
+ assert(mBody.get('file')&&mBody.get('file').name==='audit-report.pdf','supporting document attached to the multipart body');
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('modal still open')},'modal closes after multipart save');
+
+ // 5) Cancel closes the modal without side effects (fresh modal — the multipart save closed the previous one)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/طلب تصحيح/}))});
+ await waitFor(()=>getByRole(win.document,'dialog'));
  const cancel=[...getAllByRole(win.document,'button')].find(b=>b.textContent==='إلغاء');
  await act(async()=>{fireEvent.click(cancel)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal');
@@ -151,7 +204,7 @@ try{
  await act(async()=>{fireEvent.click(cancel2)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal after configured render');
 
- console.log('36 correction request modal UI checks passed: approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, and admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution).');
+ console.log('Correction request modal contract checks passed (owner-locked 0.54.0): approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution), mandatory supporting-document UPLOAD drop zone with no text/link field, client-side type rejection and mandatory-attachment gate, multipart save payload with the attached file, and the detail-meta attachment link absent on legacy text-only requests.');
 }finally{
  await act(async()=>root.unmount());
  win.close();

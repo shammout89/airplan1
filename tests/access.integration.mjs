@@ -22,6 +22,8 @@ async function call(who,fn,body,expected=200,origin='https://test.local'){
  if(fn==='write'&&body?.kind==='aircraft')body={...body,action:'activateAircraft',data:{manufacturer:'SYNTHETIC',msn:'TEST-'+body.data.name,registrationCountry:'TEST',fleetStatus:'in_service',counterAsOf:'2026-09-01T00:00:00.000Z',counterSource:'SYNTHETIC TEST ONLY',profileChangeReason:'Synthetic fixture amendment',...body.data,counterConfirmed:true}};
  return callRaw(who,fn,body,expected,origin);
 }
+// 0.54.0 — multipart calls for the supporting-document upload path (real FormData + file bytes)
+async function callMultipart(who,fn,fields,file,expected=200){globalThis.__testHeaders=new Headers(who?{'oai-authenticated-user-id':who.id,'oai-authenticated-user-email':who.email}:{});const fd=new FormData();for(const [k,v] of Object.entries(fields))fd.append(k,v!==null&&typeof v==='object'?JSON.stringify(v):String(v));if(file)fd.append('file',new File([file.content],file.name,{type:file.type}));const r=await api[fn](new Request('https://test.local/api/'+fn,{method:'POST',headers:{origin:'https://test.local'},body:fd}));const j=await r.json();assert.equal(r.status,expected,`${fn} multipart: ${JSON.stringify(j)}`);checks++;return j}
 async function closeManual(taskId){
  const t=await db.prepare('SELECT data FROM records WHERE id=?').bind(taskId).first(),p=await db.prepare('SELECT data FROM records WHERE id=?').bind(JSON.parse(t.data).aircraftId).first(),d=JSON.parse(p.data);
  const date=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
@@ -251,7 +253,7 @@ const team=await call(owner,'team');const member=team.members.find(m=>m.email===
 await call(owner,'member',{email:'csrf@example.test',role:'viewer'},403,'https://evil.test');await call(outsider,'read',null,403);
 await call({...viewer,id:'wrong-id'},'read',null,403);
 await import('./extensions.cases.mjs').then(m=>m.runExtensions({api,call,db,mf,owner,planner,reviewer,approver,viewer,plane}));
-await import('./technical.cases.mjs').then(m=>m.runTechnical({api,call,db,owner,reviewer,approver,viewer,plane}));
+await import('./technical.cases.mjs').then(m=>m.runTechnical({api,call,callMultipart,bucket:globalThis.__testEnv.BUCKET,db,owner,reviewer,approver,viewer,plane}));
 await import('./aircraft.cases.mjs').then(m=>m.runAircraft({api,call:callRaw,db,owner,reviewer,approver,viewer,plane}));
 async function service(body,token,expected){const r=await api.service(new Request('https://test.local/api/backup-service',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+token},body:JSON.stringify(body)}));assert.equal(r.status,expected);checks++;return r.json()}
 await service({action:'create'},'wrong',401);await service({action:'restore'},globalThis.__testEnv.BACKUP_SERVICE_TOKEN,403);

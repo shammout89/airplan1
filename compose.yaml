@@ -4,7 +4,7 @@ services:
     build:
       context: .
       target: runtime
-    image: aeroplan:0.53.1
+    image: aeroplan:0.54.0
     restart: unless-stopped
     init: true
     environment:

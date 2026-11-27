@@ -517,6 +517,8 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .corr-form input,.corr-form select,.corr-form textarea,.flight-form input,.flight-form select,.flight-form textarea{min-width:0;max-width:100%}
 .corr-form textarea,.flight-form textarea{border:1px solid #dce4eb;border-radius:6px;padding:11px;font:inherit;resize:vertical}
 .corr-wide{grid-column:1/-1;min-width:0}
+/* 0.54.0 — المستند المؤيد في نموذج التصحيح يعيد استخدام منطقة سحب وإفلات الشهادات داخل الشبكة */
+.corr-form .cert-file-upload{margin:0}
 .corr-current{font-size:10px;color:#71808e;display:inline-flex;gap:5px;align-items:baseline;margin-top:2px;line-height:1.6}
 .corr-current .mono{font-size:10px}
 .corr-delta{display:inline-flex;align-items:center;border-radius:5px;padding:3px 8px;font-size:10px;font-weight:bold;background:#f1f3f5;color:#71808e;direction:ltr;margin-top:3px;width:fit-content}
