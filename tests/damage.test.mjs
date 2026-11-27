@@ -8,7 +8,10 @@ const {canonical,signingPayload,damageAssessment,normalizeDamagePayload,normaliz
 const {normalizeDamageFinding,validateDamageFinding}=await import('../.sites-runtime/damage-test.mjs');
 let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++},ok=(v,l)=>{assert.ok(v,l);checks++},reject=(fn,l)=>{assert.throws(fn,undefined,l);checks++};
 
-const now=Date.parse('2026-11-25T12:00:00.000Z');
+// All clocks are derived at run time: the 10-minute future tolerance and the
+// 90-day age window are validated against the real Date.now() inside
+// normalizeDamagePayload/normalizeFieldPacket, so hardcoded dates would rot.
+const now=Date.now();
 const today=new Date(now).toISOString();
 const damage=(extra={})=>({zoneCode:'53-10',zoneLabel:'قاع جسم الطائرة',view:'top',x:0.25,y:0.5,damageType:'dent',dimensions:{length:40,width:20,depth:5},srm:{reference:'SRM 53-10-01',revision:'R12',allowable:50},description:'انبعاج محدود بعد اصطدام أرضي',discoveredAt:today,...extra});
 
@@ -37,8 +40,8 @@ reject(()=>normalizeDamagePayload(damage({dimensions:{length:0,width:20}})),'zer
 reject(()=>normalizeDamagePayload(damage({dimensions:{length:10,width:20,depth:-1}})),'negative depth');
 reject(()=>normalizeDamagePayload(damage({srm:{reference:'',allowable:10}})),'missing SRM reference');
 reject(()=>normalizeDamagePayload(damage({description:'   '})),'empty description');
-reject(()=>normalizeDamagePayload(damage({discoveredAt:'2026-11-27T00:00:00.000Z'})),'future discovery');
-reject(()=>normalizeDamagePayload(damage({discoveredAt:'2026-01-01T00:00:00.000Z'})),'discovery older than 90 days');
+reject(()=>normalizeDamagePayload(damage({discoveredAt:new Date(now+15*60000).toISOString()})),'future discovery beyond the 10-minute tolerance');
+reject(()=>normalizeDamagePayload(damage({discoveredAt:new Date(now-91*86400000).toISOString()})),'discovery older than 90 days');
 
 // Canonical signing payload is key-order independent and never includes the signature.
 const packet={deviceId:'11111111-1111-4111-8111-111111111111',clientId:'22222222-2222-4222-8222-222222222222',capturedAt:today,aircraftId:'33333333-3333-4333-8333-333333333333',type:'damage',payload:normalizeDamagePayload(damage()),baseEntityId:'',baseRevision:''};
@@ -51,7 +54,7 @@ eq(signingPayload(normalizedPacket),signingPayload(packet));
 eq(normalizedPacket.payload.assessment.status,'within');
 reject(()=>normalizeFieldPacket({...packet,extra:true},now),'unknown packet field');
 reject(()=>normalizeFieldPacket({...packet,deviceId:'not-a-uuid'},now),'bad device id');
-reject(()=>normalizeFieldPacket({...packet,capturedAt:'2026-01-01T00:00:00.000Z'},now),'stale capture');
+reject(()=>normalizeFieldPacket({...packet,capturedAt:new Date(now-91*86400000).toISOString()},now),'stale capture');
 reject(()=>normalizeFieldPacket({...packet,type:'damage_update'},now),'update without a base record');
 eq(normalizeFieldPacket({...packet,type:'note',payload:{text:'فحص بصري سليم'}},now).payload.text,'فحص بصري سليم');
 eq(normalizeFieldPacket({...packet,type:'damage_update',baseEntityId:'44444444-4444-4444-8444-444444444444',baseRevision:'55555555-5555-4555-8555-555555555555'},now).baseRevision,'55555555-5555-4555-8555-555555555555');

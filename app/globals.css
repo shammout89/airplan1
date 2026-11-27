@@ -506,16 +506,16 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .ad-form input,.ad-form select,.ad-form textarea{min-width:0;max-width:100%}
 @media(max-width:760px){.ad-directive-modal .modalfoot{padding:14px 16px}.ad-directive-modal .modalfoot>button{flex:1 1 auto;min-height:42px}}
 /* Documented correction request (0.20.0) — sectioned modal, live delta chips, approval path */
-.correction-modal{width:880px;max-width:calc(100vw - 48px)}
-.correction-modal>.sectionhead{position:sticky;top:0;background:#fff;z-index:2}
-.correction-modal>.sectionhead p{margin:7px 0 0;max-width:560px}
-.correction-modal .modalfoot{position:sticky;bottom:0;background:#fff;z-index:2;flex-wrap:wrap}
-.corr-form{padding:18px 25px 24px;row-gap:16px}
+.correction-modal,.flight-modal{width:880px;max-width:calc(100vw - 48px)}
+.correction-modal>.sectionhead,.flight-modal>.sectionhead{position:sticky;top:0;background:#fff;z-index:2}
+.correction-modal>.sectionhead p,.flight-modal>.sectionhead p{margin:7px 0 0;max-width:560px}
+.correction-modal .modalfoot,.flight-modal .modalfoot{position:sticky;bottom:0;background:#fff;z-index:2;flex-wrap:wrap}
+.corr-form,.flight-form{padding:18px 25px 24px;row-gap:16px}
 .corr-form-sec{grid-column:1/-1;margin:12px 0 0;font-size:11px;font-weight:bold;color:#08685d;border-bottom:1px solid #e2efe9;padding-bottom:7px}
-.corr-form>.corr-form-sec:first-child{margin-top:0}
-.corr-form label{min-width:0}
-.corr-form input,.corr-form select,.corr-form textarea{min-width:0;max-width:100%}
-.corr-form textarea{border:1px solid #dce4eb;border-radius:6px;padding:11px;font:inherit;resize:vertical}
+.corr-form>.corr-form-sec:first-child,.flight-form>.corr-form-sec:first-child{margin-top:0}
+.corr-form label,.flight-form label{min-width:0}
+.corr-form input,.corr-form select,.corr-form textarea,.flight-form input,.flight-form select,.flight-form textarea{min-width:0;max-width:100%}
+.corr-form textarea,.flight-form textarea{border:1px solid #dce4eb;border-radius:6px;padding:11px;font:inherit;resize:vertical}
 .corr-wide{grid-column:1/-1;min-width:0}
 .corr-current{font-size:10px;color:#71808e;display:inline-flex;gap:5px;align-items:baseline;margin-top:2px;line-height:1.6}
 .corr-current .mono{font-size:10px}
@@ -538,7 +538,7 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .corr-detail-meta{padding:12px 23px 0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:10px;color:#71808e}
 .corr-detail-meta strong{font-weight:600;color:#172a3c}
 .corr-detail-meta .mono{font-size:10px}
-@media(max-width:760px){.correction-modal .modalfoot{padding:14px 16px}.correction-modal .modalfoot>button{flex:1 1 auto;min-height:42px}.corr-target-card{gap:10px 18px}.corr-steps{padding:14px 16px 0}.corr-detail-meta{padding:10px 16px 0}.corr-form{padding:14px 16px 20px}}
+@media(max-width:760px){.correction-modal .modalfoot,.flight-modal .modalfoot{padding:14px 16px}.correction-modal .modalfoot>button,.flight-modal .modalfoot>button{flex:1 1 auto;min-height:42px}.corr-target-card{gap:10px 18px}.corr-steps{padding:14px 16px 0}.corr-detail-meta{padding:10px 16px 0}.corr-form,.flight-form{padding:14px 16px 20px}}
 @media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}.legtimeline,.legmetrics,.legcounterflow{break-inside:avoid}}
 /* Correction reason codes settings (0.22.0) — admin-managed list editor */
 .reasonlist{display:flex;flex-direction:column;border:1px solid #e3ece6;border-radius:7px;padding:4px 14px;background:#fbfdfc}
