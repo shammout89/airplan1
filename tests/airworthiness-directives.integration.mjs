@@ -186,6 +186,19 @@ assert.equal(directiveApplies({data:{applicableModels:['A320']}},'a320'),true);
 assert.equal(directiveApplies({data:{applicableModels:['A320']}},'B737'),false);
 assert.equal(directiveApplies({data:{applicableModels:[]}},'any model'),true);
 assert.equal(directiveApplies({data:{applicableModels:['A320']}},''),false);
+// 0.58.0: international model matching — token normalization + one-way family prefix
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A-320'),true,'separator normalization matches the fleet spelling');
+assert.equal(directiveApplies({data:{applicableModels:['A-320']}},'A320'),true,'legacy hyphenated directive matches the plain fleet model');
+assert.equal(directiveApplies({data:{applicableModels:['a 320']}},'A320'),true,'case and space normalization');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320neo'),true,'family prefix covers the neo variant');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320-200'),true,'family prefix covers the series variant');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321'),false,'a different model never matches by prefix');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321neo'),false,'A321neo is a different model');
+assert.equal(directiveApplies({data:{applicableModels:['737']}},'737-800'),true,'base series covers numbered series');
+assert.equal(directiveApplies({data:{applicableModels:['737']}},'737MAX'),true,'base series covers MAX');
+assert.equal(directiveApplies({data:{applicableModels:['A320NEO']}},'A320'),false,'one-way: a narrower directive never widens to the plain model');
+assert.equal(directiveApplies({data:{applicableModels:['A320neo']}},'A320NEO'),true,'variant exact match after normalization');
+assert.equal(directiveApplies({data:{applicableModels:['A320','B737']}},'B737-900'),true,'any listed family may match');
 
 // 0.18.0: regulator CSV export
 const csvMatrix=[{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',notes:'تم الفحص, OK'},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}];

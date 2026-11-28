@@ -184,13 +184,30 @@ const isoDate=(v:any)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
 export function addDays(iso:string,days:number):string{const t=Date.parse(iso);if(!Number.isFinite(t))return '';return new Date(t+days*86400000).toISOString().slice(0,10)}
 export function daysBetween(fromIso:string,toIso:string):number{const f=Date.parse(fromIso),t=Date.parse(toIso);if(!Number.isFinite(f)||!Number.isFinite(t))return 0;return Math.round((t-f)/86400000)}
 
+// ─── 0.58.0 Model effectivity (international MRO model) ───────────────────
+// Model-token normalization: uppercase, strip separators (spaces, hyphens, dots,
+// slashes) — 'A-320', 'a 320' and 'A320' collapse into the same token, so a
+// hand-typed legacy model still matches the fleet spelling.
+function modelToken(v:string):string{return String(v||'').trim().toUpperCase().replace(/[\s.\-/]/g,'')}
+// Family-prefix match, one-way (narrower directive never widens): the directive
+// token covers the aircraft token when the aircraft token equals it or continues
+// it with a variant boundary — a letter (NEO/NG/MAX) or a digit (series -200).
+// 'A320' covers 'A320NEO' and 'A320-200' but NOT 'A321' (a different model);
+// '737' covers '737-800' and '737MAX'. The reverse direction never matches:
+// a directive scoped to 'A320NEO' does not apply to a plain 'A320'.
+function familyMatch(dirToken:string,aircraftToken:string):boolean{
+ if(!dirToken||!aircraftToken)return false;
+ if(!aircraftToken.startsWith(dirToken))return false;
+ if(aircraftToken===dirToken)return true;
+ return /[A-Z0-9]/.test(aircraftToken[dirToken.length]||'');
+}
 /** Model effectivity: an empty applicableModels list applies to the whole fleet. */
 export function directiveApplies(directive:any,aircraftModel:string):boolean{
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
  if(!models.length)return true;
- const normalized=String(aircraftModel||'').trim().toUpperCase();
- if(!normalized)return false;
- return models.some((m:string)=>String(m).trim().toUpperCase()===normalized);
+ const aircraftToken=modelToken(aircraftModel);
+ if(!aircraftToken)return false;
+ return models.some((m:string)=>familyMatch(modelToken(m),aircraftToken));
 }
 
 /**
