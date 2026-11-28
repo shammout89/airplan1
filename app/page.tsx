@@ -1,4 +1,5 @@
 'use client';
+import dynamic from 'next/dynamic';
 import ProgramDefinitionPicker from './components/ProgramDefinitionPicker';
 import CompanySetup from './components/CompanySetup';
 import DataExport from './components/DataExport';
@@ -7,7 +8,11 @@ import {BackupHealth} from './components/FullBackups';
 import PowerUnits from './components/PowerUnits';
 import Defects from './components/Defects';
 import Services,{Notifications} from './components/Services';
-import Reliability from './components/Reliability';
+// Reliability carries the only charting library in the product (recharts).
+// Loading it as its own chunk keeps that weight out of the first paint; the
+// tab renders the real component on the server, so nothing is hidden from
+// search engines or from the first HTML a client receives.
+const Reliability = dynamic(() => import('./components/Reliability'));
 import AircraftFields from './components/AircraftFields';
 import AircraftDateInput from './components/AircraftDateInput';
 import {AircraftCatalogProvider} from './components/AircraftCatalogProvider';

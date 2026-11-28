@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة السادسة عشرة) — P3 أول بند: تقسيم حزمة العميل (recharts)
+
+- **قياس قبل:** الحزمة الرئيسية 383 KB gzip من أصل ~520 KB للحمولة الأولى، و`recharts` داخلها مع أن `Reliability.tsx` هو مستخدمها الوحيد.
+- **التغيير:** `next/dynamic` لمكوّن الاعتمادية (بلا `ssr:false`) → ملف مستقل `BlqEnpTM.js` (117 KB gzip).
+- **قياس بعد:** الحمولة الأولى ~404 KB gzip → **−22%**؛ الحجم الكلي لم يزد؛ `recharts` = 0 في الحزمة الرئيسية وmanifest يسجّل المكوّن كمدخل مستقل.
+- **الأدلة:** `tsc` 0؛ `build:docker` (`1bca68f0…`)؛ `lint:gate` 3247/193؛ `check:a11y`/`check:consistency` نجحا؛ `test:coverage` = 0 فشل + 281 HTTP + 34 خدمات + 75.09%.
+- **التفاصيل:** `docs/P3_CLIENT_BUNDLE_0_54_0_AR.md`.
+- **لم يُنفَّذ:** لا قياس شبكة/متصفح (LCP/TBT)، ولا تحقّق أثر طلب `BlqEnpTM.js` من HTML الأول؛ باقي المكوّنات الثقيلة لم تُقسَّم.
+
 ## 2026-11-27 (الجلسة الخامسة عشرة) — P2 #16 إغلاق: jsx-a11y مفعّل و0 مخالفة
 
 - **قياس:** 8 مخالفات فقط في `app/` (5 no-autofocus، 1 no-redundant-roles، 1 no-noninteractive-element-interactions، 1 click-events-have-key-events).
