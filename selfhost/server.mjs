@@ -226,7 +226,7 @@ export async function startServer(options={}){
           if(url.pathname==='/auth/sso'){
             if(!user){redirect(res,'/auth/login');return}
             if(user.id!==auth.owner()?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
-            html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI()}));return;
+            html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI()}));return;
           }
           if(url.pathname==='/auth/activate'){html(res,200,activatePage(url.searchParams.get('token')||''));return}
           if(!user){redirect(res,'/auth/login');return}
@@ -255,12 +255,12 @@ export async function startServer(options={}){
           try{
             if(url.pathname==='/auth/sso/config'){
               const config=await sso.configure(user,{enabled:form.enabled==='1',issuer:form.issuer,clientId:form.clientId,clientSecret:form.clientSecret,defaultRole:form.defaultRole,domains:form.domains,roleMap:form.roleMap,clearSecret:form.clearSecret==='1'});
-              html(res,200,ssoPage({config,tokens:scim.tokens(),callbackURL:sso.redirectURI(),message:'حُفظ إعداد الدخول الموحّد'}));return;
+              html(res,200,ssoPage({config,tokens:await scim.tokens(),callbackURL:sso.redirectURI(),message:'حُفظ إعداد الدخول الموحّد'}));return;
             }
-            if(url.pathname==='/auth/sso/scim-token'){const issued=scim.issueToken(user,form.name);html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),issued:issued.token,message:'أُصدر رمز تزويد جديد'}));return}
-            if(url.pathname==='/auth/sso/scim-token/revoke'){scim.revokeToken(user,form.id);html(res,200,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),message:'أُلغي رمز التزويد'}));return}
+            if(url.pathname==='/auth/sso/scim-token'){const issued=await scim.issueToken(user,form.name);html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),issued:issued.token,message:'أُصدر رمز تزويد جديد'}));return}
+            if(url.pathname==='/auth/sso/scim-token/revoke'){await scim.revokeToken(user,form.id);html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),message:'أُلغي رمز التزويد'}));return}
             json(res,404,{error:'الإجراء غير موجود'});return;
-          }catch(e){html(res,400,ssoPage({config:sso.config(),tokens:scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
+          }catch(e){html(res,400,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
         }
         if(url.pathname==='/auth/login'||url.pathname==='/auth/activate'||url.pathname==='/auth/password'){
           // Bound memory use for password hashing instead of admitting an unbounded queue.

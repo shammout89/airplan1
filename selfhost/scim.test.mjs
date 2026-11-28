@@ -23,16 +23,16 @@ try{
  await bootstrapWorkspace(db,owner);new AuditIntegrity(db,{initialize:true});
  const scim=new SCIMService(db,{auth});
  const ROLE='urn:aeroplan:params:scim:schemas:extension:2.0:User';
- const issue=scim.issueToken(owner,'SYN PROVISIONER');
+ const issue=await scim.issueToken(owner,'SYN PROVISIONER');
  ok(issue.token.startsWith('scim_'));
- eq(scim.tokens().length,1);
- eq(scim.tokens()[0].name,'SYN PROVISIONER');
- ok(!JSON.stringify(scim.tokens()).includes(issue.token));
+ eq((await scim.tokens()).length,1);
+ eq((await scim.tokens())[0].name,'SYN PROVISIONER');
+ ok(!JSON.stringify(await scim.tokens()).includes(issue.token));
  const storedHash=db.sqlite.prepare('SELECT token_hash FROM _local_scim_tokens').get().token_hash;
  ok(storedHash.length===64&&!storedHash.includes(issue.token));
- ok(scim.authenticate('Bearer '+issue.token));
- eq(scim.authenticate('Bearer scim_'+'a'.repeat(40)),null);
- eq(scim.authenticate(''),null);
+ ok(await scim.authenticate('Bearer '+issue.token));
+ eq(await scim.authenticate('Bearer scim_'+'a'.repeat(40)),null);
+ eq(await scim.authenticate(''),null);
  const call=(method,path,{body,query,token=issue.token}={})=>scim.handle({method,pathname:path,query,body,authorization:'Bearer '+token});
 
  // Service discovery documents what is actually supported.
@@ -122,7 +122,7 @@ try{
 
  // Token revocation is immediate and audited.
  await rejects(()=>call('GET','/scim/v2/Users',{token:'scim_'+'b'.repeat(40)}),/رمز تزويد/);
- scim.revokeToken(owner,issue.id);
+ await scim.revokeToken(owner,issue.id);
  await rejects(()=>call('GET','/scim/v2/Users'),/رمز تزويد/);
  eq(db.sqlite.prepare("SELECT count(*) n FROM _local_auth_audit WHERE action='scim-token-revoke'").get().n,1);
  eq(db.auditIntegrity.verify().valid,true);

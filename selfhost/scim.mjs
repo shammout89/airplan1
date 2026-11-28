@@ -59,52 +59,53 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
   }
 
   // ---- token management (owner-only at the HTTP boundary) ----
-  issueToken(actor, name) {
+  async issueToken(actor, name) {
     const label = str(name, 'اسم رمز التزويد', 100);
     const token = 'scim_' + randomBytes(24).toString('base64url');
     const now = new Date(this.now()).toISOString(), id = randomUUID();
-    this.sql.prepare('INSERT INTO _local_scim_tokens VALUES(?,?,?,?,?,NULL,NULL)').run(id, label, hash(token), actor.id, now);
-    this.auth.audit(actor.id, 'scim-token-issue', id);
+    await this.db.prepare('INSERT INTO _local_scim_tokens VALUES(?,?,?,?,?,NULL,NULL)').bind(id, label, hash(token), actor.id, now).run();
+    await this.auth.audit(actor.id, 'scim-token-issue', id);
     return {id, name: label, token, created: now};
   }
 
-  tokens() {
-    return this.sql.prepare('SELECT id,name,created_by,created,revoked,last_used FROM _local_scim_tokens ORDER BY created DESC').all().map(row => ({...row}));
+  async tokens() {
+    const {results} = await this.db.prepare('SELECT id,name,created_by,created,revoked,last_used FROM _local_scim_tokens ORDER BY created DESC').all();
+    return results.map(row => ({...row}));
   }
 
-  revokeToken(actor, id) {
-    const row = this.sql.prepare('SELECT * FROM _local_scim_tokens WHERE id=?').get(String(id || ''));
+  async revokeToken(actor, id) {
+    const row = await this.db.prepare('SELECT * FROM _local_scim_tokens WHERE id=?').bind(String(id || '')).first();
     if (!row) throw new SCIMError(404, 'رمز التزويد غير موجود', 'notFound');
     if (row.revoked) return {id: row.id, revoked: row.revoked};
     const now = new Date(this.now()).toISOString();
-    this.sql.prepare('UPDATE _local_scim_tokens SET revoked=? WHERE id=?').run(now, row.id);
-    this.auth.audit(actor.id, 'scim-token-revoke', row.id);
+    await this.db.prepare('UPDATE _local_scim_tokens SET revoked=? WHERE id=?').bind(now, row.id).run();
+    await this.auth.audit(actor.id, 'scim-token-revoke', row.id);
     return {id: row.id, revoked: now};
   }
 
-  authenticate(authorization) {
+  async authenticate(authorization) {
     const value = String(authorization || '');
     if (!value.startsWith('Bearer ')) return null;
     const token = value.slice(7).trim();
     if (!/^scim_[A-Za-z0-9_-]{30,80}$/.test(token)) return null;
     const digest = hash(token);
-    const row = this.sql.prepare('SELECT * FROM _local_scim_tokens WHERE token_hash=? AND revoked IS NULL').get(digest);
+    const row = await this.db.prepare('SELECT * FROM _local_scim_tokens WHERE token_hash=? AND revoked IS NULL').bind(digest).first();
     if (!row) return null;
     const expected = Buffer.from(row.token_hash, 'hex'), received = Buffer.from(digest, 'hex');
     if (expected.length !== received.length || !timingSafeEqual(expected, received)) return null;
-    this.sql.prepare('UPDATE _local_scim_tokens SET last_used=? WHERE id=?').run(new Date(this.now()).toISOString(), row.id);
+    await this.db.prepare('UPDATE _local_scim_tokens SET last_used=? WHERE id=?').bind(new Date(this.now()).toISOString(), row.id).run();
     return {id: row.id, name: row.name};
   }
 
   // ---- representations ----
-  #member(email) {
-    return this.sql.prepare("SELECT * FROM members WHERE workspace_id='maintenance-department' AND email=?").get(email);
+  async #member(email) {
+    return this.db.prepare("SELECT * FROM members WHERE workspace_id='maintenance-department' AND email=?").bind(email).first();
   }
 
-  user(userId) {
-    const user = this.auth.user(userId);
+  async user(userId) {
+    const user = await this.auth.user(userId);
     if (!user) return null;
-    const member = this.auth.membership(user.id);
+    const member = await this.auth.membership(user.id);
     if (!member) return null;
     const active = !!user.enabled && member.state === 'active';
     return {
@@ -120,13 +121,15 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
     };
   }
 
-  #all() {
-    return this.sql.prepare("SELECT u.id FROM _local_users u JOIN members m ON m.user_id=u.id AND m.workspace_id='maintenance-department' ORDER BY u.created").all().map(row => this.user(row.id)).filter(Boolean);
+  async #all() {
+    const {results} = await this.db.prepare("SELECT u.id FROM _local_users u JOIN members m ON m.user_id=u.id AND m.workspace_id='maintenance-department' ORDER BY u.created").all();
+    const users = await Promise.all(results.map(row => this.user(row.id)));
+    return users.filter(Boolean);
   }
 
-  group(role) {
+  async group(role) {
     if (!ROLE_SET.has(role)) return null;
-    const members = this.sql.prepare("SELECT u.id,u.email,u.name FROM _local_users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id='maintenance-department' AND m.role=? AND m.state='active' AND u.enabled=1 ORDER BY u.email").all(role);
+    const {results: members} = await this.db.prepare("SELECT u.id,u.email,u.name FROM _local_users u JOIN members m ON m.user_id=u.id WHERE m.workspace_id='maintenance-department' AND m.role=? AND m.state='active' AND u.enabled=1 ORDER BY u.email").bind(role).all();
     return {
       schemas: [SCHEMAS.group],
       id: role,
@@ -138,7 +141,7 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
 
   // ---- request handling ----
   async handle({method, pathname, query = {}, body, authorization}) {
-    const token = this.authenticate(authorization);
+    const token = await this.authenticate(authorization);
     if (!token) throw new SCIMError(401, 'رمز تزويد SCIM غير صالح أو ملغى');
     const parts = String(pathname).replace(/^\/scim\/v2\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
     if (parts[0] === 'ServiceProviderConfig' && parts.length === 1) {
@@ -168,29 +171,29 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
       ]}};
     }
     if (parts[0] === 'Users') {
-      if (parts.length === 1 && method === 'GET') return {body: this.#list(query)};
+      if (parts.length === 1 && method === 'GET') return {body: await this.#list(query)};
       if (parts.length === 1 && method === 'POST') return this.#create(body);
       if (parts.length === 2 && method === 'GET') {
-        const user = this.user(parts[1]);
+        const user = await this.user(parts[1]);
         if (!user) throw new SCIMError(404, 'المستخدم غير موجود', 'notFound');
         return {body: user};
       }
       if (parts.length === 2 && method === 'PUT') return this.#replace(parts[1], body);
       if (parts.length === 2 && method === 'PATCH') return this.#patch(parts[1], body);
-      if (parts.length === 2 && method === 'DELETE') { this.#setActive(parts[1], false); return {status: 204}; }
+      if (parts.length === 2 && method === 'DELETE') { await this.#setActive(parts[1], false); return {status: 204}; }
       throw new SCIMError(405, 'الطريقة غير مسموحة');
     }
     if (parts[0] === 'Groups') {
       if (parts.length === 1 && method === 'GET') {
         const filter = userFilter(query.filter);
-        const groups = localRoles.map(role => this.group(role));
+        const groups = await Promise.all(localRoles.map(role => this.group(role)));
         const rows = filter
           ? groups.filter(group => filter.key === 'externalId' ? group.id === filter.value : group.id === filter.value || (group.displayName || '').toLowerCase() === filter.value)
           : groups;
         return {body: {schemas: [SCHEMAS.list], totalResults: rows.length, startIndex: 1, itemsPerPage: rows.length, Resources: rows}};
       }
       if (parts.length === 2 && method === 'GET') {
-        const group = this.group(parts[1]);
+        const group = await this.group(parts[1]);
         if (!group) throw new SCIMError(404, 'المجموعة غير موجودة', 'notFound');
         return {body: group};
       }
@@ -199,11 +202,11 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
     throw new SCIMError(404, 'مسار SCIM غير معروف', 'notFound');
   }
 
-  #list(query) {
+  async #list(query) {
     const filter = userFilter(query.filter);
     const startIndex = Math.max(1, Number(query.startIndex) || 1);
     const count = Math.min(200, Math.max(0, Number.isFinite(Number(query.count)) ? Number(query.count) : 100));
-    let rows = this.#all();
+    let rows = await this.#all();
     if (filter) rows = rows.filter(user => filter.key === 'userName' ? user.userName.toLowerCase() === filter.value : filter.key === 'active' ? user.active === filter.value : user.id === filter.value);
     return {schemas: [SCHEMAS.list], totalResults: rows.length, startIndex, itemsPerPage: Math.min(count, Math.max(0, rows.length - startIndex + 1)), Resources: rows.slice(startIndex - 1, startIndex - 1 + count)};
   }
@@ -220,29 +223,30 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
     return body?.active === undefined ? fallback : body.active === true;
   }
 
-  #create(body) {
+  async #create(body) {
     const userName = str(body?.userName, 'userName', 200).toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(userName)) throw new SCIMError(400, 'userName يجب أن يكون بريدًا إلكترونيًا', 'invalidValue');
-    if (this.auth.externalFind(userName)) throw new SCIMError(409, 'المستخدم موجود مسبقًا', 'uniqueness');
+    if (await this.auth.externalFind(userName)) throw new SCIMError(409, 'المستخدم موجود مسبقًا', 'uniqueness');
     const name = String(body?.name?.formatted || body?.displayName || userName).trim().slice(0, 100) || userName;
     const role = this.#roleFrom(body, 'viewer');
-    const created = this.auth.externalProvision({email: userName, name, role, source: 'scim'});
-    if (!this.#activeFrom(body, true)) this.#setActive(created.id, false);
-    return {status: 201, body: this.user(created.id)};
+    const created = await this.auth.externalProvision({email: userName, name, role, source: 'scim'});
+    if (!this.#activeFrom(body, true)) await this.#setActive(created.id, false);
+    return {status: 201, body: await this.user(created.id)};
   }
 
-  #replace(id, body) {
-    const current = this.auth.user(id);
-    if (!current || !this.auth.membership(id)) throw new SCIMError(404, 'المستخدم غير موجود', 'notFound');
+  async #replace(id, body) {
+    const current = await this.auth.user(id);
+    const member = await this.auth.membership(id);
+    if (!current || !member) throw new SCIMError(404, 'المستخدم غير موجود', 'notFound');
     if (body?.userName !== undefined && String(body.userName).toLowerCase() !== current.email) throw new SCIMError(400, 'تغيير userName غير مدعوم؛ احذف الحساب وأنشئه من جديد', 'mutability');
     const name = body?.name?.formatted ?? body?.displayName;
-    const role = this.#roleFrom(body, this.auth.membership(id).role);
-    return {body: this.#apply(id, {name, role, active: this.#activeFrom(body, undefined)})};
+    const role = this.#roleFrom(body, member.role);
+    return {body: await this.#apply(id, {name, role, active: this.#activeFrom(body, undefined)})};
   }
 
-  #patch(id, body) {
+  async #patch(id, body) {
     if (!body || !Array.isArray(body.Operations) || !body.Operations.length || body.Operations.length > 50) throw new SCIMError(400, 'طلب PATCH يتطلب عمليات بين 1 و50', 'invalidSyntax');
-    const user = this.auth.user(id), member = this.auth.membership(id);
+    const user = await this.auth.user(id), member = await this.auth.membership(id);
     if (!user || !member) throw new SCIMError(404, 'المستخدم غير موجود', 'notFound');
     const next = {name: undefined, role: undefined, active: undefined};
     for (const operation of body.Operations) {
@@ -273,18 +277,18 @@ CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_h
       }
       throw new SCIMError(400, 'مسار PATCH غير مدعوم: ' + operation.path, 'invalidPath');
     }
-    return {body: this.#apply(id, next)};
+    return {body: await this.#apply(id, next)};
   }
 
-  #apply(id, change) {
-    if (change.name !== undefined) this.auth.externalRename(id, change.name);
-    if (change.role !== undefined) this.auth.externalSetRole(id, change.role);
-    if (change.active !== undefined) this.#setActive(id, change.active);
+  async #apply(id, change) {
+    if (change.name !== undefined) await this.auth.externalRename(id, change.name);
+    if (change.role !== undefined) await this.auth.externalSetRole(id, change.role);
+    if (change.active !== undefined) await this.#setActive(id, change.active);
     return this.user(id);
   }
 
-  #setActive(id, active) {
-    this.auth.externalSetState(id, !!active);
+  async #setActive(id, active) {
+    await this.auth.externalSetState(id, !!active);
   }
 }
 

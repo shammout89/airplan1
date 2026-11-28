@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-27T19:30:00.000Z",
+  "updatedAt": "2026-11-27T20:15:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "p3-db-seam-async-transaction",
+  "currentPhase": "p3-db-seam-stage-a-scim",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings; the baseline ratchet forbids growth).",
@@ -693,7 +693,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A: selfhost/storage.mjs now offers db.transaction(async fn) that serializes transactions and gates every facade statement through AsyncLocalStorage, proven by three new storage checks. Next: convert auth.mjs (76 direct sites and its public owner/user/membership/session signatures) to await the facade, updating server.mjs and the tests together; stages B-E still need a real PostgreSQL server.",
+  "nextAction": "Stage A: ScimStore now uses only the async facade (110 direct sites remain, down from 119; 28 through the facade). Next is auth.mjs: 76 direct sites plus owner/user/membership/session/audit/requireOwner becoming async, which must be done in one pass with server.mjs and the accounts, mfa, sso and http tests, because an unawaited predicate like if(!user.enabled) would silently pass on a Promise. Stages B-E still need a real PostgreSQL server.",
   "checkpoints": [
     {
       "id": "p2-extracted-field-indexes",

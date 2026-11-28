@@ -109,3 +109,17 @@ AeroPlan يعمل اليوم على **محرّكين** لقاعدة البيان
 **الأدلة:** `node selfhost/storage.test.mjs` ناجح (مع 3 فحوص جديدة)؛ `node selfhost/accounts.test.mjs` = **85 فحصاً**؛ `node selfhost/sso.test.mjs` = 65؛ `npm run test:coverage` = **0 فشل** + 281 فحص HTTP، والتغطية ارتفعت إلى **75.25%** (289/3734 سطراً، 316 دالة).
 
 **ما تبقّى في المرحلة A:** تحويل `auth.mjs` (76 موقعاً) إلى `await db.prepare(...)` و`await db.transaction(...)` — صار **ممكناً بأمان** بعد هذه الخطوة، لكنه يغيّر توقيعات عامة (`owner()`, `user()`, `membership()`, `session()`) فيتطلب ترتيب `await` في `server.mjs` والاختبارات معاً؛ لذلك خطوة مستقلة بمراجعتها الخاصة.
+
+### الخطوة الثالثة — `scim.mjs` عبر الواجهة (أول وحدة تُنقل بالكامل)
+
+`ScimStore` كان آخر وحدة صغيرة معزولة يمكن نقلها دون لمس `auth.mjs`، فحُوّل **كل** وصوله إلى SQLite (9 مواقع) إلى `await this.db.prepare(...)`:
+
+- `issueToken` / `revokeToken` / `tokens` / `authenticate`: كتابة وقراءة عبر الواجهة، و`await this.auth.audit(...)` لأن التدقيق قد يفشل مستقلاً.
+- `#member` / `user` / `#all` / `group`: صارت `async`؛ `#all` تُجمِّع المعرّفات ثم `Promise.all` (لا `map` متزامن على نتائج غير متزامنة).
+- سلسلة `handle → #list/#create/#replace/#patch/#apply/#setActive` صارت جميعها `await`-aware، وكذلك `server.mjs` (6 مواقع) و`scim.test.mjs`.
+
+**خطأ حقيقي كشفه الاختبار:** الواجهة تأخذ الوسائط من `bind(...)` فقط، و`all()` لا تقبل وسائط؛ نقل `group()` حرفياً بـ`all(role)` جعل الاستعلام يُنفَّذ بلا معامل فأعاد صفراً — أسقطه فحص «عضو المجموعة الظاهر في الإسقاط». صُحّح إلى `.bind(role).all()`.
+
+**الأدلة:** `scim.test` = **66 فحصاً** ناجحاً؛ `node scripts/db-seam.mjs` = **110 مباشر / 28 عبر الواجهة** (نزول 9، حُفظ بالأساس)؛ `test:coverage` = 0 فشل + 281 HTTP، التغطية **75.28%**.
+
+**لماذا `auth.mjs` ليس هنا:** تحويله يغيّر سلوكه العام (كل `owner/user/membership/session` يصبح Promise)، فكل فحص `if(!user.enabled)` يجب أن يُنتظر وإلا صار Promise صادقاً (ثغرة سماح صامتة). يحتاج خطوة مستقلة: تحويل الملف كاملاً + `server.mjs` + 4 ملفات اختبار، ثم تشغيل `accounts`/`mfa`/`sso`/`http` كشبكة أمان.
