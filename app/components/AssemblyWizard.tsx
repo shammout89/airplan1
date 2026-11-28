@@ -78,7 +78,7 @@ export default function AssemblyWizard({
  const stepLabels=['العملية والمكوّن','الهدف والموضع','المرجع والتأكيد'];
 
  return <div className="overlay"><section className="modal assembly-wizard" role="dialog" aria-modal="true" aria-label="تكوين تجميعة">
-  <div className="sectionhead"><h2>{isEdit?'تعديل':'تكوين'} تجميعة</h2><button className="iconbutton" disabled={busy} onClick={onClose} aria-label="إغلاق"><X/></button></div>
+  <div className="sectionhead"><h2>{isEdit?'تعديل':'تكوين'} تجميعة</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label="إغلاق"><X/></button></div>
 
   {/* Progress indicator */}
   <div className="wizard-progress">

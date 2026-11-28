@@ -10,7 +10,7 @@
 //     must come with role= and a keyboard handler (onKeyDown/onKeyUp/onKeyPress).
 //  2. tabIndex must not be positive (it breaks natural focus order).
 //  3. Every <img> must carry alt (an empty alt is allowed for decoration).
-//  4. A <button> whose only child is an icon component must carry aria-label or title.
+//  4. Every <button> declares type; an icon-only <button> also declares aria-label or title.
 //  5. Every <label> must either use htmlFor= or contain its input/select/textarea.
 //  6. The document root must declare lang and dir.
 import {readFileSync, readdirSync, statSync} from 'node:fs';
@@ -41,6 +41,7 @@ export function auditAccessibility() {
   const files = [...walk('app'), ...(statSync(path.join(root, 'components')).isDirectory() ? walk('components') : [])];
   const problems = [];
   let buttons = 0;
+  let typedButtons = 0;
   let labels = 0;
   let clicks = 0;
   let interactiveClicks = 0;
@@ -71,6 +72,15 @@ export function auditAccessibility() {
       if (!/\salt=/.test(attrs)) problems.push(`${file}:${lineOf(text, match.index)} <img> without alt`);
     }
 
+    // Every button must state its type: an implicit `submit` inside a form is
+    // the classic source of accidental submissions.
+    for (const match of text.matchAll(/<button((?:\s[^>]*?)?)>/gs)) {
+      typedButtons += 1;
+      if (!/(?:^|\s)type=(?!=)/.test(match[1] ?? '')) {
+        problems.push(`${file}:${lineOf(text, match.index)} <button> without an explicit type="button" or type="submit"`);
+      }
+    }
+
     for (const match of text.matchAll(/<button([^>]*)>\s*<([A-Z][A-Za-z0-9]*)[^>]*\/>\s*<\/button>/g)) {
       buttons += 1;
       const attrs = match[1] ?? '';
@@ -98,7 +108,7 @@ export function auditAccessibility() {
   if (!/\slang=/.test(htmlTag)) problems.push('app/layout.tsx <html> must declare lang');
   if (!/\sdir=/.test(htmlTag)) problems.push('app/layout.tsx <html> must declare dir');
 
-  return {problems, stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, labels}};
+  return {problems, stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, typedButtons, labels}};
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -111,6 +121,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     `accessibility audit OK: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
       `(${stats.interactiveClicks} interactive roles with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared as a non-interactive role), ` +
-      `${stats.iconButtons} icon-only buttons labelled, ${stats.labels} labels associated; static source rules only — no browser or screen-reader check`,
+      `${stats.typedButtons} buttons with an explicit type, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} labels associated; ` +
+      'static source rules only — no browser or screen-reader check',
   );
 }

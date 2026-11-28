@@ -24,8 +24,8 @@ export default class ErrorBoundary extends Component<Props,State>{
     <h2>حدث خطأ غير متوقع</h2>
     <p>{this.state.message}</p>
     <div className="error-boundary-actions">
-     <button className="primary" onClick={this.reset}>إعادة المحاولة</button>
-     <button className="secondary" onClick={()=>window.location.reload()}>إعادة تحميل الصفحة</button>
+     <button type="button" className="primary" onClick={this.reset}>إعادة المحاولة</button>
+     <button type="button" className="secondary" onClick={()=>window.location.reload()}>إعادة تحميل الصفحة</button>
     </div>
    </div>;
   }

@@ -183,7 +183,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  const prevPhrase=modal&&modal.mode==='renew'&&modal.previousExpiry?certDaysPhrase(certDaysRemaining(modal.previousExpiry,today)):'';
  const formStatus=certFormStatus(expiryDays);
  const FormStatusIcon=formStatus?statusIcons[formStatus.id]:null;
- return <div className="panel"><div className="sectionhead"><div><h2>شهادات الطائرة</h2><p>تتبّع شهادات الصلاحية والتسجيل والتأمين وتواريخ انتهائها مع تنبيهات الاستحقاق. رفع ملفات PDF/JPG/PNG (حد أقصى 10 ميجابايت).</p></div>{can&&view&&<button className="primary" onClick={openAdd} aria-label="إضافة شهادة طائرة"><Plus size={16}/> إضافة شهادة</button>}</div>
+ return <div className="panel"><div className="sectionhead"><div><h2>شهادات الطائرة</h2><p>تتبّع شهادات الصلاحية والتسجيل والتأمين وتواريخ انتهائها مع تنبيهات الاستحقاق. رفع ملفات PDF/JPG/PNG (حد أقصى 10 ميجابايت).</p></div>{can&&view&&<button type="button" className="primary" onClick={openAdd} aria-label="إضافة شهادة طائرة"><Plus size={16}/> إضافة شهادة</button>}</div>
  {error&&!modal&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
  {!view?<p role="status">جارٍ التحميل…</p>:<>
   {summary&&!!summary.total&&<div className="stats cert-summary" aria-label="ملخص حالة الشهادات">
@@ -201,7 +201,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    </select>
    <select aria-label="ترتيب الشهادات" value={filters.sort} onChange={e=>setFilters({...filters,sort:e.target.value})}><option value="expiry">الأقرب انتهاءً أولًا</option><option value="aircraft">حسب الطائرة</option><option value="type">حسب النوع</option></select>
   </div>}
-  {!view.certificates.length?<div className="empty"><FileText size={36}/><h3>لا توجد شهادات بعد</h3><p>أضف أول شهادة طائرة لبدء التتبّع وتنبيهات الانتهاء.</p>{can&&<button className="secondary" onClick={openAdd}><Plus size={14}/> إضافة شهادة</button>}</div>:
+  {!view.certificates.length?<div className="empty"><FileText size={36}/><h3>لا توجد شهادات بعد</h3><p>أضف أول شهادة طائرة لبدء التتبّع وتنبيهات الانتهاء.</p>{can&&<button type="button" className="secondary" onClick={openAdd}><Plus size={14}/> إضافة شهادة</button>}</div>:
   !filteredCount?<div className="empty"><FileText size={30}/><h3>لا نتائج مطابقة</h3><p>لا توجد شهادات تطابق عوامل التصفية الحالية؛ عدّل البحث أو الفلاتر.</p></div>:
   <div className="tablewrap"><table aria-label="جدول شهادات الطائرات"><thead><tr><th>الطائرة</th><th>النوع</th><th>الرقم</th><th>الإصدار</th><th>الانتهاء</th><th>الحالة والمتبقي</th><th>الملف</th><th></th></tr></thead>
   <tbody>{rows.map((cert:any)=>{

@@ -30,7 +30,7 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
      <div><strong>{a.data.cycles==null||a.data.cycles===''?'غير مسجل':Number(a.data.cycles).toLocaleString('en-US')}</strong><small>دورات FC</small></div>
     </div>
     {fields.filter(f=>f.data.entity==='aircraft').map(f=><small key={f.id}>{f.data.label}: {a.data.custom?.[f.data.key]||'—'}</small>)}
-    <button className="secondary full" onClick={()=>onOpen('aircraft',a)}>عرض وتحديث البيانات</button>
+    <button type="button" className="secondary full" onClick={()=>onOpen('aircraft',a)}>عرض وتحديث البيانات</button>
    </div>;})}
   </div>
   {!aircraft.length&&<div className="empty">أضف أول طائرة من الزر أعلاه.</div>}

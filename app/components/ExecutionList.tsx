@@ -67,7 +67,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
   {/* Summary bar */}
   <div className="exec-summary-bar">
    {summaryItems.map(s=>(
-    <button key={s.value} className={'exec-summary-chip'+(statusFilter===s.value?' active':'')} onClick={()=>setStatusFilter(s.value)}>
+    <button type="button" key={s.value} className={'exec-summary-chip'+(statusFilter===s.value?' active':'')} onClick={()=>setStatusFilter(s.value)}>
      <span className={'exec-summary-count statdot '+s.color}/>{s.count}<small>{s.label}</small>
     </button>
    ))}
@@ -95,7 +95,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
       <td>{e.data.date}<small>FH {e.data.hours} · FC {e.data.cycles}</small></td>
       <td>{e.data.reference}<small>{e.data.performedBy}</small>{e.correctionId&&<span className="autotag">تنفيذ مصحح — الأصل محفوظ</span>}</td>
       <td><span className={'badge '+(e.state==='approved'?'ok':'soon')}>{executionStates[e.state]}</span></td>
-      <td><button className="link" onClick={()=>onShowExecution(e.task_id)}>عرض السجل ↖</button></td>
+      <td><button type="button" className="link" onClick={()=>onShowExecution(e.task_id)}>عرض السجل ↖</button></td>
      </tr>;
     })}
    </tbody>

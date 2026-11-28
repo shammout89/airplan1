@@ -48,13 +48,13 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
  ];
 
  return <div className="overlay"><section className="modal task-approval-dialog" ref={dialog} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titleId}>
- <div className="sectionhead"><h2 id={titleId}>مسار الاعتماد وسجله</h2><button className="secondary" aria-label="إغلاق النافذة" disabled={busy} onClick={onClose}>إغلاق</button></div>
+ <div className="sectionhead"><h2 id={titleId}>مسار الاعتماد وسجله</h2><button type="button" className="secondary" aria-label="إغلاق النافذة" disabled={busy} onClick={onClose}>إغلاق</button></div>
  <div className="task-approval-body">{!view?<p role="status">جارٍ تحميل نسخة المهمة…</p>:<>
 
   {/* ---------- Tab strip ---------- */}
   <div className="execution-tabs task-approval-tabs" role="tablist" aria-label="أقسام مسار الاعتماد">
    {tabs.map(t=>(
-    <button key={t.id} role="tab" aria-selected={activeTab===t.id} aria-controls={'approval-panel-'+t.id} className={'execution-tab'+(activeTab===t.id?' active':'')} onClick={()=>setActiveTab(t.id)}>
+    <button type="button" key={t.id} role="tab" aria-selected={activeTab===t.id} aria-controls={'approval-panel-'+t.id} className={'execution-tab'+(activeTab===t.id?' active':'')} onClick={()=>setActiveTab(t.id)}>
      {t.label}{typeof t.count==='number'&&t.count>0&&<span className="task-approval-tab-count">{t.count}</span>}
     </button>
    ))}
@@ -76,7 +76,7 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
    {w?.decision?.combined&&<p className="notice">مراجعة واعتماد بواسطة معتمد مستقل واحد: {person(w.decision.actorId)}. نتيجة المراجعة: {w.decision.note}</p>}
    {isContributor&&['submitted','reviewed'].includes(state)&&<p className="hint">ساهمت في إعداد هذا الطلب أو إرساله؛ يلزم مراجع ومعتمد مستقلان عنك بحسب مساره.</p>}
 
-   {actions.length>0&&<div className="actions">{actions.map(([value,label]:any)=><button className={action===value?'primary':'secondary'} key={value} disabled={busy} onClick={()=>{setAction(value);setError('');setMessage('')}}>{label}</button>)}</div>}
+   {actions.length>0&&<div className="actions">{actions.map(([value,label]:any)=><button type="button" className={action===value?'primary':'secondary'} key={value} disabled={busy} onClick={()=>{setAction(value);setError('');setMessage('')}}>{label}</button>)}</div>}
 
    {action&&actions.some(([value]:any)=>value===action)&&<div className="configblock"><h3>{actions.find(([value]:any)=>value===action)?.[1]}</h3>
     {combined&&<><p>أنت مسؤول عن المراجعة الفنية والاعتماد معًا وفق السياسة المثبتة. راجع تفاصيل المهمة ومصادرها قبل التأكيد.</p>
@@ -122,8 +122,8 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
  <div className="task-approval-footer">
   {error&&<p className="error" role="alert">{error}</p>}
   {message&&<p className="notice" role="status">{message}</p>}
-  <button className="secondary" disabled={busy} onClick={async()=>{try{await load();await onChanged();setChecks({});setNote('');setError('');setMessage('حُملت النسخة الحالية؛ راجعها قبل اتخاذ القرار.')}catch(e:any){setError(e.message)}}}>تحديث نسخة المهمة</button>
-  {view&&action&&actions.some(([value]:any)=>value===action)&&<button className="primary" disabled={busy||(combined&&(!['identityAndApplicability','limitsAndSource','evidenceAndChanges'].every(k=>checks[k]===true)||note.trim().length<10))||(action==='return'&&reason.trim().length<10)} onClick={perform}>{busy?'جارٍ التسجيل…':'تأكيد الإجراء'}</button>}
+  <button type="button" className="secondary" disabled={busy} onClick={async()=>{try{await load();await onChanged();setChecks({});setNote('');setError('');setMessage('حُملت النسخة الحالية؛ راجعها قبل اتخاذ القرار.')}catch(e:any){setError(e.message)}}}>تحديث نسخة المهمة</button>
+  {view&&action&&actions.some(([value]:any)=>value===action)&&<button type="submit" className="primary" disabled={busy||(combined&&(!['identityAndApplicability','limitsAndSource','evidenceAndChanges'].every(k=>checks[k]===true)||note.trim().length<10))||(action==='return'&&reason.trim().length<10)} onClick={perform}>{busy?'جارٍ التسجيل…':'تأكيد الإجراء'}</button>}
  </div>
 
  </section></div>;

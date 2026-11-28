@@ -137,9 +137,9 @@ export default function TaskTable({
          <div className="workflowbuttons">
           {/* Primary quick action — the next workflow step available to this user (Recommendation 10). */}
           {primaryAction?(
-           <button className="primary task-primary-action" onClick={()=>onWorkflow(t,primaryAction[0])}>{primaryAction[1]}</button>
+           <button type="button" className="primary task-primary-action" onClick={()=>onWorkflow(t,primaryAction[0])}>{primaryAction[1]}</button>
           ):(isExecutionFocus?(
-           <button className="secondary enginebutton" onClick={()=>onShowExecution(t.id)}>الاستحقاق والتنفيذ ↖</button>
+           <button type="button" className="secondary enginebutton" onClick={()=>onShowExecution(t.id)}>الاستحقاق والتنفيذ ↖</button>
           ):(['closed','withdrawn'].includes(t.data.status)?(
             <span className="task-no-action">—</span>
            ):(

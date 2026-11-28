@@ -65,7 +65,7 @@ export default function PowerUnits({permissions,onChanged}:{permissions:string[]
   <div className="stat"><div>قريب من العمرة<span className="statdot amber"/></div><strong>{String(summary.overhaulSoon).padStart(2,'0')}</strong><small>أقل من 20% متبقي</small></div>
   <div className="stat"><div>ضمن الحدود<span className="statdot"/></div><strong>{String(summary.total-summary.expired-summary.overhaulSoon).padStart(2,'0')}</strong><small>أكثر من 20% متبقي</small></div>
  </div>}
- <div className="opactions">{can&&<><button className="primary" onClick={()=>open('component')}><Plus size={16}/> تسجيل محرك / APU</button><button className="secondary" disabled={!data.candidates.length} onClick={()=>open('unit_classification')}>تصنيف مكوّن موجود</button></>}<a className="secondary" href="/api/units?format=csv"><Download size={14}/> تصدير الوحدات</a></div>
+ <div className="opactions">{can&&<><button type="button" className="primary" onClick={()=>open('component')}><Plus size={16}/> تسجيل محرك / APU</button><button type="button" className="secondary" disabled={!data.candidates.length} onClick={()=>open('unit_classification')}>تصنيف مكوّن موجود</button></>}<a className="secondary" href="/api/units?format=csv"><Download size={14}/> تصدير الوحدات</a></div>
  {message&&<div className="notice" role="status">{message}</div>}{error&&!modal&&<div className="error" role="alert">{error}</div>}
  {/* Search + filter toolbar */}
  {summary.total>0&&<div className="toolbar"><Search size={16}/><input placeholder="بحث بالاسم أو PN أو SN أو المصنّع…" value={query} onChange={e=>setQuery(e.target.value)}/><select value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">كل الأنواع</option><option value="engine">محركات</option><option value="apu">APU</option></select><select value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}><option value="all">كل الطائرات</option>{data.aircraft.map((p:any)=><option key={p.id} value={p.id}>{p.data.name}</option>)}</select><span>{filteredUnits.length} من {units.length}</span></div>}
@@ -84,20 +84,20 @@ export default function PowerUnits({permissions,onChanged}:{permissions:string[]
   <p>متبقي: {u.life.overhaulLeftHours??'لا حد ساعات'} FH / {u.life.overhaulLeftCycles??'لا حد دورات'} FC · {u.life.overhaulDueDate||'لا حد تقويمي'}</p>
   <span className={'badge '+(u.life.status==='expired'?'overdue':u.life.limitsKnown?'ok':'unknown')}>{u.life.status==='expired'?'بلغ حدًا مسجلًا':u.life.limitsKnown?'ضمن الحدود المسجلة':'حدود الصيانة غير مسجلة'}</span>
   </>}
-  <button className="secondary full" onClick={()=>setSelected(u.id)}>سجل الوحدة وإجراءاتها</button>
+  <button type="button" className="secondary full" onClick={()=>setSelected(u.id)}>سجل الوحدة وإجراءاتها</button>
   {/* Quick actions on card */}
   {can&&u.state==='approved'&&<div className="pu-quick-actions">
-   {u.data.counterMode==='independent'&&<button className="link" onClick={()=>{setSelected(u.id);open('unit_usage')}}><Clock size={12}/> قراءة</button>}
-   <button className="link" onClick={()=>{setSelected(u.id);open('unit_service')}}><Wrench size={12}/> صيانة</button>
-   <button className="link" onClick={()=>{setSelected(u.id);open('movement')}}><Plane size={12}/> {u.data.installation?'فك':'تركيب'}</button>
-   <button className="link" onClick={()=>{setSelected(u.id);open('unit_correction')}}>تصحيح</button>
+   {u.data.counterMode==='independent'&&<button type="button" className="link" onClick={()=>{setSelected(u.id);open('unit_usage')}}><Clock size={12}/> قراءة</button>}
+   <button type="button" className="link" onClick={()=>{setSelected(u.id);open('unit_service')}}><Wrench size={12}/> صيانة</button>
+   <button type="button" className="link" onClick={()=>{setSelected(u.id);open('movement')}}><Plane size={12}/> {u.data.installation?'فك':'تركيب'}</button>
+   <button type="button" className="link" onClick={()=>{setSelected(u.id);open('unit_correction')}}>تصحيح</button>
   </div>}
   <WorkflowActions row={u} permissions={permissions} busy={busy} onEdit={()=>open('component',u)} onAction={action=>request('/api/planning',{action,id:u.id,etag:u.etag})}/>
  </section>})}</div>
  {!units.length&&<div className="empty">سجّل الوحدة أو صنف مكوّنًا معتمدًا موجودًا.</div>}
  {units.length>0&&!filteredUnits.length&&<div className="empty">لا نتائج مطابقة للبحث.</div>}
  {unit&&<section className="panel modulepanel"><h2>{unit.data.name} — السجل والإجراءات</h2>
- {can&&unit.state==='approved'&&<div className="opactions">{unit.data.counterMode==='independent'&&<button className="primary" onClick={()=>open('unit_usage')}>تسجيل قراءة استخدام</button>}<button className="secondary" onClick={()=>open('unit_correction')}>طلب تصحيح عدادات</button><button className="secondary" onClick={()=>open('unit_service')}>تسجيل صيانة / عمرة</button><button className="secondary" onClick={()=>open('movement')}>{unit.data.installation?'طلب فك':'طلب تركيب / تغيير حالة'}</button></div>}
+ {can&&unit.state==='approved'&&<div className="opactions">{unit.data.counterMode==='independent'&&<button type="button" className="primary" onClick={()=>open('unit_usage')}>تسجيل قراءة استخدام</button>}<button type="button" className="secondary" onClick={()=>open('unit_correction')}>طلب تصحيح عدادات</button><button type="button" className="secondary" onClick={()=>open('unit_service')}>تسجيل صيانة / عمرة</button><button type="button" className="secondary" onClick={()=>open('movement')}>{unit.data.installation?'طلب فك':'طلب تركيب / تغيير حالة'}</button></div>}
  {/* Timeline view */}
  {(()=>{
   const events=data.events.filter((r:any)=>r.data.componentId===unit.id);

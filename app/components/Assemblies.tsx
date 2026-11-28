@@ -138,8 +138,8 @@ export default function Assemblies({permissions,onChanged}:any){
  return <section className="panel modulepanel">
   <div className="sectionhead"><div><h2>شجرة التكوين والتجميعات</h2><p>عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).</p></div>
    <div className="opactions" style={{gap:8}}>
-    <button className="secondary" onClick={exportCSV}><Download size={14}/> تصدير التكوين</button>
-    {permissions.includes('edit_planning')&&<button className="secondary" onClick={()=>open()}><Plus size={14}/> إجراء تجميعة</button>}
+    <button type="button" className="secondary" onClick={exportCSV}><Download size={14}/> تصدير التكوين</button>
+    {permissions.includes('edit_planning')&&<button type="button" className="secondary" onClick={()=>open()}><Plus size={14}/> إجراء تجميعة</button>}
    </div>
   </div>
   {error&&!modal&&<p className="error" role="alert">{error}</p>}
