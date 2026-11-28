@@ -67,13 +67,13 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
    {guide&&<TaskLifecycleBar guide={guide} compact/>}
    <p>نوع التغيير: {w?.risk==='routine'?'إداري':'إنشاء / تعديل فني'} · إصدار السياسة: <code>{w?.settingId||'سياسة تاريخية محفوظة'}</code></p>
    {w&&<p>مرجع الإجراء: {w.policy.procedureReference||'السياسة الافتراضية'} · معرف الطلب: <code>{w.requestId}</code></p>}
-   {task.planningApprovalOrigin&&<p className="notice">اعتماد ناتج عن إجراء مستقل موثق: {task.planningApprovalOrigin.type==='opening_status'?'حالة افتتاحية':'إنجاز معتمد وإعادة حساب آلية'} · <code>{task.planningApprovalOrigin.id}</code></p>}
-   {view.legacy&&!task.planningApprovalOrigin&&<p className="notice">سجل سابق للتحديث؛ يحتفظ بمسار المراجعة والاعتماد المستقلين.</p>}
+   {task.planningApprovalOrigin&&<p className="notice" role="status">اعتماد ناتج عن إجراء مستقل موثق: {task.planningApprovalOrigin.type==='opening_status'?'حالة افتتاحية':'إنجاز معتمد وإعادة حساب آلية'} · <code>{task.planningApprovalOrigin.id}</code></p>}
+   {view.legacy&&!task.planningApprovalOrigin&&<p className="notice" role="status">سجل سابق للتحديث؛ يحتفظ بمسار المراجعة والاعتماد المستقلين.</p>}
 
    <dl className="task-approval-facts"><dt>الطائرة</dt><dd>{view.aircraft?.data.name||task.aircraftId}</dd><dt>رصيد الطائرة الحالي</dt><dd>FH {view.aircraft?.data.hours??'غير مسجل'} · FC {view.aircraft?.data.cycles??'غير مسجل'}</dd><dt>مصدر الرصيد</dt><dd>{view.aircraft?.data.counterSource||'غير مسجل'} · {view.aircraft?.data.counterAsOf||''}</dd><dt>مرجع المهمة</dt><dd>{task.reference}</dd><dt>حد FH</dt><dd>{task.hours===''?'غير محدد':task.hours}</dd><dt>حد FC</dt><dd>{task.cycles===''?'غير محدد':task.cycles}</dd><dt>حد التاريخ</dt><dd>{task.date||'غير محدد'}</dd><dt>المعدّون / المرسل</dt><dd>{[...new Set([...(w?.contributors||[]),task.modifiedBy,task.submittedBy].filter(Boolean))].map((u:any)=>person(u)).join('، ')}</dd></dl>
 
    {task.administrativeNote&&<p>ملاحظة إدارية: {task.administrativeNote}</p>}
-   {w?.decision?.combined&&<p className="notice">مراجعة واعتماد بواسطة معتمد مستقل واحد: {person(w.decision.actorId)}. نتيجة المراجعة: {w.decision.note}</p>}
+   {w?.decision?.combined&&<p className="notice" role="status">مراجعة واعتماد بواسطة معتمد مستقل واحد: {person(w.decision.actorId)}. نتيجة المراجعة: {w.decision.note}</p>}
    {isContributor&&['submitted','reviewed'].includes(state)&&<p className="hint">ساهمت في إعداد هذا الطلب أو إرساله؛ يلزم مراجع ومعتمد مستقلان عنك بحسب مساره.</p>}
 
    {actions.length>0&&<div className="actions">{actions.map(([value,label]:any)=><button type="button" className={action===value?'primary':'secondary'} key={value} disabled={busy} onClick={()=>{setAction(value);setError('');setMessage('')}}>{label}</button>)}</div>}

@@ -94,7 +94,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
    <div className="stat"><div>إعارات مفتوحة<span className="statdot amber"/></div><strong>{fmt(totals.openLoans??0)}</strong><small>{fmt(totals.overdueLoans??0)} متأخرة الإرجاع</small></div>
    <div className="stat"><div>أجرة إعارة مستحقة<span className="statdot green"/></div><strong>{money(totals.loanCosts)}</strong><small>{money(totals.loanIncome)!=='—'?'إيراد إعارة: '+money(totals.loanIncome):'تقدير من أيام الإعارة'}</small></div>
   </div>
-  {report?.totals?.unserviceableReturns>0&&<div className="notice"><CircleAlert size={14}/> {report.totals.unserviceableReturns} وحدة عادت غير صالحة أو مشطوبة؛ راجع أثرها على صلاحية الطائرة.</div>}
+  {report?.totals?.unserviceableReturns>0&&<div className="notice" role="status"><CircleAlert size={14}/> {report.totals.unserviceableReturns} وحدة عادت غير صالحة أو مشطوبة؛ راجع أثرها على صلاحية الطائرة.</div>}
   <div className="tablewrap"><table><thead><tr><th>أمر الإصلاح</th><th>الهدف</th><th>الورشة والسبب</th><th>التواريخ</th><th>التكلفة</th><th>الحالة</th><th></th></tr></thead><tbody>
    {orders.map((row:any)=>{const s=orderStatus(row);return <tr key={row.id} className={selected===row.id?'selected':''}>
     <td><button type="button" className="link" onClick={()=>setSelected(row.id)}><strong className="mono">{row.data.orderNumber}</strong></button><small className="mono">{row.code}</small></td>

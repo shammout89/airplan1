@@ -70,7 +70,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    <div className="stat"><div>تراكم متوقع حتى الإرجاع<span className="statdot amber"/></div><strong>{fmt(totals.additionalToRedelivery)}</strong><small>{totals.projectedAtRedelivery===null?'لا توقع متاح':'إجمالي متوقع '+fmt(totals.projectedAtRedelivery)}</small></div>
    <div className="stat"><div>تنبيهات شروط الإرجاع<span className="statdot red"/></div><strong>{fmt(totals.returnAlerts??0)}</strong><small>{totals.nextRedelivery?`أقرب تسليم: ${totals.nextRedelivery.aircraft} بعد ${fmt(totals.nextRedelivery.days)} يوم`:'لا عقود سارية'}</small></div>
   </div>
-  {report?.partial&&<div className="notice">بعض العقود بلا سجل استخدام كافٍ أو بلا افتراض استخدام؛ حقول التوقع تظهر «—» بدل تقدير غير موثوق.</div>}
+  {report?.partial&&<div className="notice" role="status">بعض العقود بلا سجل استخدام كافٍ أو بلا افتراض استخدام؛ حقول التوقع تظهر «—» بدل تقدير غير موثوق.</div>}
   <div className="tablewrap"><table><thead><tr><th>العقد / الطائرة</th><th>المؤجر والنوع</th><th>نافذة الإيجار</th><th>الاحتياطي المستحق</th><th>توقع الإرجاع</th><th>الحالة</th></tr></thead><tbody>
    {contracts.map((row:any)=>{const s=status(row);return <tr key={row.id}>
     <td><strong>{row.code}</strong><small className="mono">{row.data.reference}</small><small><Plane size={12}/> {s?.aircraft||data.aircraft.find((a:any)=>a.id===row.data.aircraftId)?.name||'—'}</small></td>

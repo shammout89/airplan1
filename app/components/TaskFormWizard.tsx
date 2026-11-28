@@ -66,11 +66,11 @@ export default function TaskFormWizard({
      {input('name','اسم المهمة','text',true)}
      {input('reference','مرجع المهمة / MPD','text',false,{readOnly:readOnlyName})}
     </div>
-    {!step1Valid&&<p className="hint error-text">اختر طائرة للمتابعة.</p>}
+    {!step1Valid&&<p className="hint error-text" role="alert">اختر طائرة للمتابعة.</p>}
    </div>}
 
    {step===2&&<div className="wizard-step-content">
-     {form.schedule&&<div className="notice">هذه مهمة آلية محفوظة. استخدم «الاستحقاق والتنفيذ»؛ الحدود لا تقبل التعديل المباشر.</div>}
+     {form.schedule&&<div className="notice" role="status">هذه مهمة آلية محفوظة. استخدم «الاستحقاق والتنفيذ»؛ الحدود لا تقبل التعديل المباشر.</div>}
      <div className="formgrid">
       {input('date','حد الاستحقاق بالتاريخ','date',false)}
       {input('hours','حد إجمالي الساعات FH','number',false,{readOnly:readOnlyCounters})}

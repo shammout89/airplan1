@@ -121,12 +121,12 @@ export default function Assemblies({permissions,onChanged}:any){
     <td>{node.data.assembly?node.data.assembly.position:node.data.installation?.position||'مخزن'}</td>
     <td>{plane?.data.name||'—'}</td>
     <td>
-     {node.error?<span className="error-text">{node.error}</span>:<>
+     {node.error?<span className="error-text" role="alert">{node.error}</span>:<>
       <span className="mono">{node.life?.hours} FH / {node.life?.cycles} FC</span>
       {node.life?.limitsKnown&&<small className={colorClass}>
         {node.life.leftHours!==null&&` ← ${node.life.leftHours} FH`}
         {node.life.leftCycles!==null&&` ← ${node.life.leftCycles} FC`}
-        {node.life.status==='expired'&&<span className="error-text"> ⚠ منتهي</span>}
+        {node.life.status==='expired'&&<span className="error-text" role="alert"> ⚠ منتهي</span>}
       </small>}
      </>}
     </td>

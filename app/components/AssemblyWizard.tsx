@@ -125,7 +125,7 @@ export default function AssemblyWizard({
      {llpWarning&&<div className="assembly-llp-warning"><AlertTriangle size={14}/> تحذير: هذا المكوّن منتهي العمر — لا يمكن تركيبه. حدّد حالة «حجر» أو «مستبعد» بدلاً من التركيب.</div>}
     </div>}
 
-    {!step1Valid&&<p className="hint error-text">اختر الإجراء والمكوّن للمتابعة.</p>}
+    {!step1Valid&&<p className="hint error-text" role="alert">اختر الإجراء والمكوّن للمتابعة.</p>}
    </div>}
 
    {/* ─── Step 2: Target + Position ─── */}
@@ -182,7 +182,7 @@ export default function AssemblyWizard({
      </div>}
     </>}
 
-    {!step2Valid&&<p className="hint error-text">أكمل الحقول المطلوبة للمتابعة.</p>}
+    {!step2Valid&&<p className="hint error-text" role="alert">أكمل الحقول المطلوبة للمتابعة.</p>}
    </div>}
 
    {/* ─── Step 3: Reference + Evidence + Confirm ─── */}

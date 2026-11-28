@@ -88,7 +88,7 @@ export default function Operations({mode,aircraft,flights:initialFlights,correct
   <div><strong>وقت الترحيل — UTC</strong><span className="mono">{viewFlight.created?.slice(0,16).replace('T',' ')||'—'}</span></div>
  </div></div>
  {viewFlight.data.notes&&<div className="legsection"><h3>ملاحظات</h3><p className="legnotes">{viewFlight.data.notes}</p></div>}
- {viewFlight.data.defectException&&<div className="legsection"><h3>استثناء قيود العطل</h3><div className="notice legnotice"><p className="error-text">{viewFlight.data.defectException.reason}</p></div></div>}
+ {viewFlight.data.defectException&&<div className="legsection"><h3>استثناء قيود العطل</h3><div className="notice legnotice"><p className="error-text" role="alert">{viewFlight.data.defectException.reason}</p></div></div>}
  {viewFlight.correctionId&&<div className="legsection"><h3>التصحيح المعتمد</h3><div className="notice legnotice"><span className="autotag">مصحح بإضافة معتمدة</span><p>القيم الأصلية قبل التصحيح: {viewFlight.originalData?.durationMinutes} دقيقة / {viewFlight.originalData?.cycles} دورة</p></div></div>}
  </div>
  <div className="modalfoot"><button type="button" className="primary" onClick={()=>window.print()}><Printer size={14}/> طباعة</button><button type="button" className="secondary" onClick={()=>setViewFlight(null)}>إغلاق</button></div>

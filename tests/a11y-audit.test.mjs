@@ -13,6 +13,9 @@ assert.ok(stats.labels >= 300, `only ${stats.labels} labels found`);
 assert.ok(stats.iconButtons >= 8, `only ${stats.iconButtons} icon-only buttons found`);
 assert.ok(stats.typedButtons >= 400, `only ${stats.typedButtons} buttons with an explicit type`);
 assert.ok(stats.typedButtons > stats.iconButtons, 'every button must declare type, not only the icon-only ones');
+assert.ok(stats.validationMessages >= 7, `only ${stats.validationMessages} validation messages found`);
+assert.equal(stats.liveNotices, stats.conditionalNotices, 'every conditional notice must be a live region');
+assert.ok(stats.conditionalNotices >= 40, `only ${stats.conditionalNotices} conditional notices found`);
 
 const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
 assert.match(layout, /<html[^>]*\slang=/, 'document root must declare lang');
@@ -23,8 +26,9 @@ assert.match(damage, /onKeyDown=\{placeByKeyboard\}/, 'damage map must keep its 
 assert.match(damage, /'ArrowLeft'|ArrowLeft:/, 'damage map must keep arrow-key movement');
 
 console.log(
-  `${9} accessibility checks passed: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
+  `${11} accessibility checks passed: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
     `(${stats.interactiveClicks} with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared non-interactive), ` +
-    `${stats.typedButtons} buttons typed, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} associated labels, lang/dir declared ` +
+    `${stats.typedButtons} buttons typed, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} associated labels, ` +
+    `${stats.validationMessages} alert messages, ${stats.liveNotices}/${stats.conditionalNotices} notices announced, lang/dir declared ` +
     '(static source rules; no browser, keyboard or screen-reader test).',
 );

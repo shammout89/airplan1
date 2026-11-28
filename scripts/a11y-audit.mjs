@@ -13,6 +13,10 @@
 //  4. Every <button> declares type; an icon-only <button> also declares aria-label or title.
 //  5. Every <label> must either use htmlFor= or contain its input/select/textarea.
 //  6. The document root must declare lang and dir.
+//  7. A validation message (className contains error-text) must be role="alert"
+//     so a screen reader announces it when it appears.
+//  8. A result notice rendered conditionally (…&&<p className="notice">) must be a
+//     live region (role="status" / aria-live), because it only exists after an action.
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -37,11 +41,37 @@ const NON_INTERACTIVE = /<(div|span|li|tr|td|p|section)(\s[^>]*)>/g;
 const INTERACTIVE_ROLES = new Set(['button', 'link', 'menuitem', 'menuitemcheckbox', 'menuitemradio', 'checkbox', 'radio', 'switch', 'tab', 'option']);
 const roleOf = (attrs) => /\srole=(?:"([^"]+)"|\{[^}]*?'([^']+)'[^}]*\})/.exec(attrs)?.slice(1).find(Boolean) ?? null;
 
+// Returns the attributes of each opening JSX tag named in `names`, scanning past
+// '>' characters that sit inside quotes or braces (arrow functions, comparisons).
+function openTags(text, names) {
+  const tags = [];
+  const pattern = new RegExp(`<(${names.join('|')})\\b`, 'g');
+  let match;
+  while ((match = pattern.exec(text))) {
+    let i = match.index + match[0].length;
+    let depth = 0;
+    let quote = null;
+    for (; i < text.length; i += 1) {
+      const ch = text[i];
+      if (quote) { if (ch === quote) quote = null; continue; }
+      if (ch === '"' || ch === "'" || ch === '`') { quote = ch; continue; }
+      if (ch === '{' || ch === '(' || ch === '[') depth += 1;
+      else if (ch === '}' || ch === ')' || ch === ']') depth -= 1;
+      else if (ch === '>' && depth === 0) break;
+    }
+    tags.push({tag: match[1], index: match.index, attrs: text.slice(match.index + match[0].length, i)});
+  }
+  return tags;
+}
+
 export function auditAccessibility() {
   const files = [...walk('app'), ...(statSync(path.join(root, 'components')).isDirectory() ? walk('components') : [])];
   const problems = [];
   let buttons = 0;
   let typedButtons = 0;
+  let validationMessages = 0;
+  let conditionalNotices = 0;
+  let liveNotices = 0;
   let labels = 0;
   let clicks = 0;
   let interactiveClicks = 0;
@@ -89,6 +119,23 @@ export function auditAccessibility() {
       }
     }
 
+    // A rule that fires on a literal className only; conditional class
+    // expressions are left to review because their words are not decidable here.
+    for (const tag of openTags(text, ['div', 'p', 'span'])) {
+      const className = /className="([^"{]*)"/.exec(tag.attrs)?.[1];
+      if (!className) continue;
+      const hasLiveRegion = /\srole=(?:"(?:alert|status)"|\{[^}]*'(?:alert|status)')/.test(tag.attrs) || /\saria-live=/.test(tag.attrs);
+      if (/\berror-text\b/.test(className)) {
+        validationMessages += 1;
+        if (!hasLiveRegion) problems.push(`${file}:${lineOf(text, tag.index)} validation text without role="alert"`);
+      }
+      if (/^notice\b/.test(className) && /&&\s*$/.test(text.slice(Math.max(0, tag.index - 8), tag.index))) {
+        conditionalNotices += 1;
+        if (!hasLiveRegion) problems.push(`${file}:${lineOf(text, tag.index)} conditional notice without role="status"`);
+        else liveNotices += 1;
+      }
+    }
+
     for (const match of text.matchAll(/<label(\s[^>]*)?>/g)) {
       const attrs = match[1] ?? '';
       if (/\shtmlFor=/.test(attrs)) continue;
@@ -108,7 +155,10 @@ export function auditAccessibility() {
   if (!/\slang=/.test(htmlTag)) problems.push('app/layout.tsx <html> must declare lang');
   if (!/\sdir=/.test(htmlTag)) problems.push('app/layout.tsx <html> must declare dir');
 
-  return {problems, stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, typedButtons, labels}};
+  return {
+    problems,
+    stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, typedButtons, validationMessages, conditionalNotices, liveNotices, labels},
+  };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
@@ -121,7 +171,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   console.log(
     `accessibility audit OK: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
       `(${stats.interactiveClicks} interactive roles with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared as a non-interactive role), ` +
-      `${stats.typedButtons} buttons with an explicit type, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} labels associated; ` +
+      `${stats.typedButtons} buttons with an explicit type, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} labels associated, ` +
+      `${stats.validationMessages} validation messages and ${stats.liveNotices}/${stats.conditionalNotices} conditional notices announced; ` +
       'static source rules only — no browser or screen-reader check',
   );
 }
