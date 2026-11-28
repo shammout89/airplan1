@@ -67,7 +67,8 @@ interface DirectiveModalState{
  authority:string;
  revision:string;
  complianceCategory:string;
- applicableModelsText:string;
+ applicableModels:string[];
+ wholeFleet:boolean;
  recurring:boolean;
  recurringIntervalDays:string;
  recurringIntervalHours:string;
@@ -103,7 +104,7 @@ const statusColors:Record<string,string>={compliant:COLORS.success,in_progress:C
 const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 const dueLabels:Record<string,string>={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
 const stateLabels:Record<string,string>={active:'ساري',superseded:'مُستبدل بإصدار أحدث',cancelled:'ملغى من الجهة المصدرة'};
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModelsText:'',recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:''});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:''});
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){
  const [view,setView]=useState<ViewState|null>(null);
@@ -119,6 +120,9 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [aircraftFilter,setAircraftFilter]=useState('all');
  const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
+ // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
+ const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
+ async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j:any=await r.json();if(r.ok)setAuthorities((j.authorities||[]).map((x:any)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
  // 0.55.0 — مستند المصدر المرفوع: نفس نظام مرفقات الشهادات (سحب وإفلات، PDF/JPG/PNG، ≤10MB)
  const [adFile,setAdFile]=useState<File|null>(null);
  const [adDrag,setAdDrag]=useState(false);
@@ -136,7 +140,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    setView(j);
   }catch(e:unknown){setError(e instanceof Error?e.message:String(e))}
  }
- useEffect(()=>{void load()},[]);
+ useEffect(()=>{void load();void loadAuthorities()},[]);
  useEffect(()=>{
   if(!modal&&!complianceModal)return;
   function onKey(e:KeyboardEvent){
@@ -195,13 +199,17 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    if(modal!.recurring&&!modal!.recurringIntervalDays.trim()&&!modal!.recurringIntervalHours.trim()&&!modal!.recurringIntervalCycles.trim()){
     setModalError('التوجيه التكراري يحتاج بُعد تكرار واحداً على الأقل (أيام / ساعات / دورات)');return
    }
+   // 0.57.0 — الجهة المصدرة إلزامية بنمط الأنظمة العالمية (AMOS/TRAX): اختيار من قائمة تهيئة النظام
+   if(!modal!.authority.trim()){setModalError('الجهة المصدرة مطلوبة — اخترها من قائمة الجهات المعتمدة في تهيئة النظام');return}
+   // 0.57.0 — «كل الأسطول» صريحاً: إما الخيار أو طراز واحد على الأقل من قائمة الأسطول العامل
+   if(!modal!.wholeFleet&&!modal!.applicableModels.length){setModalError('اختر «كل الأسطول» أو طرازاً واحداً على الأقل من القائمة');return}
    const data:DirectiveData={
     directiveNumber:modal!.directiveNumber,
     directiveType:modal!.directiveType,
     issueDate:modal!.issueDate,
     deadline:modal!.deadline,
     subject:modal!.subject,
-    applicableModels:modal!.applicableModelsText.split(',').map(m=>m.trim()).filter(Boolean),
+    applicableModels:modal!.wholeFleet?[]:[...modal!.applicableModels],
     complianceMethod:modal!.complianceMethod,
     sourceReference:adFile?adFile.name:(modal!.sourceReference||''),
     authority:modal!.authority,revision:modal!.revision,complianceCategory:modal!.complianceCategory,
@@ -269,11 +277,13 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  function openEditModal(row:MatrixRow){
   const d=row.directive.data;
   setModalError('');setAdFile(null);setAdDrag(false);
+  void loadAuthorities();
   setModal({
    id:row.directive.id,etag:row.directive.etag||'',state:row.directive.state||'active',
    directiveNumber:d.directiveNumber,directiveType:d.directiveType,issueDate:d.issueDate,deadline:d.deadline||'',subject:d.subject,
    authority:d.authority||'',revision:d.revision||'',complianceCategory:d.complianceCategory||'',
-   applicableModelsText:(d.applicableModels||[]).join(', '),
+   applicableModels:[...(d.applicableModels||[])],
+   wholeFleet:(d.applicableModels||[]).length===0,
    recurring:d.recurring===true,recurringIntervalDays:d.recurringIntervalDays!=null?String(d.recurringIntervalDays):'',recurringIntervalHours:d.recurringIntervalHours!=null?String(d.recurringIntervalHours):'',recurringIntervalCycles:d.recurringIntervalCycles!=null?String(d.recurringIntervalCycles):'',
    supersedesNumber:d.supersedesNumber||'',sourceReference:d.sourceReference||'',fileVersionId:d.fileVersionId||'',file:d.file||null,
    complianceMethod:d.complianceMethod||'',
@@ -345,13 +355,14 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const states=view?.states||[];
  const directiveStates=adDirectiveStates;
  const categories=adComplianceCategories;
- const modelsHint=[...new Set(aircraftList.map(p=>(p.model||'').trim()).filter(Boolean))].join('، ');
+ // 0.57.0 — قائمة الطرازات تُقرأ من الأسطول العامل (مصدر مُشترك مع المصفوفة والمرشّح)
+ const fleetModels=useMemo(()=>[...new Set(aircraftList.map(p=>(p.model||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en')),[aircraftList]);
 
  return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.</p></div>
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
   <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title="تصدير مصفوفة الامتثال للسلطة التنظيمية"><Download size={15}/> تصدير CSV</button>
   {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?'إخفاء الأرشيف':'الأرشيف ('+archived.length+')'}</button>}
-  {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setAdFile(null);setAdDrag(false);setModal(emptyDirective())}}><Plus size={16}/> إضافة توجيه</button>}
+  {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setAdFile(null);setAdDrag(false);setModal(emptyDirective());void loadAuthorities()}}><Plus size={16}/> إضافة توجيه</button>}
  </div></div>
  {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
  {!view?<p role="status">جارٍ التحميل…</p>:<>
@@ -392,7 +403,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}>{/* قفل المالك 0.56.0: نموذج «توجيه إلزامي» (إضافة/تعديل التوجيه) مقفل — حقل «مرجع المصدر» رفع ملف إلزامي (استبدال كامل للنص والربط بإذن المالك الصريح بنمط 0.54.0)؛ أضيف 0.56.0 بإذن المالك («الأصالة الكاملة»): فاصلا التكرار بالساعات والدورات مع بوابة «بُعد واحد على الأقل»، وقراءات العدادات في نافذة الامتثال؛ أي تعديل على هيكل النموذج أو سلوك الرفع أو الحمولة يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}>{/* قفل المالك 0.57.0: نموذج «توجيه إلزامي» مقفل منذ 0.55.0 (رفع مستند المصدر بنمط 0.54.0) ثم 0.56.0 (فاصلا الساعات والدورات وقراءات الامتثال بإذن المالك «الأصالة الكاملة»)؛ أضيف 0.57.0 بإذن المالك: «الجهة المصدرة» قائمة إلزامية مُدارة من تهيئة النظام (نمط البرامج العالمية) وقائمة الطرازات اختيار متعدد من الأسطول مع «كل الأسطول» صريحاً؛ أي تعديل هيكلي آخر يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={save} autoComplete="off"><fieldset className="formfieldset" disabled={busy}>
  <div className="formgrid ad-form">
@@ -403,10 +414,10 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label>الموعد النهائي<input type="date" min={modal.issueDate||undefined} value={modal.deadline||''} onChange={e=>setModal({...modal,deadline:e.target.value})}/></label>
   <label className="ad-wide">الموضوع *<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
   <p className="ad-form-sec">الامتثال والتكرار</p>
-  <label>الجهة المصدرة<input value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} maxLength={150} placeholder="FAA / EASA / CAA…"/></label>
+  <label>الجهة المصدرة *<select required value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} aria-label="الجهة المصدرة"><option value="">اختر الجهة المصدرة…</option>{authorities.map(a=><option key={a.id||a.name} value={a.name}>{a.name}</option>)}{modal.authority&&!authorities.some(a=>a.name===modal.authority)&&<option value={modal.authority}>{modal.authority} — قيمة محفوظة خارج القائمة</option>}</select><small style={{display:'block',color:COLORS.muted}}>تُدار من الإعدادات ← الجهات المصدرة للتوجيهات</small></label>
   <label>الإصدار (Revision)<input className="mono" value={modal.revision} onChange={e=>setModal({...modal,revision:e.target.value})} maxLength={40} placeholder="R1 / R2…"/></label>
   <label>فئة الامتثال<select value={modal.complianceCategory} onChange={e=>setModal({...modal,complianceCategory:e.target.value})}><option value="">—</option>{categories.map(c=><option key={c.id} value={c.id}>{c.label}</option>)}</select></label>
-  <label>الطرازات المنطبقة (فاصلة بينها){modelsHint&&<small style={{display:'block',color:COLORS.muted}}>الأسطول: {modelsHint}</small>}<input value={modal.applicableModelsText} onChange={e=>setModal({...modal,applicableModelsText:e.target.value})} placeholder="A320, A321"/><small style={{display:'block',color:COLORS.muted}}>اتركه فارغًا لينطبق على كامل الأسطول</small></label>
+  <div className="ad-wide"><span>الطرازات المنطبقة <span className="required-mark" aria-hidden="true">*</span></span><div className="model-chips" role="group" aria-label="الطرازات المنطبقة"><label className={'check fleet-chip'+(modal.wholeFleet?' fleet-chip-active':'')}><input type="checkbox" checked={modal.wholeFleet} onChange={e=>setModal({...modal,wholeFleet:e.target.checked,applicableModels:e.target.checked?[]:modal.applicableModels})}/> كل الأسطول</label>{fleetModels.map(m=><label className="check fleet-chip" key={m}><input type="checkbox" aria-label={'الطراز '+m} disabled={modal.wholeFleet} checked={!modal.wholeFleet&&modal.applicableModels.includes(m)} onChange={e=>setModal({...modal,applicableModels:e.target.checked?[...modal.applicableModels,m]:modal.applicableModels.filter(x=>x!==m)})}/> {m}</label>)}{modal.applicableModels.filter(m=>!fleetModels.includes(m)).map(m=><label className="check fleet-chip" key={'legacy-'+m}><input type="checkbox" aria-label={'الطراز '+m+' — خارج الأسطول الحالي'} disabled={modal.wholeFleet} checked={!modal.wholeFleet} onChange={e=>{if(!e.target.checked)setModal({...modal,applicableModels:modal.applicableModels.filter(x=>x!==m)})}}/> {m} — خارج الأسطول الحالي</label>)}</div><small style={{display:'block',color:COLORS.muted}}>اختر «كل الأسطول» أو حدد الطرازات من قائمة الأسطول العامل؛ الطرازات المحفوظة القديمة تظهر ولو خرجت من الأسطول.</small></div>
   <label className="check"><input type="checkbox" checked={modal.recurring} onChange={e=>setModal({...modal,recurring:e.target.checked})}/> توجيه تكراري (Repetitive AD)</label>
   <label>مدة التكرار (يوم)<input type="number" min={0} max={36500} step={1} disabled={!modal.recurring} value={modal.recurringIntervalDays} onChange={e=>setModal({...modal,recurringIntervalDays:e.target.value})} placeholder="200"/></label>
   <label>فاصل الساعات (ساعة طيران)<input type="number" min={0} max={1000000} step={0.5} disabled={!modal.recurring} value={modal.recurringIntervalHours} onChange={e=>setModal({...modal,recurringIntervalHours:e.target.value})} placeholder="500"/></label>

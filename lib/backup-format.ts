@@ -1,5 +1,6 @@
 import {normalizeCompanyProfile} from './company-profile';
 import {normalizeAirport} from './airports';
+import {normalizeDirectiveAuthority} from './directive-authorities';
 import {normalizeDirective,normalizeCompliance,normalizeCertificate} from './fleet-compliance';
 import {normalizeTaskPolicy,validateTaskApproval,taskHash} from './task-approval';
 import {referenceKind,referenceRevisionKind,validateReferenceSnapshot} from './aircraft-references';
@@ -112,6 +113,7 @@ export async function validateSnapshot(snapshot:any,expectedScope?:string,expect
  else if(x.kind==='planner_assignment'){if(!['task','package'].includes(d.targetType))throw Error('نوع هدف تعيين المسؤول غير صالح');ref(d.targetType==='task'?taskIds:planningIds,d.targetId,'عنصر تعيين المسؤول');if(d.targetType==='package'&&!planning.some((p:any)=>p.id===d.targetId&&p.kind==='package'))throw Error('مرجع حزمة تعيين المسؤول غير صالح');if(!snapshot.tables.members.some((m:any)=>m.user_id===d.primaryUserId))throw Error('مسؤول التخطيط غير موجود في الأعضاء');if(d.backupUserId){if(d.backupUserId===d.primaryUserId)throw Error('المسؤول البديل يطابق المسؤول الأساسي');if(!snapshot.tables.members.some((m:any)=>m.user_id===d.backupUserId))throw Error('المسؤول البديل غير موجود في الأعضاء');}}
  else if(['integration_event','notification_job','alert_incident'].includes(x.kind)){}
  else if(x.kind==='airport'){if(canonical(normalizeAirport(d).data)!==canonical(d))throw Error('بيانات مطار غير صحيحة');}
+ else if(x.kind==='directive_authority'){if(canonical(normalizeDirectiveAuthority(d).data)!==canonical(d))throw Error('بيانات جهة مصدرة غير صحيحة');}
  else if(x.kind==='ad_directive'){if(canonical(normalizeDirective(d,{state:x.state}))!==canonical(d))throw Error('بيانات توجيه إلزامي غير صحيحة');}
  else if(x.kind==='ad_compliance'){const directive=extensions.find((r:any)=>r.id===d.directiveId&&r.kind==='ad_directive'),plane=records.find((r:any)=>r.id===d.aircraftId&&r.kind==='aircraft');ref(extIds,d.directiveId,'توجيه الامتثال');ref(planeIds,d.aircraftId,'طائرة الامتثال');if(canonical(normalizeCompliance(d,{state:x.state},directive,plane))!==canonical(d))throw Error('بيانات امتثال توجيه غير صحيحة');if(d.evidenceVersionId)ref(versionIds,d.evidenceVersionId,'دليل امتثال التوجيه');}
  else if(x.kind==='aircraft_certificate'){const plane=records.find((r:any)=>r.id===d.aircraftId&&r.kind==='aircraft');ref(planeIds,d.aircraftId,'طائرة الشهادة');if(canonical(normalizeCertificate(d,{data:d},plane))!==canonical(d))throw Error('بيانات شهادة طائرة غير صحيحة');if(d.fileVersionId){ref(versionIds,d.fileVersionId,'ملف الشهادة');const fv=versions.find((v:any)=>v.id===d.fileVersionId);if(!fv?.published)throw Error('ملف الشهادة غير منشور');}}

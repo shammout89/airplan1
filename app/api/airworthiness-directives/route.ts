@@ -30,6 +30,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const stateOverride=typeof b.state==='string'&&adDirectiveStates.some((s:any)=>s.id===b.state)?b.state:undefined;
  if(old&&old.state!=='active'&&stateOverride&&stateOverride!=='active'&&stateOverride!==old.state)throw new AccessError('التوجيه المؤرشف لا يقبل تغيير حالة إلا بالعودة إلى ساري',409);
  const valid=normalizeDirective(b.data||b,old,stateOverride);
+ // 0.57.0 — الجهة المصدرة إلزامية عند الإنشاء بنمط الأنظمة العالمية (AMOS/TRAX). البوابة في مسار
+ // الـAPI لا تُدخل normalizeDirective عمداً (نمط certificateExpiryError الموثق) حتى يبقى استعادة
+ // النسخ الاحتياطية للسجلات المحفوظة قبل 0.57.0 (بلا جهة) صادقة بلا أي كسر.
+ if(!old&&!valid.authority)throw Error('الجهة المصدرة مطلوبة — اخترها من قائمة الجهات المعتمدة في تهيئة النظام');
+ if(old&&old.data?.authority&&!valid.authority)throw Error('لا يمكن حذف الجهة المصدرة المسجلة');
  // 0.55.0 — خط المستند المصدر: كل التحققات قبل أي كتابة للملف أو السجل حتى لا يبقى كائن يتيم عند الرفض؛
  // الرفع إلى Bucket ثم صف document_versions يُكتب حتمياً مع كتابة التوجيه في نفس الدفعة الذرية (extras)،
  // ومرجع الطلب يصبح اسم الملف المعتمد، والاستبدال يحدّث الصف نفسه (فهرس document_id+revision الفريد).

@@ -1,4 +1,4 @@
-// Airworthiness directive modal contract (0.56.0) — owner-locked form.
+// Airworthiness directive modal contract (0.57.0) — owner-locked form.
 // Change-detector: since 0.55.0 (owner-approved FULL replacement in the 0.54.0
 // pattern) the «مرجع المصدر» field of the mandatory-directive form is a
 // certificate-style UPLOAD drop zone (PDF/JPG/PNG, 10MB) with no text/link
@@ -12,9 +12,16 @@
 // only when «توجيه تكراري» is checked, an at-least-one-dimension gate, and
 // per-tail compliance readings (hours/cycles) in the compliance modal with a
 // mandatory star only for directives whose basis includes that dimension.
-// Any structural edit to this form intentionally fails here until the owner
-// re-approves it. DOM simulation with production components; no browser
-// pixels are involved.
+// 0.57.0 (owner-approved «عاملها كما تعاملها البرامج العالمية المعتمدة»):
+// «الجهة المصدرة» becomes a MANDATORY select fed by the settings-managed
+// authorities list (الإعدادات ← الجهات المصدرة للتوجيهات، live sync on modal
+// open, legacy values preserved as an out-of-list option), and «الطرازات
+// المنطبقة» becomes a multi-select chip list read from the active fleet with
+// an explicit «كل الأسطول» option on top (empty applicableModels array keeps
+// the whole-fleet semantics; legacy stored models stay visible even when no
+// longer in the fleet). Any structural edit to this form intentionally fails
+// here until the owner re-approves it. DOM simulation with production
+// components; no browser pixels are involved.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
@@ -46,14 +53,14 @@ for(const name of ['window','document','navigator','HTMLElement','HTMLInputEleme
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 
-// Owner lock: the source carries the 0.56.0 lock comment pinning this contract.
+// Owner lock: the source carries the 0.57.0 lock comment pinning this contract.
 const src=readFileSync(new URL('../app/components/AirworthinessDirectives.tsx',import.meta.url),'utf8');
-assert(src.includes('قفل المالك 0.56.0'),'owner lock comment present in the directive form source');
+assert(src.includes('قفل المالك 0.57.0'),'owner lock comment present in the directive form source');
 assert(src.includes('tests/airworthiness-directives-modal.integration.mjs'),'lock comment pins this contract file');
 
 const dirWithFile={
  id:'ad-2',kind:'ad_directive',code:'SYN-AD-DOC',state:'active',etag:'etag-2',
- data:{directiveNumber:'SYN-AD-DOC',directiveType:'ad',issueDate:'2026-03-01',subject:'توجيه بمستند مصدر مرفوع',applicableModels:['A320'],complianceMethod:'فحص وفق المستند المصدر المرفق',sourceReference:'ad-source.pdf',fileVersionId:'ver-ad-1',file:{name:'ad-source.pdf',size:2048,type:'application/pdf',digest:'digest-ad'}}
+ data:{directiveNumber:'SYN-AD-DOC',directiveType:'ad',issueDate:'2026-03-01',subject:'توجيه بمستند مصدر مرفوع',applicableModels:['A320'],complianceMethod:'فحص وفق المستند المصدر المرفق',sourceReference:'ad-source.pdf',fileVersionId:'ver-ad-1',file:{name:'ad-source.pdf',size:2048,type:'application/pdf',digest:'digest-ad'},authority:'SYNTHETIC AUTHORITY X'}
 };
 const legacyDirective={
  id:'ad-1',kind:'ad_directive',code:'AD-2026-01',state:'active',etag:'etag-1',
@@ -64,7 +71,7 @@ const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320',hours:900,cycles:
 // target = 700 + 500 = 1200 FH vs the aircraft's 900 → left 300 > 100 → ok.
 const hourlyDirective={
  id:'ad-3',kind:'ad_directive',code:'SYN-AD-HRS',state:'active',etag:'etag-3',
- data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'توجيه تكراري بالساعات',applicableModels:[],complianceMethod:'فحص كل 500 ساعة طيران',sourceReference:'FAA AD 2026-0400',recurring:true,recurringIntervalHours:500}
+ data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'توجيه تكراري بالساعات',applicableModels:[],complianceMethod:'فحص كل 500 ساعة طيران',sourceReference:'FAA AD 2026-0400',recurring:true,recurringIntervalHours:500,authority:'FAA'}
 };
 const adMatrix=[dirWithFile,legacyDirective].map(d=>({directive:d,aircraft:[{aircraft,compliance:null}]}));
 adMatrix.push({directive:hourlyDirective,aircraft:[{aircraft,compliance:{status:'compliant',complianceDate:'2026-10-01',complianceReference:'WO-HRS-1',complianceHours:'700',complianceCycles:'300'},forecast:null}]});
@@ -76,12 +83,18 @@ const payload={
  archived:[],
  aircraft:[{id:aircraft.id,name:'JY-TEST',model:'A320'}]
 };
+const authorities=[
+ {id:'auth-faa',data:{name:'FAA'},etag:'etag-a1'},
+ {id:'auth-easa',data:{name:'EASA'},etag:'etag-a2'},
+ {id:'auth-gaca',data:{name:'GACA (السعودية)'},etag:'etag-a3'}
+];
 const posts=[];
 globalThis.fetch=async(url,init={})=>{
  const u=new URL(String(url),'https://test.local');
  const headers=init.headers instanceof Headers?init.headers:new Headers(init.headers||{});
  posts.push({path:u.pathname,method:init.method||'GET',body:init.body&&typeof init.body.get==='function'?init.body:(init.body?JSON.parse(String(init.body)):null),contentType:headers.get('content-type')});
  if(init.method==='POST'&&u.pathname==='/api/airworthiness-directives')return Response.json({ok:true,id:'ad-new'});
+ if(u.pathname==='/api/directive-authorities')return Response.json({authorities});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&init.method!=='POST')return Response.json(payload);
  return Response.json({});
 };
@@ -121,12 +134,37 @@ try{
  ok(dialog.textContent.includes('اختر ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)'),'drop zone label pinned');
  ok(dialog.textContent.includes('أو اسحب الملف وأفلته هنا'),'drag-and-drop hint pinned');
 
- // 3) Mandatory-attachment gate: no POST without a file
+ // 2b) 0.57.0 — authority select fed by the settings-managed list (mandatory)
+ const authoritySelect=getByLabelText(dialog,'الجهة المصدرة');
+ ok(authoritySelect&&authoritySelect.tagName==='SELECT','issuing authority is a select (no free-text input)');
+ ok(!dialog.querySelector('input[maxlength="150"]'),'free-text authority input is gone');
+ await waitFor(()=>[...authoritySelect.querySelectorAll('option')].some(o=>o.value==='GACA (السعودية)'),'settings authorities arrive');
+ const authValues=[...authoritySelect.querySelectorAll('option')].map(o=>o.value);
+ ok(authValues.includes('FAA')&&authValues.includes('EASA')&&authValues.includes('GACA (السعودية)'),'settings-managed authorities listed');
+ ok(authoritySelect.value==='','no default authority — conscious choice required');
+ ok(authoritySelect.required||authoritySelect.getAttribute('required')!==null,'native mandatory gate on the authority select (international MRO practice)');
+ ok(dialog.textContent.includes('تُدار من الإعدادات ← الجهات المصدرة للتوجيهات'),'settings hint pinned');
+
+ // 2c) 0.57.0 — fleet model chips with the explicit «كل الأسطول» option on top
+ const chipsGroup=dialog.querySelector('[role=group][aria-label="الطرازات المنطبقة"]');
+ ok(chipsGroup,'model chips group present');
+ const wholeFleetChip=getByLabelText(chipsGroup,'كل الأسطول');
+ ok(wholeFleetChip&&wholeFleetChip.checked,'«كل الأسطول» chip present and default-checked');
+ const modelChip=getByLabelText(chipsGroup,'الطراز A320');
+ ok(modelChip&&modelChip.disabled,'fleet model chips disabled while «كل الأسطول» is checked');
+ ok(dialog.textContent.includes('اختر «كل الأسطول» أو حدد الطرازات'),'fleet chips hint pinned');
+ ok(!dialog.querySelector('input[placeholder="A320, A321"]'),'free-text comma models input is gone');
+
+ // 3) Mandatory-attachment gate: no POST without a file (the authority select is filled first
+ // because the native required gate on the empty select blocks submit at the HTML level —
+ // exactly like a real browser; the native gate itself is asserted in section 2b and the
+ // server-side 400 in selfhost/http.test.mjs).
  const inputs=dialog.querySelectorAll('input');
  await act(async()=>{
   fireEvent.change(inputs[0],{target:{value:'AD-UPLOAD-01'}});
   fireEvent.change(inputs[1],{target:{value:'2026-06-01'}});
   fireEvent.change(inputs[3],{target:{value:'توجيه بمستند مرفوع عبر العقد'}});
+  fireEvent.change(authoritySelect,{target:{value:'FAA'}});
  });
  await act(async()=>{fireEvent.change(dialog.querySelector('textarea'),{target:{value:'فحص وفق المستند المصدر المرفق'}})});
  const submitBtn=[...dialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');
@@ -147,6 +185,17 @@ try{
  await act(async()=>{fireEvent.drop(dropZone,{dataTransfer:{files:[pdfFile]}})});
  ok(dialog.textContent.includes('الملف المختار: ad-source.pdf'),'drag-and-drop shows the chosen file name');
 
+ // 5b) 0.57.0 — whole-fleet gate: uncheck «كل الأسطول» with no model chip selected
+ await act(async()=>{fireEvent.click(wholeFleetChip)});
+ ok(!wholeFleetChip.checked&&!modelChip.disabled,'model chips enabled after unchecking «كل الأسطول»');
+ await act(async()=>{fireEvent.click(submitBtn)});
+ ok(posts.filter(p=>p.method==='POST').length===prePosts,'no POST without any model selection');
+ ok(win.document.body.textContent.includes('اختر «كل الأسطول» أو طرازاً واحداً على الأقل'),'whole-fleet gate message shown');
+
+ // 5c) 0.57.0 — select a fleet model chip and save
+ await act(async()=>{fireEvent.click(modelChip)});
+ ok(modelChip.checked,'fleet model chip selectable');
+
  // 6) Save posts multipart FormData: payload JSON carries the directive fields, file rides along
  await act(async()=>{fireEvent.click(submitBtn)});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===prePosts)throw Error('multipart save not captured yet')});
@@ -155,8 +204,10 @@ try{
  ok(mBody.contentType===null,'no forced JSON content-type on the multipart save');
  const mPayload=JSON.parse(mBody.body.get('payload'));
  ok(mPayload.data.directiveNumber==='AD-UPLOAD-01','directive number carried in the multipart payload');
+ ok(mPayload.data.authority==='FAA','selected settings authority carried in the payload');
  ok(mPayload.data.sourceReference==='ad-source.pdf','request reference becomes the file name');
  ok(mPayload.state==='active','state carried');
+ ok(JSON.stringify(mPayload.data.applicableModels)===JSON.stringify(['A320']),'selected fleet model carried (explicit multi-select)');
  ok(mBody.body.get('file')&&mBody.body.get('file').name==='ad-source.pdf','source document attached to the multipart body');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('modal still open')},'modal closes after multipart save');
 
@@ -168,6 +219,13 @@ try{
  ok(info&&info.textContent.includes('ad-source.pdf'),'current attachment shown in edit mode');
  ok(info.querySelector('a')&&info.querySelector('a').getAttribute('href')==='/api/documents?version=ver-ad-1','attachment info links the stored version');
  ok(editDialog.textContent.includes('2 كيلوبايت'),'attachment size shown');
+ // 0.57.0 — a stored authority outside the settings list stays selectable (legacy preserved)
+ const editAuth=getByLabelText(editDialog,'الجهة المصدرة');
+ ok(editAuth.value==='SYNTHETIC AUTHORITY X','stored out-of-list authority preloaded');
+ ok([...editAuth.querySelectorAll('option')].some(o=>o.value==='SYNTHETIC AUTHORITY X'&&o.textContent.includes('خارج القائمة')),'out-of-list authority offered as a preserved option');
+ const editWhole=getByLabelText(editDialog.querySelector('[role=group][aria-label="الطرازات المنطبقة"]'),'كل الأسطول');
+ const editModelChip=getByLabelText(editDialog.querySelector('[role=group][aria-label="الطرازات المنطبقة"]'),'الطراز A320');
+ ok(!editWhole.checked&&editModelChip.checked,'edit preselects the stored model chips');
  const editPostsBefore=posts.filter(p=>p.method==='POST').length;
  await act(async()=>{fireEvent.click([...editDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===editPostsBefore)throw Error('json edit save not captured yet')});
@@ -175,17 +233,23 @@ try{
  ok(editBody.contentType==='application/json','edit without replacement file keeps the JSON contract');
  ok(editBody.body.data.fileVersionId==='ver-ad-1'&&editBody.body.data.file.name==='ad-source.pdf','stored file link preserved through the JSON edit');
  ok(editBody.body.data.sourceReference==='ad-source.pdf','stored reference preserved');
+ ok(editBody.body.data.authority==='SYNTHETIC AUTHORITY X','stored out-of-list authority preserved through the edit');
+ ok(JSON.stringify(editBody.body.data.applicableModels)===JSON.stringify(['A320']),'stored models preserved through the edit');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('edit modal still open')},'edit modal closes after save');
 
- // 8) Edit mode for a legacy text-only directive: no attachment info, reference kept as-is
+ // 8) Edit mode for a legacy text-only directive: no attachment info, authority picked from the settings list
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تعديل التوجيه AD-2026-01'))});
  const legacyDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  ok(!legacyDialog.querySelector('.doc-ref-linked-info'),'legacy directive shows no attachment info');
+ const legacyAuth=getByLabelText(legacyDialog,'الجهة المصدرة');
+ ok(legacyAuth.value==='','legacy directive without an authority starts unselected');
+ await act(async()=>{fireEvent.change(legacyAuth,{target:{value:'GACA (السعودية)'}})});
  const legacyPostsBefore=posts.filter(p=>p.method==='POST').length;
  await act(async()=>{fireEvent.click([...legacyDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===legacyPostsBefore)throw Error('legacy edit save not captured yet')});
  const legacyBody=posts.filter(p=>p.method==='POST').at(-1);
  ok(legacyBody.body.data.sourceReference==='EASA AD 2026-0100','legacy reference kept through the edit');
+ ok(legacyBody.body.data.authority==='GACA (السعودية)','legacy directive gains the selected settings authority');
  ok(!legacyBody.body.data.fileVersionId,'legacy edit introduces no file link');
  await act(async()=>{fireEvent.click([...legacyDialog.querySelectorAll('.modalfoot button')].find(b=>b.textContent==='إلغاء'))});
  ok(queryByRole(win.document,'dialog')===null,'cancel closes the legacy edit modal');
@@ -208,7 +272,7 @@ try{
  ok(hoursInput&&hoursInput.disabled,'hours interval disabled without the recurring flag');
  ok(cyclesInput&&cyclesInput.disabled,'cycles interval disabled without the recurring flag');
  ok(addDialog2.textContent.includes('التكراري يلزم بُعداً واحداً على الأقل'),'at-least-one-dimension hint pinned');
- const recurringCheckbox=addDialog2.querySelector('input[type=checkbox]');
+ const recurringCheckbox=getByLabelText(addDialog2,/توجيه تكراري/);
  await act(async()=>{fireEvent.click(recurringCheckbox)});
  ok(!hoursInput.disabled&&!cyclesInput.disabled,'counter intervals enabled when recurring');
  // Gate: recurring + all three dimensions empty → no POST, clear message
@@ -220,6 +284,7 @@ try{
   fireEvent.change(getByLabelText(addDialog2,/الموضوع \*/),{target:{value:'توجيه تكراري بالساعات عبر العقد'}});
   fireEvent.change(addDialog2.querySelector('textarea'),{target:{value:'فحص كل 500 ساعة طيران'}});
  });
+ await act(async()=>{fireEvent.change(getByLabelText(addDialog2,'الجهة المصدرة'),{target:{value:'FAA'}})});
  const pdfFile2=new File(['%PDF-1.4 recurring synthetic'],'ad-recurring.pdf',{type:'application/pdf'});
  await act(async()=>{fireEvent.drop(addDialog2.querySelector('.cert-file-upload'),{dataTransfer:{files:[pdfFile2]}})});
  ok(addDialog2.textContent.includes('الملف المختار: ad-recurring.pdf'),'recurring test file attached');
@@ -237,6 +302,8 @@ try{
  ok(rPayload.data.recurring===true,'recurring flag carried');
  ok(rPayload.data.recurringIntervalHours===500,'hours interval carried');
  ok(rPayload.data.recurringIntervalDays===0&&rPayload.data.recurringIntervalCycles===0,'empty calendar/cycles intervals carried as 0');
+ ok(rPayload.data.authority==='FAA','settings authority carried on the recurring save');
+ ok(JSON.stringify(rPayload.data.applicableModels)==='[]','whole-fleet default carries an empty models array');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('recurring modal still open')},'recurring modal closes after save');
 
  // 11) 0.56.0 — compliance modal readings: mandatory star only for hourly basis, counters hint, values carried
@@ -263,7 +330,7 @@ try{
  ok(cBody.body.complianceCycles==='300','stored cycles reading carried through');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('compliance modal still open')},'compliance modal closes after save');
 
- console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.56.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), and per-tail compliance readings with basis-aware mandatory stars.`, 'counterDueLabel', counterDueLabel({hours:1200}));
+ console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.57.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), per-tail compliance readings with basis-aware mandatory stars, the mandatory settings-managed authority select (legacy out-of-list values preserved), and the explicit «كل الأسطول» fleet-model multi-select chips.`, 'counterDueLabel', counterDueLabel({hours:1200}));
 }finally{
  await act(async()=>root.unmount());
  win.close();

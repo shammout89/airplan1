@@ -243,7 +243,17 @@ try{
   // remaining kind is created over real HTTP, then the backup below must validate and drill them.
   await request('/api/airports',{cookie:ownerCookie,headers:guard,body:{data:{icaoCode:'SYNA',iataCode:'SYN',name:'Synthetic International Airport',city:'Synth City',country:'Synthland'}}});
   await request('/api/airports',{cookie:ownerCookie,headers:guard,body:{data:{icaoCode:'SYNB',iataCode:'SYN',name:'Duplicate IATA must fail',city:'Synth City',country:'Synthland'}},status:400});
-  const directive=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-001',directiveType:'ad',issueDate:'2026-01-15',deadline:'2026-06-30',subject:'فحص إلزامي تجريبي للهيكل الرئيسي',applicableModels:['A320'],complianceMethod:'فحص غير إتلافي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2026-01'}}})).json();assert(directive.id);
+  // 0.57.0 — الجهات المصدرة للتوجيهات: قائمة تهيئة النظام المُزامنة مع نموذج التوجيه — بذر كسول للقائمة
+  // المعتمدة (18 جهة)، إضافة/تكرار/صلاحيات، والبوابة الإلزامية لإنشاء التوجيه عبر HTTP حقيقي.
+  const authList=await (await request('/api/directive-authorities',{cookie:ownerCookie})).json();
+  assert.equal(authList.authorities.length,18);
+  await request('/api/directive-authorities',{cookie:ownerCookie,headers:guard,body:{data:{name:'جهة تجريبية 0.57'}}});
+  const authList2=await (await request('/api/directive-authorities',{cookie:ownerCookie})).json();
+  assert.equal(authList2.authorities.length,19);
+  await request('/api/directive-authorities',{cookie:ownerCookie,headers:guard,body:{data:{name:'جهة تجريبية 0.57'}},status:400});
+  await request('/api/directive-authorities',{cookie:people.viewer,headers:guard,status:403,body:{data:{name:'جهة بلا صلاحية'}}});
+  await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,status:400,body:{data:{directiveNumber:'SYN-AD-NOAUTH',directiveType:'ad',issueDate:'2026-01-15',subject:'إنشاء بلا جهة مصدرة مرفوض',applicableModels:['A320'],complianceMethod:'فحص غير إتلافي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2026-01'}}});
+  const directive=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-001',directiveType:'ad',issueDate:'2026-01-15',deadline:'2026-06-30',subject:'فحص إلزامي تجريبي للهيكل الرئيسي',applicableModels:['A320'],complianceMethod:'فحص غير إتلافي وفق النشرة المعتمدة',sourceReference:'SYNTHETIC AUTHORITY AD 2026-01',authority:'SYNTHETIC AUTHORITY'}}})).json();assert(directive.id);
   await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:directive.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-02-20',complianceReference:'WO-SYN-2026-01',evidenceVersionId:version.id,notes:'تم الفحص وفق الإجراء المعتمد'}});
   // 0.18.0 AD management: recurring directive with authority/revision/category, computed
   // forecast in the compliance matrix, and lifecycle supersede removing it from the matrix.
@@ -260,7 +270,7 @@ try{
   assert(adMatrixAfter.archived.some(d=>d.id===recurring.id));
   // 0.55.0 — مستند مصدر التوجيه: إنشاء multipart، المرجع من اسم الملف، صف نسخة موثق بالبصمة، واستبدال يحدّث الصف نفسه
   const adBytes=Buffer.from('%PDF-1.4\n% synthetic directive source document\n%%EOF\n');
-  const adUpload=new FormData();adUpload.set('payload',JSON.stringify({state:'active',data:{directiveNumber:'SYN-AD-DOC',directiveType:'ad',issueDate:'2026-03-01',subject:'توجيه تجريبي بمستند مصدر مرفوع',applicableModels:['A320'],complianceMethod:'فحص وفق المستند المصدر المرفق',sourceReference:'SYNTHETIC AUTHORITY AD 2026-03'}}));adUpload.set('file',new Blob([adBytes],{type:'application/pdf'}),'ad-source.pdf');
+  const adUpload=new FormData();adUpload.set('payload',JSON.stringify({state:'active',data:{directiveNumber:'SYN-AD-DOC',directiveType:'ad',issueDate:'2026-03-01',subject:'توجيه تجريبي بمستند مصدر مرفوع',applicableModels:['A320'],complianceMethod:'فحص وفق المستند المصدر المرفق',sourceReference:'SYNTHETIC AUTHORITY AD 2026-03',authority:'SYNTHETIC AUTHORITY'}}));adUpload.set('file',new Blob([adBytes],{type:'application/pdf'}),'ad-source.pdf');
   const adDoc=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,form:adUpload})).json();assert(adDoc.id);
   const adRow=(await (await request('/api/airworthiness-directives',{cookie:ownerCookie})).json()).directives.find(d=>d.id===adDoc.id);assert(adRow);
   assert.equal(adRow.data.sourceReference,'ad-source.pdf');assert(adRow.data.fileVersionId&&adRow.data.file&&adRow.data.file.name==='ad-source.pdf');assert.equal(adRow.data.file.size,adBytes.length);
@@ -274,7 +284,7 @@ try{
   const adDigest=createHash('sha256').update(adBytes2).digest('hex');
   // 0.56.0 — أساس الاستحقاق بالساعات: توجيه تكراري بالساعات فقط، إلزامية القراءة خادمياً،
   // حماية القراءة من تجاوز عداد الطائرة، والتنبؤ العدادي في المصفوفة (قراءة+فاصل مقابل العداد الحالي)
-  const hourly=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'فحص تكراري إلزامي بالساعات طيران',applicableModels:['A320'],complianceMethod:'فحص تفصيلي كل 500 ساعة طيران',sourceReference:'SYNTHETIC AUTHORITY AD 2026-04',recurring:true,recurringIntervalHours:500}}})).json();assert(hourly.id);
+  const hourly=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'فحص تكراري إلزامي بالساعات طيران',applicableModels:['A320'],complianceMethod:'فحص تفصيلي كل 500 ساعة طيران',sourceReference:'SYNTHETIC AUTHORITY AD 2026-04',authority:'SYNTHETIC AUTHORITY',recurring:true,recurringIntervalHours:500}}})).json();assert(hourly.id);
   await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,status:400,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1'}});
   await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,status:400,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1',complianceHours:150}});
   await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1',complianceHours:'90'}});

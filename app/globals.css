@@ -894,6 +894,12 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .ad-wide{grid-column:1/-1;min-width:0}
 .ad-form label{min-width:0}
 .ad-form>label.check{align-self:end;min-height:42px}
+/* 0.57.0 — رقائق اختيار الطرازات المتعدد (كل الأسطول + الأسطول العامل) */
+.model-chips{display:flex;flex-wrap:wrap;gap:7px;margin-top:2px}
+.model-chips .fleet-chip{display:inline-flex;flex-direction:row!important;align-items:center;gap:6px;border:1px solid var(--color-blue-6);border-radius:15px;padding:7px 12px;font-size:11px;color:var(--color-blue-23);background:var(--color-neutral-1);cursor:pointer;min-height:34px}
+.model-chips .fleet-chip input[type=checkbox]{width:15px;height:15px;padding:0;margin:0}
+.model-chips .fleet-chip-active{border-color:var(--color-teal-4);color:var(--color-teal-4);font-weight:bold;background:var(--color-green-12)}
+.model-chips .fleet-chip input[type=checkbox]:disabled+*,.model-chips .fleet-chip input[type=checkbox]:disabled{cursor:not-allowed}
 .ad-form label.check input[type=checkbox]{width:17px;height:17px;accent-color:var(--color-teal-1);flex:0 0 auto}
 .ad-form input,.ad-form select,.ad-form textarea{min-width:0;max-width:100%}
 @media(max-width:760px){.ad-directive-modal .modalfoot{padding:14px 16px}.ad-directive-modal .modalfoot>button{flex:1 1 auto;min-height:42px}}

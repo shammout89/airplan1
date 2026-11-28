@@ -65,6 +65,12 @@ assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فواصل بلا تكراري مرفوضة',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalHours:100},null),/حدد التوجيه كتكراري/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل دورات بلا تكراري مرفوض',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalCycles:100},null),/حدد التوجيه كتكراري/);
 
+// 0.57.0: authority remains an optional managed key in normalizeDirective — the MANDATORY gate lives
+// in the API route (certificateExpiryError pattern) so legacy backup rows keep restoring unchanged.
+const authTrim=normalizeDirective({directiveNumber:'AD-2026-07',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تجهيز الجهة المصدرة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-07',authority:'  FAA  '},null);
+assert.equal(authTrim.authority,'FAA');
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-08',directiveType:'ad',issueDate:'2026-01-01',subject:'جهة قصيرة مرفوضة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD',authority:'X'},null),/الجهة المصدرة غير صالحة/);
+
 // 0.56.0: compliance counter readings — mandatory for counter-based directives, guarded like aircraft counters
 const hourly={id:'ad-h',data:{recurring:true,recurringIntervalHours:500}};
 const cyclic={id:'ad-c',data:{recurring:true,recurringIntervalCycles:300}};
@@ -217,7 +223,7 @@ const directives=[{
   sourceReference:'EASA AD 2026-0100'
  }
 }];
-const aircraft=[{id:'plane-1',data:{name:'JY-TEST',model:'A320'}}];
+const aircraft=[{id:'plane-1',data:{name:'JY-TEST',model:'A320'}},{id:'plane-2',data:{name:'JY-BETA',model:'A321'}}];
 const complianceStore=new Map();
 const requests=[];
 let etagSeq=2;
@@ -249,6 +255,8 @@ globalThis.fetch=async(url,init)=>{
  if(u.pathname==='/api/documents'){
   return Response.json({documents:[{id:'doc-1',code:'DOC-AD',data:{title:'ملف التوجيه'}}],versions:[{id:'ver-1',document_id:'doc-1',revision:'R1',file_name:'easa-ad.pdf',published:'2026-10-01',digest:'abc'}]});
  }
+ // 0.57.0 — قائمة الجهات المصدرة المُدارة من تهيئة النظام
+ if(u.pathname==='/api/directive-authorities')return Response.json({authorities:[{id:'auth-1',data:{name:'FAA'},etag:'a1'},{id:'auth-2',data:{name:'EASA'},etag:'a2'},{id:'auth-3',data:{name:'Airbus'},etag:'a3'},{id:'auth-4',data:{name:'GACA (السعودية)'},etag:'a4'}]});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&(init?.method||'GET')==='GET'){
   return Response.json(buildCompliancePayload());
  }
@@ -373,12 +381,16 @@ try{
   fireEvent.change(inputs[1],{target:{value:'2026-11-01'}});
   fireEvent.change(inputs[3],{target:{value:'تحديث برمجية وحدة التحكم'}});
  });
- // 0.18.0: fill the new management fields
+ // 0.18.0: fill the new management fields — 0.57.0: authority is a settings-backed mandatory select,
+ // and applicable models come from the fleet chips with the explicit «كل الأسطول» option
  await act(async()=>{
   fireEvent.change(getByLabelText(addDialog,'الجهة المصدرة'),{target:{value:'Airbus'}});
   fireEvent.change(getByLabelText(addDialog,'فئة الامتثال'),{target:{value:'modification'}});
-  fireEvent.change(getByLabelText(addDialog,/الطرازات المنطبقة/),{target:{value:'A320, A321'}});
  });
+ const addChips=addDialog.querySelector('[role=group][aria-label="الطرازات المنطبقة"]');
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'كل الأسطول'))});
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'الطراز A320'))});
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'الطراز A321'))});
  await act(async()=>{
   fireEvent.change(getByLabelText(addDialog,'مستند مصدر التوجيه'),{target:{files:[new File(['%PDF-1.4 synthetic directive source document'],'sb-source.pdf',{type:'application/pdf'})]}});
   fireEvent.change(addDialog.querySelector('textarea'),{target:{value:'تحديث برمجي خلال التوقف المجدول'}});
@@ -419,10 +431,9 @@ try{
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تعديل التوجيه AD-2026-01'))});
  const editDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  assert(editDialog.textContent.includes('تعديل التوجيه'));
- const editSelects=editDialog.querySelectorAll('select');
  await act(async()=>{
   fireEvent.change(getByLabelText(editDialog,'الجهة المصدرة'),{target:{value:'EASA'}});
-  fireEvent.change(editSelects[2],{target:{value:'superseded'}});
+  fireEvent.change(getByLabelText(editDialog,/حالة التوجيه/),{target:{value:'superseded'}});
  });
  await act(async()=>{
   fireEvent.click(getByRole(editDialog,'button',{name:'حفظ التغييرات'}));
