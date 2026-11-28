@@ -37,8 +37,14 @@ export const adDirectiveStates:{id:string,label:string}[]=[
  {id:'cancelled',label:'ملغى من الجهة المصدرة'},
 ];
 
-// Forecast window consistent with the dashboard «قريب الاستحقاق» (30 days).
+// Forecast windows consistent with the dashboard «قريب الاستحقاق» (30 days) and
+// with the maintenance-planning engine (lib/due.ts: 100 FH / 50 FC). Same numbers,
+// so repetitive ADs surface «قريب الاستحقاق» at the same threshold as repetitive tasks.
 export const AD_DUE_SOON_DAYS=30;
+export const AD_DUE_SOON_HOURS=100;
+export const AD_DUE_SOON_CYCLES=50;
+// Upper bounds matching the aircraft counters accepted by lib/recurrence.ts (counter()).
+export const AD_RECURRING_INTERVAL_MAX=1_000_000;
 
 // Built-in certificate type labels (single source of truth lives in
 // lib/certificate-types.ts, which also powers the settings-managed list that the
@@ -86,11 +92,34 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(typeof raw.complianceCategory==='string'){const category=raw.complianceCategory.trim();if(category&&!adComplianceCategories.some(c=>c.id===category))throw Error('فئة الامتثال غير صالحة');result.complianceCategory=category}
  if(typeof raw.supersedesNumber==='string'){const supersedesNumber=raw.supersedesNumber.trim();if(supersedesNumber&&!text(supersedesNumber,3,100))throw Error('مرجع التوجيه الذي حُلّ محلّه غير صالح (3-100 حرف)');result.supersedesNumber=supersedesNumber}
  if(typeof raw.recurring==='boolean')result.recurring=raw.recurring;
+ // 0.56.0 — أساس الاستحقاق التكراري: تقويمي (أيام) + ساعات طيران + دورات، بنفس نمط خطة
+ // الصيانة (lib/recurrence.ts). كل بُعد اختياري، ويكفي بُعد واحد على الأقل عند التكراري.
+ // الدلالة الموحدة مع الواجهة: القيمة 0 تعني «غير مفعّل» (غياب البُعد) وليست خطأ —
+ // الواجهة ترسل 0 للحقول الفارغة دائماً كما في recurringIntervalDays منذ 0.18.0.
+ // المفاتيح تُكتب فقط عند توفرها بفاعلية فتبقى سجلات 0.55.0 والأقدم مطابقة canonical
+ // في مدقق النسخ الاحتياطي.
+ const present=(v:any)=>v!=null&&String(v).trim()!=='';
+ const disabled=(v:any)=>present(v)&&Number(v)===0;
+ const active=(v:any)=>present(v)&&!disabled(v);
  if(raw.recurring===true){
-  const interval=Number(raw.recurringIntervalDays);
-  if(!Number.isSafeInteger(interval)||interval<1||interval>36500)throw Error('مدة التكرار مطلوبة عند التوجيه التكراري (يوم واحد إلى 36500 يوم)');
-  result.recurringIntervalDays=interval;
- }else if(typeof raw.recurringIntervalDays==='string'&&raw.recurringIntervalDays.trim())throw Error('حدد التوجيه كتكراري أو احذف مدة التكرار');
+  let hasCalendar=false,hasHours=false,hasCycles=false;
+  if(active(raw.recurringIntervalDays)){
+   const interval=Number(raw.recurringIntervalDays);
+   if(!Number.isSafeInteger(interval)||interval<1||interval>36500)throw Error('مدة التكرار اليومية غير صالحة (يوم واحد إلى 36500 يوم)');
+   result.recurringIntervalDays=interval;hasCalendar=true;
+  }
+  if(active(raw.recurringIntervalHours)){
+   const hours=Number(raw.recurringIntervalHours);
+   if(!Number.isFinite(hours)||hours<1||hours>AD_RECURRING_INTERVAL_MAX)throw Error('فاصل الساعات غير صالح (ساعة واحدة إلى مليون ساعة)');
+   result.recurringIntervalHours=Math.round(hours*1e6)/1e6;hasHours=true;
+  }
+  if(active(raw.recurringIntervalCycles)){
+   const cycles=Number(raw.recurringIntervalCycles);
+   if(!Number.isSafeInteger(cycles)||cycles<1||cycles>AD_RECURRING_INTERVAL_MAX)throw Error('فاصل الدورات غير صالح (دورة واحدة إلى مليون دورة)');
+   result.recurringIntervalCycles=cycles;hasCycles=true;
+  }
+  if(!hasCalendar&&!hasHours&&!hasCycles)throw Error('التوجيه التكراري يحتاج بُعد تكرار واحداً على الأقل (أيام / ساعات / دورات)');
+ }else if(active(raw.recurringIntervalDays)||active(raw.recurringIntervalHours)||active(raw.recurringIntervalCycles))throw Error('حدد التوجيه كتكراري أو احذف مدة التكرار');
  return result;
 }
 
@@ -112,6 +141,39 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  // Strict ISO calendar dates (YYYY-MM-DD) — stricter than the legacy deadline check on purpose;
  // legacy fields keep their original validation so stored records stay canonical-match.
  const validIsoDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
+ // 0.56.0 — قراءات العدادات عند الامتثال (نمط normalizeAccomplishment في خطة الصيانة):
+ // إلزامية عند الامتثال لتوجيه تكراري أساسه ساعات/دورات، واختيارية لبقية التوجيهات. القيمة
+ // يجب ألا تتجاوز عدادات الطائرة الحالية وألا ترجع عن آخر قراءة مسجلة — تصحيح القراءات
+ // عبر الإجراء المعتمد (طلب التصحيح الموثق) كما في حماية عدادات الطائرة. المحفوظ القديم
+ // يُحفظ كما هو عند غياب القراءة من المدخل فلا يضيع عبر تعديل عرضي، والمفاتيح تُكتب فقط
+ // عند وجود قيمة فتبقى السجلات الأقدم مطابقة canonical في مدقق النسخ الاحتياطي.
+ const counterRead=(v:any,label:string,integer=false)=>{
+  const s=String(v??'').trim();
+  if(!s)return null;
+  const n=Number(s);
+  if(!Number.isFinite(n)||n<0||n>1e9||(integer&&!Number.isInteger(n)))throw Error(label+' غير صالحة');
+  return Math.round(n*1e6)/1e6;
+ };
+ const aircraftHours=counterRead(aircraft?.data?.hours,'عداد ساعات الطائرة الحالي');
+ const aircraftCycles=counterRead(aircraft?.data?.cycles,'عداد دورات الطائرة الحالي',true);
+ const needsHours=directive?.data?.recurringIntervalHours!=null;
+ const needsCycles=directive?.data?.recurringIntervalCycles!=null;
+ const oldHours=old?.data?.complianceHours!=null&&String(old.data.complianceHours).trim()!==''?Number(old.data.complianceHours):null;
+ const oldCycles=old?.data?.complianceCycles!=null&&String(old.data.complianceCycles).trim()!==''?Number(old.data.complianceCycles):null;
+ const newHours=counterRead(raw.complianceHours,'قراءة الساعات عند الامتثال');
+ const newCycles=counterRead(raw.complianceCycles,'قراءة الدورات عند الامتثال',true);
+ const hours=(newHours!=null?newHours:oldHours);
+ const cycles=(newCycles!=null?newCycles:oldCycles);
+ if(status==='compliant'){
+  if(needsHours&&hours==null)throw Error('قراءة ساعات الطائرة عند الامتثال مطلوبة (التوجيه التكراري بالساعات)');
+  if(needsCycles&&cycles==null)throw Error('قراءة دورات الطائرة عند الامتثال مطلوبة (التوجيه التكراري بالدورات)');
+ }
+ if(hours!=null&&aircraftHours!=null&&hours>aircraftHours)throw Error('قراءة الساعات تتجاوز عداد الطائرة الحالي؛ وثّق التصحيح عبر الإجراء المعتمد');
+ if(cycles!=null&&aircraftCycles!=null&&cycles>aircraftCycles)throw Error('قراءة الدورات تتجاوز عداد الطائرة الحالي؛ وثّق التصحيح عبر الإجراء المعتمد');
+ if(newHours!=null&&oldHours!=null&&newHours<oldHours)throw Error('لا يمكن الرجوع بقراءة الساعات؛ وثّق التصحيح عبر الإجراء المعتمد');
+ if(newCycles!=null&&oldCycles!=null&&newCycles<oldCycles)throw Error('لا يمكن الرجوع بقراءة الدورات؛ وثّق التصحيح عبر الإجراء المعتمد');
+ if(hours!=null)result.complianceHours=hours;
+ if(cycles!=null)result.complianceCycles=cycles;
  if(typeof raw.plannedDate==='string'){const plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح');result.plannedDate=plannedDate}
  if(typeof raw.dueDate==='string'){const dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح');result.dueDate=dueDate}
  return result;
@@ -137,23 +199,89 @@ export function directiveApplies(directive:any,aircraftModel:string):boolean{
  *  - compliant + repetitive → next due from last compliance date + interval;
  *  - open cell → per-tail dueDate, then plannedDate, then directive deadline.
  * Returns {dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate,basis}.
+ * 0.56.0 — repetitive ADs may also recur by FLIGHT HOURS / CYCLES (same three
+ * dimensions as the maintenance-planning engine, lib/due.ts). The counter-based
+ * next due is computed from the last compliance readings + the directive
+ * intervals and compared against the aircraft's CURRENT counters (aircraft.data,
+ * passed as the optional fourth argument). Worst state across all dimensions
+ * wins; the counter dimension reports nextDueCounter (hours/cycles targets) for
+ * display and CSV. Without the aircraft argument the counter dimension cannot
+ * be evaluated and is skipped (calendar behavior unchanged).
  */
-export function complianceForecast(directive:any,comp:any,today:string):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string}{
- const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string}=>{
+export type AdDueCounter={hours?:number,cycles?:number};
+export function counterDueLabel(counter:AdDueCounter|null|undefined):string{
+ if(!counter)return'';
+ const parts:string[]=[];
+ if(counter.hours!=null&&Number.isFinite(counter.hours))parts.push('عند '+counter.hours+' ساعة');
+ if(counter.cycles!=null&&Number.isInteger(counter.cycles))parts.push('عند '+counter.cycles+' دورة');
+ return parts.join(' / ');
+}
+export function complianceForecast(directive:any,comp:any,today:string,aircraft?:any):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
+ const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue',nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}=>{
   const diff=daysBetween(today,ref);
   // The reference date stays visible even when overdue — regulators expect the missed date.
   if(diff<0)return{dueState:'overdue',nextDueDate:ref,basis:label};
   if(diff<=AD_DUE_SOON_DAYS)return{dueState:'due_soon',nextDueDate:ref,basis:label};
   return{dueState:'ok',nextDueDate:ref,basis:label};
  };
+ const rank:{[k:string]:number}={ok:0,due_soon:1,overdue:2};
+ const worst=(items:{dueState:'ok'|'due_soon'|'overdue',basis:string}[])=>{
+  const w=items.reduce((a,b)=>rank[b.dueState]>rank[a.dueState]?b:a);
+  return w.dueState;
+ };
  const state=directive?.state||'active';
  const status=comp?.status||'';
  if(state!=='active')return{dueState:null,nextDueDate:null,basis:''};
  if(status==='not_applicable')return{dueState:null,nextDueDate:null,basis:''};
  if(status==='compliant'){
-  if(directive?.data?.recurring===true&&Number.isSafeInteger(directive.data.recurringIntervalDays)&&isoDate(comp.complianceDate)){
-   const nextDue=addDays(comp.complianceDate,directive.data.recurringIntervalDays);
-   return due(nextDue,'تكراري — الدورة القادمة');
+  const d=directive?.data||{};
+  if(d.recurring===true){
+   const items:{dueState:'ok'|'due_soon'|'overdue',basis:string}[]=[];
+   let nextDueDate:string|null=null;
+   let nextDueCounter:AdDueCounter|null=null;
+   if(Number.isSafeInteger(d.recurringIntervalDays)&&isoDate(comp.complianceDate)){
+    const c=due(addDays(comp.complianceDate,d.recurringIntervalDays),'تكراري — الدورة القادمة');
+    items.push(c);nextDueDate=c.nextDueDate;
+   }
+   // Counter dimensions: last compliance reading + interval vs the aircraft's current counters.
+   const readCounter=(v:any)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const readAircraft=(v:any)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const lastHours=readCounter(comp.complianceHours);
+   const lastCycles=readCounter(comp.complianceCycles);
+   const nowHours=aircraft?readAircraft(aircraft?.data?.hours):null;
+   const nowCycles=aircraft?readAircraft(aircraft?.data?.cycles):null;
+   if(d.recurringIntervalHours!=null&&lastHours!=null){
+    const target=Math.round((lastHours+d.recurringIntervalHours)*1e6)/1e6;
+    nextDueCounter={...(nextDueCounter||{}),hours:target};
+    const basis='تكراري — عند بلوغ ساعات الطيران';
+    if(nowHours==null)items.push({dueState:'ok',basis});
+    else{
+     const left=target-nowHours;
+     if(left<=0)items.push({dueState:'overdue',basis});
+     else if(left<=AD_DUE_SOON_HOURS)items.push({dueState:'due_soon',basis});
+     else items.push({dueState:'ok',basis});
+    }
+   }
+   if(d.recurringIntervalCycles!=null&&lastCycles!=null){
+    const target=lastCycles+d.recurringIntervalCycles;
+    nextDueCounter={...(nextDueCounter||{}),cycles:target};
+    const basis='تكراري — عند بلوغ الدورات';
+    if(nowCycles==null)items.push({dueState:'ok',basis});
+    else{
+     const left=target-nowCycles;
+     if(left<=0)items.push({dueState:'overdue',basis});
+     else if(left<=AD_DUE_SOON_CYCLES)items.push({dueState:'due_soon',basis});
+     else items.push({dueState:'ok',basis});
+    }
+   }
+   if(items.length){
+    const dueState=worst(items);
+    const basis=items.find(x=>x.dueState===dueState)?.basis||items[0].basis;
+    return{dueState,nextDueDate,basis,nextDueCounter};
+   }
+   // Repetitive with no evaluable dimension (legacy compliant record without readings
+   // on a hours/cycles-only directive): neutral, exactly as pre-0.56.0 behavior.
+   return{dueState:'ok',nextDueDate:null,basis:''};
   }
   return{dueState:'ok',nextDueDate:null,basis:''};
  }
@@ -192,19 +320,21 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const dueLabel:(Record<string,string>)={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
  const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
  const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','الاستحقاق القادم','الطائرة','الطراز','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
   for(const cell of row?.aircraft||[]){
    const comp=cell.compliance||{};
    const forecast=cell.forecast||{};
+   const nextDue=forecast.nextDueDate||counterDueLabel(forecast.nextDueCounter)||'';
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
-    d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',forecast.nextDueDate||'',
+    d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
     nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
-    comp.complianceDate||'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
+    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
    ].map(csvCell).join(','));
   }
  }

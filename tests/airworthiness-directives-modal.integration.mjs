@@ -1,4 +1,4 @@
-// Airworthiness directive modal contract (0.55.0) — owner-locked form.
+// Airworthiness directive modal contract (0.56.0) — owner-locked form.
 // Change-detector: since 0.55.0 (owner-approved FULL replacement in the 0.54.0
 // pattern) the «مرجع المصدر» field of the mandatory-directive form is a
 // certificate-style UPLOAD drop zone (PDF/JPG/PNG, 10MB) with no text/link
@@ -6,6 +6,12 @@
 // FormData when a document is attached and keeps the legacy JSON contract when
 // editing without a replacement file; the matrix row links the stored source
 // document; and the compliance modal keeps its own text/link field untouched.
+// 0.56.0 (owner-approved «الأصالة الكاملة»): the repetitive directive gains
+// counter-based recurrence dimensions (flight hours / cycles, same pattern as
+// the maintenance-planning engine): two new optional interval fields enabled
+// only when «توجيه تكراري» is checked, an at-least-one-dimension gate, and
+// per-tail compliance readings (hours/cycles) in the compliance modal with a
+// mandatory star only for directives whose basis includes that dimension.
 // Any structural edit to this form intentionally fails here until the owner
 // re-approves it. DOM simulation with production components; no browser
 // pixels are involved.
@@ -19,7 +25,8 @@ import {JSDOM} from 'jsdom';
 await mkdir('.sites-runtime',{recursive:true});
 await build({
  stdin:{
-  contents:`export {default as AirworthinessDirectives} from './app/components/AirworthinessDirectives';`,
+  contents:`export {default as AirworthinessDirectives} from './app/components/AirworthinessDirectives';
+   export {counterDueLabel} from './lib/fleet-compliance';`,
   resolveDir:process.cwd(),
   loader:'ts'
  },
@@ -31,7 +38,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AirworthinessDirectives}=await import('../.sites-runtime/ad-directive-modal-test.mjs');
+const {AirworthinessDirectives,counterDueLabel}=await import('../.sites-runtime/ad-directive-modal-test.mjs');
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/'});
 const win=dom.window;
 for(const name of ['window','document','navigator','HTMLElement','HTMLInputElement','HTMLButtonElement','HTMLTextAreaElement','HTMLSelectElement','Element','Node','Text','Document','Event','EventTarget','MouseEvent','KeyboardEvent','FocusEvent','InputEvent','DragEvent','MutationObserver','AbortController','AbortSignal']){
@@ -39,9 +46,9 @@ for(const name of ['window','document','navigator','HTMLElement','HTMLInputEleme
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 
-// Owner lock: the source carries the 0.55.0 lock comment pinning this contract.
+// Owner lock: the source carries the 0.56.0 lock comment pinning this contract.
 const src=readFileSync(new URL('../app/components/AirworthinessDirectives.tsx',import.meta.url),'utf8');
-assert(src.includes('قفل المالك 0.55.0'),'owner lock comment present in the directive form source');
+assert(src.includes('قفل المالك 0.56.0'),'owner lock comment present in the directive form source');
 assert(src.includes('tests/airworthiness-directives-modal.integration.mjs'),'lock comment pins this contract file');
 
 const dirWithFile={
@@ -52,12 +59,20 @@ const legacyDirective={
  id:'ad-1',kind:'ad_directive',code:'AD-2026-01',state:'active',etag:'etag-1',
  data:{directiveNumber:'AD-2026-01',directiveType:'ad',issueDate:'2026-01-15',subject:'فحص هيكل الجناح الرئيسي',applicableModels:[],complianceMethod:'فحص غير إتلافي كل 500 ساعة',sourceReference:'EASA AD 2026-0100'}
 };
-const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320'}};
+const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320',hours:900,cycles:400}};
+// 0.56.0 — hours-based repetitive directive with a stored compliant reading:
+// target = 700 + 500 = 1200 FH vs the aircraft's 900 → left 300 > 100 → ok.
+const hourlyDirective={
+ id:'ad-3',kind:'ad_directive',code:'SYN-AD-HRS',state:'active',etag:'etag-3',
+ data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'توجيه تكراري بالساعات',applicableModels:[],complianceMethod:'فحص كل 500 ساعة طيران',sourceReference:'FAA AD 2026-0400',recurring:true,recurringIntervalHours:500}
+};
+const adMatrix=[dirWithFile,legacyDirective].map(d=>({directive:d,aircraft:[{aircraft,compliance:null}]}));
+adMatrix.push({directive:hourlyDirective,aircraft:[{aircraft,compliance:{status:'compliant',complianceDate:'2026-10-01',complianceReference:'WO-HRS-1',complianceHours:'700',complianceCycles:'300'},forecast:null}]});
 const payload={
- matrix:[dirWithFile,legacyDirective].map(d=>({directive:d,aircraft:[{aircraft,compliance:null}]})),
+ matrix:adMatrix,
  states:[{id:'active',label:'ساري'},{id:'superseded',label:'مُستبدل بإصدار أحدث'},{id:'cancelled',label:'ملغى من الجهة المصدرة'}],
  types:[{id:'ad',label:'توجيه إلزامي'},{id:'sb_mandatory',label:'نشرة خدمة إلزامية'}],
- directives:[dirWithFile,legacyDirective],
+ directives:[dirWithFile,legacyDirective,hourlyDirective],
  archived:[],
  aircraft:[{id:aircraft.id,name:'JY-TEST',model:'A320'}]
 };
@@ -181,10 +196,74 @@ try{
  ok(compDialog.querySelector('.doc-ref-field'),'compliance modal keeps the shared text/link field');
  ok(compDialog.textContent.includes('مرجع الامتثال'),'compliance reference label intact');
  ok([...compDialog.querySelectorAll('button')].some(b=>b.textContent.includes('ربط')),'compliance library link button intact');
+ ok(![...compDialog.querySelectorAll('label')].some(l=>l.textContent.includes('ساعات الطائرة عند الامتثال')&&l.querySelector('.required-mark')),'no mandatory star on readings for non-hourly directives');
  await act(async()=>{fireEvent.keyDown(win.window,{key:'Escape'})});
  ok(queryByRole(win.document,'dialog')===null,'escape closes the compliance dialog');
 
- console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.55.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, and the compliance modal's own text/link field untouched.`);
+ // 10) 0.56.0 — recurring dimensions in the directive form (hours/cycles intervals)
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة توجيه'}))});
+ const addDialog2=await waitFor(()=>getByRole(win.document,'dialog'));
+ const hoursInput=getByLabelText(addDialog2,'فاصل الساعات (ساعة طيران)');
+ const cyclesInput=getByLabelText(addDialog2,'فاصل الدورات');
+ ok(hoursInput&&hoursInput.disabled,'hours interval disabled without the recurring flag');
+ ok(cyclesInput&&cyclesInput.disabled,'cycles interval disabled without the recurring flag');
+ ok(addDialog2.textContent.includes('التكراري يلزم بُعداً واحداً على الأقل'),'at-least-one-dimension hint pinned');
+ const recurringCheckbox=addDialog2.querySelector('input[type=checkbox]');
+ await act(async()=>{fireEvent.click(recurringCheckbox)});
+ ok(!hoursInput.disabled&&!cyclesInput.disabled,'counter intervals enabled when recurring');
+ // Gate: recurring + all three dimensions empty → no POST, clear message
+ // (the mandatory HTML fields are filled first so the submit actually reaches save()
+ //  and the at-least-one-dimension gate — the intervals stay empty on purpose).
+ await act(async()=>{
+  fireEvent.change(getByLabelText(addDialog2,/رقم التوجيه/),{target:{value:'AD-RECUR-HRS'}});
+  fireEvent.change(getByLabelText(addDialog2,/تاريخ الإصدار/),{target:{value:'2026-05-01'}});
+  fireEvent.change(getByLabelText(addDialog2,/الموضوع \*/),{target:{value:'توجيه تكراري بالساعات عبر العقد'}});
+  fireEvent.change(addDialog2.querySelector('textarea'),{target:{value:'فحص كل 500 ساعة طيران'}});
+ });
+ const pdfFile2=new File(['%PDF-1.4 recurring synthetic'],'ad-recurring.pdf',{type:'application/pdf'});
+ await act(async()=>{fireEvent.drop(addDialog2.querySelector('.cert-file-upload'),{dataTransfer:{files:[pdfFile2]}})});
+ ok(addDialog2.textContent.includes('الملف المختار: ad-recurring.pdf'),'recurring test file attached');
+ const gateBefore=posts.filter(p=>p.method==='POST').length;
+ await act(async()=>{fireEvent.click([...addDialog2.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
+ ok(posts.filter(p=>p.method==='POST').length===gateBefore,'no POST for a recurring directive without any interval dimension');
+ ok(win.document.body.textContent.includes('بُعد تكرار واحداً على الأقل'),'at-least-one-dimension gate message shown');
+ // Fill the hours dimension → save → payload carries the counter intervals
+ await act(async()=>{fireEvent.change(hoursInput,{target:{value:'500'}})});
+ await act(async()=>{fireEvent.click([...addDialog2.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
+ await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===gateBefore)throw Error('recurring save not captured yet')},'recurring save captured');
+ const rBody=posts.filter(p=>p.method==='POST').at(-1);
+ ok(rBody.body&&typeof rBody.body.get==='function','recurring save posts multipart FormData');
+ const rPayload=JSON.parse(rBody.body.get('payload'));
+ ok(rPayload.data.recurring===true,'recurring flag carried');
+ ok(rPayload.data.recurringIntervalHours===500,'hours interval carried');
+ ok(rPayload.data.recurringIntervalDays===0&&rPayload.data.recurringIntervalCycles===0,'empty calendar/cycles intervals carried as 0');
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('recurring modal still open')},'recurring modal closes after save');
+
+ // 11) 0.56.0 — compliance modal readings: mandatory star only for hourly basis, counters hint, values carried
+ ok(win.document.body.textContent.includes('عند 1200 ساعة'),'counter-based next-due shown in the matrix');
+ ok(win.document.body.textContent.includes('تكراري 500س'),'recurring badge shows the hours dimension');
+ await act(async()=>{fireEvent.click(getByLabelText(win.document,'تفاصيل الامتثال SYN-AD-HRS للطائرة JY-TEST'))});
+ const hDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ const hInput=getByLabelText(hDialog,/ساعات الطائرة عند الامتثال/);
+ const cInput=getByLabelText(hDialog,/دورات الطائرة عند الامتثال/);
+ ok(hInput&&cInput,'compliance hours/cycles reading inputs present');
+ const hLabel=[...hDialog.querySelectorAll('label')].find(l=>l.textContent.includes('ساعات الطائرة عند الامتثال'));
+ const cLabel=[...hDialog.querySelectorAll('label')].find(l=>l.textContent.includes('دورات الطائرة عند الامتثال'));
+ ok(hLabel.querySelector('.required-mark'),'mandatory star on the hours reading label for hourly directives');
+ ok(!cLabel.querySelector('.required-mark'),'no star on cycles reading (directive recurs by hours only)');
+ ok(hInput.value==='700','stored reading preloaded');
+ ok(hDialog.textContent.includes('عدادات الطائرة الحالية'),'aircraft counters hint shown');
+ ok(hDialog.textContent.includes('900 ساعة'),'current aircraft hours shown in the hint');
+ await act(async()=>{fireEvent.change(hInput,{target:{value:'900'}})});
+ const compPostsBefore=posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives/compliance').length;
+ await act(async()=>{fireEvent.click([...hDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
+ await waitFor(()=>{if(posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives/compliance').length===compPostsBefore)throw Error('compliance save not captured yet')},'compliance save captured');
+ const cBody=posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives/compliance').at(-1);
+ ok(cBody.body.complianceHours==='900','updated hours reading carried');
+ ok(cBody.body.complianceCycles==='300','stored cycles reading carried through');
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('compliance modal still open')},'compliance modal closes after save');
+
+ console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.56.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), and per-tail compliance readings with basis-aware mandatory stars.`, 'counterDueLabel', counterDueLabel({hours:1200}));
 }finally{
  await act(async()=>root.unmount());
  win.close();

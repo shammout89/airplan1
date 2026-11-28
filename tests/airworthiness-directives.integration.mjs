@@ -42,9 +42,52 @@ assert.equal(fullDirective.complianceCategory,'inspection');
 assert.equal(fullDirective.recurring,true);
 assert.equal(fullDirective.recurringIntervalDays,200);
 assert.equal(fullDirective.supersedesNumber,'AD-2025-99');
-assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكرار بلا مدة محددة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurring:true},null),/مدة التكرار مطلوبة/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكرار بلا بُعد محدد',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurring:true},null),/بُعد تكرار واحداً على الأقل/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار مدة بلا تكرار للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurringIntervalDays:'30'},null),/تكراري/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار فئة غير صالحة للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',complianceCategory:'unknown'},null),/فئة الامتثال غير صالحة/);
+
+// 0.56.0: recurring by flight hours / cycles — the «الأصالة الكاملة» pattern (same three dimensions as lib/recurrence.ts)
+const hoursOnly=normalizeDirective({directiveNumber:'AD-2026-03',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري بالساعات فقط بلا أيام',complianceMethod:'فحص غير إتلافي كل 500 ساعة طيران',sourceReference:'FAA AD 2026-03',recurring:true,recurringIntervalHours:500},null);
+assert.equal(hoursOnly.recurringIntervalHours,500);
+assert.equal(hoursOnly.recurringIntervalDays,undefined);
+const cyclesOnly=normalizeDirective({directiveNumber:'AD-2026-04',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري بالدورات فقط بلا أيام',complianceMethod:'فحص كل 300 دورة',sourceReference:'EASA AD 2026-04',recurring:true,recurringIntervalCycles:300},null);
+assert.equal(cyclesOnly.recurringIntervalCycles,300);
+const mixedDims=normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري مزدوج الأبعاد أيام وساعات',complianceMethod:'فحص كل 90 يوماً أو 400 ساعة',sourceReference:'GACA AD 2026-05',recurring:true,recurringIntervalDays:90,recurringIntervalHours:400},null);
+assert.equal(mixedDims.recurringIntervalDays,90);assert.equal(mixedDims.recurringIntervalHours,400);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل ساعات مرفوض متجاوز',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalHours:1000001},null),/فاصل الساعات غير صالح/);
+// الدلالة الموحدة: 0 = «غير مفعّل» (غياب البُعد) لا خطأ — الواجهة ترسل 0 للحقول الفارغة
+const zeroDisabled=normalizeDirective({directiveNumber:'AD-2026-06',directiveType:'ad',issueDate:'2026-01-01',subject:'الصفر يعني غير مفعّل في الفواصل',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalDays:200,recurringIntervalHours:0,recurringIntervalCycles:0},null);
+assert.equal(zeroDisabled.recurringIntervalDays,200);
+assert.equal(zeroDisabled.recurringIntervalHours,undefined);
+assert.equal(zeroDisabled.recurringIntervalCycles,undefined);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-06',directiveType:'ad',issueDate:'2026-01-01',subject:'كل الأبعاد أصفار ترفض',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalDays:0,recurringIntervalHours:0,recurringIntervalCycles:0},null),/بُعد تكرار واحداً على الأقل/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل دورات مرفوض كسر',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalCycles:300.5},null),/فاصل الدورات غير صالح/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فواصل بلا تكراري مرفوضة',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalHours:100},null),/حدد التوجيه كتكراري/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل دورات بلا تكراري مرفوض',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalCycles:100},null),/حدد التوجيه كتكراري/);
+
+// 0.56.0: compliance counter readings — mandatory for counter-based directives, guarded like aircraft counters
+const hourly={id:'ad-h',data:{recurring:true,recurringIntervalHours:500}};
+const cyclic={id:'ad-c',data:{recurring:true,recurringIntervalCycles:300}};
+const ac={id:'plane-1',data:{name:'JY-TEST',hours:1200,cycles:600}};
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1'},null,hourly,ac),/قراءة ساعات الطائرة عند الامتثال مطلوبة/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1'},null,cyclic,ac),/قراءة دورات الطائرة عند الامتثال مطلوبة/);
+const readOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'700',complianceCycles:'350'},null,hourly,ac);
+assert.equal(readOk.complianceHours,700);assert.equal(readOk.complianceCycles,350);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'1300'},null,hourly,ac),/قراءة الساعات تتجاوز عداد الطائرة الحالي/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceCycles:'700'},null,cyclic,ac),/قراءة الدورات تتجاوز عداد الطائرة الحالي/);
+const fractionalOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'700.5'},null,hourly,ac);
+assert.equal(fractionalOk.complianceHours,700.5); // كسور الساعات مقبولة بنمط خطة الصيانة (نصف ساعة)
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceCycles:'350.5'},null,cyclic,ac),/قراءة الدورات عند الامتثال غير صالحة/); // الدورات أعداد صحيحة فقط
+const prev={data:{complianceHours:700,complianceCycles:350}};
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-23',complianceReference:'WO-2',complianceHours:'600'},prev,hourly,ac),/لا يمكن الرجوع بقراءة الساعات/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-23',complianceReference:'WO-2',complianceCycles:'340'},prev,cyclic,ac),/لا يمكن الرجوع بقراءة الدورات/);
+// قراءة على توجيه غير عدادي اختيارية لكنها تُتحقق، والمحفوظ القديم يبقى عند غياب المدخل
+const calOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'800'},null,{id:'ad-x',data:{}},ac);
+assert.equal(calOk.complianceHours,800);
+const preserved=normalizeCompliance({status:'in_progress'},prev,hourly,ac);
+assert.equal(preserved.complianceHours,700);assert.equal(preserved.complianceCycles,350);
+const legacyNoReads=normalizeCompliance({status:'in_progress'},null,hourly,ac);
+assert.equal(legacyNoReads.complianceHours,undefined);assert.equal(legacyNoReads.complianceCycles,undefined);
 // Unknown lifecycle override is safely ignored (the API route validates b.state itself)
 const ignoredOverride=normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تجاهل حالة غير معروفة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05'},null,'deleted');
 assert.equal(ignoredOverride.state,'active');
@@ -90,6 +133,36 @@ assert.equal(forecast.dueState,null);
 forecast=complianceForecast({state:'superseded',data:{deadline:'2026-01-01'}},null,T);
 assert.equal(forecast.dueState,null);
 
+// 0.56.0: counter-based forecast — last reading + interval vs the aircraft's current counters
+const hDir={state:'active',data:{recurring:true,recurringIntervalHours:500}};
+const cDir={state:'active',data:{recurring:true,recurringIntervalCycles:300}};
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:900,cycles:0}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.hours,1200);assert.equal(forecast.basis,'تكراري — عند بلوغ ساعات الطيران');assert.equal(forecast.nextDueDate,null);
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:1150,cycles:0}});
+assert.equal(forecast.dueState,'due_soon'); // left = 1200-1150 = 50 ≤ 100
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:1200,cycles:0}});
+assert.equal(forecast.dueState,'overdue');
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:600}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.cycles,700); // left = 700-600 = 100 > 50
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:680}});
+assert.equal(forecast.dueState,'due_soon'); // left = 700-680 = 20 ≤ 50
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:750}});
+assert.equal(forecast.dueState,'overdue');
+// بدون الطائرة: البُعد العدادي لا يمكن تقييمه — حالة محايدة مع العرض
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22');
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.hours,1200);
+// بُعدان معاً: الأسوأ يفوز، وكل بُعد يحمل قيمته
+const mixedDir={state:'active',data:{recurring:true,recurringIntervalDays:30,recurringIntervalHours:500}};
+forecast=complianceForecast(mixedDir,{status:'compliant',complianceDate:'2026-01-01',complianceHours:100},'2026-11-22',{data:{hours:110,cycles:0}});
+assert.equal(forecast.dueState,'overdue'); // calendar next due 2026-01-31 passed, hours still ok
+assert.equal(forecast.nextDueDate,'2026-01-31');assert.equal(forecast.nextDueCounter.hours,600);
+forecast=complianceForecast(mixedDir,{status:'compliant',complianceDate:'2026-11-01',complianceHours:550},'2026-11-22',{data:{hours:1100,cycles:0}});
+// hours: target=550+500=1050 vs counter 1100 → overdue؛ calendar: next due 2026-12-01 → due_soon → الأسوأ overdue يفوز
+assert.equal(forecast.dueState,'overdue');assert.equal(forecast.nextDueDate,'2026-12-01');assert.equal(forecast.nextDueCounter.hours,1050);
+// سجل قديم بلا قراءة على توجيه ساعي: محايد كما قبل 0.56.0
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01'},'2026-11-22',{data:{hours:900,cycles:0}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter,undefined);
+
 // 0.18.0: summary counters
 const sampleMatrix=[{directive:{state:'active',data:{}},aircraft:[
  {aircraft:{id:'p1'},compliance:{status:'compliant'},forecast:{dueState:'ok'}},
@@ -113,6 +186,8 @@ const csvMatrix=[{directive:{state:'active',data:{directiveNumber:'AD-2026-01',d
 const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csv.startsWith('\uFEFF'));
 assert.ok(csv.includes('رقم التوجيه'));
+assert.ok(csv.includes('فاصل الساعات'));assert.ok(csv.includes('فاصل الدورات')); // 0.56.0 counter columns
+assert.ok(csv.includes('ساعات عند الامتثال'));assert.ok(csv.includes('دورات عند الامتثال'));
 assert.ok(csv.includes('JY-TEST'));
 assert.ok(csv.includes('"تم الفحص, OK"')); // ASCII comma is quoted
 assert.ok(csv.includes('ممتثل'));
@@ -389,7 +464,7 @@ try{
  assert.equal(queryByRole(win.document,'dialog'),null);
 
  
-console.log('33 AirworthinessDirectives checks passed (0.55.0 source-document upload): matrix load, compliant modal validation, directive creation with management fields, forecasting KPIs, filters, lifecycle supersede/restore, and read-only inspection.');
+console.log('AirworthinessDirectives checks passed (0.56.0 counter-based recurring dimensions): engine + UI flow — matrix load, compliant modal validation, directive creation with management fields, hours/cycles recurring validation and counter-based forecasting, filters, lifecycle supersede/restore, and read-only inspection.');
 }finally{
  await act(async()=>root.unmount());
  win.close();

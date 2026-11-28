@@ -272,6 +272,16 @@ try{
   assert.equal(adRow2.data.sourceReference,'ad-source-replaced.pdf');assert.equal(adRow2.data.fileVersionId,adRow.data.fileVersionId);
   assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+adRow2.data.fileVersionId,{cookie:ownerCookie})).arrayBuffer()),adBytes2);
   const adDigest=createHash('sha256').update(adBytes2).digest('hex');
+  // 0.56.0 — أساس الاستحقاق بالساعات: توجيه تكراري بالساعات فقط، إلزامية القراءة خادمياً،
+  // حماية القراءة من تجاوز عداد الطائرة، والتنبؤ العدادي في المصفوفة (قراءة+فاصل مقابل العداد الحالي)
+  const hourly=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,body:{data:{directiveNumber:'SYN-AD-HRS',directiveType:'ad',issueDate:'2026-04-01',subject:'فحص تكراري إلزامي بالساعات طيران',applicableModels:['A320'],complianceMethod:'فحص تفصيلي كل 500 ساعة طيران',sourceReference:'SYNTHETIC AUTHORITY AD 2026-04',recurring:true,recurringIntervalHours:500}}})).json();assert(hourly.id);
+  await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,status:400,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1'}});
+  await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,status:400,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1',complianceHours:150}});
+  await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie,headers:guard,body:{directiveId:hourly.id,aircraftId:plane.id,status:'compliant',complianceDate:'2026-04-10',complianceReference:'WO-SYN-HRS-1',complianceHours:'90'}});
+  const hrsRow=(await (await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie})).json()).matrix.find(r=>r.directive.id===hourly.id);assert(hrsRow);
+  const hrsCell=hrsRow.aircraft.find(c=>c.aircraft.id===plane.id);assert(hrsCell);
+  assert.equal(hrsCell.forecast.dueState,'ok');assert.equal(hrsCell.forecast.nextDueCounter.hours,590);assert.equal(hrsCell.forecast.basis,'تكراري — عند بلوغ ساعات الطيران');
+  assert(hrsCell.aircraft.data.hours!=null&&hrsCell.aircraft.data.cycles!=null);
   const certBytes=Buffer.from('%PDF-1.4\n% synthetic aircraft certificate\n%%EOF\n'),certUpload=new FormData();certUpload.set('file',new Blob([certBytes],{type:'application/pdf'}),'certificate.pdf');certUpload.set('aircraftId',plane.id);certUpload.set('certificateType','cofa');certUpload.set('certificateNumber','SYN-CERT-001');certUpload.set('issueDate','2025-01-01');certUpload.set('expiryDate','2027-01-01');certUpload.set('issuingAuthority','gcaa');certUpload.set('notes','شهادة تجريبية');
   const cert=await (await request('/api/aircraft-certificates',{cookie:ownerCookie,headers:guard,form:certUpload})).json();assert(cert.id);
   const certRow=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);assert.equal(certRow.status,'valid');const certVersionId=certRow.file.versionId;assert(certVersionId);
