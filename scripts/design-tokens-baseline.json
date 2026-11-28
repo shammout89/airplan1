@@ -1,9 +1,9 @@
 {
-  "measuredAt": "2026-11-26",
+  "measuredAt": "2026-11-27",
   "cssFile": "app/globals.css",
-  "cssOccurrences": 716,
+  "cssOccurrences": 389,
   "cssDistinct": 389,
   "cssValueSetSha256": "a122ab1ce10abe6e622d34ef0759047bcc181bb9a286c53df326ee180d241ee6",
   "tsHexLiterals": 0,
-  "note": "Freeze of the legacy stylesheet palette. The count may only decrease; the value set is pinned by hash so an undiscussed colour cannot be introduced. TypeScript/TSX must not contain raw hex at all — use lib/design-tokens.ts."
+  "note": "The stylesheet palette now lives in a single :root block of 389 tokens; no raw hex may appear outside it and every var(--color-…) reference must resolve. Counts and the value-set hash can only stay equal or shrink."
 }

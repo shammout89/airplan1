@@ -64,6 +64,21 @@ export function checkDesignTokens() {
   }
 
   const css = read('app/globals.css');
+  const rootBlock = (/^:root\{[\s\S]*?\}/.exec(css) ?? [''])[0];
+  const definitions = new Map();
+  for (const match of rootBlock.matchAll(/(--color-[a-z]+-\d+):\s*(#[0-9a-fA-F]{3,8})/g)) {
+    if (definitions.has(match[1])) problems.push(`app/globals.css defines ${match[1]} twice`);
+    definitions.set(match[1], normalize(match[2]));
+  }
+  if (definitions.size < 300) problems.push(`app/globals.css declares ${definitions.size} colour tokens, expected the whole 389-value palette`);
+  const outsideRoot = css.replace(rootBlock, '');
+  for (const match of outsideRoot.matchAll(HEX)) {
+    const line = outsideRoot.slice(0, match.index).split('\n').length;
+    problems.push(`app/globals.css:${line} still inlines ${match[0]} outside :root; use var(--color-…)`);
+  }
+  for (const match of css.matchAll(/var\((--color-[a-z]+-\d+)/g)) {
+    if (!definitions.has(match[1])) problems.push(`app/globals.css references undefined token ${match[1]}`);
+  }
   const cssMatches = css.match(HEX) ?? [];
   const cssValues = new Set(cssMatches.map(normalize));
   if (cssMatches.length > baseline.cssOccurrences) {
@@ -86,6 +101,8 @@ export function checkDesignTokens() {
       tsFilesUsingTokens: filesUsingTokens.size,
       cssOccurrences: cssMatches.length,
       cssDistinct: cssValues.size,
+      cssTokens: definitions.size,
+      cssReferences: (css.match(/var\(--color-/g) ?? []).length,
       cssValueSetSha256: valuesHash,
     },
   };
@@ -100,6 +117,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   }
   console.log(
     `design tokens OK: ${stats.tokens} semantic colours imported by ${stats.tsFilesUsingTokens} files, 0 raw hex literals in app/lib TypeScript; ` +
-      `app/globals.css frozen at ${stats.cssOccurrences} literals / ${stats.cssDistinct} distinct values`,
+      `app/globals.css uses ${stats.cssTokens} tokens for ${stats.cssReferences} references with ${stats.cssOccurrences} literals left (definitions only)`,
   );
 }
