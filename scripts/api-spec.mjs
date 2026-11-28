@@ -47,6 +47,10 @@ export function routeOperations() {
   return operations.sort((a, b) => a.path.localeCompare(b.path) || a.method.localeCompare(b.method));
 }
 
+// Methods that carry a JSON body. The surface is uniform because lib/payload.ts
+// enforces one envelope (writeEnvelopeSchema) on every write route, so the
+// document points at that single schema instead of inventing per-route shapes.
+const BODY_METHODS = new Set(['POST', 'PUT', 'PATCH']);
 const operationId = ({method, path: apiPath}) =>
   method.toLowerCase() + apiPath.replace(/^\/api\/?/, '').split('/').filter(Boolean).map((s) => s.replace(/[^a-zA-Z0-9]/g, '_')).map((s, i) => (i === 0 ? s : s[0].toUpperCase() + s.slice(1))).join('') || 'root';
 
@@ -62,6 +66,17 @@ export function buildSpec() {
       description: `Generated from ${operation.routeFile}. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.`,
       tags: [operation.tag],
       security: [{[operation.auth]: []}],
+      ...(BODY_METHODS.has(operation.method)
+        ? {
+            requestBody: {
+              required: true,
+              description:
+                'JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, ' +
+                'id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.',
+              content: {'application/json': {schema: {$ref: '#/components/schemas/WriteEnvelope'}}},
+            },
+          }
+        : {}),
       responses: {
         200: {
           description: 'Success (JSON unless the route streams a document)',
@@ -97,6 +112,20 @@ export function buildSpec() {
         ingestToken: {type: 'http', scheme: 'bearer', description: 'Per-source ingest token (hashed at rest, revocable)'},
         serviceToken: {type: 'http', scheme: 'bearer', description: 'Backup or system service token from the server environment (>= 40 chars)'},
       },
+      schemas: {
+        WriteEnvelope: {
+          type: 'object',
+          required: [],
+          properties: {
+            action: {type: ['string', 'null'], maxLength: 80},
+            id: {type: ['string', 'null'], maxLength: 200},
+            etag: {type: ['string', 'null'], maxLength: 200},
+            expectedRevision: {type: ['string', 'null'], maxLength: 200},
+            data: {description: 'Kind-specific payload, validated by the route normalizers'},
+          },
+          additionalProperties: true,
+        },
+      },
     },
     paths,
   };
@@ -128,6 +157,12 @@ export function checkSpec() {
       problems.push(`${method.toUpperCase()} ${p} has no known security scheme`);
     }
     if (!op.responses?.['200']) problems.push(`${method.toUpperCase()} ${p} has no 200 response`);
+    if (BODY_METHODS.has(method.toUpperCase())) {
+      const ref = op.requestBody?.content?.['application/json']?.schema?.$ref;
+      if (ref !== '#/components/schemas/WriteEnvelope') problems.push(`${method.toUpperCase()} ${p} does not reference the shared WriteEnvelope schema`);
+    } else if (op.requestBody) {
+      problems.push(`${method.toUpperCase()} ${p} documents a body although it takes none`);
+    }
   }
   if (operations.length < 85) problems.push(`only ${operations.length} operations generated, expected at least 85`);
   return {problems, stats: {operations: operations.length, paths: Object.keys(spec.paths).length, tags: spec.tags.length, version: spec.info.version}, spec, text};

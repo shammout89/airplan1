@@ -177,6 +177,46 @@
         "scheme": "bearer",
         "description": "Backup or system service token from the server environment (>= 40 chars)"
       }
+    },
+    "schemas": {
+      "WriteEnvelope": {
+        "type": "object",
+        "required": [],
+        "properties": {
+          "action": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 80
+          },
+          "id": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "etag": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "expectedRevision": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "maxLength": 200
+          },
+          "data": {
+            "description": "Kind-specific payload, validated by the route normalizers"
+          }
+        },
+        "additionalProperties": true
+      }
     }
   },
   "paths": {
@@ -247,6 +287,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -411,6 +462,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -575,6 +637,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -685,6 +758,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -849,6 +933,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -959,6 +1054,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1069,6 +1175,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1179,6 +1296,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1289,6 +1417,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1345,6 +1484,17 @@
             "serviceToken": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1455,6 +1605,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1619,6 +1780,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1729,6 +1901,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1839,6 +2022,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -1949,6 +2143,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2059,6 +2264,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2225,6 +2441,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2335,6 +2562,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2445,6 +2683,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2723,6 +2972,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2833,6 +3093,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2943,6 +3214,17 @@
             "ingestToken": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3053,6 +3335,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3163,6 +3456,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3273,6 +3577,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3439,6 +3754,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3549,6 +3875,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3659,6 +3996,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3769,6 +4117,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3935,6 +4294,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -3991,6 +4361,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4101,6 +4482,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4211,6 +4603,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4377,6 +4780,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4487,6 +4901,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4599,6 +5024,17 @@
             "serviceToken": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4709,6 +5145,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4819,6 +5266,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4929,6 +5387,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -5039,6 +5508,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -5095,6 +5575,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -5151,6 +5642,17 @@
             "sessionCookie": []
           }
         ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",

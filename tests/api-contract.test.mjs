@@ -26,6 +26,22 @@ const ids = new Set(operations.map((o) => `${o.method} ${o.path}`));
 assert.equal(ids.size, operations.length, 'no duplicate method+path pairs');
 assert.ok(Object.values(spec.paths).every((methods) => Object.values(methods).every((op) => op.responses['200'])));
 assert.equal(spec.components.securitySchemes.sessionCookie.name, 'aeroplan_session');
+
+// Request bodies: one shared envelope, documented for every method that takes one.
+const envelope = spec.components.schemas.WriteEnvelope;
+assert.equal(envelope.additionalProperties, true, 'WriteEnvelope must stay open for kind-specific fields');
+assert.equal(envelope.properties.action.maxLength, 80);
+assert.equal(envelope.properties.id.maxLength, 200);
+const withBody = operations.filter((o) => ['POST', 'PUT', 'PATCH'].includes(o.method));
+const withoutBody = operations.filter((o) => !['POST', 'PUT', 'PATCH'].includes(o.method));
+assert.equal(withBody.length, 42, `expected 42 body operations, found ${withBody.length}`);
+for (const op of withBody) {
+  const ref = spec.paths[op.path][op.method.toLowerCase()].requestBody?.content?.['application/json']?.schema?.$ref;
+  assert.equal(ref, '#/components/schemas/WriteEnvelope', `${op.method} ${op.path} must reference the shared envelope`);
+}
+for (const op of withoutBody) {
+  assert.equal(spec.paths[op.path][op.method.toLowerCase()].requestBody, undefined, `${op.method} ${op.path} must not document a body`);
+}
 assert.ok(buildSpec().info.version, 'spec must carry the release version');
 
 const {bom, supplemented} = buildSbom();
@@ -36,7 +52,8 @@ assert.ok(sbom.stats.direct >= 25, `only ${sbom.stats.direct} direct dependencie
 assert.deepEqual(new Set(supplemented), new Set(['next', 'react', 'react-dom', 'zod']));
 
 console.log(
-  `${12} API contract and SBOM checks passed: ${stats.operations} operations over ${stats.paths} paths match the route files, ` +
+  `${20} API contract and SBOM checks passed: ${stats.operations} operations over ${stats.paths} paths match the route files, ` +
+    `${withBody.length} documented request bodies on the shared envelope, ` +
     `security classified per surface, ${sbom.stats.components} SBOM components (${sbom.stats.direct} direct, ` +
     `${supplemented.length} completed from the lockfile).`,
 );

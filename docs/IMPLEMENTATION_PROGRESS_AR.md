@@ -1,5 +1,12 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة الحادية عشرة) — P3: توثيق `requestBody` لكل عملية كتابة
+
+- **نُفِّذ:** مولّد العقد يضيف `requestBody` إلزامياً لـ**42** عملية (POST/PUT/PATCH) تشير إلى مخطط مشترك `WriteEnvelope` في `components.schemas` — نفس ما يفرضه `readWriteBody`: كائن JSON، `action`≤80، `id/etag/expectedRevision`≤200 أو null، `data` حر، `additionalProperties: true`، وسقف 4 MiB (413). عمليات GET/DELETE بلا جسم، ويُتحقق من ذلك في البوابة.
+- **البوابة:** `check:api-spec` تفشل إذا أشارت عملية كتابة إلى مخطط غير `WriteEnvelope` أو وثّقت عملية قراءة جسم طلب؛ و`tests/api-contract.test.mjs` صار **20 فحصاً** (42 جسملاً موثقاً + مخطط مفتوح + حدود الحقول).
+- **لم يُنفَّذ:** الحقول الدلالية داخل `data` لكل نوع سجل؛ أوصاف تحريرية لكل عملية.
+- **الأدلة:** `check:api-spec` نجح؛ `tests/api-contract.test.mjs` 20؛ `tsc` = 0.
+
 ## 2026-11-27 (الجلسة العاشرة) — P1: إغلاق فجوة التحقق على 36 مسار كتابة
 
 - **نُفِّذ:** `writeEnvelopeSchema` + `readWriteBody` (كائن JSON فقط، `action`≤80، `id/etag/expectedRevision`≤200 أو null، حقول أخرى تمر) في `lib/payload.ts`، وحُوِّل **كل** مسار كتابة (36) من `await req.json()` إليه. النتيجة: **0** مسار كتابة يقرأ JSON بلا تحقق (42/50 مساراً متحققاً؛ الثمانية الأخرى للقراءة فقط).
