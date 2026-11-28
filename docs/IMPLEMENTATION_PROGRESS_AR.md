@@ -1,5 +1,13 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة التاسعة عشرة) — P3: موجة التقسيم الأخيرة + فكّ قيد Execution
+
+- **البند 2:** `executionStates` نُقلت إلى `app/components/executionStates.ts`؛ `Execution` صار lazy، والخريطة تُستورد ثابتاً من وحدتها.
+- **البند 1:** 27 مكوّناً إضافياً → `next/dynamic` (المجموع 37). بقيت ثابتة: AircraftCatalogProvider، ErrorBoundary، LoadingSkeleton، GlobalSearch، LocalSessionControls.
+- **القياس:** الحزمة الرئيسية 182.3 → **94.1 KB gzip**؛ أول رسم 328.5 → **236.9 KB gzip** (−91.5 KB، −27.9%). الإجمالي منذ P3: −54.4%.
+- **الأدلة:** `tsc` 0؛ `build:docker` (`6476b5b3…`، 377 ملفاً)؛ `test:coverage` = 0 فشل + 281 HTTP + 75.09%؛ `lint:gate` 3247/193؛ `check:a11y` نجح؛ الأساس مُحدَّث.
+- **لم يُنفَّذ:** لا قياس بصري لوميض التحميل؛ `Services`/`FullBackups` لم تُقسَّم (تصديرات مسمّاة).
+
 ## 2026-11-27 (الجلسة الثامنة عشرة) — P3: تحليل النواة وتقسيم 5 تبويبات ثقيلة
 
 - **تحليل:** `esbuild --packages=external` أثبت أن شيفرة التطبيق وحدها ≈230 KB gzip، أي أن نواة 247 KB كانت شيفرة تطبيق لا مكتبة مخفية. أثقل المكوّنات: Planning 50، Technical 19.4، Team 18.4، Execution 18.1، LocalUsers 17.4.

@@ -1,7 +1,7 @@
 'use client';
 import {useState,useMemo} from 'react';
 import {Search,Filter} from 'lucide-react';
-import {executionStates} from './Execution';
+import {executionStates} from './executionStates';
 
 /**
  * ExecutionList: table of accomplishment records with search, filter, and summary.

@@ -123,3 +123,25 @@ esbuild app/page.tsx --bundle --packages=external --minify   →  1,161,660 با
 **ما تبقّى في النواة (182 KB):** الهيكل، الشريط الجانبي، مزوّدات الحالة، `lib/*` المشتركة، والمكوّنات المستوردة ثابتاً بعد (مثل `ExecutionList`، `Quality`، `Insights`، `Defects`…). تقسيمها ممكن بنفس الطريقة، لكن كل خطوة تحتاج قياساً منفصلاً وإعادة تشغيل المجموعة — والربح لكل تبويب صغير لأن الشيفرة المشتركة تبقى في النواة.
 
 **الحدود:** الأرقام بايتات فقط؛ لا LCP/TBT ولا أثر شبكة. تقدير المكوّن الفردي يتضمن مساعدات مشتركة (لذا لا تُجمع الأرقام). `Execution` استُثنيت لسبب تقني مذكور.
+
+## الموجة الأخيرة + فكّ قيد `Execution`
+
+**فكّ القيد (البند 2):** كان `Execution.tsx` يصدّر `executionStates` بجانب المكوّن، و`page.tsx` يستورد الاثنين معاً — فاستيراد الخريطة يجرّ الشاشة كاملة. نُقلت الخريطة إلى **`app/components/executionStates.ts`** (وحدة نقية، 4 أسطر بيانات)، وصار:
+- `Execution.tsx` يستوردها بدل تعريفها،
+- `ExecutionList.tsx` يستوردها من الوحدة الجديدة،
+- `page.tsx` يستورد الخريطة **ثابتاً** (بضع مئات بايت) و`Execution` **ديناميكياً**.
+
+**الموجة (البند 1):** 27 مكوّناً إضافياً صار `next/dynamic` — منها `TaskTable`، `TaskFormWizard`، `ExecutionList`، `Insights`، `Inventory`، `Documents`، `Imports`، `AirworthinessDirectives`، `AircraftCertificates`، `RepairPools`، `SettingsHub`، `Programs`، `Recovery`… (المجموع الآن **37** إعلان `dynamic`). بقيت ثابتة عن قصد: `AircraftCatalogProvider` (مزوّد سياق يجب أن يلفّ الصفحة)، `ErrorBoundary`، `LoadingSkeleton`، `GlobalSearch`، `LocalSessionControls` — بنية لا تبويبات.
+
+| | قبل الموجة | بعدها |
+| --- | --- | --- |
+| الحزمة الرئيسية | 182.3 KB gzip | **94.1 KB** |
+| أول رسم (14 ملفاً) | 328.5 KB gzip | **236.9 KB** |
+
+**−91.5 KB gzip (−27.9%)** في خطوة واحدة، والأساس أُعيد تسجيله على 236.9 KB.
+
+**الإجمالي منذ بداية P3:** **~519.8 → 236.9 KB gzip = −282.9 KB (−54.4%)**، والحجم الكلي لم يزد (377 ملف مصدر الآن بسبب الوحدة الجديدة).
+
+**الأدلة:** `tsc` = 0؛ `build:docker` (`6476b5b3…`، 377 ملفاً)؛ `test:coverage` = **0 فشل** + 281 فحص HTTP + 75.09% مع 37 مكوّناً يُحمَّل ديناميكياً؛ `lint:gate` 3247/193؛ `check:a11y` نجح؛ بوابة الحجم تنجح على الأساس الجديد.
+
+**حدود:** بايتات فقط (لا LCP/TBT/شبكة). التحميل الديناميكي يعني وميض تحميل عند أول فتح لكل تبويب (Suspense من Next) — **لم يُرَ بصرياً**. لم تُقسَّم `Services`/`FullBackups` لأن `page.tsx` يستورد منها تصديرات مسمّاة (`Notifications`, `BackupHealth`)؛ نفس أسلوب `executionStates` يمكن تطبيقه عليهما لاحقاً.

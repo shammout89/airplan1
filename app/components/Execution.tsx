@@ -12,7 +12,7 @@ import {useEffect,useState} from 'react';
 import {X,RefreshCw,CheckCircle2,ArrowUpLeft} from 'lucide-react';
 import {calculateLimits,serviceBaseline,normalizeAccomplishment} from '../../lib/recurrence';
 import {describeLimit,programStateLabels,programToday} from '../../lib/program';
-export const executionStates:Record<string,string>={draft:'مسودة تنفيذ',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'تنفيذ معتمد داخليًا'};
+import {executionStates} from './executionStates';
 export default function Execution({task,aircraft,entries,records,programs,permissions,session,onChanged,onClose,onSelect,onAircraft}:{task:any,aircraft:any,entries:any[],records:any[],programs:any[],permissions:string[],session?:any,onChanged:()=>Promise<void>,onClose:()=>void,onSelect:(id:string)=>void,onAircraft:()=>void}){
  const entry=entries.find(e=>e.task_id===task.id),t=task.data,program=programs.find(p=>p.id===t.programRevisionId),can=(p:string)=>permissions.includes(p);
  const [form,setForm]=useState<any>({date:programToday(),hours:aircraft?.data.hours??'',cycles:aircraft?.data.cycles??'',reference:'',performedBy:'',notes:''}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[ack,setAck]=useState(false),[continuation,setContinuation]=useState(''),[initializeAck,setInitializeAck]=useState(false);
