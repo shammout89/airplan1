@@ -1,9 +1,9 @@
 {
   "measuredAt": "2026-11-28",
   "entry": "virtual:vinext-app-browser-entry",
-  "firstPaintChunks": 7,
-  "firstPaintRaw": 1415536,
-  "firstPaintGzip": 394352,
+  "firstPaintChunks": 13,
+  "firstPaintRaw": 1158436,
+  "firstPaintGzip": 336336,
   "tolerancePercent": 1,
   "files": [
     {
@@ -11,8 +11,8 @@
       "gzip": 31329
     },
     {
-      "file": "_next/static/chunks/B2p8U5TH.js",
-      "gzip": 253267
+      "file": "_next/static/chunks/Cpc19aGh.js",
+      "gzip": 186638
     },
     {
       "file": "_next/static/chunks/CcyWYbDU.js",
@@ -27,12 +27,36 @@
       "gzip": 38342
     },
     {
-      "file": "_next/static/chunks/CMKkLmRo.js",
-      "gzip": 1674
+      "file": "_next/static/chunks/C-lSMlnK.js",
+      "gzip": 193
     },
     {
-      "file": "_next/static/chunks/HVhwcIRh.js",
-      "gzip": 1778
+      "file": "_next/static/chunks/DnIRINon.js",
+      "gzip": 1567
+    },
+    {
+      "file": "_next/static/chunks/nSUO05jF.js",
+      "gzip": 165
+    },
+    {
+      "file": "_next/static/chunks/D2lnLQtY.js",
+      "gzip": 998
+    },
+    {
+      "file": "_next/static/chunks/B4HupF0F.js",
+      "gzip": 3181
+    },
+    {
+      "file": "_next/static/chunks/BOedVigt.js",
+      "gzip": 2529
+    },
+    {
+      "file": "_next/static/chunks/d6XBeMHq.js",
+      "gzip": 1228
+    },
+    {
+      "file": "_next/static/chunks/BZHg5LI3.js",
+      "gzip": 2204
     }
   ],
   "note": "Ceiling for the JavaScript needed before the first paint, measured by scripts/bundle-size.mjs from the Vite manifest. Dynamic tab chunks are excluded on purpose."
