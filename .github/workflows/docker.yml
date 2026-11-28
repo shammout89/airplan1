@@ -26,6 +26,8 @@ jobs:
       - run: npm run check:sbom
       - run: docker compose config --quiet
       - run: npm run build:docker
+      # Ratchet: the JavaScript required before the first paint may not grow.
+      - run: node scripts/bundle-size.mjs
       - run: npm run test:coverage
       - run: npm run coverage:gate
       - run: docker build --tag aeroplan:test .

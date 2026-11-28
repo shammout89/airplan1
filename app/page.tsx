@@ -18,10 +18,12 @@ import AircraftDateInput from './components/AircraftDateInput';
 import {AircraftCatalogProvider} from './components/AircraftCatalogProvider';
 import SettingsHub from './components/SettingsHub';
 import IngestTokens from './components/IngestTokens';
-import Leasing from './components/Leasing';
+// Tab bodies that are large and not needed for the first paint are loaded as
+// their own chunks. They still render on the server (no ssr:false).
+const Leasing = dynamic(() => import('./components/Leasing'));
 import RepairPools from './components/RepairPools';
-import FieldWork from './components/FieldWork';
-import FleetPlanning from './components/FleetPlanning';
+const FieldWork = dynamic(() => import('./components/FieldWork'));
+const FleetPlanning = dynamic(() => import('./components/FleetPlanning'));
 import AircraftReferences from './components/AircraftReferences';
 import TaskTable from './components/TaskTable';
 import TaskFormWizard from './components/TaskFormWizard';
