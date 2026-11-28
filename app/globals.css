@@ -487,7 +487,7 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 .task-approval-dialog code,.task-policy-settings code{overflow-wrap:anywhere}
 .task-approval-dialog details,.task-policy-settings details{padding:12px 0;border-bottom:1px solid var(--color-blue-106)}
 .task-approval-dialog summary,.task-policy-settings summary{cursor:pointer}
-.task-policy-settings fieldset{border:0;padding:0;margin:0;min-width:0}
+.task-policy-settings fieldset{border:0;padding:0;margin:0;min-width:0}.task-policy-settings fieldset:disabled{opacity:1}.task-policy-settings fieldset:disabled input,.task-policy-settings fieldset:disabled select,.task-policy-settings fieldset:disabled textarea{background:var(--color-blue-11);color:var(--color-blue-17);border-color:var(--color-blue-5);cursor:not-allowed}.task-policy-settings fieldset:disabled .check{cursor:not-allowed;color:var(--color-blue-17)}
 .task-policy-settings label,.task-approval-body label{margin-block:10px}
 .task-approval-facts{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,3fr);gap:8px 16px}
 .task-approval-facts dd{margin:0;overflow-wrap:anywhere}
