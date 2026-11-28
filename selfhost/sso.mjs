@@ -130,17 +130,17 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     if (input.clearSecret === true || input.clearSecret === 'true') secret = '';
     if (enabled && (!issuer || !clientId || !secret)) throw Error('لتفعيل الدخول الموحّد: أدخل المُصدر ومعرّف العميل وسر العميل');
     const now = new Date(this.now()).toISOString();
-    this.sql.prepare('INSERT INTO _local_sso(id,enabled,issuer,client_id,secret,domains,default_role,role_map,updated,updated_by) VALUES(1,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,issuer=excluded.issuer,client_id=excluded.client_id,secret=excluded.secret,domains=excluded.domains,default_role=excluded.default_role,role_map=excluded.role_map,updated=excluded.updated,updated_by=excluded.updated_by')
-      .run(enabled ? 1 : 0, issuer, clientId, secret, JSON.stringify(normalized), defaultRole, JSON.stringify(roleMap), now, actor.id);
+    await this.db.prepare('INSERT INTO _local_sso(id,enabled,issuer,client_id,secret,domains,default_role,role_map,updated,updated_by) VALUES(1,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET enabled=excluded.enabled,issuer=excluded.issuer,client_id=excluded.client_id,secret=excluded.secret,domains=excluded.domains,default_role=excluded.default_role,role_map=excluded.role_map,updated=excluded.updated,updated_by=excluded.updated_by')
+      .bind(enabled ? 1 : 0, issuer, clientId, secret, JSON.stringify(normalized), defaultRole, JSON.stringify(roleMap), now, actor.id).run();
     this.cache = {discovery: null, jwks: null};
-    this.audit(actor.id, 'sso-config', enabled ? 'sso-enabled' : 'sso-disabled');
+    await this.audit(actor.id, 'sso-config', enabled ? 'sso-enabled' : 'sso-disabled');
     return this.config();
   }
 
-  audit(actor, action, target) {
+  async audit(actor, action, target) {
     const db = this.db;
-    if (db && typeof db.prepare === 'function' && db.sqlite.prepare("SELECT 1 FROM sqlite_master WHERE name='_local_auth_audit'").get()) {
-      db.sqlite.prepare('INSERT INTO _local_auth_audit VALUES(?,?,?,?,?)').run(randomUUID(), String(actor || 'system'), action, String(target || ''), new Date(this.now()).toISOString());
+    if (db && typeof db.prepare === 'function' && await db.prepare("SELECT 1 FROM sqlite_master WHERE name='_local_auth_audit'").first()) {
+      await db.prepare('INSERT INTO _local_auth_audit VALUES(?,?,?,?,?)').bind(randomUUID(), String(actor || 'system'), action, String(target || ''), new Date(this.now()).toISOString()).run();
     }
   }
 

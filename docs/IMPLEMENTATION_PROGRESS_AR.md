@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة العشرون) — P3/المرحلة A: إزالة الوصول المتزامن المباشر + بوابة db-seam
+
+- **اكتشاف:** `LocalDatabase` (selfhost/storage.mjs) طبقة غير متزامنة بشكل D1 بالفعل؛ المرحلة A = إحلالها محل `db.sqlite`/`this.sql` المباشر.
+- **الجرد الحقيقي:** 119 موقعاً مباشراً في 22 ملفاً مقابل 19 عبر الواجهة (auth 76، audit-integrity 11، mfa 9، scim 9، services 4).
+- **حُوِّل:** sso.mjs 3 مواقع (audit صار async + حفظ الإعداد عبر الواجهة) وserver.mjs 4 مواقع (healthz/readyz/epoch). بقي PRAGMA واحد عن قصد (لهجة SQLite، بديله pg_database_size).
+- **البوابة:** `scripts/db-seam.mjs` + `scripts/db-seam-baseline.json` (119/19)، موصولة في CI بعد check:sbom؛ تفشل إذا زاد أي ملف.
+- **الأدلة:** sso.test 65 فحصاً؛ `test:coverage` = 0 فشل + 281 HTTP + 75.09%.
+- **التالي:** auth.mjs (76 موقعاً) — تحويل متزامن → async.
+
 ## 2026-11-27 (الجلسة التاسعة عشرة) — P3: موجة التقسيم الأخيرة + فكّ قيد Execution
 
 - **البند 2:** `executionStates` نُقلت إلى `app/components/executionStates.ts`؛ `Execution` صار lazy، والخريطة تُستورد ثابتاً من وحدتها.
