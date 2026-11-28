@@ -60,7 +60,7 @@ export default function FleetPlanning() {
         <div>
           <h3>أعلى الأشهر تحميلًا</h3>
           {peakMonths.length ? <ul className="simpeaks">{peakMonths.map((month: any) => <li key={month.label}><span className="mono">{month.label}</span><span className="simtrack"><span className={'simbar ' + (month.overload ? 'over' : '')} style={{width: pct(month.manHours, sim.totals.peakManHours) + '%'}}/></span><strong>{num(month.manHours)}</strong>{month.overload ? <em>فوق السعة</em> : null}</li>)}</ul> : <div className="empty">لا أحداث داخل الأفق.</div>}
-          <p className="hint">{sim.totals.overloadMonths ? sim.totals.overloadMonths + ' شهرًا تتجاوز السعة المعلنة.' : 'لم تُحدد سعة شهرية، لذا لا يُقاس التحميل الزائد.'}</p>
+          <p className="hint">{sim.totals.overloadMonths ? sim.totals.overloadMonths + ' شهرًا تتجاوز السعة المعلنة.' : sim.options?.capacityManHours > 0 ? 'لا توجد أشهر تتجاوز السعة المعلنة داخل الأفق.' : 'لم تُحدد سعة شهرية، لذا لا يُقاس التحميل الزائد.'}</p>
         </div>
       </div>
       <h3>توقعات كل طائرة</h3>

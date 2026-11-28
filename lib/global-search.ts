@@ -3,6 +3,7 @@ export type SearchResultKind =
   | 'settings'
   | 'aircraft'
   | 'task'
+  | 'flight'
   | 'program'
   | 'package'
   | 'component';
@@ -21,6 +22,7 @@ export interface GlobalSearchResult {
 export interface SearchRecordLike {
   id: string;
   kind?: string;
+  aircraft_id?: string;
   code?: string;
   revision?: string;
   data?: {
@@ -32,6 +34,11 @@ export interface SearchRecordLike {
     aircraftId?: string;
     title?: string;
     sourceReference?: string;
+    flightNumber?: string;
+    from?: string;
+    to?: string;
+    departure?: string;
+    durationMinutes?: string | number;
     station?: string;
     partNumber?: string;
     serialNumber?: string;
@@ -42,6 +49,7 @@ export interface SearchWorkspaceInput {
   query: string;
   aircraft?: SearchRecordLike[];
   tasks?: SearchRecordLike[];
+  flights?: SearchRecordLike[];
   programs?: SearchRecordLike[];
   planningItems?: SearchRecordLike[];
   navigationItems?: Array<{ key: string; label: string }>;
@@ -134,6 +142,33 @@ export function searchWorkspace(input: SearchWorkspaceInput): GlobalSearchResult
           tab: 'task',
           recordId: t.id,
           score: score + 8,
+        });
+      }
+    }
+
+    for (const f of input.flights || []) {
+      const flightNumber = String(f.data?.flightNumber || '');
+      const route = [f.data?.from, f.data?.to].filter(Boolean).join(' → ');
+      const reference = String(f.data?.reference || '');
+      const plane =
+        (f.aircraft_id ? planeNames.get(f.aircraft_id) : f.data?.aircraftId ? planeNames.get(f.data.aircraftId) : '') || '';
+      const score = matchScore(
+        `${flightNumber} ${route} ${reference} ${plane}`,
+        needle,
+        flightNumber
+      );
+      if (score > 0) {
+        results.push({
+          id: 'flight:' + f.id,
+          kind: 'flight',
+          title: [flightNumber, route].filter(Boolean).join(' · ') || 'رحلة',
+          subtitle:
+            [plane, reference, f.data?.departure ? String(f.data.departure).slice(0, 16).replace('T', ' ') : '']
+              .filter(Boolean)
+              .join(' · ') || 'سجل الرحلات',
+          tab: 'usage',
+          recordId: f.id,
+          score: score + 6,
         });
       }
     }

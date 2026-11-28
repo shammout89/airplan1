@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-27T20:15:00.000Z",
+  "updatedAt": "2026-11-28T15:36:28.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -21,7 +21,11 @@
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings; the baseline ratchet forbids growth).",
     "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) cannot execute in this runtime because miniflare was removed during AI Studio migration.",
-    "Browser, keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only."
+    "Browser, keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only.",
+    "Native Windows start fails with «مفتاح توقيع التدقيق غير متاح» from selfhost/audit-integrity.mjs:6 (observed 2026-11-28).",
+    "/healthz rejects a request whose Host does not match PUBLIC_URL, so a loopback check on port 8080 returned {\"error\":\"عنوان الخادم لا يطابق PUBLIC_URL\"} (observed 2026-11-28).",
+    "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
+    "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28)."
   ],
   "stages": [
     {
@@ -505,8 +509,9 @@
     },
     {
       "id": "windows-docker",
-      "status": "target_host_not_available",
-      "checksExecuted": false
+      "status": "start_attempted_2026_11_28_and_failed",
+      "checksExecuted": false,
+      "reason": "Native Windows start failed with «مفتاح توقيع التدقيق غير متاح» from selfhost/audit-integrity.mjs:6; Docker QA container on 127.0.0.1:8090 ran instead. No Windows-host functional checks were executed."
     },
     {
       "id": "real-company-inputs",
@@ -1638,6 +1643,148 @@
         "regressionSuites": 53,
         "productionHttpChecks": 267
       }
+    },
+    {
+      "id": "qa-session-aeroplan-qa-0.58.0-2026-11-28",
+      "status": "software_verified_partial",
+      "at": "2026-11-28T15:03:26.193Z",
+      "evidence": "FULL_SYSTEM_QA_REPORT.md; docs/IMPLEMENTATION_PROGRESS_AR.md (2026-11-28); app/page.tsx; app/components/ArabicValidationMessages.tsx; app/layout.tsx",
+      "environment": {
+        "image": "aeroplan:qa (built from source 0.58.0)",
+        "container": "aeroplan-qa",
+        "url": "http://127.0.0.1:8090",
+        "volume": "aeroplan_qa_data",
+        "health": "GET /healthz -> status ok, version 0.58.0",
+        "isolation": "separate container and named volume; the user instance on port 8080 was not touched; test data only"
+      },
+      "commandsExecuted": [
+        "npm run build:docker",
+        "docker build -q -t aeroplan:qa .",
+        "docker run -d --name aeroplan-qa -p 127.0.0.1:8090:3000 -e PUBLIC_URL=http://127.0.0.1:8090 -v aeroplan_qa_data:/var/lib/aeroplan aeroplan:qa",
+        "curl -s http://127.0.0.1:8090/healthz",
+        "docker logs aeroplan-qa --tail 20",
+        "docker exec aeroplan-qa node -e <node:sqlite queries on /var/lib/aeroplan/aeroplan.sqlite>",
+        "npx eslint app/components/ArabicValidationMessages.tsx app/layout.tsx"
+      ],
+      "delivered": [
+        "Full three-stage lifecycle executed through the UI with a separate reviewer and approver, then execution documentation, independent execution approval and automatic creation of the next occurrence; SQLite verified: approved accomplishment, approved program revision, occurrence 2 open with baseline 12450.5 FH / 6120 FC.",
+        "Task recurrence guard rejected execution counters above the aircraft counters with the Arabic out-of-range message.",
+        "Flight QA100 AMM-ACC (95 min, 1 cycle) moved counters to 12452.083 FH / 6121 FC and appeared in the aircraft tab and flight list.",
+        "Supporting records created and read back: certificate, AD with uploaded PDF, component, resource (availability edit), work package, defect, lease, published document through draft/review/publish, and airport QAX/OQAX.",
+        "Viewer restriction verified: hidden settings/integrations/add-program, POST /api/programs with action=save -> 403, foreign Origin -> 403, unauthenticated /api/planning -> login required.",
+        "Fixed deep-link/tab reload showing 0 programmes without a /api/programs request by adding session?.userId to the deferred refresh effect; retest showed 1 programme and GET /api/programs?summary=1 -> 200, with internal navigation and dashboard regression passing.",
+        "Fixed English native validation text with app/components/ArabicValidationMessages.tsx mounted in app/layout.tsx; constraints unchanged; retest: real empty create-user submit blocked with Arabic required messages on all four fields and no POST /api/team, min=0 rejected -5 with the Arabic range message while checkValidity stayed false, and correcting the value cleared the message."
+      ],
+      "notDelivered": [
+        "Editing and deleting every existing record through the UI (creation was covered; deletion was intentionally not executed).",
+        "CSV/JSON export, full backup and restore.",
+        "Fleet simulation with non-zero values.",
+        "Field work device enrolment and signing.",
+        "Recording results for the 62 acceptance checks, approval-policy changes, version restore, valid OOOI/CSV import, per-role permission matrix, responsive visual review and load tests."
+      ],
+      "results": {
+        "productionBuild": "passed (npm run build:docker)",
+        "eslint": "passed (no output)",
+        "http500": "none observed in the browser network log across the inspected screens",
+        "console": "only deliberate 400/401/403/409 responses plus a Recharts width(-1)/height(-1) warning",
+        "nativeWindowsStart": "failed: Error: مفتاح توقيع التدقيق غير متاح (selfhost/audit-integrity.mjs:6)",
+        "healthzPort8080": "failed: {\"error\":\"عنوان الخادم لا يطابق PUBLIC_URL\"}"
+      },
+      "limitations": [
+        "The browser-native validation bubble was not captured visually; message text was read from element.validationMessage.",
+        "The HTML tooShort path could not be reproduced programmatically in this Chromium build.",
+        "No screenshot-based responsive or contrast review was performed.",
+        "This session is software-level verification only; it is not company acceptance and does not claim the absence of future defects."
+      ]
+    },
+    {
+      "id": "qa-session-2-aeroplan-qa-0.58.0-2026-11-28",
+      "status": "software_verified_partial",
+      "at": "2026-11-28T15:18:21.110Z",
+      "evidence": "FULL_SYSTEM_QA_REPORT.md; docs/IMPLEMENTATION_PROGRESS_AR.md (2026-11-28, second round); lib/defects.ts; app/components/FleetPlanning.tsx",
+      "environment": {
+        "image": "aeroplan:qa rebuilt after the fixes (buildFingerprint 659435f42332f2fa...)",
+        "container": "aeroplan-qa (recreated with the same named volume aeroplan_qa_data)",
+        "url": "http://127.0.0.1:8090",
+        "health": "GET /healthz -> status ok, version 0.58.0",
+        "isolation": "user instance on port 8080 not touched; test data only"
+      },
+      "commandsExecuted": [
+        "npm run build:docker",
+        "docker build -q -t aeroplan:qa .",
+        "docker rm -f aeroplan-qa; docker run -d --name aeroplan-qa -p 127.0.0.1:8090:3000 -e PUBLIC_URL=http://127.0.0.1:8090 -v aeroplan_qa_data:/var/lib/aeroplan aeroplan:qa",
+        "curl -s http://127.0.0.1:8090/healthz",
+        "docker exec aeroplan-qa node -e <node:sqlite queries on extension_items, acceptance_checks>",
+        "browser: native select setters plus input/change events for React-controlled fields; separate incognito tabs for reviewer and approver"
+      ],
+      "delivered": [
+        "Defect closure executed end to end through the UI: owner draft QA-CLOSE-2026-001, draft edit (text changed and shown), submit blocked until a published evidence version was attached, then reviewer review and approver approval across separate accounts; SQLite showed extension_items defect state=closed and rectification state=approved, audit recorded save/submit/review/approve, and the defect left the open filter after reload with the badge «أصلح وأغلق».",
+        "Separation of duties confirmed for defect closure: owner review attempt returned «لا يمكنك مراجعة المهمة التي أعددتها».",
+        "Change log screen listed the last 100 operations with actor, action, timestamp and SHA-256 for the defect closure chain.",
+        "Defect CSV export returned 200, text/csv, attachment AeroPlan-defects.csv with UTF-8 BOM and headers including status.",
+        "Acceptance check result saved (synthetic source, reference QA-ACCEPT-2026-001) with build fingerprint, actor and result digest; the 62-case counter stayed at 0 by design; a company-evidence pass without evidence/review was rejected with «النتيجة التشغيلية الناجحة تحتاج دليلًا منشورًا ومراجعة مختص».",
+        "Backup created and verified from the UI (214 rows, fingerprint 9d53ae0e718d4fe9...), and its JSON download returned 200 with format/schema/tables/files/digest (155,061 bytes). Restore was not executed.",
+        "Execution-log search returned 0 rows for QA-XYZ-NOTFOUND and 1 of 1 for QA-WO-2026-001; the record dialog showed the lifecycle and limits; defect scope filter worked.",
+        "Fixed misleading future-time error: lib/defects.ts now reports «وقت الإصلاح / الإغلاق لا يكون في المستقبل»; retest rejected a future timestamp and still saved a valid past timestamp; the discovered-before-closure rule still rejects earlier times.",
+        "Fixed simulation hint: app/components/FleetPlanning.tsx now distinguishes a supplied capacity with no overload from a missing capacity, using options.capacityManHours; retest with 120 showed the no-overload text and clearing it restored the missing-capacity text.",
+        "Post-rebuild regression: defects tab, execution log, defect filter, record dialog, change log, backup download and CSV export all still worked; no console errors and no HTTP 500."
+      ],
+      "notDelivered": [
+        "Restore of the verified backup (would rewrite live state).",
+        "Any successful UI deletion; the airport delete icon opened a native confirm that blocked the renderer and the row survived (106 rows).",
+        "Field-work device enrolment/signing, acceptance release sign-off and minute export, approval-policy change, version restore, valid OOOI/CSV flight import, per-role action matrix, responsive visual review and load tests."
+      ],
+      "results": {
+        "productionBuild": "passed (npm run build:docker)",
+        "dockerImageBuild": "passed (sha256:ceaf0252173ba050a9707153455d91d46e18c47d6285a0fd9f7f6999957cc516)",
+        "healthAfterRedeploy": "status ok, version 0.58.0, buildFingerprint 659435f42332f2faac8636b763c0b7a325be35c0a58a9dbb40d5fa82f7b9eca4",
+        "databaseChecks": "defect closed + rectification approved; new QA defect open with a draft rectification; one acceptance_checks row with actor, fingerprint and digest",
+        "http500": "none observed",
+        "console": "no console errors during this round"
+      },
+      "limitations": [
+        "Deletion could not be completed because a native confirm dialog blocked the page; deletion behaviour is therefore unverified, not confirmed working.",
+        "CSV row values were not read in full; only status 200, content type, filename, BOM and headers were verified.",
+        "Simulation produced zero events because of short_history/task_partial data warnings, so overload computation with real events was not exercised.",
+        "No screenshot-based responsive/contrast review, no screen-reader run, and no load testing."
+      ]
+    },
+    {
+      "id": "qa-session-3-low-defects-0.58.0-2026-11-28",
+      "status": "software_verified_partial",
+      "at": "2026-11-28T15:36:28.000Z",
+      "evidence": "FULL_SYSTEM_QA_REPORT.md (defects 7,8,10,12,15); docs/IMPLEMENTATION_PROGRESS_AR.md (third round); app/components/Operations.tsx; app/components/GlobalSearch.tsx; app/components/AirportsManager.tsx; app/components/Reliability.tsx; lib/global-search.ts; app/page.tsx; lib/planning-ux.test.ts",
+      "environment": {
+        "image": "aeroplan:qa rebuilt after the fixes (buildFingerprint fae0772b66962c2b...)",
+        "container": "aeroplan-qa recreated on 127.0.0.1:8090 with the same named volume aeroplan_qa_data",
+        "url": "http://127.0.0.1:8090",
+        "health": "GET /healthz -> status ok, version 0.58.0",
+        "isolation": "user instance on port 8080 not touched; test data only"
+      },
+      "commandsExecuted": [
+        "npx tsx --test lib/planning-ux.test.ts -> 6/6 pass",
+        "npx tsc --noEmit",
+        "npm run build:docker",
+        "docker build -q -t aeroplan:qa . -> sha256:1dac6249b974025d187311eda84a094778d9f1367d80ec6f2ca49fbeef7cf581",
+        "docker rm -f aeroplan-qa; docker run -d --name aeroplan-qa -p 127.0.0.1:8090:3000 -e PUBLIC_URL=http://127.0.0.1:8090 -v aeroplan_qa_data:/var/lib/aeroplan aeroplan:qa",
+        "curl -s http://127.0.0.1:8090/healthz -> buildFingerprint fae0772b66962c2b28ccb92494ba91665504c61bb5a784efadcecf032cc41284",
+        "browser (owner tab): POST QA101 AMM->ACC 30 min 1 cycle; DELETE airport QAX via the new dialog; Ctrl+K search QA100; open reports reliability tab with console cleared"
+      ],
+      "delivered": [
+        "Defect 7 fixed: the flight-posting toast is conditional on the action and now reads تم ترحيل الرحلة وتحديث عدادات الطائرة. Verified in the browser: QA101 was posted from the flight form, the toast showed the new text, the row appeared in the list, and the FH counter moved from 12,452.083333 to 12,452.583333 (+0.5).",
+        "Defect 8 fixed: global search indexes flights (kind=flight, tab=usage, +6 score) including flight number, sector, times, duration and aircraft. Ctrl+K then QA100 shows QA100 · AMM → ACC / JY-QA1 · QA-SEG-001 · 2026-11-28 09:00 — رحلة, and Enter opens تفاصيل الرحلة QA100 with the counter effect.",
+        "Defects 12 and 15 fixed: the airport delete control now has aria-label/title حذف مطار QAX, and deletion uses an in-app role=dialog confirm instead of window.confirm. In the browser QAX was deleted (106 -> 105 rows) with the notice تم حذف المطار QAX and no page hang; the dialog was verified through the DOM, not a screen reader.",
+        "Defect 10 fixed: ResponsiveContainer has initialDimension 600x280; the reliability tab rendered a 574x280 container/SVG with an empty console log (no Recharts width(-1)/height(-1) warning).",
+        "ArabicValidationMessages.tsx TypeScript error fixed (querySelectorAll generic cast) so the build is clean for the edited files; lib/planning-ux.test.ts gained a flight search case.",
+        "Not fixed on purpose: 4 (strict Host check on /healthz, security-sensitive), 5 (raw SQL on the dev path), 6 (sticky dialog header could not be reproduced), 11 (partially acceptable after per-field Arabic validation messages)."
+      ],
+      "checksExecuted": true,
+      "remaining": [
+        "Native Windows start still fails with مفتاح توقيع التدقيق غير متاح from selfhost/audit-integrity.mjs:6.",
+        "/healthz on port 8080 still returns عنوان الخادم لا يطابق PUBLIC_URL.",
+        "Real backup restore, field work/device signing, release acceptance signature, approval-policy change, valid OOOI import, full per-role permission matrix, responsive visual pass and load testing remain unexecuted.",
+        "Other DELETE endpoints (certificates, directives, opening balances, component documents) still lack equivalent UI tests."
+      ]
     }
   ],
   "lastRecovery": {
