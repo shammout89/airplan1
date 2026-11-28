@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+
 import {build} from 'esbuild';
 import {mkdir} from 'node:fs/promises';
 import React,{act} from 'react';
@@ -41,9 +42,58 @@ assert.equal(fullDirective.complianceCategory,'inspection');
 assert.equal(fullDirective.recurring,true);
 assert.equal(fullDirective.recurringIntervalDays,200);
 assert.equal(fullDirective.supersedesNumber,'AD-2025-99');
-assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكرار بلا مدة محددة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurring:true},null),/مدة التكرار مطلوبة/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكرار بلا بُعد محدد',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurring:true},null),/بُعد تكرار واحداً على الأقل/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار مدة بلا تكرار للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurringIntervalDays:'30'},null),/تكراري/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار فئة غير صالحة للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',complianceCategory:'unknown'},null),/فئة الامتثال غير صالحة/);
+
+// 0.56.0: recurring by flight hours / cycles — the «الأصالة الكاملة» pattern (same three dimensions as lib/recurrence.ts)
+const hoursOnly=normalizeDirective({directiveNumber:'AD-2026-03',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري بالساعات فقط بلا أيام',complianceMethod:'فحص غير إتلافي كل 500 ساعة طيران',sourceReference:'FAA AD 2026-03',recurring:true,recurringIntervalHours:500},null);
+assert.equal(hoursOnly.recurringIntervalHours,500);
+assert.equal(hoursOnly.recurringIntervalDays,undefined);
+const cyclesOnly=normalizeDirective({directiveNumber:'AD-2026-04',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري بالدورات فقط بلا أيام',complianceMethod:'فحص كل 300 دورة',sourceReference:'EASA AD 2026-04',recurring:true,recurringIntervalCycles:300},null);
+assert.equal(cyclesOnly.recurringIntervalCycles,300);
+const mixedDims=normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري مزدوج الأبعاد أيام وساعات',complianceMethod:'فحص كل 90 يوماً أو 400 ساعة',sourceReference:'GACA AD 2026-05',recurring:true,recurringIntervalDays:90,recurringIntervalHours:400},null);
+assert.equal(mixedDims.recurringIntervalDays,90);assert.equal(mixedDims.recurringIntervalHours,400);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل ساعات مرفوض متجاوز',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalHours:1000001},null),/فاصل الساعات غير صالح/);
+// الدلالة الموحدة: 0 = «غير مفعّل» (غياب البُعد) لا خطأ — الواجهة ترسل 0 للحقول الفارغة
+const zeroDisabled=normalizeDirective({directiveNumber:'AD-2026-06',directiveType:'ad',issueDate:'2026-01-01',subject:'الصفر يعني غير مفعّل في الفواصل',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalDays:200,recurringIntervalHours:0,recurringIntervalCycles:0},null);
+assert.equal(zeroDisabled.recurringIntervalDays,200);
+assert.equal(zeroDisabled.recurringIntervalHours,undefined);
+assert.equal(zeroDisabled.recurringIntervalCycles,undefined);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-06',directiveType:'ad',issueDate:'2026-01-01',subject:'كل الأبعاد أصفار ترفض',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalDays:0,recurringIntervalHours:0,recurringIntervalCycles:0},null),/بُعد تكرار واحداً على الأقل/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل دورات مرفوض كسر',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurring:true,recurringIntervalCycles:300.5},null),/فاصل الدورات غير صالح/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فواصل بلا تكراري مرفوضة',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalHours:100},null),/حدد التوجيه كتكراري/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-05',directiveType:'ad',issueDate:'2026-01-01',subject:'فاصل دورات بلا تكراري مرفوض',complianceMethod:'فحص تفصيلي دوري',sourceReference:'FAA AD',recurringIntervalCycles:100},null),/حدد التوجيه كتكراري/);
+
+// 0.57.0: authority remains an optional managed key in normalizeDirective — the MANDATORY gate lives
+// in the API route (certificateExpiryError pattern) so legacy backup rows keep restoring unchanged.
+const authTrim=normalizeDirective({directiveNumber:'AD-2026-07',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تجهيز الجهة المصدرة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-07',authority:'  FAA  '},null);
+assert.equal(authTrim.authority,'FAA');
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-08',directiveType:'ad',issueDate:'2026-01-01',subject:'جهة قصيرة مرفوضة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD',authority:'X'},null),/الجهة المصدرة غير صالحة/);
+
+// 0.56.0: compliance counter readings — mandatory for counter-based directives, guarded like aircraft counters
+const hourly={id:'ad-h',data:{recurring:true,recurringIntervalHours:500}};
+const cyclic={id:'ad-c',data:{recurring:true,recurringIntervalCycles:300}};
+const ac={id:'plane-1',data:{name:'JY-TEST',hours:1200,cycles:600}};
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1'},null,hourly,ac),/قراءة ساعات الطائرة عند الامتثال مطلوبة/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1'},null,cyclic,ac),/قراءة دورات الطائرة عند الامتثال مطلوبة/);
+const readOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'700',complianceCycles:'350'},null,hourly,ac);
+assert.equal(readOk.complianceHours,700);assert.equal(readOk.complianceCycles,350);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'1300'},null,hourly,ac),/قراءة الساعات تتجاوز عداد الطائرة الحالي/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceCycles:'700'},null,cyclic,ac),/قراءة الدورات تتجاوز عداد الطائرة الحالي/);
+const fractionalOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'700.5'},null,hourly,ac);
+assert.equal(fractionalOk.complianceHours,700.5); // كسور الساعات مقبولة بنمط خطة الصيانة (نصف ساعة)
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceCycles:'350.5'},null,cyclic,ac),/قراءة الدورات عند الامتثال غير صالحة/); // الدورات أعداد صحيحة فقط
+const prev={data:{complianceHours:700,complianceCycles:350}};
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-23',complianceReference:'WO-2',complianceHours:'600'},prev,hourly,ac),/لا يمكن الرجوع بقراءة الساعات/);
+assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-23',complianceReference:'WO-2',complianceCycles:'340'},prev,cyclic,ac),/لا يمكن الرجوع بقراءة الدورات/);
+// قراءة على توجيه غير عدادي اختيارية لكنها تُتحقق، والمحفوظ القديم يبقى عند غياب المدخل
+const calOk=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',complianceHours:'800'},null,{id:'ad-x',data:{}},ac);
+assert.equal(calOk.complianceHours,800);
+const preserved=normalizeCompliance({status:'in_progress'},prev,hourly,ac);
+assert.equal(preserved.complianceHours,700);assert.equal(preserved.complianceCycles,350);
+const legacyNoReads=normalizeCompliance({status:'in_progress'},null,hourly,ac);
+assert.equal(legacyNoReads.complianceHours,undefined);assert.equal(legacyNoReads.complianceCycles,undefined);
 // Unknown lifecycle override is safely ignored (the API route validates b.state itself)
 const ignoredOverride=normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تجاهل حالة غير معروفة',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05'},null,'deleted');
 assert.equal(ignoredOverride.state,'active');
@@ -89,6 +139,36 @@ assert.equal(forecast.dueState,null);
 forecast=complianceForecast({state:'superseded',data:{deadline:'2026-01-01'}},null,T);
 assert.equal(forecast.dueState,null);
 
+// 0.56.0: counter-based forecast — last reading + interval vs the aircraft's current counters
+const hDir={state:'active',data:{recurring:true,recurringIntervalHours:500}};
+const cDir={state:'active',data:{recurring:true,recurringIntervalCycles:300}};
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:900,cycles:0}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.hours,1200);assert.equal(forecast.basis,'تكراري — عند بلوغ ساعات الطيران');assert.equal(forecast.nextDueDate,null);
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:1150,cycles:0}});
+assert.equal(forecast.dueState,'due_soon'); // left = 1200-1150 = 50 ≤ 100
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22',{data:{hours:1200,cycles:0}});
+assert.equal(forecast.dueState,'overdue');
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:600}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.cycles,700); // left = 700-600 = 100 > 50
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:680}});
+assert.equal(forecast.dueState,'due_soon'); // left = 700-680 = 20 ≤ 50
+forecast=complianceForecast(cDir,{status:'compliant',complianceDate:'2026-10-01',complianceCycles:400},'2026-11-22',{data:{hours:0,cycles:750}});
+assert.equal(forecast.dueState,'overdue');
+// بدون الطائرة: البُعد العدادي لا يمكن تقييمه — حالة محايدة مع العرض
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01',complianceHours:700},'2026-11-22');
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter.hours,1200);
+// بُعدان معاً: الأسوأ يفوز، وكل بُعد يحمل قيمته
+const mixedDir={state:'active',data:{recurring:true,recurringIntervalDays:30,recurringIntervalHours:500}};
+forecast=complianceForecast(mixedDir,{status:'compliant',complianceDate:'2026-01-01',complianceHours:100},'2026-11-22',{data:{hours:110,cycles:0}});
+assert.equal(forecast.dueState,'overdue'); // calendar next due 2026-01-31 passed, hours still ok
+assert.equal(forecast.nextDueDate,'2026-01-31');assert.equal(forecast.nextDueCounter.hours,600);
+forecast=complianceForecast(mixedDir,{status:'compliant',complianceDate:'2026-11-01',complianceHours:550},'2026-11-22',{data:{hours:1100,cycles:0}});
+// hours: target=550+500=1050 vs counter 1100 → overdue؛ calendar: next due 2026-12-01 → due_soon → الأسوأ overdue يفوز
+assert.equal(forecast.dueState,'overdue');assert.equal(forecast.nextDueDate,'2026-12-01');assert.equal(forecast.nextDueCounter.hours,1050);
+// سجل قديم بلا قراءة على توجيه ساعي: محايد كما قبل 0.56.0
+forecast=complianceForecast(hDir,{status:'compliant',complianceDate:'2026-10-01'},'2026-11-22',{data:{hours:900,cycles:0}});
+assert.equal(forecast.dueState,'ok');assert.equal(forecast.nextDueCounter,undefined);
+
 // 0.18.0: summary counters
 const sampleMatrix=[{directive:{state:'active',data:{}},aircraft:[
  {aircraft:{id:'p1'},compliance:{status:'compliant'},forecast:{dueState:'ok'}},
@@ -106,12 +186,27 @@ assert.equal(directiveApplies({data:{applicableModels:['A320']}},'a320'),true);
 assert.equal(directiveApplies({data:{applicableModels:['A320']}},'B737'),false);
 assert.equal(directiveApplies({data:{applicableModels:[]}},'any model'),true);
 assert.equal(directiveApplies({data:{applicableModels:['A320']}},''),false);
+// 0.58.0: international model matching — token normalization + one-way family prefix
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A-320'),true,'separator normalization matches the fleet spelling');
+assert.equal(directiveApplies({data:{applicableModels:['A-320']}},'A320'),true,'legacy hyphenated directive matches the plain fleet model');
+assert.equal(directiveApplies({data:{applicableModels:['a 320']}},'A320'),true,'case and space normalization');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320neo'),true,'family prefix covers the neo variant');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320-200'),true,'family prefix covers the series variant');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321'),false,'a different model never matches by prefix');
+assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321neo'),false,'A321neo is a different model');
+assert.equal(directiveApplies({data:{applicableModels:['737']}},'737-800'),true,'base series covers numbered series');
+assert.equal(directiveApplies({data:{applicableModels:['737']}},'737MAX'),true,'base series covers MAX');
+assert.equal(directiveApplies({data:{applicableModels:['A320NEO']}},'A320'),false,'one-way: a narrower directive never widens to the plain model');
+assert.equal(directiveApplies({data:{applicableModels:['A320neo']}},'A320NEO'),true,'variant exact match after normalization');
+assert.equal(directiveApplies({data:{applicableModels:['A320','B737']}},'B737-900'),true,'any listed family may match');
 
 // 0.18.0: regulator CSV export
 const csvMatrix=[{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',notes:'تم الفحص, OK'},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}];
 const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csv.startsWith('\uFEFF'));
 assert.ok(csv.includes('رقم التوجيه'));
+assert.ok(csv.includes('فاصل الساعات'));assert.ok(csv.includes('فاصل الدورات')); // 0.56.0 counter columns
+assert.ok(csv.includes('ساعات عند الامتثال'));assert.ok(csv.includes('دورات عند الامتثال'));
 assert.ok(csv.includes('JY-TEST'));
 assert.ok(csv.includes('"تم الفحص, OK"')); // ASCII comma is quoted
 assert.ok(csv.includes('ممتثل'));
@@ -141,7 +236,7 @@ const directives=[{
   sourceReference:'EASA AD 2026-0100'
  }
 }];
-const aircraft=[{id:'plane-1',data:{name:'JY-TEST',model:'A320'}}];
+const aircraft=[{id:'plane-1',data:{name:'JY-TEST',model:'A320'}},{id:'plane-2',data:{name:'JY-BETA',model:'A321'}}];
 const complianceStore=new Map();
 const requests=[];
 let etagSeq=2;
@@ -169,10 +264,12 @@ function buildCompliancePayload(){
 
 globalThis.fetch=async(url,init)=>{
  const u=new URL(String(url),'https://test.local');
- requests.push({method:init?.method||'GET',path:u.pathname,body:init?.body?JSON.parse(String(init.body)):null});
+ requests.push({method:init?.method||'GET',path:u.pathname,body:init&&init.body&&typeof init.body?.get==='function'?{form:true,payload:JSON.parse(init.body.get('payload')||'{}'),file:init.body.get('file')?.name||null}:init.body?JSON.parse(String(init.body)):null});
  if(u.pathname==='/api/documents'){
   return Response.json({documents:[{id:'doc-1',code:'DOC-AD',data:{title:'ملف التوجيه'}}],versions:[{id:'ver-1',document_id:'doc-1',revision:'R1',file_name:'easa-ad.pdf',published:'2026-10-01',digest:'abc'}]});
  }
+ // 0.57.0 — قائمة الجهات المصدرة المُدارة من تهيئة النظام
+ if(u.pathname==='/api/directive-authorities')return Response.json({authorities:[{id:'auth-1',data:{name:'FAA'},etag:'a1'},{id:'auth-2',data:{name:'EASA'},etag:'a2'},{id:'auth-3',data:{name:'Airbus'},etag:'a3'},{id:'auth-4',data:{name:'GACA (السعودية)'},etag:'a4'}]});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&(init?.method||'GET')==='GET'){
   return Response.json(buildCompliancePayload());
  }
@@ -194,7 +291,9 @@ globalThis.fetch=async(url,init)=>{
   return Response.json({ok:true});
  }
  if(u.pathname==='/api/airworthiness-directives'&&init?.method==='POST'){
-  const body=JSON.parse(String(init.body));
+  // 0.55.0 — الـ stub يحاكي الخادم: فك multipart عند وجود ملف وتسجيل بيانات النسخة، أو عقد JSON القديم كما هو
+  const isForm=init.body&&typeof init.body.get==='function';
+  const body=isForm?JSON.parse(init.body.get('payload')||'{}'):JSON.parse(String(init.body));
   if(body.id){
    const d=directives.find(x=>x.id===body.id);
    assert.ok(d,'editing a missing directive must fail');
@@ -204,8 +303,10 @@ globalThis.fetch=async(url,init)=>{
    return Response.json({ok:true,id:d.id});
   }
   const valid=normalizeDirective(body.data||body,null,body.state);
-  directives.push({id:'ad-'+(directives.length+1),kind:'ad_directive',code:valid.code,state:valid.state,etag:'etag-'+(etagSeq++),data:valid});
-  return Response.json({ok:true});
+  const created={id:'ad-'+(directives.length+1),kind:'ad_directive',code:valid.code,state:valid.state,etag:'etag-'+(etagSeq++),data:valid};
+  if(isForm)created.data={...valid,fileVersionId:'ver-ad-'+created.id,file:{name:init.body.get('file')?.name||'source.pdf',size:37,type:'application/pdf',digest:'synthetic-ad-digest'}};
+  directives.push(created);
+  return Response.json({ok:true,id:created.id});
  }
  throw Error('Unexpected request: '+u.pathname);
 };
@@ -293,14 +394,18 @@ try{
   fireEvent.change(inputs[1],{target:{value:'2026-11-01'}});
   fireEvent.change(inputs[3],{target:{value:'تحديث برمجية وحدة التحكم'}});
  });
- // 0.18.0: fill the new management fields
+ // 0.18.0: fill the new management fields — 0.57.0: authority is a settings-backed mandatory select,
+ // and applicable models come from the fleet chips with the explicit «كل الأسطول» option
  await act(async()=>{
   fireEvent.change(getByLabelText(addDialog,'الجهة المصدرة'),{target:{value:'Airbus'}});
   fireEvent.change(getByLabelText(addDialog,'فئة الامتثال'),{target:{value:'modification'}});
-  fireEvent.change(getByLabelText(addDialog,/الطرازات المنطبقة/),{target:{value:'A320, A321'}});
  });
+ const addChips=addDialog.querySelector('[role=group][aria-label="الطرازات المنطبقة"]');
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'كل الأسطول'))});
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'الطراز A320'))});
+ await act(async()=>{fireEvent.click(getByLabelText(addChips,'الطراز A321'))});
  await act(async()=>{
-  fireEvent.change(getByLabelText(addDialog,'مرجع المصدر'),{target:{value:'Airbus SB A320-27-1234'}});
+  fireEvent.change(getByLabelText(addDialog,'مستند مصدر التوجيه'),{target:{files:[new File(['%PDF-1.4 synthetic directive source document'],'sb-source.pdf',{type:'application/pdf'})]}});
   fireEvent.change(addDialog.querySelector('textarea'),{target:{value:'تحديث برمجي خلال التوقف المجدول'}});
  });
  await act(async()=>{
@@ -310,13 +415,17 @@ try{
   assert.equal(queryByRole(win.document,'dialog'),null);
   assert(win.document.body.textContent.includes('SB-2026-07'));
  });
- const sbPost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&!r.body.id).at(-1);
- assert.equal(sbPost.body.data.authority,'Airbus');
- assert.equal(sbPost.body.data.complianceCategory,'modification');
- assert.deepEqual(sbPost.body.data.applicableModels,['A320','A321']);
- assert.equal(sbPost.body.state,'active');
+ // 0.55.0 — الحفظ يمر عبر multipart عند وجود ملف: حمولة payload نصية والملف مرفق باسمه
+ const sbPost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&!(r.body&&(r.body.id||(r.body.payload&&r.body.payload.id)))).at(-1);
+ assert.equal(sbPost.body.file,'sb-source.pdf');
+ assert.equal(sbPost.body.payload.data.authority,'Airbus');
+ assert.equal(sbPost.body.payload.data.complianceCategory,'modification');
+ assert.deepEqual(sbPost.body.payload.data.applicableModels,['A320','A321']);
+ assert.equal(sbPost.body.payload.state,'active');
+ assert.equal(sbPost.body.payload.data.sourceReference,'sb-source.pdf');
 
- // 0.18.0: search filter hides the non-matching directive row
+ 
+// 0.18.0: search filter hides the non-matching directive row
  const searchInput=getByLabelText(win.document,'بحث في التوجيهات');
  await act(async()=>{fireEvent.change(searchInput,{target:{value:'SB-2026-07'}})});
  assert(!win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
@@ -330,14 +439,14 @@ try{
  await act(async()=>{fireEvent.change(typeFilter,{target:{value:'all'}})});
  assert(win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
 
- // 0.18.0: edit directive — new revision metadata and lifecycle (supersede → archive → restore)
+ 
+// 0.18.0: edit directive — new revision metadata and lifecycle (supersede → archive → restore)
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تعديل التوجيه AD-2026-01'))});
  const editDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  assert(editDialog.textContent.includes('تعديل التوجيه'));
- const editSelects=editDialog.querySelectorAll('select');
  await act(async()=>{
   fireEvent.change(getByLabelText(editDialog,'الجهة المصدرة'),{target:{value:'EASA'}});
-  fireEvent.change(editSelects[2],{target:{value:'superseded'}});
+  fireEvent.change(getByLabelText(editDialog,/حالة التوجيه/),{target:{value:'superseded'}});
  });
  await act(async()=>{
   fireEvent.click(getByRole(editDialog,'button',{name:'حفظ التغييرات'}));
@@ -362,7 +471,8 @@ try{
  const restorePost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&r.body.id).at(-1);
  assert.equal(restorePost.body.state,'active');
 
- // Read-only user can inspect compliance details in modal, cannot save
+ 
+// Read-only user can inspect compliance details in modal, cannot save
  await act(async()=>{
   root.render(React.createElement(AirworthinessDirectives,{
    permissions:['read'],
@@ -377,7 +487,8 @@ try{
  await act(async()=>{fireEvent.keyDown(win.window,{key:'Escape'})});
  assert.equal(queryByRole(win.document,'dialog'),null);
 
- console.log('31 AirworthinessDirectives checks passed: matrix load, compliant modal validation, directive creation with management fields, forecasting KPIs, filters, lifecycle supersede/restore, and read-only inspection.');
+ 
+console.log('AirworthinessDirectives checks passed (0.56.0 counter-based recurring dimensions): engine + UI flow — matrix load, compliant modal validation, directive creation with management fields, hours/cycles recurring validation and counter-based forecasting, filters, lifecycle supersede/restore, and read-only inspection.');
 }finally{
  await act(async()=>root.unmount());
  win.close();

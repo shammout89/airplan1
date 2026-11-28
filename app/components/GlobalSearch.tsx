@@ -8,6 +8,7 @@ import {
   Compass,
   Layers,
   Plane,
+  PlaneTakeoff,
   Search,
   Settings2,
   X,
@@ -24,6 +25,7 @@ interface GlobalSearchProps {
   onClose: () => void;
   aircraft: SearchRecordLike[];
   tasks: SearchRecordLike[];
+  flights?: SearchRecordLike[];
   programs: SearchRecordLike[];
   planningItems: SearchRecordLike[];
   navigationItems: Array<{ key: string; label: string }>;
@@ -36,6 +38,7 @@ const KIND_LABELS: Record<SearchResultKind, string> = {
   settings: 'إعدادات',
   aircraft: 'طائرة',
   task: 'مهمة',
+  flight: 'رحلة',
   program: 'برنامج',
   package: 'حزمة عمل',
   component: 'مكوّن',
@@ -47,6 +50,8 @@ function KindIcon({ kind }: { kind: SearchResultKind }) {
       return <Plane size={16} />;
     case 'task':
       return <ClipboardList size={16} />;
+    case 'flight':
+      return <PlaneTakeoff size={16} />;
     case 'program':
       return <BookOpen size={16} />;
     case 'package':
@@ -65,6 +70,7 @@ export default function GlobalSearch({
   onClose,
   aircraft,
   tasks,
+  flights,
   programs,
   planningItems,
   navigationItems,
@@ -87,13 +93,14 @@ export default function GlobalSearch({
         query,
         aircraft,
         tasks,
+        flights,
         programs,
         planningItems,
         navigationItems,
         settingsItems,
         limit: 16,
       }),
-    [query, aircraft, tasks, programs, planningItems, navigationItems, settingsItems]
+    [query, aircraft, tasks, flights, programs, planningItems, navigationItems, settingsItems]
   );
 
   if (!open) return null;
@@ -144,8 +151,8 @@ export default function GlobalSearch({
           <input
             ref={inputRef}
             type="search"
-            aria-label="ابحث في الطائرات والمهام وحزم العمل والشاشات"
-            placeholder="ابحث عن طائرة، مهمة، مرجع MPD، حزمة عمل، مكوّن أو شاشة…"
+            aria-label="ابحث في الطائرات والرحلات والمهام وحزم العمل والشاشات"
+            placeholder="ابحث عن طائرة، رحلة، مهمة، مرجع MPD، حزمة عمل، مكوّن أو شاشة…"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);

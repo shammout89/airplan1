@@ -42,6 +42,9 @@ test('searchWorkspace ranks exact matches and finds aircraft, tasks, packages, a
       { id: 't1', data: { name: 'فحص A-Check', aircraftId: 'a1', reference: 'MPD-05-01' } },
       { id: 't2', data: { name: 'فحص B-Check', aircraftId: 'a2', reference: 'MPD-05-02' } },
     ],
+    flights: [
+      { id: 'f1', data: { flightNumber: 'HZ100', from: 'AMM', to: 'ACC', aircraftId: 'a1', reference: 'SECTOR-1' } },
+    ],
     planningItems: [
       { id: 'p1', kind: 'package', code: 'PKG-101', data: { name: 'توقف ليلي', aircraftId: 'a1', station: 'AMM' } },
     ],
@@ -55,6 +58,14 @@ test('searchWorkspace ranks exact matches and finds aircraft, tasks, packages, a
   assert.equal(results[0]?.kind, 'aircraft');
   assert.equal(results[0]?.recordId, 'a1');
   assert.ok(results.some((r) => r.kind === 'task' && r.recordId === 't1'));
+  const flight = searchWorkspace({
+    query: 'HZ100',
+    flights: [{ id: 'f1', data: { flightNumber: 'HZ100', from: 'AMM', to: 'ACC', aircraftId: 'a1' } }],
+    aircraft: [{ id: 'a1', data: { name: 'HZ-AK1' } }],
+  });
+  assert.equal(flight[0]?.kind, 'flight');
+  assert.equal(flight[0]?.recordId, 'f1');
+  assert.equal(flight[0]?.tab, 'usage');
   assert.ok(results.some((r) => r.kind === 'package' && r.recordId === 'p1'));
 });
 

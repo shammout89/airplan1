@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "AeroPlan API",
-    "version": "0.54.0",
+    "version": "0.58.0",
     "description": "Generated surface of the AeroPlan HTTP API: 50 route files under app/api, session-cookie access for the UI and bearer-token access for the ingest, backup and system service surfaces. Bodies are validated by zod schemas in lib/payload.ts; field-level contracts are in docs/INTEGRATION_CONTRACT_0_11.md. This document is produced by scripts/api-spec.mjs and must be committed when the surface changes."
   },
   "servers": [
@@ -58,6 +58,9 @@
     },
     {
       "name": "defects"
+    },
+    {
+      "name": "directive-authorities"
     },
     {
       "name": "documents"
@@ -2137,6 +2140,181 @@
         "description": "Generated from app/api/defects/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
         "tags": [
           "defects"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/directive-authorities": {
+      "delete": {
+        "operationId": "deletedirective_authorities",
+        "summary": "DELETE /api/directive-authorities",
+        "description": "Generated from app/api/directive-authorities/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "directive-authorities"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "get": {
+        "operationId": "getdirective_authorities",
+        "summary": "GET /api/directive-authorities",
+        "description": "Generated from app/api/directive-authorities/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "directive-authorities"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postdirective_authorities",
+        "summary": "POST /api/directive-authorities",
+        "description": "Generated from app/api/directive-authorities/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "directive-authorities"
         ],
         "security": [
           {
