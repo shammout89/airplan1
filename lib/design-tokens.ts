@@ -31,6 +31,14 @@ export const COLORS = {
   warningSurface: '#fff6e6',
   /** Warning banner border. */
   warningBorder: '#ecd9b0',
+  /** Live/connected indicator dot on status rows. */
+  liveDot: '#22c55e',
+  /** Success banner background. */
+  successSurface: '#ecfdf5',
+  /** Success banner border. */
+  successBorder: '#a7f3d0',
+  /** Text on the success surface. */
+  successText: '#065f46',
   /** Hairline divider on panels and modal footers. */
   divider: '#edf1f4',
   /** Colours of the standalone printable report document. */

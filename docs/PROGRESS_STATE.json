@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-28T16:15:51.000Z",
+  "updatedAt": "2026-11-28T22:40:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -25,7 +25,9 @@
     "Native Windows start fails with «مفتاح توقيع التدقيق غير متاح» from selfhost/audit-integrity.mjs:6 (observed 2026-11-28).",
     "/healthz rejects a request whose Host does not match PUBLIC_URL, so a loopback check on port 8080 returned {\"error\":\"عنوان الخادم لا يطابق PUBLIC_URL\"} (observed 2026-11-28).",
     "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
-    "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28)."
+    "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28).",
+    "Merge bb69043 raised the lint gate to 3306 errors / 206 warnings (baseline 3247/193); the 60 new errors and 13 new warnings are in the ACARS and role-matrix files that arrived with that merge, and were neither fixed nor baseline-raised here.",
+    "tests/acars.integration.mjs cannot run with plain node (lib/acars.ts imports ./operations without an extension) and is not part of selfhost/test.mjs."
   ],
   "stages": [
     {
@@ -698,7 +700,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A is essentially complete: LocalAuth, ScimStore, SSO audit and the server health/epoch paths all use the async facade (34 direct SQLite sites remain, down from 119, mostly mfa.mjs, audit-integrity.mjs and constructor DDL). Next: migrate mfa.mjs (9) and services.mjs (4), then start stage B of docs/P3_POSTGRES_PLAN_AR.md, which needs a real PostgreSQL server that this environment does not have.",
+  "nextAction": "Stage A is complete and merged with main (role-matrix/ACARS). Remaining: mfa.mjs (9) and services.mjs (4) direct sites, then stage B (needs a real PostgreSQL server). The lint gate is red by 60 errors/13 warnings introduced by the merged ACARS/role-matrix files, not by stage A; fix those before treating the branch as mergeable.",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",

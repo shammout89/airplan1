@@ -34,7 +34,7 @@ assert.equal(envelope.properties.action.maxLength, 80);
 assert.equal(envelope.properties.id.maxLength, 200);
 const withBody = operations.filter((o) => ['POST', 'PUT', 'PATCH'].includes(o.method));
 const withoutBody = operations.filter((o) => !['POST', 'PUT', 'PATCH'].includes(o.method));
-assert.equal(withBody.length, 43, `expected 43 body operations, found ${withBody.length}`);
+assert.equal(withBody.length, 44, `expected 44 body operations, found ${withBody.length}`);
 for (const op of withBody) {
   const ref = spec.paths[op.path][op.method.toLowerCase()].requestBody?.content?.['application/json']?.schema?.$ref;
   assert.equal(ref, '#/components/schemas/WriteEnvelope', `${op.method} ${op.path} must reference the shared envelope`);

@@ -1,6 +1,7 @@
 'use client';
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../client-fetch';
+import { COLORS } from '../../lib/design-tokens';
 import { Radio, Plane, Play, CheckCircle2, AlertTriangle, Clock, RefreshCw, X, Copy, Check, Terminal } from 'lucide-react';
 
 interface AcarsManagerProps {
@@ -130,7 +131,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
 -  /FOB 12400`;
 
   return (
-    <div className="overlay" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
+    <div className="overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
       <section className="modal acars-modal" role="dialog" aria-modal="true" aria-label="إدارة وتدفق ACARS وحركات الطيران الحية" style={{ maxWidth: '960px', width: '95%' }}>
         <div className="sectionhead" style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
@@ -148,7 +149,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
         <div style={{ padding: '16px 24px', background: 'var(--panel-subtle)', borderBottom: '1px solid var(--border)', display: 'flex', flexWrap: 'wrap', gap: '16px', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <span className="badge ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
-              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: '#22c55e', display: 'inline-block' }}></span>
+              <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: COLORS.liveDot, display: 'inline-block' }}></span>
               وضع الأتمتة المباشرة: 100% تلقائي (Active)
             </span>
             <span style={{ fontSize: '13px', color: 'var(--muted)' }}>
@@ -188,7 +189,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
 
         <div style={{ padding: '20px 24px', maxHeight: '60vh', overflowY: 'auto' }}>
           {toast && (
-            <div className="notice" role="status" style={{ background: '#ecfdf5', borderColor: '#a7f3d0', color: '#065f46', marginBottom: '16px' }}>
+            <div className="notice" role="status" style={{ background: COLORS.successSurface, borderColor: COLORS.successBorder, color: COLORS.successText, marginBottom: '16px' }}>
               <CheckCircle2 size={16} /> {toast}
             </div>
           )}

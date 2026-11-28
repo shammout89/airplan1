@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { access, failure, requirePermission } from '../../../lib/access';
 import { parseAcarsMessage, ingestAcarsMessage, getAcarsStream, generateSimulatedTelegram } from '../../../lib/acars';
 import { acquireWrite, releaseWrite } from '../../../lib/write-gate';
+import { readWriteBody } from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -51,8 +52,11 @@ export async function POST(req: Request) {
       body = { text: rawText };
     } else {
       try {
-        body = await req.json();
-      } catch {
+        body = await readWriteBody(req);
+      } catch (error) {
+        // A malformed JSON body keeps its previous tolerant behaviour; an
+        // oversized payload must still surface its 413.
+        if ((error as { status?: number })?.status) throw error;
         body = {};
       }
     }
