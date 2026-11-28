@@ -111,7 +111,7 @@ export default function Assemblies({permissions,onChanged}:any){
   return <>
    <tr className={'assembly-row depth-'+depth+' '+colorClass}>
     <td style={{paddingInlineStart:depth*24+12}}>
-     {hasChildren&&<button type="button" className="tree-toggle" onClick={()=>setExpanded(prev=>({...prev,[node.id]:!prev[node.id]}))}>{isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}</button>}
+     {hasChildren&&<button type="button" className="tree-toggle" aria-expanded={isExpanded} aria-label={isExpanded?'طي المكوّن':'توسيع المكوّن'} onClick={()=>setExpanded(prev=>({...prev,[node.id]:!prev[node.id]}))}>{isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}</button>}
      <strong className="mono">{node.code}</strong>
      {node.data.category==='LLP'&&<span className="llp-badge">LLP</span>}
      {node.data.condition==='quarantine'&&<span className="badge soon">حجر</span>}

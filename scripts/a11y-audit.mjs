@@ -17,6 +17,8 @@
 //     so a screen reader announces it when it appears.
 //  8. A result notice rendered conditionally (…&&<p className="notice">) must be a
 //     live region (role="status" / aria-live), because it only exists after an action.
+//  9. A <button> whose click handler flips a boolean (setOpen(!x), setExpanded(p=>({…})))
+//     must expose that state with aria-expanded, aria-pressed or aria-haspopup.
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import {fileURLToPath} from 'node:url';
 import path from 'node:path';
@@ -72,6 +74,7 @@ export function auditAccessibility() {
   let validationMessages = 0;
   let conditionalNotices = 0;
   let liveNotices = 0;
+  let toggleButtons = 0;
   let labels = 0;
   let clicks = 0;
   let interactiveClicks = 0;
@@ -136,6 +139,14 @@ export function auditAccessibility() {
       }
     }
 
+    for (const tag of openTags(text, ['button'])) {
+      if (!/set[A-Z][A-Za-z]*\(\s*(?:!|\w+\s*=>\s*!|\w+\s*=>\s*\()/.test(tag.attrs)) continue;
+      toggleButtons += 1;
+      if (!/\saria-(?:expanded|pressed|haspopup)=/.test(tag.attrs)) {
+        problems.push(`${file}:${lineOf(text, tag.index)} toggle <button> without aria-expanded/aria-pressed`);
+      }
+    }
+
     for (const match of text.matchAll(/<label(\s[^>]*)?>/g)) {
       const attrs = match[1] ?? '';
       if (/\shtmlFor=/.test(attrs)) continue;
@@ -157,7 +168,7 @@ export function auditAccessibility() {
 
   return {
     problems,
-    stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, typedButtons, validationMessages, conditionalNotices, liveNotices, labels},
+    stats: {files: files.length, clicks, interactiveClicks, iconButtons: buttons, typedButtons, validationMessages, conditionalNotices, liveNotices, toggleButtons, labels},
   };
 }
 
@@ -173,6 +184,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `(${stats.interactiveClicks} interactive roles with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared as a non-interactive role), ` +
       `${stats.typedButtons} buttons with an explicit type, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} labels associated, ` +
       `${stats.validationMessages} validation messages and ${stats.liveNotices}/${stats.conditionalNotices} conditional notices announced; ` +
+      `${stats.toggleButtons} toggles expose their state; ` +
       'static source rules only — no browser or screen-reader check',
   );
 }

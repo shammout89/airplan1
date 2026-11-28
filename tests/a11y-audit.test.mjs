@@ -17,6 +17,12 @@ assert.ok(stats.validationMessages >= 7, `only ${stats.validationMessages} valid
 assert.equal(stats.liveNotices, stats.conditionalNotices, 'every conditional notice must be a live region');
 assert.ok(stats.conditionalNotices >= 40, `only ${stats.conditionalNotices} conditional notices found`);
 
+// The eslint plugin must stay enabled: the audit above is our own narrower rule
+// set, and jsx-a11y covers the rules it does not model.
+const eslintConfig = readFileSync(new URL('../eslint.config.mjs', import.meta.url), 'utf8');
+assert.match(eslintConfig, /jsxA11y\.flatConfigs\.recommended\.rules/, 'jsx-a11y recommended rules must be applied to app/');
+assert.equal((eslintConfig.match(/"jsx-a11y\/[a-z-]+": "off"/g) ?? []).length, 2, 'only the two documented jsx-a11y overrides may be off');
+
 const layout = readFileSync(new URL('../app/layout.tsx', import.meta.url), 'utf8');
 assert.match(layout, /<html[^>]*\slang=/, 'document root must declare lang');
 assert.match(layout, /<html[^>]*\sdir=/, 'document root must declare dir');
@@ -26,7 +32,7 @@ assert.match(damage, /onKeyDown=\{placeByKeyboard\}/, 'damage map must keep its 
 assert.match(damage, /'ArrowLeft'|ArrowLeft:/, 'damage map must keep arrow-key movement');
 
 console.log(
-  `${11} accessibility checks passed: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
+  `${13} accessibility checks passed: ${stats.files} TSX files, ${stats.clicks} click handlers on non-interactive elements ` +
     `(${stats.interactiveClicks} with a keyboard path, ${stats.clicks - stats.interactiveClicks} declared non-interactive), ` +
     `${stats.typedButtons} buttons typed, ${stats.iconButtons} labelled icon-only buttons, ${stats.labels} associated labels, ` +
     `${stats.validationMessages} alert messages, ${stats.liveNotices}/${stats.conditionalNotices} notices announced, lang/dir declared ` +

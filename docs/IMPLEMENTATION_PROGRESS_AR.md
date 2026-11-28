@@ -1,5 +1,13 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة الخامسة عشرة) — P2 #16 إغلاق: jsx-a11y مفعّل و0 مخالفة
+
+- **قياس:** 8 مخالفات فقط في `app/` (5 no-autofocus، 1 no-redundant-roles، 1 no-noninteractive-element-interactions، 1 click-events-have-key-events).
+- **إصلاح/تفعيل:** حُذف `role="region"` الزائد؛ فُعّلت القواعد الموصى بها في `eslint.config.mjs` مع 3 استثناءات موثّقة (autoFocus، نقرة الخلفية، onKeyDown لمعالج Escape). النتيجة: 0 مخالفة jsx-a11y و`lint:gate` 3247/193 بلا تغيير.
+- **حالات الفتح:** 3 أزرار تبديل (شجرة التجميعات، منتقي الوثيقة، الأرشيف) أُعلنت `aria-expanded`/`aria-haspopup`؛ قاعدة جديدة ترفض `<button>` يقلب حالة `set*` بلا حالة معلنة (6 مفاتيح، اختبار فشل ناجح).
+- **الأدلة:** `check:a11y` نجح؛ `tests/a11y-audit.test.mjs` = 13؛ `tsc` = 0؛ `build:docker` (`811268e4…`)؛ `test:coverage` = 0 فشل + 281 HTTP + 75.09%.
+- **لم يُنفَّذ:** لا متصفح/قارئ شاشة؛ الاستثناءات الثلاثة قرارات APG غير مُختبَرة تشغيلياً.
+
 ## 2026-11-27 (الجلسة الرابعة عشرة) — P2 #16 تكملة: إعلان النتائج (live regions)
 
 - **نُفِّذ:** 7 رسائل تحقق → `role="alert"` (Assemblies ×2، AssemblyWizard ×2، Operations، Services، TaskFormWizard)؛ 18 شريط نتيجة شرطي → `role="status"`؛ المجموع 48/48 إشعاراً شرطياً بمنطقة حيّة. الإشعارات الثابتة تُركت بلا role عن قصد وموثّق.

@@ -66,7 +66,7 @@ export default function DocumentReferenceField({
    <input type="text" aria-label={label} value={value} required={required} disabled={disabled} placeholder={placeholder}
     onChange={e=>onChange(e.target.value,documentVersionId)}
     className={linkedDoc?'doc-ref-linked':''}/>
-   {!disabled&&<button type="button" className="doc-ref-link-btn" onClick={()=>setShowPicker(!showPicker)} title="ربط وثيقة من المكتبة">
+   {!disabled&&<button type="button" className="doc-ref-link-btn" aria-expanded={showPicker} aria-haspopup="dialog" onClick={()=>setShowPicker(!showPicker)} title="ربط وثيقة من المكتبة">
     <Link2 size={14}/> ربط
    </button>}
   </div>

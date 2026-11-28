@@ -309,7 +309,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.</p></div>
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
   <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title="تصدير مصفوفة الامتثال للسلطة التنظيمية"><Download size={15}/> تصدير CSV</button>
-  {!!archived.length&&<button type="button" className="secondary" onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?'إخفاء الأرشيف':'الأرشيف ('+archived.length+')'}</button>}
+  {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?'إخفاء الأرشيف':'الأرشيف ('+archived.length+')'}</button>}
   {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setModal(emptyDirective())}}><Plus size={16}/> إضافة توجيه</button>}
  </div></div>
  {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
