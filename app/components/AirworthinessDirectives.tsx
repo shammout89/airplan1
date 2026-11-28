@@ -1,6 +1,6 @@
 'use client';
-import {type FormEvent,useEffect,useMemo,useState} from 'react';
-import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,type LucideIcon} from 'lucide-react';
+import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
+import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
 import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies} from '../../lib/fleet-compliance';
@@ -15,7 +15,8 @@ interface DirectiveData{
  applicableModels:string[];
  complianceMethod:string;
  sourceReference:string;
- sourceDocumentVersionId?:string;
+ fileVersionId?:string;
+ file?:{name:string;size?:number;type?:string;digest?:string}|null;
  authority?:string;
  revision?:string;
  complianceCategory?:string;
@@ -67,7 +68,8 @@ interface DirectiveModalState{
  recurringIntervalDays:string;
  supersedesNumber:string;
  sourceReference:string;
- sourceDocumentVersionId:string;
+ fileVersionId?:string;
+ file?:{name:string;size?:number;type?:string;digest?:string}|null;
  complianceMethod:string;
 }
 interface ComplianceModalState{
@@ -89,7 +91,7 @@ const statusColors:Record<string,string>={compliant:COLORS.success,in_progress:C
 const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 const dueLabels:Record<string,string>={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
 const stateLabels:Record<string,string>={active:'ساري',superseded:'مُستبدل بإصدار أحدث',cancelled:'ملغى من الجهة المصدرة'};
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModelsText:'',recurring:false,recurringIntervalDays:'',supersedesNumber:'',sourceReference:'',sourceDocumentVersionId:'',complianceMethod:''});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModelsText:'',recurring:false,recurringIntervalDays:'',supersedesNumber:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:''});
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){
  const [view,setView]=useState<ViewState|null>(null);
@@ -105,7 +107,14 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [aircraftFilter,setAircraftFilter]=useState('all');
  const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
+ // 0.55.0 — مستند المصدر المرفوع: نفس نظام مرفقات الشهادات (سحب وإفلات، PDF/JPG/PNG، ≤10MB)
+ const [adFile,setAdFile]=useState<File|null>(null);
+ const [adDrag,setAdDrag]=useState(false);
+ const adFileRef=useRef<HTMLInputElement|null>(null);
  const can=permissions.includes('manage_technical');
+
+ const AD_DOC_TYPES=['application/pdf','image/jpeg','image/png'];
+ function acceptAdFile(f:File){setModalError('');try{if(!AD_DOC_TYPES.includes(f.type))throw Error('نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG');if(f.size<=0)throw Error('الملف فارغ');if(f.size>10485760)throw Error('حجم الملف يتجاوز 10 ميجابايت');setAdFile(f)}catch(err){setModalError(err instanceof Error?err.message:String(err));if(adFileRef.current)adFileRef.current.value='';setAdFile(null)}}
 
  async function load(){
   try{
@@ -168,6 +177,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  async function save(e:FormEvent){
   e.preventDefault();setBusy(true);setModalError('');
   try{
+   if(!modal!.id&&!adFile){setModalError('أرفق ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)');return}
    const data:DirectiveData={
     directiveNumber:modal!.directiveNumber,
     directiveType:modal!.directiveType,
@@ -176,18 +186,19 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     subject:modal!.subject,
     applicableModels:modal!.applicableModelsText.split(',').map(m=>m.trim()).filter(Boolean),
     complianceMethod:modal!.complianceMethod,
-    sourceReference:modal!.sourceReference,
+    sourceReference:adFile?adFile.name:(modal!.sourceReference||''),
     authority:modal!.authority,revision:modal!.revision,complianceCategory:modal!.complianceCategory,
     recurring:modal!.recurring,recurringIntervalDays:modal!.recurring?Number(modal!.recurringIntervalDays||0):0,
     supersedesNumber:modal!.supersedesNumber,
-    sourceDocumentVersionId:modal!.sourceDocumentVersionId,
+    ...(modal!.fileVersionId&&!adFile?{fileVersionId:modal!.fileVersionId,file:modal!.file||null}:{}),
    };
-   const payload:{[k:string]:any}={data,state:modal!.state};
-   if(modal!.id){payload.id=modal!.id;payload.etag=modal!.etag||''}
-   const r=await apiFetch('/api/airworthiness-directives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const meta:{[k:string]:any}={data,state:modal!.state};
+   if(modal!.id){meta.id=modal!.id;meta.etag=modal!.etag||''}
+   // 0.55.0 — الحفظ يرسل FormData عند وجود مستند بدل JSON حتى ينتقل الملف بأمان؛ مسار JSON القديم يبقى للتوافق (تعديل توجيه قديم بلا ملف)
+   const r=await apiFetch('/api/airworthiness-directives',adFile?{method:'POST',body:(()=>{const fd=new FormData();fd.append('payload',JSON.stringify(meta));fd.append('file',adFile,adFile.name);return fd})()}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});
    const j=await r.json() as {error?:string};
    if(!r.ok)throw Error(j.error||'تعذر حفظ التوجيه');
-   setModal(null);
+   setModal(null);setAdFile(null);
    await load();await onChanged();
    setToast(modal!.id?'تم تحديث التوجيه':'تم حفظ التوجيه');setTimeout(()=>setToast(''),3000);
   }catch(e:unknown){setModalError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
@@ -231,14 +242,14 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
 
  function openEditModal(row:MatrixRow){
   const d=row.directive.data;
-  setModalError('');
+  setModalError('');setAdFile(null);setAdDrag(false);
   setModal({
    id:row.directive.id,etag:row.directive.etag||'',state:row.directive.state||'active',
    directiveNumber:d.directiveNumber,directiveType:d.directiveType,issueDate:d.issueDate,deadline:d.deadline||'',subject:d.subject,
    authority:d.authority||'',revision:d.revision||'',complianceCategory:d.complianceCategory||'',
    applicableModelsText:(d.applicableModels||[]).join(', '),
    recurring:d.recurring===true,recurringIntervalDays:d.recurringIntervalDays?String(d.recurringIntervalDays):'',
-   supersedesNumber:d.supersedesNumber||'',sourceReference:d.sourceReference||'',sourceDocumentVersionId:d.sourceDocumentVersionId||'',
+   supersedesNumber:d.supersedesNumber||'',sourceReference:d.sourceReference||'',fileVersionId:d.fileVersionId||'',file:d.file||null,
    complianceMethod:d.complianceMethod||'',
   });
  }
@@ -310,7 +321,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
   <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title="تصدير مصفوفة الامتثال للسلطة التنظيمية"><Download size={15}/> تصدير CSV</button>
   {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?'إخفاء الأرشيف':'الأرشيف ('+archived.length+')'}</button>}
-  {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setModal(emptyDirective())}}><Plus size={16}/> إضافة توجيه</button>}
+  {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setAdFile(null);setAdDrag(false);setModal(emptyDirective())}}><Plus size={16}/> إضافة توجيه</button>}
  </div></div>
  {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
  {!view?<p role="status">جارٍ التحميل…</p>:<>
@@ -333,7 +344,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?'لا نتائج مطابقة للتصفية':'لا توجد توجيهات بعد'}</h3><p>{matrix.length?'عدّل البحث أو الفلاتر لعرض التوجيهات.':'أضف أول توجيه إلزامي لبدء تتبّع الامتثال.'}</p></div>:
  <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>النوع</th><th>الموضوع</th><th>الجهة</th><th>الفئة</th><th>الإصدار</th><th>الموعد</th><th>الاستحقاق القادم</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
  <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCell=row.aircraft.map(c=>c.forecast).filter(f=>f?.nextDueDate).sort((a,b)=>String(a!.nextDueDate)<String(b!.nextDueDate)?-1:1)[0];const models=(d.applicableModels||[]).join('، ');return <tr key={row.directive.id}>
-  <td><strong className="mono">{d.directiveNumber}</strong>{d.recurring===true&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {d.recurringIntervalDays}ي</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>تطبق على: {models}</small>}</td>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title="المستند المصدر المرفق" aria-label={`المستند المصدر المرفق للتوجيه ${d.directiveNumber}`} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{d.recurring===true&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {d.recurringIntervalDays}ي</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>تطبق على: {models}</small>}</td>
   <td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
   <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
   <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
@@ -351,7 +362,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}><div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}>{/* قفل المالك 0.55.0: نموذج «توجيه إلزامي» (إضافة/تعديل التوجيه) مقفل — حقل «مرجع المصدر» رفع ملف إلزامي (استبدال كامل للنص والربط بإذن المالك الصريح بنمط 0.54.0)؛ أي تعديل على هيكل النموذج أو سلوك الرفع أو الحمولة يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={save} autoComplete="off"><fieldset className="formfieldset" disabled={busy}>
  <div className="formgrid ad-form">
@@ -371,10 +382,10 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label className={modal.id?'':'ad-wide'}>يحل محل التوجيه<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
   {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:COLORS.muted}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
   <p className="ad-form-sec">المصدر وطريقة الامتثال</p>
-  <div className="ad-wide"><DocumentReferenceField label="مرجع المصدر" required value={modal.sourceReference||''} documentVersionId={modal.sourceDocumentVersionId||''} onChange={(text:string,docVersionId:string)=>setModal({...modal,sourceReference:text,sourceDocumentVersionId:docVersionId})}/></div>
+  <div className="ad-wide"><label className={adDrag?'cert-file-upload dragover':'cert-file-upload'} onDragOver={e=>{e.preventDefault();setAdDrag(true)}} onDragLeave={()=>setAdDrag(false)} onDrop={e=>{e.preventDefault();setAdDrag(false);const f=e.dataTransfer.files?.[0];if(f)acceptAdFile(f)}}><input ref={adFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>{const f=e.target.files?.[0];if(f)acceptAdFile(f)}} disabled={busy} aria-label="مستند مصدر التوجيه"/><span className="cert-file-upload-label"><Upload size={16}/> {adFile?'الملف المختار: '+adFile.name:(modal.id?'اختر ملفًا جديدًا لاستبدال المستند الحالي (اختياري عند التعديل)':'اختر ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)')}<span className="required-mark" aria-hidden="true"> *</span></span><small className="hint" style={{marginTop:6}}>أو اسحب الملف وأفلته هنا</small></label>{modal.id&&modal.file&&!adFile&&<div className="doc-ref-linked-info"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(modal.fileVersionId||'')} target="_blank" rel="noreferrer">{modal.file.name}</a><span>{Math.round(Number(modal.file.size||0)/1024)} كيلوبايت</span></div>}</div>
   <label className="ad-wide">طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </div>
- </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.id?'حفظ التغييرات':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setModalError('')}}>إلغاء</button></div></form></section></div>}
+ </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.id?'حفظ التغييرات':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>إلغاء</button></div></form></section></div>}
  {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={`امتثال ${complianceModal.directiveNumber} للطائرة ${complianceModal.aircraftName}`}><div className="sectionhead"><div><h2>امتثال التوجيه {complianceModal.directiveNumber}</h2><p className="hint">الطائرة: <span className="mono">{complianceModal.aircraftName}</span></p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>

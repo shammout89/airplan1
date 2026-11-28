@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+
 import {build} from 'esbuild';
 import {mkdir} from 'node:fs/promises';
 import React,{act} from 'react';
@@ -169,7 +170,7 @@ function buildCompliancePayload(){
 
 globalThis.fetch=async(url,init)=>{
  const u=new URL(String(url),'https://test.local');
- requests.push({method:init?.method||'GET',path:u.pathname,body:init?.body?JSON.parse(String(init.body)):null});
+ requests.push({method:init?.method||'GET',path:u.pathname,body:init&&init.body&&typeof init.body?.get==='function'?{form:true,payload:JSON.parse(init.body.get('payload')||'{}'),file:init.body.get('file')?.name||null}:init.body?JSON.parse(String(init.body)):null});
  if(u.pathname==='/api/documents'){
   return Response.json({documents:[{id:'doc-1',code:'DOC-AD',data:{title:'ملف التوجيه'}}],versions:[{id:'ver-1',document_id:'doc-1',revision:'R1',file_name:'easa-ad.pdf',published:'2026-10-01',digest:'abc'}]});
  }
@@ -194,7 +195,9 @@ globalThis.fetch=async(url,init)=>{
   return Response.json({ok:true});
  }
  if(u.pathname==='/api/airworthiness-directives'&&init?.method==='POST'){
-  const body=JSON.parse(String(init.body));
+  // 0.55.0 — الـ stub يحاكي الخادم: فك multipart عند وجود ملف وتسجيل بيانات النسخة، أو عقد JSON القديم كما هو
+  const isForm=init.body&&typeof init.body.get==='function';
+  const body=isForm?JSON.parse(init.body.get('payload')||'{}'):JSON.parse(String(init.body));
   if(body.id){
    const d=directives.find(x=>x.id===body.id);
    assert.ok(d,'editing a missing directive must fail');
@@ -204,8 +207,10 @@ globalThis.fetch=async(url,init)=>{
    return Response.json({ok:true,id:d.id});
   }
   const valid=normalizeDirective(body.data||body,null,body.state);
-  directives.push({id:'ad-'+(directives.length+1),kind:'ad_directive',code:valid.code,state:valid.state,etag:'etag-'+(etagSeq++),data:valid});
-  return Response.json({ok:true});
+  const created={id:'ad-'+(directives.length+1),kind:'ad_directive',code:valid.code,state:valid.state,etag:'etag-'+(etagSeq++),data:valid};
+  if(isForm)created.data={...valid,fileVersionId:'ver-ad-'+created.id,file:{name:init.body.get('file')?.name||'source.pdf',size:37,type:'application/pdf',digest:'synthetic-ad-digest'}};
+  directives.push(created);
+  return Response.json({ok:true,id:created.id});
  }
  throw Error('Unexpected request: '+u.pathname);
 };
@@ -300,7 +305,7 @@ try{
   fireEvent.change(getByLabelText(addDialog,/الطرازات المنطبقة/),{target:{value:'A320, A321'}});
  });
  await act(async()=>{
-  fireEvent.change(getByLabelText(addDialog,'مرجع المصدر'),{target:{value:'Airbus SB A320-27-1234'}});
+  fireEvent.change(getByLabelText(addDialog,'مستند مصدر التوجيه'),{target:{files:[new File(['%PDF-1.4 synthetic directive source document'],'sb-source.pdf',{type:'application/pdf'})]}});
   fireEvent.change(addDialog.querySelector('textarea'),{target:{value:'تحديث برمجي خلال التوقف المجدول'}});
  });
  await act(async()=>{
@@ -310,13 +315,17 @@ try{
   assert.equal(queryByRole(win.document,'dialog'),null);
   assert(win.document.body.textContent.includes('SB-2026-07'));
  });
- const sbPost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&!r.body.id).at(-1);
- assert.equal(sbPost.body.data.authority,'Airbus');
- assert.equal(sbPost.body.data.complianceCategory,'modification');
- assert.deepEqual(sbPost.body.data.applicableModels,['A320','A321']);
- assert.equal(sbPost.body.state,'active');
+ // 0.55.0 — الحفظ يمر عبر multipart عند وجود ملف: حمولة payload نصية والملف مرفق باسمه
+ const sbPost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&!(r.body&&(r.body.id||(r.body.payload&&r.body.payload.id)))).at(-1);
+ assert.equal(sbPost.body.file,'sb-source.pdf');
+ assert.equal(sbPost.body.payload.data.authority,'Airbus');
+ assert.equal(sbPost.body.payload.data.complianceCategory,'modification');
+ assert.deepEqual(sbPost.body.payload.data.applicableModels,['A320','A321']);
+ assert.equal(sbPost.body.payload.state,'active');
+ assert.equal(sbPost.body.payload.data.sourceReference,'sb-source.pdf');
 
- // 0.18.0: search filter hides the non-matching directive row
+ 
+// 0.18.0: search filter hides the non-matching directive row
  const searchInput=getByLabelText(win.document,'بحث في التوجيهات');
  await act(async()=>{fireEvent.change(searchInput,{target:{value:'SB-2026-07'}})});
  assert(!win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
@@ -330,7 +339,8 @@ try{
  await act(async()=>{fireEvent.change(typeFilter,{target:{value:'all'}})});
  assert(win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
 
- // 0.18.0: edit directive — new revision metadata and lifecycle (supersede → archive → restore)
+ 
+// 0.18.0: edit directive — new revision metadata and lifecycle (supersede → archive → restore)
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تعديل التوجيه AD-2026-01'))});
  const editDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  assert(editDialog.textContent.includes('تعديل التوجيه'));
@@ -362,7 +372,8 @@ try{
  const restorePost=requests.filter(r=>r.method==='POST'&&r.path==='/api/airworthiness-directives'&&r.body.id).at(-1);
  assert.equal(restorePost.body.state,'active');
 
- // Read-only user can inspect compliance details in modal, cannot save
+ 
+// Read-only user can inspect compliance details in modal, cannot save
  await act(async()=>{
   root.render(React.createElement(AirworthinessDirectives,{
    permissions:['read'],
@@ -377,7 +388,8 @@ try{
  await act(async()=>{fireEvent.keyDown(win.window,{key:'Escape'})});
  assert.equal(queryByRole(win.document,'dialog'),null);
 
- console.log('31 AirworthinessDirectives checks passed: matrix load, compliant modal validation, directive creation with management fields, forecasting KPIs, filters, lifecycle supersede/restore, and read-only inspection.');
+ 
+console.log('33 AirworthinessDirectives checks passed (0.55.0 source-document upload): matrix load, compliant modal validation, directive creation with management fields, forecasting KPIs, filters, lifecycle supersede/restore, and read-only inspection.');
 }finally{
  await act(async()=>root.unmount());
  win.close();

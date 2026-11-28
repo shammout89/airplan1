@@ -258,6 +258,20 @@ try{
   const adMatrixAfter=await (await request('/api/airworthiness-directives/compliance',{cookie:ownerCookie})).json();
   assert(!adMatrixAfter.matrix.some(r=>r.directive.id===recurring.id));
   assert(adMatrixAfter.archived.some(d=>d.id===recurring.id));
+  // 0.55.0 — مستند مصدر التوجيه: إنشاء multipart، المرجع من اسم الملف، صف نسخة موثق بالبصمة، واستبدال يحدّث الصف نفسه
+  const adBytes=Buffer.from('%PDF-1.4\n% synthetic directive source document\n%%EOF\n');
+  const adUpload=new FormData();adUpload.set('payload',JSON.stringify({state:'active',data:{directiveNumber:'SYN-AD-DOC',directiveType:'ad',issueDate:'2026-03-01',subject:'توجيه تجريبي بمستند مصدر مرفوع',applicableModels:['A320'],complianceMethod:'فحص وفق المستند المصدر المرفق',sourceReference:'SYNTHETIC AUTHORITY AD 2026-03'}}));adUpload.set('file',new Blob([adBytes],{type:'application/pdf'}),'ad-source.pdf');
+  const adDoc=await (await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,form:adUpload})).json();assert(adDoc.id);
+  const adRow=(await (await request('/api/airworthiness-directives',{cookie:ownerCookie})).json()).directives.find(d=>d.id===adDoc.id);assert(adRow);
+  assert.equal(adRow.data.sourceReference,'ad-source.pdf');assert(adRow.data.fileVersionId&&adRow.data.file&&adRow.data.file.name==='ad-source.pdf');assert.equal(adRow.data.file.size,adBytes.length);
+  assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+adRow.data.fileVersionId,{cookie:ownerCookie})).arrayBuffer()),adBytes);
+  const adBytes2=Buffer.from('%PDF-1.4\n% replaced directive source document\n%%EOF\n');
+  const adUpload2=new FormData();adUpload2.set('payload',JSON.stringify({id:adDoc.id,etag:adRow.etag,state:'active',data:{...adRow.data}}));adUpload2.set('file',new Blob([adBytes2],{type:'application/pdf'}),'ad-source-replaced.pdf');
+  await request('/api/airworthiness-directives',{cookie:ownerCookie,headers:guard,form:adUpload2});
+  const adRow2=(await (await request('/api/airworthiness-directives',{cookie:ownerCookie})).json()).directives.find(d=>d.id===adDoc.id);
+  assert.equal(adRow2.data.sourceReference,'ad-source-replaced.pdf');assert.equal(adRow2.data.fileVersionId,adRow.data.fileVersionId);
+  assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+adRow2.data.fileVersionId,{cookie:ownerCookie})).arrayBuffer()),adBytes2);
+  const adDigest=createHash('sha256').update(adBytes2).digest('hex');
   const certBytes=Buffer.from('%PDF-1.4\n% synthetic aircraft certificate\n%%EOF\n'),certUpload=new FormData();certUpload.set('file',new Blob([certBytes],{type:'application/pdf'}),'certificate.pdf');certUpload.set('aircraftId',plane.id);certUpload.set('certificateType','cofa');certUpload.set('certificateNumber','SYN-CERT-001');certUpload.set('issueDate','2025-01-01');certUpload.set('expiryDate','2027-01-01');certUpload.set('issuingAuthority','gcaa');certUpload.set('notes','شهادة تجريبية');
   const cert=await (await request('/api/aircraft-certificates',{cookie:ownerCookie,headers:guard,form:certUpload})).json();assert(cert.id);
   const certRow=(await (await request('/api/aircraft-certificates?aircraftId='+plane.id,{cookie:ownerCookie})).json()).certificates.find(c=>c.id===cert.id);assert.equal(certRow.status,'valid');const certVersionId=certRow.file.versionId;assert(certVersionId);
@@ -268,7 +282,7 @@ try{
   assert.equal(certRow2.file.versionId,certVersionId);assert.equal(certRow2.file.size,certBytes2.length);
   assert.deepEqual(Buffer.from(await (await request('/api/documents?version='+certVersionId,{cookie:ownerCookie})).arrayBuffer()),certBytes2);
   const certDigest=createHash('sha256').update(certBytes2).digest('hex');
-  const backup=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'create'}})).json();assert.equal(backup.manifest.files.length,2);assert(backup.manifest.files.some(f=>f.digest===version.digest));assert(backup.manifest.files.some(f=>f.digest===certDigest));assert.equal(backup.digest.length,64);
+  const backup=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'create'}})).json();assert.equal(backup.manifest.files.length,3);assert(backup.manifest.files.some(f=>f.digest===version.digest));assert(backup.manifest.files.some(f=>f.digest===certDigest));assert(backup.manifest.files.some(f=>f.digest===adDigest));assert.equal(backup.digest.length,64);
   const drill=await (await request('/api/recovery',{cookie:ownerCookie,body:{action:'drill',backupId:backup.id}})).json();assert.equal(drill.state,'verified');
   const team=await (await request('/api/team',{cookie:ownerCookie})).json(),member=team.members.find(m=>m.email==='viewer@example.test');
   await request('/api/team',{cookie:ownerCookie,headers:guard,body:{id:member.id,role:'viewer',state:'disabled'}});

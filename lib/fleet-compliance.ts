@@ -71,6 +71,16 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  // provides it, so records stored by 0.17.1 (without these keys) still canonical-match the
  // backup validator unchanged.
  const result:{[k:string]:any}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
+ // 0.55.0 — مستند المصدر المرفوع: مفاتيح نسخة الوثيقة وبياناتها، تُكتب فقط عند وجود ملف مرفوع
+ // (مسار multipart). مرفوضة جزئياً أو مشوهة فشل واضح لا إسقاط صامت، حتى يبقى مطابقة
+ // canonical في مدقق النسخ الاحتياطي صادقة للصفوف المخزنة فعلاً.
+ if(raw.fileVersionId!=null&&raw.fileVersionId!==''){
+  if(typeof raw.fileVersionId!=='string')throw Error('مرجع ملف المصدر غير صالح');
+  result.fileVersionId=raw.fileVersionId;
+  const f=raw.file;
+  if(!f||typeof f!=='object'||typeof f.name!=='string'||!f.name||typeof f.size!=='number'||typeof f.type!=='string'||typeof f.digest!=='string')throw Error('بيانات ملف المصدر غير مكتملة');
+  result.file={name:f.name,size:f.size,type:f.type,digest:f.digest};
+ }
  if(typeof raw.authority==='string'){const authority=raw.authority.trim();if(authority&&!text(authority,2,150))throw Error('الجهة المصدرة غير صالحة (2-150 حرف)');result.authority=authority}
  if(typeof raw.revision==='string'){const revision=raw.revision.trim();if(revision&&!text(revision,1,40))throw Error('رقم/حرف إصدار التوجيه غير صالح (1-40 حرف)');result.revision=revision}
  if(typeof raw.complianceCategory==='string'){const category=raw.complianceCategory.trim();if(category&&!adComplianceCategories.some(c=>c.id===category))throw Error('فئة الامتثال غير صالحة');result.complianceCategory=category}
