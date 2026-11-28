@@ -22,6 +22,8 @@ jobs:
       - run: npm run check:consistency
       - run: npm run check:tokens
       - run: npm run check:a11y
+      - run: npm run check:api-spec
+      - run: npm run check:sbom
       - run: docker compose config --quiet
       - run: npm run build:docker
       - run: npm run test:coverage
