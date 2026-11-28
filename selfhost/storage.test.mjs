@@ -86,5 +86,27 @@ try{
   await migrate(db);
   assert.equal(await (await bucket.get('backup/key')).text(),'original');
   assert.equal((await new LocalAuth(db).login(owner.email,'Synthetic-owner!456','127.0.0.1')).user.id,owner.id);
-  console.log('PASS: local SQL atomicity, migration guards, private object integrity, independent backup files, owner bootstrap, enrollment, sessions, revocation, rate limits and restart persistence.');
+  // The async transaction is the seam a PostgreSQL driver will sit behind, so
+  // its two guarantees are asserted explicitly here.
+  await db.exec('CREATE TABLE IF NOT EXISTS _seam_probe(v TEXT)');
+  const order=[];
+  const inside=db.transaction(async d=>{
+    await d.prepare("INSERT INTO _seam_probe(v) VALUES('a')").bind().run();
+    order.push('start');
+    await new Promise(resolve=>setTimeout(resolve,20));
+    order.push('end');
+  });
+  const outside=(async()=>{
+    await new Promise(resolve=>setTimeout(resolve,5));
+    await db.prepare("INSERT INTO _seam_probe(v) VALUES('b')").bind().run();
+    order.push('outside');
+  })();
+  await Promise.all([inside,outside]);
+  assert.equal(order.join(','),'start,end,outside','a concurrent statement must wait for the open transaction');
+  assert.equal((await db.prepare('SELECT count(*) n FROM _seam_probe').first()).n,2,'both writes land after the transaction closes');
+  const rollback=db.transaction(async d=>{await d.prepare("INSERT INTO _seam_probe(v) VALUES('c')").bind().run();throw Error('abort')});
+  await assert.rejects(rollback,/abort/);
+  assert.equal((await db.prepare('SELECT count(*) n FROM _seam_probe').first()).n,2,'a failed transaction leaves nothing behind');
+  assert.equal(db.openTransaction,null,'the lock must be released after a failure');
+  console.log('PASS: local SQL atomicity, serialized async transactions, migration guards, private object integrity, independent backup files, owner bootstrap, enrollment, sessions, revocation, rate limits and restart persistence.');
 }finally{db.close();await rm(directory,{recursive:true,force:true})}

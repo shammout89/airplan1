@@ -4,6 +4,13 @@ import {mkdirSync,chmodSync} from 'node:fs';
 import {readFile,writeFile,rename,open} from 'node:fs/promises';
 import path from 'node:path';
 import {createHash,randomUUID} from 'node:crypto';
+import {AsyncLocalStorage} from 'node:async_hooks';
+
+// Marks the statements that belong to the transaction currently running, so a
+// concurrent request cannot slip a statement inside someone else's
+// BEGIN IMMEDIATE. This is what makes an asynchronous driver safe to put
+// behind this facade later (see docs/P3_POSTGRES_PLAN_AR.md, stage A).
+const transactionScope=new AsyncLocalStorage();
 
 const plain=row=>row?Object.fromEntries(Object.entries(row)):null;
 const binding=value=>{if(value===undefined)throw Error('Undefined SQL binding');if(typeof value==='boolean')return Number(value);if(value instanceof ArrayBuffer)return new Uint8Array(value);return value};
@@ -20,14 +27,31 @@ class LocalStatement{
   const last=this.db.sqlite.prepare('SELECT last_insert_rowid() n').get().n;
   return {success:true,results:result,meta:{changes:Number(after-before),last_row_id:Number(last),duration:performance.now()-start,rows_read:result.length,rows_written:Number(after-before),changed_db:after!==before}};
  }
- async all(){return this._execute()}
- async run(){return this._execute('run')}
- async first(column){const row=this._execute('first');if(column===undefined)return row;if(row&&!Object.hasOwn(row,column))throw Error('Column not found');return row?.[column]??null}
- async raw(options){const values=this._execute('raw');if(options?.columnNames){const statement=this.db.sqlite.prepare(this.sql);return [statement.columns().map(c=>c.name),...values]}return values}
+ async all(){await this.db.awaitTurn();return this._execute()}
+ async run(){await this.db.awaitTurn();return this._execute('run')}
+ async first(column){await this.db.awaitTurn();const row=this._execute('first');if(column===undefined)return row;if(row&&!Object.hasOwn(row,column))throw Error('Column not found');return row?.[column]??null}
+ async raw(options){await this.db.awaitTurn();const values=this._execute('raw');if(options?.columnNames){const statement=this.db.sqlite.prepare(this.sql);return [statement.columns().map(c=>c.name),...values]}return values}
 }
 export class LocalDatabase{
  constructor(filename){mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});this.filename=filename;this.sqlite=new DatabaseSync(filename,{timeout:5000});this.sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');chmodSync(filename,0o600);if(AuditIntegrity.exists(this.sqlite))new AuditIntegrity(this)}
  prepare(sql){return new LocalStatement(this,sql)}
+ async transaction(fn){
+  while(this.openTransaction)await this.openTransaction.promise;
+  this.auditIntegrity?.checkpoint();
+  this.sqlite.exec('BEGIN IMMEDIATE');
+  const token={};let release;
+  this.openTransaction={token,promise:new Promise(resolve=>{release=resolve})};
+  try{
+   const result=await transactionScope.run(token,()=>fn(this));
+   this.sqlite.exec('COMMIT');this.auditCheckpointAfterCommit();
+   return result;
+  }catch(error){try{this.sqlite.exec('ROLLBACK')}catch{}throw error}
+  finally{this.openTransaction=null;release()}
+ }
+ async awaitTurn(){
+  const open=this.openTransaction;
+  if(open&&transactionScope.getStore()!==open.token)await open.promise;
+ }
  auditCheckpointAfterCommit(){try{this.auditIntegrity?.checkpoint()}catch(e){this.auditIntegrity.lastError=String(e.message);console.error('Audit anchor update failed; the signed database commit was retained')}}
  async batch(statements){this.auditIntegrity?.checkpoint();this.sqlite.exec('BEGIN IMMEDIATE');try{const results=statements.map(statement=>{if(statement.db!==this)throw Error('Mixed database batch');return statement._execute()});this.sqlite.exec('COMMIT');this.auditCheckpointAfterCommit();return results}catch(error){if(this.sqlite.isTransaction)this.sqlite.exec('ROLLBACK');throw error}}
  async exec(sql){const start=performance.now();this.auditIntegrity?.checkpoint();this.sqlite.exec(sql);if(!this.sqlite.isTransaction)this.auditCheckpointAfterCommit();return {count:1,duration:performance.now()-start}}

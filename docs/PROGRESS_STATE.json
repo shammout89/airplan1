@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-27T18:30:00.000Z",
+  "updatedAt": "2026-11-27T19:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "p3-db-seam-stage-a-started",
+  "currentPhase": "p3-db-seam-async-transaction",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings; the baseline ratchet forbids growth).",
@@ -693,7 +693,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A of the PostgreSQL plan has started: sso.mjs and server.mjs now reach SQLite through the async LocalDatabase facade, and scripts/db-seam.mjs ratchets the remaining 119 direct sites in CI (auth.mjs holds 76 of them). Next: convert auth.mjs to async facade calls, then Stage B needs a real PostgreSQL server (none exists here).",
+  "nextAction": "Stage A: selfhost/storage.mjs now offers db.transaction(async fn) that serializes transactions and gates every facade statement through AsyncLocalStorage, proven by three new storage checks. Next: convert auth.mjs (76 direct sites and its public owner/user/membership/session signatures) to await the facade, updating server.mjs and the tests together; stages B-E still need a real PostgreSQL server.",
   "checkpoints": [
     {
       "id": "p2-extracted-field-indexes",
