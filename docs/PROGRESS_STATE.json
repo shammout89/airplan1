@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-27T20:15:00.000Z",
+  "updatedAt": "2026-11-27T22:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "p3-db-seam-stage-a-scim",
+  "currentPhase": "p3-db-seam-stage-a-auth",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings; the baseline ratchet forbids growth).",
@@ -693,8 +693,40 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A: ScimStore now uses only the async facade (110 direct sites remain, down from 119; 28 through the facade). Next is auth.mjs: 76 direct sites plus owner/user/membership/session/audit/requireOwner becoming async, which must be done in one pass with server.mjs and the accounts, mfa, sso and http tests, because an unawaited predicate like if(!user.enabled) would silently pass on a Promise. Stages B-E still need a real PostgreSQL server.",
+  "nextAction": "Stage A is essentially complete: LocalAuth, ScimStore, SSO audit and the server health/epoch paths all use the async facade (34 direct SQLite sites remain, down from 119, mostly mfa.mjs, audit-integrity.mjs and constructor DDL). Next: migrate mfa.mjs (9) and services.mjs (4), then start stage B of docs/P3_POSTGRES_PLAN_AR.md, which needs a real PostgreSQL server that this environment does not have.",
   "checkpoints": [
+    {
+      "id": "p3-db-seam-stage-a-auth",
+      "status": "software_verified",
+      "at": "2026-11-27T22:30:00.000Z",
+      "evidence": "docs/P3_POSTGRES_PLAN_AR.md",
+      "results": {
+        "typescript": "passed",
+        "regressionGroups": 72,
+        "productionHttpChecks": 281,
+        "localAccountChecks": 85,
+        "mfaChecks": 57,
+        "ssoChecks": 65,
+        "scimChecks": 66,
+        "usersManagementChecks": 137,
+        "coverageLines": 75.34,
+        "dbSeam": {
+          "direct": 34,
+          "facade": 31,
+          "previousDirect": 110
+        },
+        "bundleGzipKb": 233.8
+      },
+      "delivered": [
+        "LocalAuth now reads and writes only through the async database facade, with transaction() delegating to db.transaction so BEGIN IMMEDIATE, serialization and rollback are owned in one place",
+        "server.mjs, admin.mjs, app/api/team/route.ts and the accounts, mfa, sso, scim, storage, users-management, settings-upgrade, load tests follow the async signatures"
+      ],
+      "limitations": [
+        "mfa.mjs (9), audit-integrity.mjs (11) and services.mjs (4) still touch node:sqlite directly, plus constructor DDL",
+        "any app/api change needs npm run build:docker before the HTTP suite, which serves dist-node",
+        "browser, Windows/Docker and real-company acceptance remain unexecuted here"
+      ]
+    },
     {
       "id": "p2-extracted-field-indexes",
       "status": "software_verified",

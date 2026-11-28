@@ -23,15 +23,15 @@ const input=(name,label,type='text',extra='')=>`<label>${label}<input name="${na
 const password=(name,label,autocomplete='new-password')=>input(name,label,'password',`minlength="12" maxlength="128" autocomplete="${autocomplete}"`);
 const button=label=>`<button type="submit">${label}</button>`;
 const otp=(required=true)=>`<label>رمز تطبيق المصادقة أو رمز الاسترداد<input name="otp" type="text" autocomplete="one-time-code" maxlength="80" ${required?'required':''}></label>`;
-function mfaPage(auth,user,{setup,error}={}){
- const state=auth.mfa.state(user.id),owner=auth.owner()?.id===user.id;
+async function mfaPage(auth,user,{setup,error}={}){
+ const state=auth.mfa.state(user.id),owner=(await auth.owner())?.id===user.id,requiredRoles=await auth.mfaRoles();
  const begin=`<form method="post" action="/auth/mfa/begin">${password('current','كلمة المرور الحالية','current-password')}${button(state.pending?'بدء ربط جديد واستبدال المفتاح السابق':'بدء ربط تطبيق المصادقة')}</form>`;
  let body;
  if(setup)body=enrollmentMarkup(setup);
- else if(state.enabled)body=`<p>رموز الاسترداد المتبقية: ${state.recoveryRemaining}</p><form method="post" action="/auth/mfa/recovery">${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('استبدال رموز الاسترداد وإنهاء الجلسات')}</form>${auth.requiresMFA(user.id)?'<p>سياسة دورك تلزم المصادقة الإضافية.</p>':`<form method="post" action="/auth/mfa/disable">${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('تعطيل المصادقة وإنهاء الجلسات')}</form>`}`;
+ else if(state.enabled)body=`<p>رموز الاسترداد المتبقية: ${state.recoveryRemaining}</p><form method="post" action="/auth/mfa/recovery">${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('استبدال رموز الاسترداد وإنهاء الجلسات')}</form>${(await auth.requiresMFA(user.id))?'<p>سياسة دورك تلزم المصادقة الإضافية.</p>':`<form method="post" action="/auth/mfa/disable">${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('تعطيل المصادقة وإنهاء الجلسات')}</form>`}`;
  else if(state.pending)body=`<p>طلب الربط الحالي ما زال صالحًا. أدخل رمز الحساب الذي أضفته إلى تطبيق المصادقة؛ لم يتغيّر المفتاح بسبب المحاولة المرفوضة.</p>${confirmEnrollmentForm()}<details class="mfa-manual"><summary>مسح رمز QR جديد بدل الطلب الحالي</summary><p>بدء ربط جديد يستبدل المفتاح السابق. بعده امسح رمز QR الجديد في التطبيق.</p>${begin}</details>`;
  else body=begin;
- return page('المصادقة الإضافية',`<nav><a href="/auth/account">حسابي</a><a href="/">النظام</a></nav><section><h2>${state.enabled?'مفعلة':'ربط تطبيق مصادقة'}</h2><p>رمز متغير كل 30 ثانية. الرمز المقبول يستخدم مرة واحدة. احفظ رموز الاسترداد في مكان آمن منفصل.</p>${body}</section>${owner&&state.enabled?`<section><h2>سياسة المصادقة لأدوار الفريق</h2><form method="post" action="/auth/mfa/policy">${localRoles.map(role=>`<label><span>${escape(labels[role])}</span><input type="checkbox" name="role_${role}" value="1" ${auth.mfaRoles().includes(role)?'checked':''}></label>`).join('')}${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('حفظ سياسة الأدوار')}</form></section>`:''}`,error||'',true);
+ return page('المصادقة الإضافية',`<nav><a href="/auth/account">حسابي</a><a href="/">النظام</a></nav><section><h2>${state.enabled?'مفعلة':'ربط تطبيق مصادقة'}</h2><p>رمز متغير كل 30 ثانية. الرمز المقبول يستخدم مرة واحدة. احفظ رموز الاسترداد في مكان آمن منفصل.</p>${body}</section>${owner&&state.enabled?`<section><h2>سياسة المصادقة لأدوار الفريق</h2><form method="post" action="/auth/mfa/policy">${localRoles.map(role=>`<label><span>${escape(labels[role])}</span><input type="checkbox" name="role_${role}" value="1" ${requiredRoles.includes(role)?'checked':''}></label>`).join('')}${password('current','كلمة المرور الحالية','current-password')}${otp()}${button('حفظ سياسة الأدوار')}</form></section>`:''}`,error||'',true);
 }
 function page(title,content,error='',authenticated=false){
   return `<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} · AeroPlan</title><style>
@@ -111,7 +111,7 @@ export async function startServer(options={}){
   await migrate(db,options.root||process.cwd());
   const backups=await new FullBackupManager(runtime,options.backup||{}).initialize();
   const auth=new LocalAuth(db);runtime.auth=auth;
-  await bootstrapWorkspace(db,auth.owner());const auditIntegrity=db.auditIntegrity||new AuditIntegrity(db,{initialize:true});
+  await bootstrapWorkspace(db,(await auth.owner()));const auditIntegrity=db.auditIntegrity||new AuditIntegrity(db,{initialize:true});
   const publicURL=new URL(options.publicURL||process.env.PUBLIC_URL||'http://localhost:8080');
   if(!['http:','https:'].includes(publicURL.protocol)||publicURL.pathname!=='/'||publicURL.search||publicURL.hash||publicURL.username||publicURL.password)throw Error('PUBLIC_URL must be an http(s) origin without a path or credentials');
   runtime.publicOrigin=publicURL.origin;
@@ -156,9 +156,9 @@ export async function startServer(options={}){
       if(!read&&!machineRoute&&!scimRoute&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
       if(Number(req.headers['content-length']||0)>12*1024*1024){json(res,413,{error:'الطلب أكبر من الحد المسموح'});return}
       if(url.pathname==='/healthz'&&read){
-        await db.prepare('SELECT 1').first();json(res,auth.owner()?200:503,{status:auth.owner()?'ok':'initialization_required',version:SELFHOST_VERSION,buildFingerprint:runtime.buildFingerprint,backups:backups.health()});return;
+        await db.prepare('SELECT 1').first();json(res,(await auth.owner())?200:503,{status:(await auth.owner())?'ok':'initialization_required',version:SELFHOST_VERSION,buildFingerprint:runtime.buildFingerprint,backups:backups.health()});return;
       }
-      if(url.pathname==='/readyz'&&read){let ready=true;try{await db.prepare('SELECT 1').first();const mode=(await db.prepare("SELECT mode FROM recovery_control WHERE workspace_id='maintenance-department'").first())?.mode;if(mode&&mode!=='open'||auditIntegrity.lastError)ready=false}catch{ready=false}json(res,ready&&auth.owner()?200:503,{status:ready&&auth.owner()?'ready':'not_ready',version:SELFHOST_VERSION});return}
+      if(url.pathname==='/readyz'&&read){let ready=true;try{await db.prepare('SELECT 1').first();const mode=(await db.prepare("SELECT mode FROM recovery_control WHERE workspace_id='maintenance-department'").first())?.mode;if(mode&&mode!=='open'||auditIntegrity.lastError)ready=false}catch{ready=false}json(res,ready&&(await auth.owner())?200:503,{status:ready&&(await auth.owner())?'ready':'not_ready',version:SELFHOST_VERSION});return}
       if(url.pathname==='/api/system-service'){
         const loopback=['127.0.0.1','::1','::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
         if(!loopback||req.method!=='POST'||!sameSecret(req.headers.authorization,'Bearer '+runtime.serviceToken)){json(res,404,{error:'المسار غير موجود'});return}
@@ -176,16 +176,16 @@ export async function startServer(options={}){
         if(!verdict.allowed){res.setHeader('Retry-After',String(verdict.retryAfter));json(res,429,{error:RATE_LIMIT_MESSAGE,requestId});return}
       }
       if(read&&sessionAssets.has(url.pathname)){res.writeHead(200,{'Content-Type':'application/javascript; charset=utf-8'});res.end(sessionAssets.get(url.pathname));return}
-      if(!auth.owner()){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير وتفعيل عضويته، ثم حدّث هذه الصفحة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
+      if(!(await auth.owner())){html(res,503,page('تهيئة المدير مطلوبة','<section><p>شغّل الأمر التالي من طرفية الخادم لإنشاء المدير وتفعيل عضويته، ثم حدّث هذه الصفحة:</p><pre dir="ltr">docker compose run --rm app node selfhost/admin.mjs init</pre></section>'));return}
       if(scimRoute){
         if(!['GET','POST','PUT','PATCH','DELETE'].includes(req.method)){json(res,405,{schemas:[SCHEMAS.error],detail:'الطريقة غير مسموحة',status:'405'});return}
         let body;if(!read){let text='';for await(const chunk of req){text+=chunk.toString();if(Buffer.byteLength(text)>65536){json(res,413,{schemas:[SCHEMAS.error],detail:'الطلب أكبر من الحد المسموح',status:'413'});return}}if(text.trim()){try{body=JSON.parse(text)}catch{json(res,400,{schemas:[SCHEMAS.error],detail:'JSON غير صالح',scimType:'invalidSyntax',status:'400'});return}}}
         try{const result=await scim.handle({method:req.method,pathname:url.pathname,query:Object.fromEntries(url.searchParams),body,authorization:req.headers.authorization});res.writeHead(result.status||200,{'Content-Type':SCIM_CONTENT});res.end(result.status===204?'':JSON.stringify(result.body));}catch(e){json(res,e.status||400,{schemas:[SCHEMAS.error],detail:String(e.message).slice(0,300),status:String(e.status||400),...(e.scimType?{scimType:e.scimType}:{})})}return;
       }
-      const session=auth.session(req.headers.cookie),user=session?.user;if(user&&auth.requiresMFA(user.id)&&!auth.mfa.state(user.id).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
-      if(url.pathname==='/api/local-audit'){if(!user||user.id!==auth.owner().id){json(res,user?403:401,{error:'فحص وتصدير التدقيق متاحان للمالك'});return}if(!read){json(res,405,{error:'الفحص يتطلب GET'});return}try{if(url.searchParams.get('format')==='export'){res.setHeader('Content-Disposition','attachment; filename=\"AeroPlan-signed-audit.json\"');json(res,200,auditIntegrity.export())}else json(res,200,auditIntegrity.verify())}catch(e){json(res,409,{valid:false,error:e.message})}return}
+      const session=(await auth.session(req.headers.cookie)),user=session?.user;if(user&&(await auth.requiresMFA(user.id))&&!auth.mfa.state(user.id).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
+      if(url.pathname==='/api/local-audit'){if(!user||user.id!==(await auth.owner()).id){json(res,user?403:401,{error:'فحص وتصدير التدقيق متاحان للمالك'});return}if(!read){json(res,405,{error:'الفحص يتطلب GET'});return}try{if(url.searchParams.get('format')==='export'){res.setHeader('Content-Disposition','attachment; filename=\"AeroPlan-signed-audit.json\"');json(res,200,auditIntegrity.export())}else json(res,200,auditIntegrity.verify())}catch(e){json(res,409,{valid:false,error:e.message})}return}
       if(url.pathname==='/api/local-services'||url.pathname==='/api/local-metrics'){
-        if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(user.id!==auth.owner().id){json(res,403,{error:'إدارة التشغيل متاحة للمالك فقط'});return}
+        if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة التشغيل متاحة للمالك فقط'});return}
         if(url.pathname==='/api/local-metrics'){if(!read){json(res,405,{error:'طريقة غير مسموحة'});return}const values=[...metrics.durations].sort((a,b)=>a-b),p=q=>values[Math.min(values.length-1,Math.floor(values.length*q))]||0;json(res,200,{version:SELFHOST_VERSION,startedAt:metrics.startedAt,requests:metrics.requests,active:metrics.active,errors:metrics.errors,statuses:metrics.statuses,latencyMs:{p50:Math.round(p(.5)),p95:Math.round(p(.95)),sampleCount:values.length},memory:{rssBytes:process.memoryUsage().rss,heapUsedBytes:process.memoryUsage().heapUsed},database:{bytes:db.sqlite.prepare('PRAGMA page_count').get().page_count*db.sqlite.prepare('PRAGMA page_size').get().page_size},backups:backups.health(),services:services.status().configured});return}
         if(read){try{const offset=Math.max(0,Math.min(100000,Number(url.searchParams.get('offset'))||0));json(res,200,{...services.status(),journal:await serviceRequest({action:'status',offset,limit:100})})}catch(e){json(res,503,{error:'تعذر قراءة حالة الخدمات المحلية: '+String(e.message).slice(0,200)})}return}
         if(req.method!=='POST'){json(res,405,{error:'طريقة غير مسموحة'});return}
@@ -193,7 +193,7 @@ export async function startServer(options={}){
       }
       if(url.pathname==='/api/local-backups/health'){if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(!read){json(res,405,{error:'طريقة غير مسموحة'});return}json(res,200,backups.health());return}
       if(url.pathname==='/api/local-backups'){
-        if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(user.id!==auth.owner().id){json(res,403,{error:'إدارة النسخ الكاملة متاحة للمالك فقط'});return}
+        if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة النسخ الكاملة متاحة للمالك فقط'});return}
         if(read){json(res,200,await backups.status());return}if(req.method!=='POST'){json(res,405,{error:'طريقة غير مسموحة'});return}
         try{let text='';for await(const chunk of req){text+=chunk.toString();if(Buffer.byteLength(text)>8192)throw Error('الطلب كبير')}const b=JSON.parse(text);if(b.action==='configure')json(res,200,await backups.configure(b.policy));else if(b.action==='cancel')json(res,200,backups.cancel());else json(res,202,await backups.run(b.action,b.archiveName,user.id));}catch(e){json(res,409,{error:e.message})}return;
       }
@@ -215,7 +215,7 @@ export async function startServer(options={}){
             try{
               const identity=await sso.complete({code:url.searchParams.get('code')||'',state:url.searchParams.get('state')||'',expectedState:jars.aeroplan_sso||''});
               let account=auth.externalFind(identity.email);
-              if(account){const member=auth.membership(account.id);if(!account.enabled||member?.state!=='active')throw Error('حسابك غير مفعّل أو العضوية معطلة')}
+              if(account){const member=await auth.membership(account.id);if(!account.enabled||member?.state!=='active')throw Error('حسابك غير مفعّل أو العضوية معطلة')}
               else account=auth.externalProvision({email:identity.email,name:identity.name,role:identity.role,source:'sso'});
               const signed=auth.issueSession(account.id);
               res.setHeader('Set-Cookie',[cookie(signed.token),'aeroplan_sso=; HttpOnly; SameSite=Lax; Path=/auth/sso; Max-Age=0']);
@@ -225,13 +225,13 @@ export async function startServer(options={}){
           }
           if(url.pathname==='/auth/sso'){
             if(!user){redirect(res,'/auth/login');return}
-            if(user.id!==auth.owner()?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
+            if(user.id!==(await auth.owner())?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
             html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI()}));return;
           }
           if(url.pathname==='/auth/activate'){html(res,200,activatePage(url.searchParams.get('token')||''));return}
           if(!user){redirect(res,'/auth/login');return}
-          if(url.pathname==='/auth/audit'){if(user.id!==auth.owner().id){json(res,403,{error:'فحص التوقيع متاح للمالك'});return}try{const v=auditIntegrity.verify();html(res,200,page('سلامة سجل التدقيق',`<nav><a href="/auth/account">حسابي</a></nav><section><h2>اجتاز التحقق</h2><p>عدد الأحداث الموقعة: ${v.events}</p><p>وقت الفحص: ${escape(v.checkedAt)}</p><p>بصمة مفتاح التحقق:</p><p dir="ltr">${escape(v.anchor.keyId)}</p><p>يبدأ إثبات السلسلة من وقت تهيئة التوقيع. احتفظ بالبصمة وتصدير موقع في مكان مستقل لمراجعة السجل لاحقًا.</p><a href="/api/local-audit?format=export">تنزيل سجل موقع قابل للتحقق المستقل</a></section>`,undefined,true))}catch(e){html(res,409,page('فشل تحقق التدقيق','<section><p>توقف عن اعتماد هذا السجل حتى معالجة نتيجة الفحص.</p></section>',e.message,true))}return}if(url.pathname==='/auth/mfa'){html(res,200,mfaPage(auth,user));return}if(url.pathname==='/auth/account'){html(res,200,accountPage(user,user.id===auth.owner().id));return}
-          if(url.pathname==='/auth/admin'){if(user.id!==auth.owner().id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
+          if(url.pathname==='/auth/audit'){if(user.id!==(await auth.owner()).id){json(res,403,{error:'فحص التوقيع متاح للمالك'});return}try{const v=auditIntegrity.verify();html(res,200,page('سلامة سجل التدقيق',`<nav><a href="/auth/account">حسابي</a></nav><section><h2>اجتاز التحقق</h2><p>عدد الأحداث الموقعة: ${v.events}</p><p>وقت الفحص: ${escape(v.checkedAt)}</p><p>بصمة مفتاح التحقق:</p><p dir="ltr">${escape(v.anchor.keyId)}</p><p>يبدأ إثبات السلسلة من وقت تهيئة التوقيع. احتفظ بالبصمة وتصدير موقع في مكان مستقل لمراجعة السجل لاحقًا.</p><a href="/api/local-audit?format=export">تنزيل سجل موقع قابل للتحقق المستقل</a></section>`,undefined,true))}catch(e){html(res,409,page('فشل تحقق التدقيق','<section><p>توقف عن اعتماد هذا السجل حتى معالجة نتيجة الفحص.</p></section>',e.message,true))}return}if(url.pathname==='/auth/mfa'){html(res,200,await mfaPage(auth,user));return}if(url.pathname==='/auth/account'){html(res,200,accountPage(user,user.id===(await auth.owner()).id));return}
+          if(url.pathname==='/auth/admin'){if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
           json(res,404,{error:'المسار غير موجود'});return;
         }
         if(req.method!=='POST'){json(res,405,{error:'طريقة غير مسموحة'});return}
@@ -241,16 +241,16 @@ export async function startServer(options={}){
           if(publicURL.protocol!=='https:'&&!['localhost','127.0.0.1','[::1]'].includes(publicURL.hostname)){json(res,409,{error:'ربط المصادقة يتطلب HTTPS أو بيئة محلية'});return}
           if(expensive>=2){json(res,429,{error:'الخادم مشغول؛ أعد المحاولة'});return}expensive++;
           try{
-            if(url.pathname==='/auth/mfa/begin'){const setup=await auth.beginMFA(user,form.current);html(res,200,mfaPage(auth,user,{setup}));return}
-            if(['/auth/mfa/enable','/auth/mfa/recovery'].includes(url.pathname)){const codes=url.pathname.endsWith('/enable')?auth.enableMFA(user,form.otp):await auth.rotateMFARecovery(user,form.current,form.otp);res.setHeader('Set-Cookie',cookie(''));html(res,200,page('حُفظت رموز الاسترداد',`<section><p>حُفظت الرموز الجديدة وأُنهيت جميع الجلسات. تظهر رموز الاسترداد هذه مرة واحدة؛ كل رمز صالح لاستخدام واحد.</p><pre dir="ltr">${codes.map(escape).join('\n')}</pre><a href="/auth/login">تسجيل الدخول بالرمز التالي من التطبيق</a></section>`));return}
+            if(url.pathname==='/auth/mfa/begin'){const setup=await auth.beginMFA(user,form.current);html(res,200,await mfaPage(auth,user,{setup}));return}
+            if(['/auth/mfa/enable','/auth/mfa/recovery'].includes(url.pathname)){const codes=url.pathname.endsWith('/enable')?await auth.enableMFA(user,form.otp):await auth.rotateMFARecovery(user,form.current,form.otp);res.setHeader('Set-Cookie',cookie(''));html(res,200,page('حُفظت رموز الاسترداد',`<section><p>حُفظت الرموز الجديدة وأُنهيت جميع الجلسات. تظهر رموز الاسترداد هذه مرة واحدة؛ كل رمز صالح لاستخدام واحد.</p><pre dir="ltr">${codes.map(escape).join('\n')}</pre><a href="/auth/login">تسجيل الدخول بالرمز التالي من التطبيق</a></section>`));return}
             if(url.pathname==='/auth/mfa/disable'){await auth.disableMFA(user,form.current,form.otp);finishLogout(req,res,session,true);return}
-            if(url.pathname==='/auth/mfa/policy'){auth.requireOwner(user);await auth.proveMFA(user,form.current,form.otp);auth.setMFAPolicy(user,localRoles.filter(role=>form['role_'+role]==='1'));html(res,200,mfaPage(auth,user));return}
+            if(url.pathname==='/auth/mfa/policy'){await auth.requireOwner(user);await auth.proveMFA(user,form.current,form.otp);await auth.setMFAPolicy(user,localRoles.filter(role=>form['role_'+role]==='1'));html(res,200,await mfaPage(auth,user));return}
             json(res,404,{error:'الإجراء غير موجود'});return;
-          }catch(e){html(res,400,mfaPage(auth,user,{error:e.message}));return}finally{expensive--}
+          }catch(e){html(res,400,await mfaPage(auth,user,{error:e.message}));return}finally{expensive--}
         }
         if(url.pathname.startsWith('/auth/sso/')){
           if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}
-          if(user.id!==auth.owner()?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
+          if(user.id!==(await auth.owner())?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
           if(expensive>=1&&url.pathname==='/auth/sso/config'){json(res,429,{error:'الخادم مشغول؛ أعد المحاولة'});return}
           try{
             if(url.pathname==='/auth/sso/config'){
@@ -283,13 +283,13 @@ export async function startServer(options={}){
             if(wantsJSON(req))json(res,400,{error:e.message});
             else if(url.pathname==='/auth/login')html(res,400,loginPage(e.message));
             else if(url.pathname==='/auth/activate')html(res,400,activatePage(form.token,e.message));
-            else html(res,400,accountPage(user,user?.id===auth.owner().id,e.message));
+            else html(res,400,accountPage(user,user?.id===(await auth.owner()).id,e.message));
             return;
           }finally{expensive--}
         }
         if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}
-        if(url.pathname==='/auth/logout'||url.pathname==='/auth/logout-all'){const all=url.pathname==='/auth/logout-all';if(all)auth.logoutAll(user.id);else auth.logout(session.tokenHash);finishLogout(req,res,session,all);return}
-        if(['/auth/admin/create','/auth/admin/invite','/auth/admin/reset'].includes(url.pathname)){if(user.id!==auth.owner().id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
+        if(url.pathname==='/auth/logout'||url.pathname==='/auth/logout-all'){const all=url.pathname==='/auth/logout-all';if(all)await auth.logoutAll(user.id);else await auth.logout(session.tokenHash);finishLogout(req,res,session,all);return}
+        if(['/auth/admin/create','/auth/admin/invite','/auth/admin/reset'].includes(url.pathname)){if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
         json(res,404,{error:'المسار غير موجود'});return;
       }
       if(!user&&!machineRoute){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}

@@ -123,3 +123,22 @@ AeroPlan يعمل اليوم على **محرّكين** لقاعدة البيان
 **الأدلة:** `scim.test` = **66 فحصاً** ناجحاً؛ `node scripts/db-seam.mjs` = **110 مباشر / 28 عبر الواجهة** (نزول 9، حُفظ بالأساس)؛ `test:coverage` = 0 فشل + 281 HTTP، التغطية **75.28%**.
 
 **لماذا `auth.mjs` ليس هنا:** تحويله يغيّر سلوكه العام (كل `owner/user/membership/session` يصبح Promise)، فكل فحص `if(!user.enabled)` يجب أن يُنتظر وإلا صار Promise صادقاً (ثغرة سماح صامتة). يحتاج خطوة مستقلة: تحويل الملف كاملاً + `server.mjs` + 4 ملفات اختبار، ثم تشغيل `accounts`/`mfa`/`sso`/`http` كشبكة أمان.
+
+### الخطوة الرابعة — `auth.mjs` كاملاً عبر الواجهة (76 موقعاً)
+
+`LocalAuth` هي أكبر قطعة وأكثرها حساسية، فحُوّلت في نقلة واحدة:
+
+- كل قراءة/كتابة عبر `await this.db.prepare(sql).bind(...).first()/all()/run()`، بثلاثة مساعدات داخلية `#first`/`#all`/`#run` لتقليل التكرار.
+- `transaction(fn)` صار `this.db.transaction(async()=>await fn())`، فيرث القفل والتسلسل والتراجع من الواجهة بدل أن يفتح `BEGIN IMMEDIATE` بنفسه.
+- `owner/user/membership/session/audit/requireOwner/requireManager/mfaRoles/requiresMFA` وغيرها صارت `async`، وتابعت ذلك في `server.mjs` (37 موقعاً، بما فيها `mfaPage` التي صارت غير متزامنة و`requiredRoles` محسوبة قبل قالب `.map`)، و`admin.mjs`، و`app/api/team/route.ts`.
+
+**أخطاء حقيقية كشفتها الفحوص أثناء النقل:**
+1. **`Promise.allSettled([await a, await b])`** في فحص التسابق القديم: التحويل التلقائي جعل الطلبين متسلسلين، فكان الفحص يختبر «إنشاءً متتالياً» لا تسابقاً. أُعيد إلى `[a(),b()]` ليبقى اختبار السباق حقيقياً.
+2. **`assert.rejects(await fn())`**: تنفيذ الاستدعاء قبل تمريره إلى `rejects` يعني أن الخطأ يقع خارج الفحص. أُصلح إلى `()=>fn()`.
+3. **`membership()` تغيّر من `undefined` إلى `null`**: الواجهة تُعيد `null` لغياب الصف، بينما كل المسارات تفحص `member?.state` وتتوقع `undefined` عند وجود الجدول وغياب العضوية. أُعيد `row??undefined` لتبقى الدلالة كما هي (كشفه فحص «عضوية مالك غير مهيأة»).
+4. **`enableMFA` غير مُنتظرة** في مسار `/auth/mfa/enable` أعطى `codes.map is not a function` — 400 بدل 200.
+5. **`dist-node` قديم**: خادم HTTP يخدم مسارات `app/api` من حزمة مبنية مسبقاً، فبعد تحويل `route.ts` ظل يخدم النسخة القديمة وأعاد `members: {}` (وهو `JSON.stringify` لـ Promise). الحل: إعادة `npm run build:docker` قبل `http.test` — وهذا قيد تشغيلي حقيقي: **أي تعديل في `app/api` يتطلب بناء `dist-node` قبل فحص HTTP**.
+
+**الأدلة:** tsc نظيف؛ `accounts` 85؛ `mfa` 57؛ `sso` 65؛ `scim` 66؛ `users-management` 137؛ `http` **281**؛ `test:coverage` 0 فشل + التغطية **75.34%** (292/319 دالة)؛ `db-seam` **34 مباشر / 31 عبر الواجهة** (نزول 76، حُفظ)؛ `bundle-size` **233.8 KB gzip** (نزول 3.1، حُفظ).
+
+**ما تبقى مباشراً (34 موقعاً):** `mfa.mjs` (9)، `audit-integrity.mjs` (11، مصمّم للعمل داخل نقطة التحقق المتزامنة)، `services.mjs` (4)، وDDL في مُنشئي `LocalAuth`/`ScimStore` (لا يمكن await فيهما)، وبعض استعلامات `PRAGMA` في `server.mjs`.

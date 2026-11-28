@@ -1,5 +1,12 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-27 (الجلسة الثالثة والعشرون) — P3/المرحلة A: `auth.mjs` كاملاً عبر الواجهة
+
+- حُوّل `LocalAuth` (76 موقعاً) إلى `await db.prepare(...)` و`db.transaction(async fn)`، وتابعت التوقيعات في `server.mjs`/`admin.mjs`/`app/api/team/route.ts` و4 ملفات اختبار.
+- أخطاء كشفتها الفحوص: سباق `Promise.allSettled([await …])` صار متسلسلاً؛ `assert.rejects(await fn())` خارج الفحص؛ `membership` من `undefined` إلى `null`؛ `enableMFA` غير مُنتظرة (400 بدل 200)؛ و`dist-node` القديم يخدم مسارات `app/api` قبل إعادة البناء.
+- الأدلة: tsc نظيف؛ accounts 85، mfa 57، sso 65، scim 66، users-management 137، http 281، test:coverage 0 فشل والتغطية 75.34%؛ db-seam **34/31** (نزول 76)؛ bundle 233.8 KB gzip.
+- التالي: `mfa.mjs` (9) و`services.mjs` (4)، ثم المرحلة B من خطة PostgreSQL (تحتاج خادماً حقيقياً).
+
 ## 2026-11-27 (الجلسة الثانية والعشرون) — P3/المرحلة A: `scim.mjs` عبر الواجهة
 
 - حُوّل `ScimStore` كاملاً (9 مواقع) إلى `await db.prepare(...)`، و`handle` وسلسلته إلى async، مع `server.mjs` و`scim.test.mjs`.

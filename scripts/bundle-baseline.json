@@ -2,8 +2,8 @@
   "measuredAt": "2026-11-28",
   "entry": "virtual:vinext-app-browser-entry",
   "firstPaintChunks": 14,
-  "firstPaintRaw": 776288,
-  "firstPaintGzip": 242590,
+  "firstPaintRaw": 768244,
+  "firstPaintGzip": 239431,
   "tolerancePercent": 1,
   "files": [
     {
@@ -11,8 +11,8 @@
       "gzip": 31329
     },
     {
-      "file": "_next/static/chunks/oqhg_He7.js",
-      "gzip": 96372
+      "file": "_next/static/chunks/C39NLPNd.js",
+      "gzip": 94086
     },
     {
       "file": "_next/static/chunks/CcyWYbDU.js",
@@ -31,20 +31,20 @@
       "gzip": 193
     },
     {
-      "file": "_next/static/chunks/DnIRINon.js",
-      "gzip": 1567
+      "file": "_next/static/chunks/DVxEX8Bz.js",
+      "gzip": 785
     },
     {
-      "file": "_next/static/chunks/BQkHSjic.js",
-      "gzip": 155
+      "file": "_next/static/chunks/BNIfdcAZ.js",
+      "gzip": 123
     },
     {
-      "file": "_next/static/chunks/DxJl1K1a.js",
-      "gzip": 153
+      "file": "_next/static/chunks/Dpn45ZZ7.js",
+      "gzip": 124
     },
     {
-      "file": "_next/static/chunks/nSUO05jF.js",
-      "gzip": 165
+      "file": "_next/static/chunks/B1vDr1N5.js",
+      "gzip": 135
     },
     {
       "file": "_next/static/chunks/B-pab5zo.js",

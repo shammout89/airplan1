@@ -7,18 +7,18 @@ import {roleLabels,AccessError} from '../../../lib/permissions';
 import {readJson,teamWriteSchema} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 function localAuth(){const auth=(env as any).LOCAL_AUTH;if(!auth)throw new AccessError('تعذر الوصول إلى إدارة المستخدمين المحلية',503);return auth}
-export async function GET(){try{const a=await access();requirePermission(a,'manage_members');if(env.AUTH_PROVIDER==='local'){const auth=localAuth();return Response.json({members:auth.directory(auth.user(a.userId)),ownerUserId:a.workspace.ownerUserId,local:true,canCreate:a.isOwner})}return Response.json({members:await a.db.select().from(members).where(eq(members.workspaceId,a.scope)),ownerUserId:a.workspace.ownerUserId})}catch(e){return failure(e)}}
+export async function GET(){try{const a=await access();requirePermission(a,'manage_members');if(env.AUTH_PROVIDER==='local'){const auth=localAuth();return Response.json({members:await auth.directory(await auth.user(a.userId)),ownerUserId:a.workspace.ownerUserId,local:true,canCreate:a.isOwner})}return Response.json({members:await a.db.select().from(members).where(eq(members.workspaceId,a.scope)),ownerUserId:a.workspace.ownerUserId})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();requirePermission(a,'manage_members');lease=await acquireWrite(a,req);const body:any=await readJson(req,teamWriteSchema,16384);const now=new Date().toISOString();
  if(env.AUTH_PROVIDER==='local'){
-  const auth=localAuth(),actor=auth.user(a.userId),action=body.action||(body.id?'update':'create');
+  const auth=localAuth(),actor=await auth.user(a.userId),action=body.action||(body.id?'update':'create');
   if(!['create','invite','update','reset'].includes(action))throw new Error('إجراء غير صالح');
-  if(action==='update'){auth.updateAccount(actor,{id:body.id,accountId:body.accountId,role:body.role,state:body.state||'active'});return Response.json({ok:true,message:'تم حفظ الدور وحالة المستخدم'})}
+  if(action==='update'){await auth.updateAccount(actor,{id:body.id,accountId:body.accountId,role:body.role,state:body.state||'active'});return Response.json({ok:true,message:'تم حفظ الدور وحالة المستخدم'})}
   if(!a.isOwner)throw new AccessError('إنشاء الحسابات وإعادة ضبط كلمات المرور متاحان لمالك المساحة فقط');
   let result;
-  if(action==='reset')result=auth.resetEnrollment(actor,body.accountId);
+  if(action==='reset')result=await auth.resetEnrollment(actor,body.accountId);
   else{
    if(!Object.hasOwn(roleLabels,body.role)||!['active','disabled'].includes(body.state||'active'))throw new Error('دور أو حالة غير صحيحة');
-   if(action==='invite')result=auth.invite(actor,body.email,body.name,body.role,body.state||'active');
+   if(action==='invite')result=await auth.invite(actor,body.email,body.name,body.role,body.state||'active');
    else{
     if(body.password!==body.confirm)throw new Error('كلمتا المرور غير متطابقتين');
     const run=(env as any).LOCAL_PASSWORD_OPERATION;if(!run)throw new AccessError('تعذر إنشاء الحساب الآن؛ أعد المحاولة',503);

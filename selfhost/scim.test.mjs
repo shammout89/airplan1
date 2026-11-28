@@ -52,7 +52,7 @@ try{
  eq(created.body.groups[0].value,'planner');
  eq(created.body.meta.resourceType,'User');
  const plannerId=created.body.id;
- eq(auth.membership(plannerId).role,'planner');
+ eq((await auth.membership(plannerId)).role,'planner');
  eq(db.sqlite.prepare('SELECT password FROM _local_users WHERE id=?').get(plannerId).password,null);
  eq(db.sqlite.prepare("SELECT count(*) n FROM _local_auth_audit WHERE action='scim-provision'").get().n,1);
  await rejects(()=>call('POST','/scim/v2/Users',{body:{userName:'planner.one@example.test'}}),/موجود مسبقًا/);
@@ -78,12 +78,12 @@ try{
  await rejects(()=>call('GET','/scim/v2/Users/does-not-exist'),/غير موجود/);
 
  // PATCH deactivates and revokes every live session of that identity.
- const live=auth.issueSession(plannerId);
- ok(auth.session('aeroplan_session='+live.token));
+ const live=await auth.issueSession(plannerId);
+ ok(await auth.session('aeroplan_session='+live.token));
  const disabled=await call('PATCH','/scim/v2/Users/'+plannerId,{body:{schemas:['urn:ietf:params:scim:api:messages:2.0:PatchOp'],Operations:[{op:'replace',path:'active',value:false}]}});
  eq(disabled.body.active,false);
- eq(auth.session('aeroplan_session='+live.token),null);
- eq(auth.membership(plannerId).state,'disabled');
+ eq(await auth.session('aeroplan_session='+live.token),null);
+ eq((await auth.membership(plannerId)).state,'disabled');
  await rejects(()=>call('PATCH','/scim/v2/Users/'+plannerId,{body:{Operations:[{op:'replace',path:'unknown',value:1}]}}),/مسار PATCH غير مدعوم/);
  await rejects(()=>call('PATCH','/scim/v2/Users/'+plannerId,{body:{Operations:[]}}),/عمليات/);
  await rejects(()=>call('PATCH','/scim/v2/Users/'+plannerId,{body:{Operations:'x'}}),/عمليات/);
@@ -93,8 +93,8 @@ try{
  eq(replaced.body.active,true);
  eq(replaced.body.name.formatted,'SYN PLANNER RENAMED');
  eq(replaced.body[ROLE].role,'reviewer');
- eq(auth.membership(plannerId).role,'reviewer');
- eq(auth.user(plannerId).name,'SYN PLANNER RENAMED');
+ eq((await auth.membership(plannerId)).role,'reviewer');
+ eq((await auth.user(plannerId)).name,'SYN PLANNER RENAMED');
  await rejects(()=>call('PUT','/scim/v2/Users/'+plannerId,{body:{userName:'someone.else@example.test'}}),/تغيير userName/);
  const groupChange=await call('PATCH','/scim/v2/Users/'+plannerId,{body:{Operations:[{op:'replace',path:'groups',value:[{value:'approver'}]}]}});
  eq(groupChange.body[ROLE].role,'approver');
@@ -111,13 +111,13 @@ try{
  // The workspace owner cannot be deactivated or demoted through provisioning.
  await rejects(()=>call('DELETE','/scim/v2/Users/'+owner.id),/المالك/);
  await rejects(()=>call('PATCH','/scim/v2/Users/'+owner.id,{body:{Operations:[{op:'replace',path:'role',value:'viewer'}]}}),/المالك/);
- eq(auth.membership(owner.id).role,'admin');
+ eq((await auth.membership(owner.id)).role,'admin');
 
  // Deprovisioning keeps the record for audit and history instead of deleting it.
  const removed=await call('DELETE','/scim/v2/Users/'+second.body.id);
  eq(removed.status,204);
- eq(auth.user(second.body.id).enabled,0);
- eq(auth.membership(second.body.id).state,'disabled');
+ eq((await auth.user(second.body.id)).enabled,0);
+ eq((await auth.membership(second.body.id)).state,'disabled');
  eq(db.sqlite.prepare('SELECT count(*) n FROM _local_users WHERE email=?').get('viewer.two@example.test').n,1);
 
  // Token revocation is immediate and audited.

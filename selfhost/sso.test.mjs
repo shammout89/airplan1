@@ -162,24 +162,24 @@ try{
  await rejects(()=>sso.complete({code:'good-code',state:stale.state,expectedState:stale.state}),/انتهت جلسة/);
 
  // JIT provisioning happens once; the identity is linked by verified email only.
- const account=auth.externalFind('pilot@example.test');
+ const account=await auth.externalFind('pilot@example.test');
  eq(account,null);
- const created=auth.externalProvision({email:'pilot@example.test',name:'SYN PILOT',role:'planner',source:'sso'});
- eq(auth.membership(created.id).role,'planner');
+ const created=await auth.externalProvision({email:'pilot@example.test',name:'SYN PILOT',role:'planner',source:'sso'});
+ eq((await auth.membership(created.id)).role,'planner');
  eq(db.sqlite.prepare('SELECT password FROM _local_users WHERE id=?').get(created.id).password,null);
  await rejects(async()=>auth.externalProvision({email:'PILOT@example.test',name:'Duplicate',role:'viewer',source:'sso'}),/موجود مسبقًا/);
- const signed=auth.issueSession(created.id);
- ok(auth.session('aeroplan_session='+signed.token));
+ const signed=await auth.issueSession(created.id);
+ ok(await auth.session('aeroplan_session='+signed.token));
  eq(signed.needsMFASetup,false);
  eq(db.sqlite.prepare("SELECT count(*) n FROM _local_auth_audit WHERE action='sso-provision'").get().n,1);
  eq(db.sqlite.prepare("SELECT count(*) n FROM _local_auth_audit WHERE action='sso-login'").get().n,1);
 
  // Disabled or unprovisioned memberships never produce a session.
- auth.externalSetState(created.id,false);
- eq(auth.session('aeroplan_session='+signed.token),null);
+ await auth.externalSetState(created.id,false);
+ eq(await auth.session('aeroplan_session='+signed.token),null);
  await rejects(async()=>auth.issueSession(created.id),/غير مفعّل/);
- auth.externalSetState(created.id,true);
- ok(auth.session('aeroplan_session='+auth.issueSession(created.id).token));
+ await auth.externalSetState(created.id,true);
+ ok(await auth.session('aeroplan_session='+(await auth.issueSession(created.id)).token));
 
  // The owner identity and role are protected from external provisioning.
  await rejects(async()=>auth.externalSetRole(owner.id,'viewer'),/المالك/);
@@ -188,7 +188,7 @@ try{
 
  // A locally enrolled second factor is never bypassed by single sign-on.
  const setup=await auth.beginMFA(owner,ownerPassword);
- auth.enableMFA(owner,totp(setup.secret));
+ await auth.enableMFA(owner,totp(setup.secret));
  await rejects(async()=>auth.issueSession(owner.id),/مصادقة إضافية محلية/);
 
  eq(db.auditIntegrity.verify().valid,true);

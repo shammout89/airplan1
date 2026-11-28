@@ -20,16 +20,16 @@ async function hidden(prompt){
 }
 const {db}=localRuntime(),auth=new LocalAuth(db),command=process.argv[2];
 try{await migrate(db);if(command==='init'){
-  if(auth.owner()){
+  if(await auth.owner()){
    // Repair databases initialized before 0.28.1: the owner existed without an active workspace membership,
    // so every login was rejected with «العضوية غير مفعّلة» until a full service restart re-ran bootstrap.
-   if(auth.membership(auth.owner().id)?.state==='active')throw Error('المدير مهيأ مسبقًا وعضوية مالك المساحة مفعّلة؛ لا حاجة لإعادة التهيئة');
-   await bootstrapWorkspace(db,auth.owner());
+   if((await auth.membership((await auth.owner()).id))?.state==='active')throw Error('المدير مهيأ مسبقًا وعضوية مالك المساحة مفعّلة؛ لا حاجة لإعادة التهيئة');
+   await bootstrapWorkspace(db,await auth.owner());
    console.log('أُصلحت عضوية مالك المساحة (كانت مفقودة ولهذا رُفض تسجيل الدخول). افتح http://localhost:8080 وسجّل الدخول بالحساب الحالي');}
   else{
    const rl=createInterface({input:process.stdin,output:process.stdout});const email=await rl.question('بريد المدير: '),name=await rl.question('اسم المدير: ');rl.close();
    const password=await hidden('كلمة المرور (12 حرفًا على الأقل، لن تظهر): '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');
-   await auth.initializeOwner(email,name,password);await bootstrapWorkspace(db,auth.owner());
+   await auth.initializeOwner(email,name,password);await bootstrapWorkspace(db,await auth.owner());
    console.log('تم إنشاء حساب المدير وربطه بعضوية مالك مساحة مفعّلة. إذا كانت الخدمة موقوفة شغّل docker compose up -d ثم افتح http://localhost:8080');}}
-else if(command==='reset-owner'){const password=await hidden('كلمة مرور جديدة للمدير: '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');await auth.recoverOwner(password);if(process.argv.includes('--reset-mfa'))auth.resetMFAFromConsole(auth.owner().id);console.log('تم تغيير كلمة مرور المدير وإبطال جلساته السابقة.');}
+else if(command==='reset-owner'){const password=await hidden('كلمة مرور جديدة للمدير: '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');await auth.recoverOwner(password);if(process.argv.includes('--reset-mfa'))await auth.resetMFAFromConsole(auth.owner().id);console.log('تم تغيير كلمة مرور المدير وإبطال جلساته السابقة.');}
 else throw Error('Usage: node selfhost/admin.mjs init | reset-owner [--reset-mfa]');}catch(e){console.error(e.message);process.exitCode=1}finally{db.close()}
