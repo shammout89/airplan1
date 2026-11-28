@@ -4,6 +4,7 @@ import {authenticateIngest} from '../../../../lib/ingest-auth';
 import {normalizeOooiBatch} from '../../../../lib/oooi';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {canonical,sha256} from '../../../../lib/backup-format';
+import {readWriteBody} from '../../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -27,7 +28,7 @@ export async function POST(req: Request) {
     const control: any = await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
-    const body: any = await req.json().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
+    const body: any = await readWriteBody(req).catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
     const messages = normalizeOooiBatch(body);
     const received: any[] = [];
     for (const message of messages) {

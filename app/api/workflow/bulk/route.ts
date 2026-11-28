@@ -17,11 +17,12 @@ import {access,checkOrigin,failure,requireAircraftInScope} from '../../../../lib
 import {AccessError} from '../../../../lib/permissions';
 import {transitionTask,taskHash} from '../../../../lib/task-approval';
 import {workflowTaskSnapshot,checkTaskEvidence,evidenceGuard,taskEventWrites,taskActorGuard} from '../../../../lib/task-approval-store';
+import {readWriteBody} from '../../../../lib/payload';
 
 export const dynamic='force-dynamic';
 
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await req.json();
+ checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await readWriteBody(req);
  if(!Array.isArray(body.ids)||!body.ids.length||body.ids.length>100)throw Error('حدد من 1 إلى 100 مهمة');
  if(!['submit','review','approve'].includes(body.action))throw Error('الإجراء الجماعي متاح للإرسال والمراجعة والاعتماد فقط');
  const db=env.DB!;

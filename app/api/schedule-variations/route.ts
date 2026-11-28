@@ -7,11 +7,12 @@ import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {requireAircraftReady} from '../../../lib/aircraft';
 import {normalizeVariationGrant,nominalLimits,variationLimits} from '../../../lib/scheduling';
 import {programToday} from '../../../lib/program';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 const text=(v:any,label:string,max=500)=>{if(typeof v!=='string'||!v.trim()||v.trim().length>max)throw Error('أدخل '+label);return v.trim()};
 export async function GET(req:Request){try{const a=await access(),taskId=new URL(req.url).searchParams.get('taskId'),db=env.DB!,allowedPlanes=await scopedAircraftSet(a);const rows=await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='schedule_variation' ORDER BY created DESC,id").bind(a.scope).all();const evidence=await db.prepare('SELECT id,document_id,revision,file_name,digest FROM document_versions WHERE workspace_id=? AND published IS NOT NULL ORDER BY created DESC').bind(a.scope).all();return Response.json({items:rows.results.map((r:any)=>({...r,data:JSON.parse(r.data)})).filter((r:any)=>(!taskId||r.data.taskId===taskId)&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),evidence:evidence.results})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await req.json();if(JSON.stringify(b).length>24000)throw Error('حجم طلب التسامح كبير');
+ checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await readWriteBody(req);if(JSON.stringify(b).length>24000)throw Error('حجم طلب التسامح كبير');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind==='schedule_variation'):null;
  if(b.id&&!old)throw new AccessError('طلب التسامح غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير الطلب؛ حدّث الصفحة',409);
  const raw=b.action==='save'?b.data:old?.data;if(!raw)throw Error('طلب غير صالح');

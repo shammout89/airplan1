@@ -7,6 +7,7 @@ import {
   listAssignments,
   saveAssignment,
 } from '../../../lib/assignment-store';
+import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,7 +31,7 @@ export async function POST(req: Request) {
   try {
     checkOrigin(req);
     const a = await access();
-    const rawBody: unknown = await req.json();
+    const rawBody: unknown = await readWriteBody(req);
     const body =
       rawBody && typeof rawBody === 'object' && !Array.isArray(rawBody)
         ? (rawBody as Record<string, unknown>)

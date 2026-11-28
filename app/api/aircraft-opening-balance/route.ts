@@ -28,6 +28,7 @@ import {
  MAX_OPENING_BALANCE_FILE_SIZE,
  MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT,
 } from '../../../lib/opening-balance-files';
+import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic='force-dynamic';
 
@@ -126,7 +127,7 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  requirePermission(a,'manage_technical');
  lease=await acquireWrite(a,req);
  const db=env.DB!,bucket=env.BUCKET!;
- const b:any=await req.json();
+ const b:any=await readWriteBody(req);
  const aircraftId=String(b.aircraftId||''),versionId=String(b.versionId||'');
  if(!aircraftId||!versionId)throw Error('معرف الطائرة ومعرف المستند مطلوبان');
  await requireAircraftIdInScope(a,aircraftId);

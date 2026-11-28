@@ -3,6 +3,7 @@ import {access,checkOrigin,failure,scopedAircraftSet} from '../../../../lib/acce
 import {requirePermission} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {syncFieldPackets,fieldReports,listFieldDevices} from '../../../../lib/field-sync';
+import {readWriteBody} from '../../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,7 +26,7 @@ export async function POST(req: Request) {
     checkOrigin(req);
     const a = await access();
     requirePermission(a, 'record_execution');
-    const body: any = await req.json();
+    const body: any = await readWriteBody(req);
     lease = await acquireWrite(a, req);
     const allowed = await scopedAircraftSet(a);
     return Response.json(await syncFieldPackets(env.DB!, a, body?.packets, allowed));

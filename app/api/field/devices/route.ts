@@ -3,6 +3,7 @@ import {access,checkOrigin,failure} from '../../../../lib/access';
 import {requirePermission} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {registerFieldDevice,revokeFieldDevice,listFieldDevices} from '../../../../lib/field-sync';
+import {readWriteBody} from '../../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   try {
     checkOrigin(req);
     const a = await access();
-    const body: any = await req.json();
+    const body: any = await readWriteBody(req);
     if (body?.action === 'register') requirePermission(a, 'record_execution');
     else if (body?.action === 'revoke') requirePermission(a, 'read');
     else return Response.json({error: 'إجراء غير صالح'}, {status: 400});

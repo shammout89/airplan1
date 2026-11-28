@@ -3,6 +3,7 @@ import {access,checkOrigin,failure} from '../../../lib/access';
 import {requirePermission,AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {mintIngestToken,ingestTokenHash} from '../../../lib/ingest-auth';
+import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +32,7 @@ export async function POST(req: Request) {
     const a = await access();
     requireAdmin(a);
     lease = await acquireWrite(a, req);
-    const body: any = await req.json();
+    const body: any = await readWriteBody(req);
     const now = new Date().toISOString();
     if (body.action === 'create') {
       const label = String(body.label || '').trim();

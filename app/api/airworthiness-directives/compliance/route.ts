@@ -4,6 +4,7 @@ import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary} from '../../../../lib/fleet-compliance';
+import {readWriteBody} from '../../../../lib/payload';
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string};
@@ -24,7 +25,7 @@ export async function GET(){try{
 
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
- const db=env.DB!,b=await req.json() as Record<string,unknown>;
+ const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
  if(JSON.stringify(b).length>8000)throw Error('حجم السجل كبير');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const directive=(c.items as DomainRow[]).find(r=>r.id===b.directiveId&&r.kind==='ad_directive');

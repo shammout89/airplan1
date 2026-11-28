@@ -4,6 +4,7 @@ import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {programData,previewProgramChange,storedProgram,definitionWrites} from '../../../lib/program-store';
 import {pinScheduleEvidence} from '../../../lib/schedule-evidence';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
  const a=await access(),db=env.DB!,u=new URL(req.url),id=u.searchParams.get('programId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.min(100000,Number(u.searchParams.get('offset'))||0));
@@ -17,7 +18,7 @@ export async function GET(req:Request){try{
  return Response.json({tasks,total,offset,limit:50,etag:row.etag,state:row.state});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access();requirePermission(a,'edit_program');lease=await acquireWrite(a,req);const db=env.DB!,b:any=await req.json();if(JSON.stringify(b).length>6*1024*1024)throw Error('دفعة كبيرة؛ قسم التعريفات إلى دفعات أصغر');
+ checkOrigin(req);const a=await access();requirePermission(a,'edit_program');lease=await acquireWrite(a,req);const db=env.DB!,b:any=await readWriteBody(req);if(JSON.stringify(b).length>6*1024*1024)throw Error('دفعة كبيرة؛ قسم التعريفات إلى دفعات أصغر');
  const row:any=await db.prepare('SELECT * FROM program_revisions WHERE workspace_id=? AND id=?').bind(a.scope,b.programId).first();if(!row)throw new AccessError('البرنامج غير موجود',404);
  const p=await previewProgramChange(db,a,row,b);await pinScheduleEvidence(db,env.BUCKET!,a.scope,p.data);
  if(b.action==='preview')return Response.json({digest:p.digest,...p.summary});

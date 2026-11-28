@@ -7,6 +7,7 @@ import {normalizeCertificate,validateCertFile,ALLOWED_CERT_FILE_TYPES,MAX_CERT_F
 import {currentSetting} from '../../../lib/settings';
 import {certificateItemsFromSetting,certificateExpiryRequiredIds} from '../../../lib/certificate-types';
 import {issuingAuthorityItemsFromSetting,issuingAuthorityWriteError} from '../../../lib/issuing-authorities';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
@@ -45,7 +46,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   }
  }else{
   // JSON body without file
-  const b:any=await req.json();aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
+  const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
  }
  // Synchronized managed list: unknown ids are rejected, deactivated ids only pass
  // when the save updates an existing record of that type (checked after `old` is
@@ -106,7 +107,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
- const db=env.DB!,b:any=await req.json();
+ const db=env.DB!,b:any=await readWriteBody(req);
  if(!b.id)throw Error('معرف الشهادة مطلوب');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const cert=c.items.find((r:any)=>r.id===b.id&&r.kind==='aircraft_certificate');

@@ -5,10 +5,11 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainLock,commitDomain} from '../../../lib/domain';
 import {openingStatus} from '../../../lib/opening-status';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{const a=await access(),id=new URL(req.url).searchParams.get('taskId');const taskRow:any=id?await env.DB!.prepare("SELECT id,json_extract(data,'$.aircraftId') aircraftId FROM records WHERE id=? AND owner=? AND kind='task'").bind(id,a.scope).first():null;if(!taskRow)throw new AccessError('المهمة غير موجودة',404);await requireAircraftIdInScope(a,taskRow.aircraftId);const rows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='opening_status' AND json_extract(data,'$.taskId')=? ORDER BY created DESC").bind(a.scope,id).all()).results;const evidence=(await env.DB!.prepare('SELECT id,file_name,revision FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all()).results;return Response.json({items:rows.map((r:any)=>({...r,data:JSON.parse(r.data)})),evidence})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await req.json();if(JSON.stringify(b).length>40000)throw Error('طلب كبير');
+ checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await readWriteBody(req);if(JSON.stringify(b).length>40000)throw Error('طلب كبير');
  const lock=await domainLock(db,a.scope),row:any=b.id?await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='opening_status'").bind(b.id,a.scope).first():null;
  if(b.id&&!row)throw new AccessError('سجل الحالة غير موجود',404);const old=row?{...row,data:JSON.parse(row.data)}:null;if(old){await requireAircraftIdInScope(a,old.data?.aircraftId);}if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل',409);
  const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',actors:any={modified:old?.modified_by||a.userId,submitted:old?.submitted_by,reviewed:old?.reviewed_by,approved:old?.approved_by},valid:any,pending:any;

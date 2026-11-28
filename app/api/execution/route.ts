@@ -12,6 +12,7 @@ import { access, checkOrigin, failure, requirePermission, requireAircraftInScope
 import { AccessError, workflowTransition } from '../../../lib/permissions';
 import { calculateLimits, serviceBaseline, normalizeAccomplishment } from '../../../lib/recurrence';
 import { applies, programToday } from '../../../lib/program';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic = 'force-dynamic';
 export async function GET(req?: Request) {
     try {
@@ -47,7 +48,7 @@ export async function POST(req: Request) {
         checkOrigin(req);
         const a = await access(), db = env.DB!;
         lease = await acquireWrite(a, req);
-        const body: any = await req.json();
+        const body: any = await readWriteBody(req);
         const pendingPolicy = await routePolicy(env.DB!, a, 'execution', body);
         if (JSON.stringify(body).length > 16000)
             throw Error('حجم بيانات التنفيذ كبير');

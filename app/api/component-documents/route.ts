@@ -5,6 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {planningContext} from '../../../lib/planning-context';
 import {componentAircraftId} from '../../../lib/component-tree';
 import {validateCertFile,ALLOWED_CERT_FILE_TYPES,MAX_CERT_FILE_SIZE} from '../../../lib/fleet-compliance';
+import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 // v0.31.0 — ملف وثيقة الإصدار المرفق لسجل المكوّن (EASA Form 1 / FAA 8130-3 ممسوحًا).
 // الملف يُخزَّن في مخزن الكائنات بمفتاح components/{workspace}/{componentId}/release-doc/{name}
@@ -76,7 +77,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'edit_planning');lease=await acquireWrite(a,req);
- const db=env.DB!,bucket=env.BUCKET!,b:any=await req.json();
+ const db=env.DB!,bucket=env.BUCKET!,b:any=await readWriteBody(req);
  const c=await planningContext(db,a.scope),old=await loadComponent(db,a.scope,String(b?.componentId||''));
  if(old.state!=='draft')throw new AccessError('السجل مقفل بعد الإرسال للمراجعة',409);
  if(!b?.etag||b.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);

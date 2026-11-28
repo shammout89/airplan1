@@ -158,6 +158,39 @@ export const companyWriteSchema = z
   })
   .loose();
 
+/**
+ * Structural envelope shared by the remaining write endpoints.
+ *
+ * Every write route carries a JSON object (never a bare array, string or null)
+ * with an optional `action` and record identifiers. These schemas deliberately
+ * stop there: the action whitelist, permissions and domain rules stay in the
+ * route and the normalizers, so a well-formed but unsupported request keeps the
+ * exact status and message the client already handles (404 for a missing record,
+ * 409 for a stale revision, 400 for a rejected action).
+ */
+export const writeEnvelopeSchema = z
+  .object({
+    action: z.string().trim().max(80).nullable().optional(),
+    id: identifier.nullable().optional(),
+    etag: identifier.nullable().optional(),
+    expectedRevision: identifier.nullable().optional(),
+    data: z.unknown().optional(),
+  })
+  .loose();
+
+/** Parses a write body as a JSON object, rejecting junk and oversized payloads first. */
+/**
+ * Ceiling for the legacy write endpoints. They previously accepted an unbounded
+ * body; 4 MiB matches the service-surface limit and still rejects abuse, while a
+ * program import with hundreds of tasks (over 1 MiB) keeps working.
+ */
+export const MAX_WRITE_BODY_BYTES = 4 * 1024 * 1024;
+
+export async function readWriteBody(request: Request, maxBytes = MAX_WRITE_BODY_BYTES): Promise<Record<string, unknown>> {
+  const body = await readJson(request, writeEnvelopeSchema, maxBytes);
+  return body as Record<string, unknown>;
+}
+
 /** Error body used by `failure()`; kept here so payload rejections stay uniform. */
 export function payloadFailure(error: PayloadError) {
   return Response.json({ error: error.message, fields: error.fields }, { status: error.status });
