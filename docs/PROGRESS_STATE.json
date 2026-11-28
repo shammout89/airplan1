@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-28T22:40:00.000Z",
+  "updatedAt": "2026-11-28T23:55:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -19,14 +19,13 @@
   "currentPhase": "p3-db-seam-stage-a-auth",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
-    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3247 errors / 194 warnings; the baseline ratchet forbids growth).",
+    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
     "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) cannot execute in this runtime because miniflare was removed during AI Studio migration.",
     "Browser, keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only.",
     "Native Windows start fails with «مفتاح توقيع التدقيق غير متاح» from selfhost/audit-integrity.mjs:6 (observed 2026-11-28).",
     "/healthz rejects a request whose Host does not match PUBLIC_URL, so a loopback check on port 8080 returned {\"error\":\"عنوان الخادم لا يطابق PUBLIC_URL\"} (observed 2026-11-28).",
     "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
     "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28).",
-    "Merge bb69043 raised the lint gate to 3306 errors / 206 warnings (baseline 3247/193); the 60 new errors and 13 new warnings are in the ACARS and role-matrix files that arrived with that merge, and were neither fixed nor baseline-raised here.",
     "tests/acars.integration.mjs cannot run with plain node (lib/acars.ts imports ./operations without an extension) and is not part of selfhost/test.mjs."
   ],
   "stages": [
@@ -700,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A is complete and merged with main (role-matrix/ACARS). Remaining: mfa.mjs (9) and services.mjs (4) direct sites, then stage B (needs a real PostgreSQL server). The lint gate is red by 60 errors/13 warnings introduced by the merged ACARS/role-matrix files, not by stage A; fix those before treating the branch as mergeable.",
+  "nextAction": "The merged-main lint debt is cleared (gate green at 3246/192 vs baseline 3247/193, no baseline change). Next: convert the remaining Stage A direct SQLite sites — selfhost/mfa.mjs (9) and selfhost/services.mjs (4) — to the async facade, then rerun tsc/test:coverage/db-seam and record the result; stage B still needs a real PostgreSQL server.",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",
@@ -1958,6 +1957,30 @@
         "Direct execution on Windows is blocked by directory fsync EPERM in LocalBucket; the test was run in an ephemeral container instead.",
         "npx tsc --noEmit still reports 3 pre-existing errors in untouched files (app/api/assemblies/route.ts inside an old extracted folder and lib/task-workflow-guide.ts); the production build succeeds."
       ]
+    },
+    {
+      "id": "lint-debt-cleanup-merge-0.58.0-2026-11-28",
+      "status": "software_verified",
+      "at": "2026-11-28T23:55:00.000Z",
+      "evidence": "lib/acars.ts, app/api/acars/route.ts, app/components/AcarsManager.tsx, lib/directive-authorities.ts, app/api/directive-authorities/route.ts, app/components/DirectiveAuthorities.tsx, app/components/AirworthinessDirectives.tsx, lib/fleet-compliance.ts, lib/backup-format.ts, app/api/airworthiness-directives/route.ts, selfhost/backup-manager.mjs, tests/acars.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md (seventh round)",
+      "environment": {
+        "runtime": "node v24.22.1 / Linux / SQLite",
+        "note": "cloud worktree, no browser, no PostgreSQL"
+      },
+      "commandsExecuted": [
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3246 errors / 192 warnings in 198/475 files; baseline 3247/193 (pass, baseline untouched)",
+        "npm run build:docker -> exit 0",
+        "npm run test:coverage -> all 72 groups passed, 298 production HTTP checks, coverage 75.41% statements/lines, 76.3% branches, 91.56% functions",
+        "node scripts/db-seam.mjs -> 34 direct sites (baseline 34), 33 via async facade across 22 files",
+        "node scripts/bundle-size.mjs -> 234.2 KB gzip first paint",
+        "node scripts/api-spec.mjs -> 96 operations / 52 paths / 0.58.0, docs/openapi.json current",
+        "node scripts/a11y-audit.mjs -> OK 140 TSX files",
+        "node scripts/design-tokens.mjs -> OK 21 tokens / 9 files, 0 raw hex"
+      ],
+      "delivered": "Typed replacements for the any-typed lines the merge added (ACARS route/lib/component, directive-authorities route/component/lib, AirworthinessDirectives, complianceForecast, backup-format extensions, AD write body) with no runtime change; dead imports removed from selfhost/backup-manager.mjs; the owner-locked directive modal contract kept intact (the deferred-effect variant was rejected by tests/airworthiness-directives-modal.integration.mjs and reverted).",
+      "automatedChecks": "tsc clean; lint ratchet green without raising scripts/eslint-baseline.json; full suite + build + all quality gates green.",
+      "limitations": "No browser/rendered-pixel or screen-reader verification in this environment. selfhost/mfa.mjs and selfhost/services.mjs still hold 13 direct SQLite sites (Stage A remainder). PostgreSQL stages B-E still unverifiable here (no server)."
     }
   ],
   "lastRecovery": {

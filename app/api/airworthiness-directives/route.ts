@@ -14,11 +14,12 @@ export async function GET(){try{
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
- const db=env.DB!;let b:any;let dirFile:{name:string;type:string;size:number;buffer:Buffer}|null=null;const ct=String(req.headers.get('content-type')||'');
+ interface DirectiveWriteBody { data?: unknown; state?: unknown; id?: string; etag?: string }
+const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;size:number;buffer:Buffer}|null=null;const ct=String(req.headers.get('content-type')||'');
  if(ct.includes('multipart/form-data')){// 0.55.0 — مستند مصدر التوجيه: مسار multipart يوازي عقد JSON حرفياً في التحققات والصلاحيات وقفل التزامن
   const fd=await req.formData();const f=fd.get('file');if(f&&typeof f==='object'&&'arrayBuffer'in f){const buf=Buffer.from(await (f as File).arrayBuffer());dirFile={name:(f as File).name,type:(f as File).type,size:buf.length,buffer:buf}}
   const pl=JSON.parse(String(fd.get('payload')||'{}'));b={data:pl.data||pl,state:pl.state,id:pl.id,etag:pl.etag};
- }else b=await readWriteBody(req);
+ }else b=await readWriteBody(req) as unknown as DirectiveWriteBody;
  if(JSON.stringify(b).length>13000)throw Error('حجم السجل كبير');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind==='ad_directive'):null;

@@ -98,9 +98,9 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  // الواجهة ترسل 0 للحقول الفارغة دائماً كما في recurringIntervalDays منذ 0.18.0.
  // المفاتيح تُكتب فقط عند توفرها بفاعلية فتبقى سجلات 0.55.0 والأقدم مطابقة canonical
  // في مدقق النسخ الاحتياطي.
- const present=(v:any)=>v!=null&&String(v).trim()!=='';
- const disabled=(v:any)=>present(v)&&Number(v)===0;
- const active=(v:any)=>present(v)&&!disabled(v);
+ const present=(v:unknown)=>v!=null&&String(v).trim()!=='';
+ const disabled=(v:unknown)=>present(v)&&Number(v)===0;
+ const active=(v:unknown)=>present(v)&&!disabled(v);
  if(raw.recurring===true){
   let hasCalendar=false,hasHours=false,hasCycles=false;
   if(active(raw.recurringIntervalDays)){
@@ -147,7 +147,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  // عبر الإجراء المعتمد (طلب التصحيح الموثق) كما في حماية عدادات الطائرة. المحفوظ القديم
  // يُحفظ كما هو عند غياب القراءة من المدخل فلا يضيع عبر تعديل عرضي، والمفاتيح تُكتب فقط
  // عند وجود قيمة فتبقى السجلات الأقدم مطابقة canonical في مدقق النسخ الاحتياطي.
- const counterRead=(v:any,label:string,integer=false)=>{
+ const counterRead=(v:unknown,label:string,integer=false)=>{
   const s=String(v??'').trim();
   if(!s)return null;
   const n=Number(s);
@@ -233,7 +233,10 @@ export function counterDueLabel(counter:AdDueCounter|null|undefined):string{
  if(counter.cycles!=null&&Number.isInteger(counter.cycles))parts.push('عند '+counter.cycles+' دورة');
  return parts.join(' / ');
 }
-export function complianceForecast(directive:any,comp:any,today:string,aircraft?:any):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
+interface AdForecastDirective { state?: string; data?: { recurring?: boolean; recurringIntervalDays?: number; recurringIntervalHours?: number; recurringIntervalCycles?: number; deadline?: string } }
+interface AdForecastCompliance { status?: string; complianceDate?: string; complianceHours?: unknown; complianceCycles?: unknown; dueDate?: string; plannedDate?: string }
+interface AdForecastAircraft { data?: { hours?: unknown; cycles?: unknown } }
+export function complianceForecast(directive:AdForecastDirective,comp:AdForecastCompliance|null,today:string,aircraft?:AdForecastAircraft):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
  const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue',nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}=>{
   const diff=daysBetween(today,ref);
   // The reference date stays visible even when overdue — regulators expect the missed date.
@@ -256,15 +259,15 @@ export function complianceForecast(directive:any,comp:any,today:string,aircraft?
    const items:{dueState:'ok'|'due_soon'|'overdue',basis:string}[]=[];
    let nextDueDate:string|null=null;
    let nextDueCounter:AdDueCounter|null=null;
-   if(Number.isSafeInteger(d.recurringIntervalDays)&&isoDate(comp.complianceDate)){
-    const c=due(addDays(comp.complianceDate,d.recurringIntervalDays),'تكراري — الدورة القادمة');
+   if(Number.isSafeInteger(d.recurringIntervalDays)&&isoDate(comp?.complianceDate)){
+    const c=due(addDays(comp?.complianceDate as string,d.recurringIntervalDays as number),'تكراري — الدورة القادمة');
     items.push(c);nextDueDate=c.nextDueDate;
    }
    // Counter dimensions: last compliance reading + interval vs the aircraft's current counters.
-   const readCounter=(v:any)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
-   const readAircraft=(v:any)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
-   const lastHours=readCounter(comp.complianceHours);
-   const lastCycles=readCounter(comp.complianceCycles);
+   const readCounter=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const readAircraft=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const lastHours=readCounter(comp?.complianceHours);
+   const lastCycles=readCounter(comp?.complianceCycles);
    const nowHours=aircraft?readAircraft(aircraft?.data?.hours):null;
    const nowCycles=aircraft?readAircraft(aircraft?.data?.cycles):null;
    if(d.recurringIntervalHours!=null&&lastHours!=null){
@@ -302,10 +305,11 @@ export function complianceForecast(directive:any,comp:any,today:string,aircraft?
   }
   return{dueState:'ok',nextDueDate:null,basis:''};
  }
- if(isoDate(comp?.dueDate))return due(comp.dueDate,'استحقاق الطائرة');
- if(status==='in_progress'&&isoDate(directive?.data?.deadline))return due(directive.data.deadline,'الموعد النهائي');
- if(isoDate(comp?.plannedDate))return due(comp.plannedDate,'التاريخ المخطط');
- if(isoDate(directive?.data?.deadline))return due(directive.data.deadline,'الموعد النهائي');
+ const dueDate=comp?.dueDate;if(typeof dueDate==='string'&&isoDate(dueDate))return due(dueDate,'استحقاق الطائرة');
+ const deadline=directive?.data?.deadline;
+ if(status==='in_progress'&&typeof deadline==='string'&&isoDate(deadline))return due(deadline,'الموعد النهائي');
+ const plannedDate=comp?.plannedDate;if(typeof plannedDate==='string'&&isoDate(plannedDate))return due(plannedDate,'التاريخ المخطط');
+ if(typeof deadline==='string'&&isoDate(deadline))return due(deadline,'الموعد النهائي');
  return{dueState:null,nextDueDate:null,basis:''};
 }
 

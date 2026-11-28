@@ -1,5 +1,18 @@
-import { normalizedFlight, roundHours } from './operations';
 import { generateSectorReference } from './airports';
+
+/** D1-style binding narrowed to the statements this module runs. */
+interface AcarsStatement {
+  bind(...values: unknown[]): AcarsStatement;
+  first<T = Record<string, unknown>>(): Promise<T | null>;
+  all<T = Record<string, unknown>>(): Promise<{ results?: T[] }>;
+  run(): Promise<unknown>;
+}
+export type AcarsDatabase = { prepare(sql: string): AcarsStatement };
+export type AcarsActor = { scope: string; userId: string; email: string; permissions: string[] };
+type AcarsPayload = Record<string, unknown>;
+type AircraftRow = { id: string; data: string };
+type IdRow = { id: string };
+type StreamRow = { id: string; code: string; state: string; data: string; created: string };
 
 export interface OOOITimestamps {
   out?: string; // Block Out / Pushback (UTC ISO)
@@ -150,17 +163,18 @@ export function parseRawArincAcars(rawText: string, referenceDateIso = new Date(
 /**
  * Parses modern JSON ACARS / live telemetry payloads from FlightAware, ADS-B, or airline ops webhooks.
  */
-export function parseJsonAcars(payload: any): ParsedAcarsMessage {
+export function parseJsonAcars(payload: unknown): ParsedAcarsMessage {
   if (!payload || typeof payload !== 'object') throw new Error('محتوى JSON غير صالح لرسالة ACARS');
+  const p = payload as AcarsPayload;
 
-  const reg = String(payload.registration || payload.aircraftId || payload.tailNumber || payload.tail || '').trim().toUpperCase();
+  const reg = String(p.registration || p.aircraftId || p.tailNumber || p.tail || '').trim().toUpperCase();
   if (!reg) throw new Error('حقل رقم تسجيل الطائرة (registration / tailNumber) مطلوب في رسالة ACARS');
 
-  const flightNumber = String(payload.flightNumber || payload.flight || payload.callsign || '').trim().toUpperCase();
+  const flightNumber = String(p.flightNumber || p.flight || p.callsign || '').trim().toUpperCase();
   if (!flightNumber) throw new Error('حقل رقم الرحلة (flightNumber) مطلوب');
 
-  const from = String(payload.from || payload.origin || payload.dep || '').trim().toUpperCase();
-  const to = String(payload.to || payload.destination || payload.arr || '').trim().toUpperCase();
+  const from = String(p.from || p.origin || p.dep || '').trim().toUpperCase();
+  const to = String(p.to || p.destination || p.arr || '').trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(from) || !/^[A-Z0-9]{3,4}$/.test(to)) {
     throw new Error('رموز المطارات (from / to) يجب أن تتكون من 3 أو 4 رموز');
   }
@@ -180,27 +194,27 @@ export function parseJsonAcars(payload: any): ParsedAcarsMessage {
   };
 
   const oooi: OOOITimestamps = {
-    out: normalizeUtc(payload.outTime || payload.out || payload.blockOut),
-    off: normalizeUtc(payload.offTime || payload.off || payload.takeoff || payload.departure),
-    on: normalizeUtc(payload.onTime || payload.on || payload.landing || payload.touchdown),
-    in: normalizeUtc(payload.inTime || payload.in || payload.blockIn),
+    out: normalizeUtc(p.outTime || p.out || p.blockOut),
+    off: normalizeUtc(p.offTime || p.off || p.takeoff || p.departure),
+    on: normalizeUtc(p.onTime || p.on || p.landing || p.touchdown),
+    in: normalizeUtc(p.inTime || p.in || p.blockIn),
   };
 
-  let durationMinutes = Number(payload.durationMinutes || payload.flightMinutes || 0);
+  let durationMinutes = Number(p.durationMinutes || p.flightMinutes || 0);
   if (!durationMinutes && oooi.off && oooi.on) {
     const diff = Math.round((Date.parse(oooi.on) - Date.parse(oooi.off)) / 60000);
     if (diff > 0) durationMinutes = diff;
   }
 
-  let blockMinutes = Number(payload.blockMinutes || 0);
+  let blockMinutes = Number(p.blockMinutes || 0);
   if (!blockMinutes && oooi.out && oooi.in) {
     const diff = Math.round((Date.parse(oooi.in) - Date.parse(oooi.out)) / 60000);
     if (diff > 0) blockMinutes = diff;
   }
 
-  const cycles = Number(payload.cycles) || 1;
-  const messageId = payload.messageId ? String(payload.messageId) : undefined;
-  const fuelOnBoardKg = typeof payload.fuelOnBoardKg === 'number' ? payload.fuelOnBoardKg : undefined;
+  const cycles = Number(p.cycles) || 1;
+  const messageId = p.messageId ? String(p.messageId) : undefined;
+  const fuelOnBoardKg = typeof p.fuelOnBoardKg === 'number' ? p.fuelOnBoardKg : undefined;
 
   let type: ParsedAcarsMessage['type'] = 'OOOI_PARTIAL';
   if (oooi.off && oooi.on) {
@@ -249,19 +263,19 @@ export function parseAcarsMessage(input: string | Record<string, unknown>, refer
  * Executes 100% automated processing and ledger posting for ACARS messages.
  */
 export async function ingestAcarsMessage(
-  db: any,
-  actor: { scope: string; userId: string; email: string; permissions: string[] },
+  db: AcarsDatabase,
+  actor: AcarsActor,
   parsed: ParsedAcarsMessage,
-  options: { autoPost?: boolean; now?: string; defectAutoException?: boolean; postFlightFn?: any } = {}
+  options: { autoPost?: boolean; now?: string; defectAutoException?: boolean; postFlightFn?: (db: AcarsDatabase, actor: AcarsActor, body: Record<string, unknown>, now: string) => Promise<{ id: string }> } = {}
 ): Promise<AcarsProcessResult> {
   const now = options.now || new Date().toISOString();
   const autoPost = options.autoPost !== false; // Default true (100% automated)
   const messageId = parsed.messageId || `ACARS-${Date.now()}-${Math.random().toString(36).slice(2, 7).toUpperCase()}`;
 
   // Find target aircraft by registration / name
-  const row: any = await db.prepare(
+  const row = await db.prepare(
     "SELECT id, data FROM records WHERE owner=? AND kind='aircraft' AND upper(json_extract(data, '$.name')) = ?"
-  ).bind(actor.scope, parsed.registration).first();
+  ).bind(actor.scope, parsed.registration).first<AircraftRow>();
 
   if (!row) {
     return {
@@ -274,7 +288,7 @@ export async function ingestAcarsMessage(
     };
   }
 
-  const plane = JSON.parse(row.data);
+  const plane = JSON.parse(row.data) as { _revision?: unknown; counterSnapshot?: { asOf?: string }; usageOpening?: { asOf?: string } };
   const aircraftId = row.id;
 
   // Check if we have complete flight time (OFF and ON)
@@ -295,7 +309,7 @@ export async function ingestAcarsMessage(
   // Check duplicate
   const duplicate = await db.prepare(
     'SELECT id FROM flights WHERE workspace_id=? AND aircraft_id=? AND (reference=? OR departure=?)'
-  ).bind(actor.scope, aircraftId, sectorRef, departureIso).first();
+  ).bind(actor.scope, aircraftId, sectorRef, departureIso).first<IdRow>();
 
   if (duplicate) {
     return {
@@ -397,7 +411,8 @@ export async function ingestAcarsMessage(
       parsed,
       details: `تم ترحيل الرحلة ${parsed.flightNumber} (${sectorRef}) آليًا بنجاح وتحديث عدادات الطائرة ${parsed.registration} (+${(parsed.durationMinutes / 60).toFixed(2)} FH, +${parsed.cycles} FC).`,
     };
-  } catch (err: any) {
+  } catch (error) {
+    const err = error instanceof Error ? error : new Error(String(error));
     // Record rejected stream entry for tracking
     try {
       const streamId = crypto.randomUUID();
@@ -444,12 +459,12 @@ export async function ingestAcarsMessage(
 /**
  * Fetches recent ACARS messages from extension_items
  */
-export async function getAcarsStream(db: any, workspaceId: string, limit = 50) {
+export async function getAcarsStream(db: AcarsDatabase, workspaceId: string, limit = 50) {
   const rows = await db.prepare(
     "SELECT * FROM extension_items WHERE workspace_id=? AND kind='acars_stream' ORDER BY created DESC LIMIT ?"
-  ).bind(workspaceId, limit).all();
+  ).bind(workspaceId, limit).all<StreamRow>();
 
-  return (rows.results || []).map((r: any) => ({
+  return (rows.results || []).map((r) => ({
     id: r.id,
     code: r.code,
     state: r.state,

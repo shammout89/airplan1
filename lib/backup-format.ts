@@ -91,7 +91,7 @@ export async function validateSnapshot(snapshot:any,expectedScope?:string,expect
  // 0.54.0 — ملفات المستند المؤيد للتصحيح: عائلة إصدارات ثالثة معفاة من شرط وثيقة المكتبة (نمط الشهادات)
  const corrVersionIds=new Set(corrections.filter((c:{data?:{fileVersionId?:unknown}})=>c.data?.fileVersionId).map((c:{data:{fileVersionId:unknown}})=>String(c.data.fileVersionId)));
  // 0.55.0 — ملفات مستند مصدر التوجيه: عائلة إصدارات رابعة معفاة من شرط وثيقة المكتبة (نمط الشهادات والتصحيحات)
- const dirVersionIds=new Set(extensions.filter((x:any)=>x.kind==='ad_directive'&&x.data?.fileVersionId).map((x:any)=>String(x.data.fileVersionId)));
+ const dirVersionIds=new Set(extensions.filter((x:{kind?:string;data?:{fileVersionId?:unknown}})=>x.kind==='ad_directive'&&x.data?.fileVersionId).map((x:{kind?:string;data?:{fileVersionId?:unknown}})=>String(x.data?.fileVersionId)));
  for(const v of versions)if(!certVersionIds.has(v.id)&&!corrVersionIds.has(v.id)&&!dirVersionIds.has(v.id))ref(docIds,v.document_id,'مستند الإصدار');
  for(const c of corrections)if(c.data?.fileVersionId){ref(versionIds,c.data.fileVersionId,'ملف المستند المؤيد للتصحيح');const cv=versions.find((v:{id?:string})=>v.id===c.data.fileVersionId);if(!cv?.published||c.data.file?.digest!==cv.digest)throw Error('ملف المستند المؤيد غير منشور أو غير متطابق');}
  for(const x of extensions)if(x.kind==='ad_directive'&&x.data?.fileVersionId){ref(versionIds,x.data.fileVersionId,'ملف مستند مصدر التوجيه');const dxv=versions.find((v:{id?:string})=>v.id===x.data.fileVersionId);if(!dxv?.published||x.data.file?.digest!==dxv.digest)throw Error('ملف مستند مصدر التوجيه غير منشور أو غير متطابق');}

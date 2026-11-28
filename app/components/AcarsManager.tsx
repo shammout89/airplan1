@@ -2,18 +2,53 @@
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../client-fetch';
 import { COLORS } from '../../lib/design-tokens';
-import { Radio, Plane, Play, CheckCircle2, AlertTriangle, Clock, RefreshCw, X, Copy, Check, Terminal } from 'lucide-react';
+import { Radio, Play, CheckCircle2, AlertTriangle, RefreshCw, X, Check, Terminal } from 'lucide-react';
 
+interface AircraftOption {
+  id: string;
+  data: { name: string; model?: string; fleetStatus?: string };
+}
+interface AcarsStreamItem {
+  id: string;
+  code: string;
+  state: string;
+  created: string;
+  data: {
+    status?: string;
+    details?: string;
+    error?: string;
+    registration?: string;
+    flightNumber?: string;
+    from?: string;
+    to?: string;
+    oooi?: { out?: string; off?: string; on?: string; in?: string };
+    blockMinutes?: number;
+    durationMinutes?: number;
+    fuelOnBoardKg?: number;
+    cycles?: number;
+  };
+}
+interface AcarsStats { totalMessages: number; postedCount: number; rejectedCount: number }
+interface AcarsResponse {
+  error?: string;
+  details?: string;
+  stream?: AcarsStreamItem[];
+  stats?: AcarsStats;
+  result?: { details?: string };
+}
 interface AcarsManagerProps {
-  aircraft: any[];
+  aircraft: AircraftOption[];
   permissions: string[];
   onChanged: () => Promise<void>;
   onClose: () => void;
 }
+function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
 
-export default function AcarsManager({ aircraft, permissions, onChanged, onClose }: AcarsManagerProps) {
-  const [stream, setStream] = useState<any[]>([]);
-  const [stats, setStats] = useState<any>({ totalMessages: 0, postedCount: 0, rejectedCount: 0 });
+export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsManagerProps) {
+  const [stream, setStream] = useState<AcarsStreamItem[]>([]);
+  const [stats, setStats] = useState<AcarsStats>({ totalMessages: 0, postedCount: 0, rejectedCount: 0 });
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,26 +66,28 @@ export default function AcarsManager({ aircraft, permissions, onChanged, onClose
 
   // Manual telegram state
   const [customInput, setCustomInput] = useState('');
-  const [copiedKey, setCopiedKey] = useState(false);
 
-  async function loadStream() {
-    setLoading(true);
+  async function loadStream(showSpinner = true) {
+    if (showSpinner) setLoading(true);
     try {
       const res = await apiFetch('/api/acars');
-      const data = (await res.json()) as any;
+      const data = (await res.json()) as AcarsResponse;
       if (!res.ok) throw new Error(data.error || 'تعذر تحميل تدفق ACARS');
       setStream(data.stream || []);
-      setStats(data.stats || {});
+      setStats(data.stats ?? { totalMessages: 0, postedCount: 0, rejectedCount: 0 });
       setError('');
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    loadStream();
+    // The first paint already shows the spinner. Loading on the next tick keeps
+    // setState out of the effect body, which the hooks rule rejects.
+    const timer = window.setTimeout(() => { void loadStream(false); }, 0);
+    return () => window.clearTimeout(timer);
   }, []);
 
   async function handleSimulate() {
@@ -78,15 +115,15 @@ export default function AcarsManager({ aircraft, permissions, onChanged, onClose
         }),
       });
 
-      const data = (await res.json()) as any;
+      const data = (await res.json()) as AcarsResponse;
       if (!res.ok) throw new Error(data.error || data.result?.details || 'فشلت معالجة رسالة المحاكاة');
 
       setToast(`تم إرسال برقية ACARS وترحيل الرحلة ${simFlight} آلياً وتحديث عدادات ${plane.data.name}!`);
       await onChanged();
       await loadStream();
       setTab('stream');
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -107,7 +144,7 @@ export default function AcarsManager({ aircraft, permissions, onChanged, onClose
         body: JSON.stringify({ message: customInput }),
       });
 
-      const data = (await res.json()) as any;
+      const data = (await res.json()) as AcarsResponse;
       if (!res.ok) throw new Error(data.error || data.details || 'فشلت معالجة رسالة ACARS');
 
       setToast(`تم استلام البرقية وترحيلها بنجاح: ${data.details}`);
@@ -115,8 +152,8 @@ export default function AcarsManager({ aircraft, permissions, onChanged, onClose
       await onChanged();
       await loadStream();
       setTab('stream');
-    } catch (e: any) {
-      setError(e.message);
+    } catch (e) {
+      setError(errorMessage(e));
     } finally {
       setBusy(false);
     }
@@ -204,7 +241,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
                 <h3 style={{ fontSize: '15px', fontWeight: 600 }}>آخر برقيات وتحديثات العدادات اللحظية</h3>
-                <button type="button" className="secondary" onClick={loadStream} disabled={loading} style={{ fontSize: '12px', padding: '4px 8px' }}>
+                <button type="button" className="secondary" onClick={() => void loadStream()} disabled={loading} style={{ fontSize: '12px', padding: '4px 8px' }}>
                   <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> تحديث التدفق
                 </button>
               </div>
@@ -231,7 +268,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                       </tr>
                     </thead>
                     <tbody>
-                      {stream.map((item: any) => {
+                      {stream.map((item) => {
                         const d = item.data;
                         const isPosted = item.state === 'applied' || d.status === 'posted';
                         return (
@@ -296,7 +333,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                 <label>
                   الطائرة المستهدفة *
                   <select value={simPlane} onChange={(e) => setSimPlane(e.target.value)}>
-                    {readyAircraft.map((a: any) => (
+                    {readyAircraft.map((a) => (
                       <option key={a.id} value={a.id}>{a.data.name} ({a.data.model})</option>
                     ))}
                   </select>

@@ -1187,3 +1187,46 @@ bottom 152). لا تغيير CSS؛ العيب يبقى غير مؤكد لا مُ
 
 **الأدلة:** `FULL_SYSTEM_QA_REPORT.md` (القسم 4ب، البنود 2 و7، قسم 5)،
 و`docs/PROGRESS_STATE.json` (`qa-session-6-role-matrix-0.58.0-2026-11-28`).
+
+## الجولة السابعة — تصفية دين lint الوارد مع دمج `main` (2026-11-28)
+
+**الشكوى/الهدف:** دمج `main` (`bb69043`) رفع بوابة lint إلى 3306 خطأ/206 تحذيرًا
+(الأساس 3247/193)، أي 60 خطأ و13 تحذيرًا جديدًا، ولا يُسمح برفع الأساس. المطلوب
+إصلاح المصدر، لا رفع السقف ولا تعطيل القواعد.
+
+**الإصلاح (أنواع حقيقية بلا تغيير سلوكي):**
+- `lib/acars.ts` و`app/api/acars/route.ts` و`app/components/AcarsManager.tsx`:
+  `AcarsDatabase/AcarsActor/AircraftRow/IdRow/StreamRow`، `AcarsRequestBody` مع
+  `readWriteBody`، و`AircraftOption/AcarsStreamItem/AcarsStats/AcarsResponse`،
+  و`role="presentation"` للـoverlay و`setTimeout` للتحميل الأولي.
+- `lib/directive-authorities.ts` و`app/api/directive-authorities/route.ts`:
+  `AuthorityDatabase/AuthorityStatement`، `normalizeDirectiveAuthority(raw: unknown, previous?: unknown)`،
+  ونوع صف محلي `DomainRow` لأن `c.items` من `lib/domain.ts` غير مُنمّط.
+- `app/components/DirectiveAuthorities.tsx`: `AuthorityItem/AuthorityDraft/AuthoritiesResponse`،
+  و`errorMessage(unknown)`، وتحميل أولي مؤجَّل بـ`setTimeout` مع cleanup.
+- `app/components/AirworthinessDirectives.tsx`: نوع استجابة «الجهات المصدرة»،
+  و`meta: Record<string, unknown>`، و`aircraftList` داخل `useMemo`
+  (تحذير `exhaustive-deps`). أُبقيت `void load()` داخل الـeffect: النسخة المؤجَّلة
+  بـ`setTimeout` أسقطت التحميل في بيئة الاختبار وأفشلت عقد النموذج المقفل.
+- `lib/fleet-compliance.ts`: `AdForecastDirective/AdForecastCompliance/AdForecastAircraft`
+  لـ`complianceForecast`، و`(v: unknown)` لمساعدات `present/disabled/active/counterRead/readCounter/readAircraft`،
+  مع تضييق `typeof … === 'string'` لتواريخ الاستحقاق بدل `any` (المنطق كما هو).
+- `lib/backup-format.ts` و`app/api/airworthiness-directives/route.ts`: نوع صفوف
+  الامتدادات و`DirectiveWriteBody` بدل `any`.
+- `selfhost/backup-manager.mjs`: حذف `mkdir`/`stat` غير المستخدمين من الاستيراد
+  (دين قديم كان يجعل الأساس 194 تحذيرًا مقابل 193 مسجّلة قبل الدمج).
+
+**النتيجة:** `node scripts/lint-baseline.mjs` → 3246 خطأ/192 تحذيرًا في 198/475 ملفًا،
+الأساس 3247/193 كما هو (لم يُعدَّل `scripts/eslint-baseline.json`). `npx tsc --noEmit` نظيف.
+
+**الفحوص بعد التغيير:** `npm run build:docker` ناجح؛ `npm run test:coverage` نجح
+في كل المجموعات (آخرها 298 فحص HTTP إنتاجي) بتغطية 75.41% للعبارات والأسطر
+و76.3% للفروع و91.56% للدوال؛ `db-seam` 34 موقعًا مباشرًا (الأساس 34) و33 عبر
+الواجهة غير المتزامنة؛ `bundle-size` 234.2 KB gzip؛ `api-spec` 96 عملية/52 مسارًا
+0.58.0؛ `a11y-audit` و`design-tokens` ناجحان.
+
+**حدود:** لا فحص متصفح أو قارئ شاشة هنا (الفحوص نصية/بايتات). بقيت 13 نقطة
+وصول SQLite مباشرة في `selfhost/mfa.mjs` (9) و`selfhost/services.mjs` (4) لإكمال
+المرحلة A، ثم المرحلة B التي تحتاج خادم PostgreSQL حقيقيًا غير متوفر في هذه البيئة.
+
+**الأدلة:** `docs/PROGRESS_STATE.json` (`lint-debt-cleanup-merge-0.58.0-2026-11-28`).

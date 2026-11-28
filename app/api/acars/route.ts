@@ -6,6 +6,24 @@ import { readWriteBody } from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
+interface AcarsRequestBody {
+  action?: string;
+  departureIso?: string;
+  registration?: string;
+  flightNumber?: string;
+  from?: string;
+  to?: string;
+  durationMinutes?: number | string;
+  fuelOnBoardKg?: number;
+  autoIngest?: boolean;
+  autoPost?: boolean;
+  defectAutoException?: boolean;
+  text?: string;
+  telegram?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
 export async function GET(req?: Request) {
   try {
     const a = await access();
@@ -18,8 +36,8 @@ export async function GET(req?: Request) {
     // Calculate live telemetry statistics
     const stats = {
       totalMessages: stream.length,
-      postedCount: stream.filter((s: any) => s.state === 'applied' || s.data?.status === 'posted').length,
-      rejectedCount: stream.filter((s: any) => s.state === 'rejected' || s.data?.status === 'rejected').length,
+      postedCount: stream.filter((s) => s.state === 'applied' || s.data?.status === 'posted').length,
+      rejectedCount: stream.filter((s) => s.state === 'rejected' || s.data?.status === 'rejected').length,
       activeFeed: true,
       automationMode: '100%_AUTOMATIC_LIVE_OOOI',
     };
@@ -44,15 +62,15 @@ export async function POST(req: Request) {
     const db = env.DB!;
     lease = await acquireWrite(a, req);
 
-    let contentType = req.headers.get('content-type') || '';
-    let body: any;
+    const contentType = req.headers.get('content-type') || '';
+    let body: AcarsRequestBody;
 
     if (contentType.includes('text/plain')) {
       const rawText = await req.text();
       body = { text: rawText };
     } else {
       try {
-        body = await readWriteBody(req);
+        body = (await readWriteBody(req)) as AcarsRequestBody;
       } catch (error) {
         // A malformed JSON body keeps its previous tolerant behaviour; an
         // oversized payload must still surface its 413.
@@ -99,7 +117,7 @@ export async function POST(req: Request) {
     }
 
     // Process real ACARS message (either text or JSON payload)
-    const messageInput = body.text || body.telegram || body.message || body;
+    const messageInput: string | Record<string, unknown> = body.text || body.telegram || body.message || (body as Record<string, unknown>);
     const parsed = parseAcarsMessage(messageInput);
 
     const result = await ingestAcarsMessage(db, a, parsed, {

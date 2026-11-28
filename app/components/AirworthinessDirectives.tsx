@@ -122,7 +122,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [showArchived,setShowArchived]=useState(false);
  // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
  const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
- async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j:any=await r.json();if(r.ok)setAuthorities((j.authorities||[]).map((x:any)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
+ async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j=await r.json() as {authorities?:{id:string;data?:{name?:string}}[]};if(r.ok)setAuthorities((j.authorities||[]).map((x)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
  // 0.55.0 — مستند المصدر المرفوع: نفس نظام مرفقات الشهادات (سحب وإفلات، PDF/JPG/PNG، ≤10MB)
  const [adFile,setAdFile]=useState<File|null>(null);
  const [adDrag,setAdDrag]=useState(false);
@@ -159,7 +159,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  },[view,today]);
  const summary=useMemo(()=>adMatrixSummary(matrix),[matrix]);
  const archived=view?.archived||[];
- const aircraftList=view?.aircraft||[];
+ const aircraftList=useMemo(()=>view?.aircraft||[],[view?.aircraft]);
 
  const filteredMatrix:MatrixRow[]=useMemo(()=>{
   const q=query.trim().toLowerCase();
@@ -220,7 +220,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     supersedesNumber:modal!.supersedesNumber,
     ...(modal!.fileVersionId&&!adFile?{fileVersionId:modal!.fileVersionId,file:modal!.file||null}:{}),
    };
-   const meta:{[k:string]:any}={data,state:modal!.state};
+   const meta:Record<string, unknown>={data,state:modal!.state};
    if(modal!.id){meta.id=modal!.id;meta.etag=modal!.etag||''}
    // 0.55.0 — الحفظ يرسل FormData عند وجود مستند بدل JSON حتى ينتقل الملف بأمان؛ مسار JSON القديم يبقى للتوافق (تعديل توجيه قديم بلا ملف)
    const r=await apiFetch('/api/airworthiness-directives',adFile?{method:'POST',body:(()=>{const fd=new FormData();fd.append('payload',JSON.stringify(meta));fd.append('file',adFile,adFile.name);return fd})()}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(meta)});

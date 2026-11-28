@@ -3,11 +3,10 @@ import { fixture } from './controlled-fixture.mjs';
 import { parseAcarsMessage, ingestAcarsMessage, parseRawArincAcars, parseJsonAcars } from '../lib/acars.ts';
 
 const f = await fixture({ initialPlane: true });
-const { db, scope, planeId, eq } = f;
+const { db, scope, planeId } = f;
 
 try {
   let checks = 0;
-  const now = new Date().toISOString();
 
   // 1. Verify initial plane counters
   const planeRow = await db.prepare("SELECT data FROM records WHERE id=?").bind(planeId).first();

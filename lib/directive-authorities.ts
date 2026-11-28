@@ -34,19 +34,30 @@ export const DEFAULT_DIRECTIVE_AUTHORITIES:string[]=[
  'DGAC (المكسيك)',
 ];
 
-const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
+const text=(v:unknown,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
 
-export function normalizeDirectiveAuthority(raw:any,old?:any):{data:DirectiveAuthorityData,code:string}{
+interface AuthorityStatement {
+ bind(...values: unknown[]): AuthorityStatement;
+ first<T = Record<string, unknown>>(): Promise<T | null>;
+}
+interface AuthorityDatabase {
+ prepare(sql: string): AuthorityStatement;
+ batch(statements: unknown[]): Promise<unknown>;
+}
+
+export function normalizeDirectiveAuthority(raw:unknown,previous?:unknown):{data:DirectiveAuthorityData,code:string}{
+ void previous; // kept for callers that pass the stored record; normalisation is idempotent
  if(!raw||typeof raw!=='object')throw Error('بيانات الجهة المصدرة غير صالحة');
- const name=(typeof raw.name==='string'?raw.name.trim():'');
+ const record=raw as {name?:unknown};
+ const name=(typeof record.name==='string'?record.name.trim():'');
  if(!text(name,2,150))throw Error('اسم الجهة المصدرة مطلوب (2-150 حرف)');
  return {data:{name},code:name};
 }
 
 /** Seed the approved authorities into extension_items if none exist yet. Idempotent:
  * deterministic ids + INSERT OR IGNORE keep it safe under concurrent first GETs. */
-export async function seedDefaultDirectiveAuthorities(db:any,scope:string){
- const existing=await db.prepare("SELECT COUNT(*) as n FROM extension_items WHERE workspace_id=? AND kind='directive_authority'").bind(scope).first();
+export async function seedDefaultDirectiveAuthorities(db:AuthorityDatabase,scope:string){
+ const existing=await db.prepare("SELECT COUNT(*) as n FROM extension_items WHERE workspace_id=? AND kind='directive_authority'").bind(scope).first<{n:number}>();
  if(existing&&existing.n>0)return;
  const now=new Date().toISOString();
  const stmts=DEFAULT_DIRECTIVE_AUTHORITIES.map((name,i)=>{
