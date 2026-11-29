@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-29T00:10:00.000Z",
+  "updatedAt": "2026-11-29T06:15:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "p3-db-seam-stage-a-auth",
+  "currentPhase": "p3-db-seam-stage-a-services",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -699,8 +699,42 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A remainder after the lint package: selfhost/mfa.mjs now uses the async facade (db-seam 34 -> 25 direct sites, baseline saved). Next: convert the remaining selfhost/services.mjs sites (constructor reads, persist(), resume(), configure(), execute()) to the facade, then stage B (needs a real PostgreSQL server).",
+  "nextAction": "Stage A: convert SSOStore (sso.mjs, 6 direct sites: config/#row/begin/complete) to the async facade and follow the six sso.config() call sites in server.mjs; audit-integrity.mjs (11) stays SQLite-native for stage B because it is a trigger+signing layer. Stage B still needs a real PostgreSQL server.",
   "checkpoints": [
+    {
+      "id": "p3-db-seam-stage-a-services",
+      "status": "software_verified",
+      "at": "2026-11-29T06:15:00.000Z",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (session 24)",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3246 errors / 192 warnings (baseline 3247/193, not raised)",
+        "productionBuild": "passed",
+        "productionHttpChecks": 298,
+        "servicesChecks": 34,
+        "coverage": {
+          "statements": 75.44,
+          "branches": 76.41,
+          "functions": 91.64,
+          "lines": 75.44,
+          "gate": "passed"
+        },
+        "dbSeam": {
+          "direct": 21,
+          "facade": 39,
+          "previousDirect": 25
+        }
+      },
+      "delivered": [
+        "NativeServices reads and writes only through the async database facade, initialised once by an awaited init() that reload() awaits",
+        "persist()/configure() are async and every caller awaits them; server.mjs and services.test.mjs follow the signatures"
+      ],
+      "limitations": [
+        "audit-integrity.mjs (11) remains synchronous SQLite triggers and a custom signing function; it cannot move behind the async facade before stage B replaces it with PG triggers",
+        "sso.mjs (6), server.mjs (2 intentional PRAGMA reads) and runtime.mjs (2 connection sites) remain",
+        "browser, Windows/Docker and real-company acceptance remain unexecuted here"
+      ]
+    },
     {
       "id": "p3-db-seam-stage-a-auth",
       "status": "software_verified",

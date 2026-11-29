@@ -1,5 +1,13 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-29 (الجلسة الرابعة والعشرون) — P3/المرحلة A: `services.mjs` كاملاً عبر الواجهة
+
+- حُوّل `NativeServices` (5 مواقع مباشرة) إلى الواجهة غير المتزامنة: `init()` تُنشئ جدول `_local_services_meta` وتقرأ `policy`/`state` عبر `db.exec` و`db.prepare().bind().first()`، ويُنتظر مرة واحدة عبر `this.ready`؛ `reload()` تنتظرها فلا يتغير ترتيب الإقلاع في `server.mjs`.
+- `persist()` و`configure()` صارتا async (مع `await` في `checkEpoch/resume/execute/tick`)، و`resume()` و`execute()` (تحديث `extension_items`، وإدراج التدقيق مرتين، وقراءة العضو في `smtp-test`) عبر `.bind(...).run()/.first()`.
+- التوقيعات تابعتها `server.mjs` (`await services.configure`) و`services.test.mjs` (`await manager.configure`).
+- **الأدلة:** `services.test` 34/34؛ tsc نظيف؛ lint **3246/192** مقابل أساس 3247/193 (لم يُرفع)؛ `build:docker` ناجح؛ `test:coverage` 0 فشل و**298** فحص HTTP والتغطية **75.44%** سطور / 76.41% فروع / 91.64% دوال؛ db-seam **21/39** (نزول 4، والأساس حُفظ بـ`--save`).
+- **باقٍ في المرحلة A (21 موقعاً):** `audit-integrity.mjs` (11) وهي طبقة SQLite صرفة (مشغّلات `audit_seal_*` ودالة `aeroplan_audit_seal` و`sqlite_schema`) لا تُنقل إلى واجهة غير متزامنة قبل المرحلة B (مشغّلات PG ودالة توقيع في المشغّل)؛ `sso.mjs` (6)، `server.mjs` (2: PRAGMA مقصود)، `runtime.mjs` (2: إنشاء الاتصال). التالي: `SSOStore` و6 نداءات `sso.config()` في `server.mjs`.
+
 ## 2026-11-28 — دمج `main` (role-matrix/ACARS) وإغلاق بوابات البناء
 
 - دُمج `bb69043` (44 ملفاً، +3582 سطراً) بعد تعارض واحد في `updatedAt` فقط.
