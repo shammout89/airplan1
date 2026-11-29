@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-28T23:55:00.000Z",
+  "updatedAt": "2026-11-29T00:10:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -699,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "The merged-main lint debt is cleared (gate green at 3246/192 vs baseline 3247/193, no baseline change). Next: convert the remaining Stage A direct SQLite sites — selfhost/mfa.mjs (9) and selfhost/services.mjs (4) — to the async facade, then rerun tsc/test:coverage/db-seam and record the result; stage B still needs a real PostgreSQL server.",
+  "nextAction": "Stage A remainder after the lint package: selfhost/mfa.mjs now uses the async facade (db-seam 34 -> 25 direct sites, baseline saved). Next: convert the remaining selfhost/services.mjs sites (constructor reads, persist(), resume(), configure(), execute()) to the facade, then stage B (needs a real PostgreSQL server).",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",
@@ -1981,6 +1981,28 @@
       "delivered": "Typed replacements for the any-typed lines the merge added (ACARS route/lib/component, directive-authorities route/component/lib, AirworthinessDirectives, complianceForecast, backup-format extensions, AD write body) with no runtime change; dead imports removed from selfhost/backup-manager.mjs; the owner-locked directive modal contract kept intact (the deferred-effect variant was rejected by tests/airworthiness-directives-modal.integration.mjs and reverted).",
       "automatedChecks": "tsc clean; lint ratchet green without raising scripts/eslint-baseline.json; full suite + build + all quality gates green.",
       "limitations": "No browser/rendered-pixel or screen-reader verification in this environment. selfhost/mfa.mjs and selfhost/services.mjs still hold 13 direct SQLite sites (Stage A remainder). PostgreSQL stages B-E still unverifiable here (no server)."
+    },
+    {
+      "id": "mfa-async-facade-stage-a-0.58.0-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T00:10:00.000Z",
+      "evidence": "selfhost/mfa.mjs, selfhost/auth.mjs, selfhost/server.mjs, selfhost/mfa.test.mjs, tests/recovery-load.mjs, tests/fixtures/auth-0.14.6.mjs, scripts/db-seam-baseline.json, docs/IMPLEMENTATION_PROGRESS_AR.md (eighth round)",
+      "environment": {
+        "runtime": "node v24.22.1 / Linux / SQLite",
+        "note": "cloud worktree, no browser, no PostgreSQL"
+      },
+      "commandsExecuted": [
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3246 errors / 192 warnings; baseline 3247/193 (pass)",
+        "node scripts/db-seam.mjs --save -> 25 direct sites (was 34), 35 facade sites across 22 files; baseline written",
+        "node selfhost/mfa.test.mjs -> 57 MFA checks passed",
+        "node selfhost/accounts.test.mjs -> 85 checks; selfhost/sso.test.mjs -> 65; selfhost/scim.test.mjs -> 66",
+        "npm run build:docker -> exit 0",
+        "npm run test:coverage -> all groups passed, 298 production HTTP checks, coverage 75.43% statements/lines, 76.34% branches, 91.61% functions"
+      ],
+      "delivered": "MFAStore reads and writes through LocalDatabase.prepare(...).bind(...).first()/run() only; the table DDL runs through db.exec inside a ready promise awaited by every method; state/begin/enable/consume/rotateRecovery/remove are async and their callers in auth.mjs, server.mjs and the tests await them. The 0.14.6 upgrade fixture now carries its own copy of the old synchronous store, so the legacy on-disk contract is still exercised.",
+      "automatedChecks": "Full suite, build, tsc, lint ratchet and db-seam gate green; db-seam gain recorded in the baseline file.",
+      "limitations": "No browser/screen-reader verification. services.mjs still holds 4 direct sites; PostgreSQL stages B-E remain unverifiable here (no server)."
     }
   ],
   "lastRecovery": {

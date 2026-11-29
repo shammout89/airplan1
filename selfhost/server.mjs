@@ -24,7 +24,7 @@ const password=(name,label,autocomplete='new-password')=>input(name,label,'passw
 const button=label=>`<button type="submit">${label}</button>`;
 const otp=(required=true)=>`<label>رمز تطبيق المصادقة أو رمز الاسترداد<input name="otp" type="text" autocomplete="one-time-code" maxlength="80" ${required?'required':''}></label>`;
 async function mfaPage(auth,user,{setup,error}={}){
- const state=auth.mfa.state(user.id),owner=(await auth.owner())?.id===user.id,requiredRoles=await auth.mfaRoles();
+ const state=await auth.mfa.state(user.id),owner=(await auth.owner())?.id===user.id,requiredRoles=await auth.mfaRoles();
  const begin=`<form method="post" action="/auth/mfa/begin">${password('current','كلمة المرور الحالية','current-password')}${button(state.pending?'بدء ربط جديد واستبدال المفتاح السابق':'بدء ربط تطبيق المصادقة')}</form>`;
  let body;
  if(setup)body=enrollmentMarkup(setup);
@@ -182,7 +182,7 @@ export async function startServer(options={}){
         let body;if(!read){let text='';for await(const chunk of req){text+=chunk.toString();if(Buffer.byteLength(text)>65536){json(res,413,{schemas:[SCHEMAS.error],detail:'الطلب أكبر من الحد المسموح',status:'413'});return}}if(text.trim()){try{body=JSON.parse(text)}catch{json(res,400,{schemas:[SCHEMAS.error],detail:'JSON غير صالح',scimType:'invalidSyntax',status:'400'});return}}}
         try{const result=await scim.handle({method:req.method,pathname:url.pathname,query:Object.fromEntries(url.searchParams),body,authorization:req.headers.authorization});res.writeHead(result.status||200,{'Content-Type':SCIM_CONTENT});res.end(result.status===204?'':JSON.stringify(result.body));}catch(e){json(res,e.status||400,{schemas:[SCHEMAS.error],detail:String(e.message).slice(0,300),status:String(e.status||400),...(e.scimType?{scimType:e.scimType}:{})})}return;
       }
-      const session=(await auth.session(req.headers.cookie)),user=session?.user;if(user&&(await auth.requiresMFA(user.id))&&!auth.mfa.state(user.id).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
+      const session=(await auth.session(req.headers.cookie)),user=session?.user;if(user&&(await auth.requiresMFA(user.id))&&!(await auth.mfa.state(user.id)).enabled&&!url.pathname.startsWith('/auth/')){if(url.pathname.startsWith('/api/'))json(res,403,{error:'دورك يتطلب تفعيل المصادقة الإضافية',setupURL:'/auth/mfa'});else redirect(res,'/auth/mfa');return}
       if(url.pathname==='/api/local-audit'){if(!user||user.id!==(await auth.owner()).id){json(res,user?403:401,{error:'فحص وتصدير التدقيق متاحان للمالك'});return}if(!read){json(res,405,{error:'الفحص يتطلب GET'});return}try{if(url.searchParams.get('format')==='export'){res.setHeader('Content-Disposition','attachment; filename=\"AeroPlan-signed-audit.json\"');json(res,200,auditIntegrity.export())}else json(res,200,auditIntegrity.verify())}catch(e){json(res,409,{valid:false,error:e.message})}return}
       if(url.pathname==='/api/local-services'||url.pathname==='/api/local-metrics'){
         if(!user){json(res,401,{error:'يلزم تسجيل الدخول'});return}if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة التشغيل متاحة للمالك فقط'});return}

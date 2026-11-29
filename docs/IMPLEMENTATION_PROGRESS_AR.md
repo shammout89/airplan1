@@ -1230,3 +1230,37 @@ bottom 152). لا تغيير CSS؛ العيب يبقى غير مؤكد لا مُ
 المرحلة A، ثم المرحلة B التي تحتاج خادم PostgreSQL حقيقيًا غير متوفر في هذه البيئة.
 
 **الأدلة:** `docs/PROGRESS_STATE.json` (`lint-debt-cleanup-merge-0.58.0-2026-11-28`).
+
+## الجولة الثامنة — نقل `MFAStore` إلى الواجهة غير المتزامنة (المرحلة A) (2026-11-29)
+
+**الهدف:** إزالة نقاط الوصول المباشرة إلى SQLite من `selfhost/mfa.mjs` (9 مواقع)
+لمتابعة المرحلة A من خطة PostgreSQL، بما يحفظ منع إعادة الاستخدام (replay)،
+وأكواد الاسترداد أحادية الاستخدام، والتحقق الذري لتغيير الطلب.
+
+**الإصلاح:** صار `MFAStore` يحتفظ بـ`this.db` ويقرأ/يكتب عبر
+`db.prepare(...).bind(...).first()/run()` فقط، مع `ready` يحمل نتيجة
+`db.exec(CREATE TABLE IF NOT EXISTS _local_mfa …)` وتنتظره كل الطرق. الطرق
+`state/begin/enable/consume/rotateRecovery/remove` صارت غير متزامنة، وتحقّق
+التحديث الشرطي (`user_id=? AND enabled=0 AND secret=?`) يقرأ `meta.changes`
+من نتيجة الواجهة. حُدِّثت كل مواقع النداء: `selfhost/auth.mjs` (تسجيل الدخول،
+البدء، التفاعل مع الكود، إعادة توليد أكواد الاسترداد، التعطيل، الاسترداد من
+وحدة التحكم، سياسة الأدوار)، `selfhost/server.mjs` (صفحة MFA وحرس الطلبات)،
+و`selfhost/mfa.test.mjs` و`tests/recovery-load.mjs`. أُبقيت باقة توافق
+الترقية `tests/fixtures/auth-0.14.6.mjs` بلا اعتماد على الكلاس الجديد: نُسخ
+إليها الكلاس المتزامن القديم حرفيًا (بعد نقل استيراد MFA تاريخيًا) لتظل تفحص
+عقد 0.14.6 على القرص.
+
+**النتيجة:** `node scripts/db-seam.mjs` → 25 موقعًا مباشرًا (كان 34) و35 عبر
+الواجهة؛ حُفظ الانخفاض في `scripts/db-seam-baseline.json`. `npx tsc --noEmit`
+نظيف، وبوابة lint كما هي (3246/192 مقابل أساس 3247/193).
+
+**الفحوص بعد التغيير:** `node selfhost/mfa.test.mjs` 57 فحصًا،
+`accounts` 85، `sso` 65، `scim` 66؛ `npm run build:docker` ناجح؛
+`npm run test:coverage` نجح في كل المجموعات (298 فحص HTTP إنتاجي) بتغطية
+75.43% للعبارات والأسطر و76.34% للفروع و91.61% للدوال.
+
+**حدود:** بقيت 4 مواقع مباشرة في `selfhost/services.mjs` (قراءة المُنشئ،
+`persist`، `resume`، `configure`، تدقيق `execute`) للجولة التالية. لا متصفح
+أو قارئ شاشة هنا، والمراحل B–E تحتاج خادم PostgreSQL حقيقيًا.
+
+**الأدلة:** `docs/PROGRESS_STATE.json` (`mfa-async-facade-stage-a-0.58.0-2026-11-29`).
