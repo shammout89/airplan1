@@ -1,5 +1,5 @@
 import {newDependencies} from './domain';
-import {leaseReserveBases, leaseTypes, maxLeaseReserves} from './lease-view';
+import {leaseReserveBases, leaseSettlementCycles, leaseReturnConditions, leaseTypes, maxLeaseReserves} from './lease-view';
 
 // Aircraft lease contracts with maintenance-reserve (MR) accrual and redelivery forecasting.
 // Accrual is derived from the recorded flight journal only; nothing here writes counters or flights.
@@ -47,9 +47,23 @@ export function validateLeaseData(raw: any) {
   const accrualStart = day(raw.accrualStart, 'بداية تراكم الاحتياطي');
   const redeliveryDate = day(raw.redeliveryDate, 'تاريخ إعادة التسليم');
   if (redeliveryDate < accrualStart) throw Error('تاريخ إعادة التسليم قبل بداية التراكم');
+  const contractDate = raw.contractDate ? day(raw.contractDate, 'تاريخ توقيع العقد') : '';
+  const ampReference = text(raw.ampReference || '', 'مرجع برنامج الصيانة المعتمد (AMP)', 100, false);
+  const redeliveryLocation = text(raw.redeliveryLocation || '', 'مكان إعادة التسليم', 100, false);
+  const settlementCycle = raw.settlementCycle ?? 'monthly';
+  if (!Object.keys(leaseSettlementCycles).includes(settlementCycle)) throw Error('دورية تسوية كشف الاحتياطي غير صالحة');
+  const noticeDays = raw.returnNoticeDays === '' || raw.returnNoticeDays === null || raw.returnNoticeDays === undefined ? 90 : Number(raw.returnNoticeDays);
+  if (!Number.isInteger(noticeDays) || noticeDays < 1 || noticeDays > 365) throw Error('مهلة إشعار الإرجاع قبل التسليم من 1 إلى 365 يومًا');
+  const requested = Array.isArray(raw.returnConditions) ? raw.returnConditions : [];
+  const known = leaseReturnConditions.map((c) => c.code);
+  if (requested.some((code: unknown) => !known.includes(String(code)))) throw Error('شروط إعادة التسليم غير صالحة');
+  // الترتيب المعتمد للشروط يُحفظ على السجل، والتكرار يُزال.
+  const returnConditions = [...new Set(requested as string[])].sort((a, b) => known.indexOf(a) - known.indexOf(b));
   const utilization = raw.plannedUtilization || {};
-  const hoursPerDay = amount(utilization.hoursPerDay ?? 0, 'ساعات الاستخدام اليومية المتوقعة', 0, 24);
-  const cyclesPerDay = amount(utilization.cyclesPerDay ?? 0, 'دورات الاستخدام اليومية المتوقعة', 0, 1000);
+  // الحقل الاختياري الفارغ يعني صفرًا (لا افتراض استخدام) كما في حدود الإرجاع.
+  const blank = (value: unknown) => value === '' || value === null || value === undefined;
+  const hoursPerDay = amount(blank(utilization.hoursPerDay) ? 0 : utilization.hoursPerDay, 'ساعات الاستخدام اليومية المتوقعة', 0, 24);
+  const cyclesPerDay = amount(blank(utilization.cyclesPerDay) ? 0 : utilization.cyclesPerDay, 'دورات الاستخدام اليومية المتوقعة', 0, 1000);
   const limits = raw.returnLimits || {};
   const returnLimits = {
     hours: limits.hours === '' || limits.hours === null || limits.hours === undefined ? '' : amount(limits.hours, 'حد إعادة التسليم بالساعات', 1),
@@ -68,7 +82,7 @@ export function validateLeaseData(raw: any) {
     if (cap > 0 && openingBalance > cap) throw Error('الرصيد الافتتاحي للبند ' + code + ' يتجاوز سقفه');
     return {code, basis: line.basis, rate, cap, openingBalance};
   });
-  return {lessor, reference, leaseType: raw.leaseType, accrualStart, redeliveryDate, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false)};
+  return {lessor, reference, contractDate, ampReference, leaseType: raw.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false)};
 }
 
 export function normalizeLease(raw: any, old: any, c: any) {

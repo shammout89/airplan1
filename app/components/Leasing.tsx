@@ -2,22 +2,24 @@
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,RefreshCw,Trash2,Plane,Wallet,Gauge,CalendarClock} from 'lucide-react';
-import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults} from '../../lib/lease-view';
+import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
+import {lessorItemsFromSetting,type LessorItem} from '../../lib/lessors';
 import {EvidenceList} from './OperationalForm';
 
 const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 const basisLabel=(b:string)=>leaseReserveBases[b]||b;
 const badgeFor=(state:string)=>state==='approved'?'ok':state==='draft'?'unknown':state==='submitted'||state==='reviewed'?'soon':'unknown';
+const conditionOrder=(code:string)=>leaseReturnConditions.findIndex(c=>c.code===code);
 
 export default function Leasing({permissions,onChanged}:{permissions:string[],onChanged?:()=>Promise<void>}){
  const can=(p:string)=>permissions.includes(p);
- const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{}}),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  async function load(){
-  const [control,leasing]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/leasing')]);
-  const [c,l]:any[]=await Promise.all([control.json(),leasing.json()]);
-  if(!control.ok)throw Error(c.error);if(!leasing.ok)throw Error(l.error);
-  setData(c);setReport(l);
+  const [control,leasing,settings]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/leasing'),apiFetch('/api/settings')]);
+  const [c,l,s]:any[]=await Promise.all([control.json(),leasing.json(),settings.json()]);
+  if(!control.ok)throw Error(c.error);if(!leasing.ok)throw Error(l.error);if(!settings.ok)throw Error(s.error);
+  setData(c);setReport(l);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
  }
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function reload(){await load();await onChanged?.()}
@@ -31,11 +33,15 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   if(!row){setForm(leaseFormDefaults(data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);
   setForm({...d,id:row.id,etag:row.etag,
+   contractDate:d.contractDate||'',ampReference:d.ampReference||'',settlementCycle:d.settlementCycle||'monthly',
+   returnNoticeDays:String(d.returnNoticeDays??90),redeliveryLocation:d.redeliveryLocation||'',
+   returnConditions:[...(d.returnConditions||[])],
    plannedUtilization:{hoursPerDay:String(d.plannedUtilization?.hoursPerDay??''),cyclesPerDay:String(d.plannedUtilization?.cyclesPerDay??'')},
    returnLimits:{hours:String(d.returnLimits?.hours??''),cycles:String(d.returnLimits?.cycles??'')},
    reserves:(d.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''}))});
  }
  function reserve(index:number,key:string,value:any){setForm({...form,reserves:form.reserves.map((r:any,i:number)=>i===index?{...r,[key]:value}:r)})}
+ function condition(code:string,on:boolean){const current:string[]=form.returnConditions||[];setForm({...form,returnConditions:(on?[...current.filter(c=>c!==code),code]:current.filter(c=>c!==code)).sort((a,b)=>conditionOrder(a)-conditionOrder(b))})}
  async function save(e:any){
   e.preventDefault();
   if(!form.reserves.length){setError('أضف بندًا احتياطيًا واحدًا على الأقل');return}
@@ -48,6 +54,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const detail=active?status(active):null;
  const totals=report?.totals||{};
  const canSave=can('manage_technical');
+ // الجهات المؤجرة من الإعدادات: المفعّلة فقط قابلة للاختيار، وتُضاف تسمية السجل
+ // المحفوظة إن لم تعد في القائمة (عقد قديم أو جهة عُطّلت) فلا تنكسر قيمة العقد.
+ const activeLessors:LessorItem[]=lessors.filter(l=>l.active!==false);
+ const lessorChoices:string[]=[...activeLessors.map(l=>l.label),...(form?.lessor&&!activeLessors.some(l=>l.label===form.lessor)?[String(form.lessor)]:[])];
  const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>تعديل المسودة</button>}
   {[['submit','draft','إرسال للمراجعة'],['review','submitted','تأكيد المراجعة'],['approve','reviewed','اعتماد العقد']].filter(([p,st])=>can(p)&&row.state===st).map(([p,st,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
@@ -105,39 +115,69 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
     <EvidenceList rows={active.data.evidenceSnapshot||[]}/>
    </>:<div className="notice">يبدأ حساب الاحتياطي وتوقع الإرجاع بعد اعتماد العقد.</div>}
   </section>}
-  {form&&<div className="overlay"><section className="modal programmodal" role="dialog" aria-modal="true" aria-label="عقد إيجار طائرة">
+  {form&&<div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label="عقد إيجار طائرة">
    <div className="sectionhead"><h2>{form.id?'تعديل عقد الإيجار':'عقد إيجار جديد'}</h2><button type="button" className="iconbutton" disabled={busy} onClick={()=>setForm(null)} aria-label="إغلاق"><X/></button></div>
-   <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
-    {error&&<div className="error" role="alert">{error}</div>}
-    <div className="formgrid">
-     <label>الطائرة<select required value={form.aircraftId} disabled={!!form.id} onChange={e=>setForm({...form,aircraftId:e.target.value})}><option value="">اختر…</option>{data.aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
-     <label>الجهة المؤجرة<input required maxLength={150} value={form.lessor} onChange={e=>setForm({...form,lessor:e.target.value})}/></label>
-     <label>مرجع العقد<input required maxLength={100} readOnly={!!form.id} value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
-     <label>نوع الإيجار<select value={form.leaseType} onChange={e=>setForm({...form,leaseType:e.target.value})}>{Object.entries(leaseTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>بداية تراكم الاحتياطي<input type="date" required value={form.accrualStart} onChange={e=>setForm({...form,accrualStart:e.target.value})}/></label>
-     <label>تاريخ إعادة التسليم<input type="date" required value={form.redeliveryDate} onChange={e=>setForm({...form,redeliveryDate:e.target.value})}/></label>
-     <label>ساعات الاستخدام اليومية المتوقعة FH<input type="number" min={0} max={24} step="any" value={form.plannedUtilization?.hoursPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,hoursPerDay:e.target.value}})}/><small className="hint">تُستخدم للتوقع عندما لا يوجد سجل رحلات كافٍ.</small></label>
-     <label>دورات الاستخدام اليومية المتوقعة FC<input type="number" min={0} max={1000} step="any" value={form.plannedUtilization?.cyclesPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,cyclesPerDay:e.target.value}})}/></label>
-     <label>حد إعادة التسليم — ساعات الطائرة<input type="number" min={1} step="any" value={form.returnLimits?.hours??''} onChange={e=>setForm({...form,returnLimits:{...form.returnLimits,hours:e.target.value}})} placeholder="اتركه فارغًا إن لم يُسجل"/></label>
-     <label>حد إعادة التسليم — دورات الطائرة<input type="number" min={1} step="any" value={form.returnLimits?.cycles??''} onChange={e=>setForm({...form,returnLimits:{...form.returnLimits,cycles:e.target.value}})} placeholder="اتركه فارغًا إن لم يُسجل"/></label>
-    </div>
-    <div className="cert-section-heading">بنود احتياطي الصيانة — حتى {maxLeaseReserves} بنود</div>
-    <div className="tablewrap"><table><thead><tr><th>الرمز</th><th>الأساس</th><th>المعدل لكل وحدة</th><th>السقف (0 = بلا سقف)</th><th>رصيد افتتاحي</th><th></th></tr></thead><tbody>
-     {form.reserves.map((r:any,i:number)=><tr key={i}>
-      <td><input required maxLength={60} value={r.code} onChange={e=>reserve(i,'code',e.target.value.toUpperCase())}/></td>
-      <td><select value={r.basis} onChange={e=>reserve(i,'basis',e.target.value)}>{Object.entries(leaseReserveBases).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></td>
-      <td><input type="number" required min={0} step="any" value={r.rate} onChange={e=>reserve(i,'rate',e.target.value)}/></td>
-      <td><input type="number" min={0} step="any" value={r.cap} onChange={e=>reserve(i,'cap',e.target.value)}/></td>
-      <td><input type="number" min={0} step="any" value={r.openingBalance} onChange={e=>reserve(i,'openingBalance',e.target.value)}/></td>
-      <td>{form.reserves.length>1&&<button type="button" className="iconbutton" aria-label="حذف البند" onClick={()=>setForm({...form,reserves:form.reserves.filter((_:any,j:number)=>j!==i)})}><Trash2 size={15}/></button>}</td>
-     </tr>)}
-    </tbody></table></div>
-    {form.reserves.length<maxLeaseReserves&&<button type="button" className="secondary" onClick={()=>setForm({...form,reserves:[...form.reserves,{code:'',basis:'flight_hour',rate:'',cap:'',openingBalance:''}]})}><Plus size={15}/> إضافة بند</button>}
-         <label>مستندات العقد المنشورة — مطلوبة للاعتماد<select multiple value={form.evidenceVersionIds||[]} onChange={e=>setForm({...form,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{(data.evidence||[]).map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select><small className="hint">عقد الإيجار وملحق الاحتياطي المعتمد — إصدار منشور.</small></label>
-    <label className="cert-notes">ملاحظات<textarea rows={3} maxLength={2000} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
-    <div className="hint" style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:12}}><span><Wallet size={13}/> الرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.</span><span><Gauge size={13}/> التراكم اللاحق من دفتر الرحلات المسجل.</span><span><CalendarClock size={13}/> التوقع حتى تاريخ إعادة التسليم.</span></div>
-   </fieldset>
-   <div className="modalfoot"><button type="submit" className="primary" disabled={busy||!canSave}>{busy?'جارٍ الحفظ…':'حفظ المسودة'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setForm(null)}>إلغاء</button></div>
+   <form onSubmit={save}>
+    <fieldset className="formfieldset" disabled={busy}>
+     <div className="lease-form-body">
+      {error&&<div className="error" role="alert">{error}</div>}
+      {!activeLessors.length&&<div className="notice" role="status">لا توجد جهات مؤجرة مفعّلة في الإعدادات؛ فعّل جهة من «الإعدادات ← تهيئة النظام ← الجهات المؤجرة» قبل إنشاء عقد جديد.</div>}
+      <div className="lease-form-section">
+       <h3>أطراف العقد ومرجعيته</h3>
+       <div className="formgrid">
+        <label>الطائرة<select required value={form.aircraftId} disabled={!!form.id} onChange={e=>setForm({...form,aircraftId:e.target.value})}><option value="">اختر…</option>{data.aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
+        <label>الجهة المؤجرة<select required value={form.lessor||''} onChange={e=>setForm({...form,lessor:e.target.value})}><option value="">اختر…</option>{lessorChoices.map((label:string)=><option key={label} value={label}>{label}{activeLessors.some(l=>l.label===label)?'':' — معطّلة في الإعدادات'}</option>)}</select><small className="hint">تُدار القائمة من الإعدادات ← تهيئة النظام ← الجهات المؤجرة.</small></label>
+        <label>مرجع العقد<input required maxLength={100} readOnly={!!form.id} value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
+        <label>نوع الإيجار<select value={form.leaseType} onChange={e=>setForm({...form,leaseType:e.target.value})}>{Object.entries(leaseTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+        <label>تاريخ توقيع العقد<input type="date" value={form.contractDate||''} min="1900-01-01" onChange={e=>setForm({...form,contractDate:e.target.value})}/><small className="hint">اختياري — تاريخ توقيع العقد الأصلي للتوثيق.</small></label>
+        <label>مرجع برنامج الصيانة المعتمد (AMP)<input maxLength={100} value={form.ampReference||''} onChange={e=>setForm({...form,ampReference:e.target.value})}/><small className="hint">البرنامج الساري على الطائرة وقت التسليم.</small></label>
+       </div>
+      </div>
+      <div className="lease-form-section">
+       <h3>نافذة الإيجار والاستخدام المتوقع</h3>
+       <div className="formgrid">
+        <label>بداية تراكم الاحتياطي<input type="date" required value={form.accrualStart} onChange={e=>setForm({...form,accrualStart:e.target.value})}/></label>
+        <label>تاريخ إعادة التسليم<input type="date" required value={form.redeliveryDate} onChange={e=>setForm({...form,redeliveryDate:e.target.value})}/></label>
+        <label>ساعات الاستخدام اليومية المتوقعة FH<input type="number" min={0} max={24} step="any" value={form.plannedUtilization?.hoursPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,hoursPerDay:e.target.value}})}/><small className="hint">تُستخدم للتوقع عندما لا يوجد سجل رحلات كافٍ.</small></label>
+        <label>دورات الاستخدام اليومية المتوقعة FC<input type="number" min={0} max={1000} step="any" value={form.plannedUtilization?.cyclesPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,cyclesPerDay:e.target.value}})}/></label>
+        <label>دورية تسوية كشف الاحتياطي<select value={form.settlementCycle||'monthly'} onChange={e=>setForm({...form,settlementCycle:e.target.value})}>{Object.entries(leaseSettlementCycles).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select><small className="hint">وتيرة استلام كشف الاحتياطي وتسويته مع المؤجر.</small></label>
+       </div>
+      </div>
+      <div className="lease-form-section">
+       <h3>حدود إعادة التسليم وشروطها</h3>
+       <div className="formgrid">
+        <label>حد إعادة التسليم — ساعات الطائرة<input type="number" min={1} step="any" value={form.returnLimits?.hours??''} onChange={e=>setForm({...form,returnLimits:{...form.returnLimits,hours:e.target.value}})} placeholder="اتركه فارغًا إن لم يُسجل"/></label>
+        <label>حد إعادة التسليم — دورات الطائرة<input type="number" min={1} step="any" value={form.returnLimits?.cycles??''} onChange={e=>setForm({...form,returnLimits:{...form.returnLimits,cycles:e.target.value}})} placeholder="اتركه فارغًا إن لم يُسجل"/></label>
+        <label>مهلة إشعار الإرجاع قبل التسليم<input type="number" required min={1} max={365} step={1} value={form.returnNoticeDays??'90'} onChange={e=>setForm({...form,returnNoticeDays:e.target.value})}/><small className="hint">بالأيام — تُستخدم للتنبيه قبل موعد إعادة التسليم.</small></label>
+        <label>مكان إعادة التسليم<input maxLength={100} value={form.redeliveryLocation||''} onChange={e=>setForm({...form,redeliveryLocation:e.target.value})} placeholder="مطار أو منشأة الإرجاع (اختياري)"/></label>
+       </div>
+       <div className="lease-returnconditions">{(leaseReturnConditions||[]).map(c=><label key={c.code}><input type="checkbox" checked={(form.returnConditions||[]).includes(c.code)} onChange={e=>condition(c.code,e.target.checked)}/>{c.label}</label>)}</div>
+      </div>
+      <div className="lease-form-section">
+       <h3>بنود احتياطي الصيانة — حتى {maxLeaseReserves} بنود</h3>
+       <div className="tablewrap"><table><thead><tr><th>الرمز</th><th>الأساس</th><th>المعدل لكل وحدة</th><th>السقف (0 = بلا سقف)</th><th>رصيد افتتاحي</th><th></th></tr></thead><tbody>
+        {form.reserves.map((r:any,i:number)=><tr key={i}>
+         <td><input required maxLength={60} value={r.code} onChange={e=>reserve(i,'code',e.target.value.toUpperCase())}/></td>
+         <td><select aria-label={'أساس احتساب البند '+(i+1)} value={r.basis} onChange={e=>reserve(i,'basis',e.target.value)}>{Object.entries(leaseReserveBases).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></td>
+         <td><input type="number" required min={0} step="any" aria-label={'معدل البند '+(i+1)} value={r.rate} onChange={e=>reserve(i,'rate',e.target.value)}/></td>
+         <td><input type="number" min={0} step="any" aria-label={'سقف البند '+(i+1)} value={r.cap} onChange={e=>reserve(i,'cap',e.target.value)}/></td>
+         <td><input type="number" min={0} step="any" aria-label={'الرصيد الافتتاحي للبند '+(i+1)} value={r.openingBalance} onChange={e=>reserve(i,'openingBalance',e.target.value)}/></td>
+         <td>{form.reserves.length>1&&<button type="button" className="iconbutton" aria-label="حذف البند" onClick={()=>setForm({...form,reserves:form.reserves.filter((_:any,j:number)=>j!==i)})}><Trash2 size={15}/></button>}</td>
+        </tr>)}
+       </tbody></table></div>
+       {form.reserves.length<maxLeaseReserves&&<button type="button" className="secondary" onClick={()=>setForm({...form,reserves:[...form.reserves,{code:'',basis:'flight_hour',rate:'',cap:'',openingBalance:''}]})}><Plus size={15}/> إضافة بند</button>}
+      </div>
+      <div className="lease-form-section">
+       <h3>المستندات والملاحظات</h3>
+       <div className="formgrid">
+        <label>مستندات العقد المنشورة — مطلوبة للاعتماد<select multiple value={form.evidenceVersionIds||[]} onChange={e=>setForm({...form,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{(data.evidence||[]).map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select><small className="hint">عقد الإيجار وملحق الاحتياطي المعتمد — إصدار منشور.</small></label>
+        <label className="cert-notes">ملاحظات<textarea rows={3} maxLength={2000} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
+       </div>
+       <div className="hint" style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:12}}><span><Wallet size={13}/> الرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.</span><span><Gauge size={13}/> التراكم اللاحق من دفتر الرحلات المسجل.</span><span><CalendarClock size={13}/> التوقع حتى تاريخ إعادة التسليم.</span></div>
+      </div>
+     </div>
+    </fieldset>
+    <div className="modalfoot"><button type="submit" className="primary" disabled={busy||!canSave}>{busy?'جارٍ الحفظ…':'حفظ المسودة'}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setForm(null)}>إلغاء</button></div>
    </form>
   </section></div>}
  </section>;

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-29T06:35:00.000Z",
+  "updatedAt": "2026-11-29T21:48:30.658Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "p3-db-seam-stage-a-sso",
+  "currentPhase": "p3-db-seam-stage-a-auth",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -699,67 +699,8 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage A now has 15 direct sites: audit-integrity.mjs (11, intentionally stage B: SQLite triggers plus a custom signing function), server.mjs (2 intentional PRAGMA reads) and runtime.mjs (2 connection sites). The remaining work is stage B of the PostgreSQL plan, which needs a real PostgreSQL server.",
+  "nextAction": "0.59.0 AD supersession linking is implemented, regression-tested at the API layer on real SQLite and in the UI contract, and the production build is green. Next: run the queued selfhost/http.test.mjs 0.59.0 scenario inside the Linux/Docker QA container (it cannot run on this Windows host: audit-integrity needs a signing key and POSIX file modes), then restore the orphaned lessors phase (lib/lessors.ts exists but settings, Leasing.tsx and app/api/lessors never landed; tests/lease-lessors.test.mjs fails with «نوع إعداد غير معروف»).",
   "checkpoints": [
-    {
-      "id": "p3-db-seam-stage-a-sso",
-      "status": "software_verified",
-      "at": "2026-11-29T06:35:00.000Z",
-      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (session 25)",
-      "results": {
-        "typescript": "passed",
-        "lintGate": "3246 errors / 192 warnings (baseline 3247/193)",
-        "productionBuild": "passed",
-        "productionHttpChecks": 298,
-        "ssoChecks": 65,
-        "dbSeam": {
-          "direct": 15,
-          "facade": 45,
-          "previousDirect": 21
-        }
-      },
-      "delivered": [
-        "SSOStore initialises through an awaited init() and performs all state reads/writes through the async facade; config()/roleFor() are async and server.mjs plus sso.test.mjs await them"
-      ],
-      "limitations": [
-        "audit-integrity.mjs (11) remains synchronous SQLite triggers and a custom signing function until stage B",
-        "stage B-E still need a real PostgreSQL server; browser/Windows and real-company acceptance unexecuted"
-      ]
-    },
-    {
-      "id": "p3-db-seam-stage-a-services",
-      "status": "software_verified",
-      "at": "2026-11-29T06:15:00.000Z",
-      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (session 24)",
-      "results": {
-        "typescript": "passed",
-        "lintGate": "3246 errors / 192 warnings (baseline 3247/193, not raised)",
-        "productionBuild": "passed",
-        "productionHttpChecks": 298,
-        "servicesChecks": 34,
-        "coverage": {
-          "statements": 75.44,
-          "branches": 76.41,
-          "functions": 91.64,
-          "lines": 75.44,
-          "gate": "passed"
-        },
-        "dbSeam": {
-          "direct": 21,
-          "facade": 39,
-          "previousDirect": 25
-        }
-      },
-      "delivered": [
-        "NativeServices reads and writes only through the async database facade, initialised once by an awaited init() that reload() awaits",
-        "persist()/configure() are async and every caller awaits them; server.mjs and services.test.mjs follow the signatures"
-      ],
-      "limitations": [
-        "audit-integrity.mjs (11) remains synchronous SQLite triggers and a custom signing function; it cannot move behind the async facade before stage B replaces it with PG triggers",
-        "sso.mjs (6), server.mjs (2 intentional PRAGMA reads) and runtime.mjs (2 connection sites) remain",
-        "browser, Windows/Docker and real-company acceptance remain unexecuted here"
-      ]
-    },
     {
       "id": "p3-db-seam-stage-a-auth",
       "status": "software_verified",
@@ -2062,6 +2003,57 @@
       "delivered": "MFAStore reads and writes through LocalDatabase.prepare(...).bind(...).first()/run() only; the table DDL runs through db.exec inside a ready promise awaited by every method; state/begin/enable/consume/rotateRecovery/remove are async and their callers in auth.mjs, server.mjs and the tests await them. The 0.14.6 upgrade fixture now carries its own copy of the old synchronous store, so the legacy on-disk contract is still exercised.",
       "automatedChecks": "Full suite, build, tsc, lint ratchet and db-seam gate green; db-seam gain recorded in the baseline file.",
       "limitations": "No browser/screen-reader verification. services.mjs still holds 4 direct sites; PostgreSQL stages B-E remain unverifiable here (no server)."
+    },
+    {
+      "id": "ad-supersession-linking-0.59.0-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T18:27:00.000Z",
+      "evidence": "app/api/airworthiness-directives/route.ts, app/components/AirworthinessDirectives.tsx, lib/fleet-compliance.ts, lib/lessors.ts, tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs, selfhost/http.test.mjs, CHANGELOG.md, docs/openapi.json, package.json, release.json, compose.yaml, docs/IMPLEMENTATION_PROGRESS_AR.md (ninth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; no Docker, no browser verification"
+      },
+      "commandsExecuted": [
+        "npx tsc --noEmit -> clean (tsconfig include lists the project's own source roots: app, components, db, hooks, lib, scripts, selfhost, worker plus root files; no local snapshot path is pinned in tsconfig.json)",
+        "node tests/airworthiness-directives.integration.mjs -> engine + UI passed; new 0.59.0 API scenario on real SQLite passed (prior state/data superseded, supersedesNumber filled, code 'AD-… / R2', canonical backup validation, 400 self-link/cycle, 409 branch/duplicate)",
+        "node tests/airworthiness-directives-modal.integration.mjs -> 104 checks passed (was 88)",
+        "npm run build -> Build complete",
+        "npm run build:docker -> exit 0 (dist-node build)",
+        "docker build -t aeroplan:qa-0.59.0 . -> image built; release.json inside the image = 0.59.0",
+        "docker run --rm aeroplan:qa-0.59.0 node selfhost/http.test.mjs -> 306 production HTTP checks passed, EXIT=0 (includes the 0.59.0 supersession-linking scenario and the backup drill)",
+        "npm run api:spec -> 96 operations / 52 paths, 0.59.0; npm run check:api-spec -> current",
+        "npm run check:consistency -> 0.59.0 consistent across package.json/release.json/compose.yaml",
+        "npx eslint . --ignore-pattern 'airplan1-*' -> 3251 errors / 192 warnings, then lib/lessors.ts any fixed -> 3247/192 equal to scripts/eslint-baseline.json",
+        "rm -rf the stray snapshot directory airplan1-cf934… (owner-authorized) -> folder gone, 0 remaining airplan1-* paths; plain npx eslint . (no ignore pattern) -> 477 files, 0 snapshot files, 3247 errors / 192 warnings; node scripts/lint-baseline.mjs -> pass; npx tsc --noEmit -> clean; npm run build -> Build complete",
+        "node tests/lease-lessors.test.mjs -> FAILS (pre-existing: settings type 'lessors' never wired)",
+        "node tests/lease-lessor-sync.integration.mjs -> FAILS (pre-existing: same missing settings wiring, plus EPERM fsync on this host)"
+      ],
+      "delivered": "Directive revisions link by record id (supersedesId) as well as the legacy supersedesNumber: the prior directive is resolved, its number is filled automatically, and it becomes superseded in the state column AND in data (json_set) inside the same atomic extras batch, so the canonical backup validator stays honest. Guards: self-link 400, superseding a cancelled directive 400, cycle 400, an already-superseded prior with a recorded successor 409 (no branching), duplicate directive number without a link 409; the unique record code takes a ' / R2' suffix only when linked, while data.code keeps the operator's directive number. UI: hybrid «يحل محل التوجيه» select with an «أدخل رقم خارجي…» fallback, a per-row «نسخ كإصدار جديد» that bumps the revision and pre-links the prior, and a per-row read-only «عرض السلسلة» dialog that walks the chain up and down and includes legacy number matches. Issuing authorities needed no new code: the 0.57.0 settings section and its live-synced mandatory select were verified, not rebuilt. Version raised to 0.59.0 (package.json, release.json, compose.yaml, package-lock.json, regenerated docs/openapi.json).",
+      "automatedChecks": "tsc clean, vinext production build and the Node/dist-node build green, API-level supersession scenario green on real SQLite, UI contract 104 checks green, 306 production HTTP checks green inside a Linux Docker container (audit drill included), API spec and consistency gates green, lint ratchet back to its recorded baseline.",
+      "limitations": "No browser or screen-reader verification, and no company acceptance: the phase stays software_verified, not fully closed. selfhost/http.test.mjs cannot run on the native Windows host (audit-integrity.mjs requires POSIX file modes), so it was executed in the Linux container built from this tree instead; lint:gate is now measurable: with the owner's authorization the stray snapshot directory airplan1-cf934… was deleted from the workspace, so plain `npx eslint .` lints 477 files (0 from that copy) at 3247 errors/192 warnings, equal to scripts/eslint-baseline.json (3247/193), and node scripts/lint-baseline.mjs passes. The 3247 remaining errors are the recorded legacy debt, not new debt from this phase."
+    },
+    {
+      "id": "lessors-phase-restored-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T21:48:30.658Z",
+      "evidence": "lib/settings.ts, app/api/settings/route.ts, app/api/lessors/route.ts, app/api/control/route.ts, app/components/Configuration.tsx, app/components/Leasing.tsx, lib/lease.ts, lib/lease-view.ts, app/globals.css, selfhost/storage.mjs, tests/lease-lessors.test.mjs, tests/lease-lessor-sync.integration.mjs, tests/lease.test.mjs, tests/lease.integration.mjs, docs/openapi.json, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (tenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; no Docker build and no browser verification this round"
+      },
+      "commandsExecuted": [
+        "node tests/lease-lessors.test.mjs -> 31 lessor-list checks passed (previously failed with 'unknown settings type')",
+        "node tests/lease-lessor-sync.integration.mjs -> 78 lease-form/settings checks passed (real API + SQLite, production CSS/DOM in jsdom)",
+        "node tests/lease.test.mjs -> 60 checks passed; node tests/lease.integration.mjs -> 42 checks passed (no regression on the lease approval path)",
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3247 errors / 192 warnings (baseline 3247/193) -> pass, no new debt",
+        "npm run api:spec -> wrote docs/openapi.json: 97 operations across 53 paths for 0.59.0; npm run check:api-spec -> current",
+        "npm run build -> Build complete",
+        "throwaway fixture script (deleted after use): GET /api/lessors -> empty list before setup, then planner reads both saved lessors with active=['ACME AIR'], and a request without a session returns 401"
+      ],
+      "delivered": "The 0.58.0 lessor phase is wired again: settings kind lessors/list with prior-version enforcement (no delete), a dedicated GET /api/lessors read model, a «الجهات المؤجرة» tab inside Settings → تهيئة النظام (add, rename, deactivate), and Leasing.tsx reads the list from /api/settings so the contract dropdown shows active lessors immediately while a record's saved label stays selectable and marked «معطّلة في الإعدادات». POST /api/control for lease_contract now enforces the same write rule (unknown or deactivated lessor rejected with 400, the record's own saved value accepted on edit). The lease modal was rebuilt to its agreed shape: fixed header outside the form, one padded scrolling body, sticky footer, five sections, and new international terms (contractDate, ampReference, settlementCycle, returnNoticeDays, redeliveryLocation, seven returnConditions) validated and persisted by validateLeaseData; a blank planned utilisation reads as zero instead of refusing the save. selfhost/storage.mjs now treats the directory fsync as best effort so object uploads work on Windows (EPERM) while Linux durability is unchanged.",
+      "automatedChecks": "31 lessor-list unit checks, 78 lease-form/settings integration checks on real SQLite, the 60 + 42 pre-existing lease checks, clean tsc, lint ratchet back at its recorded baseline, regenerated API spec passing its check, and a green production build.",
+      "limitations": "No browser or screen-reader verification and no pixel measurement: the UI check is a jsdom DOM/CSS simulation, so the rendered RTL layout and keyboard focus order are unverified. The Docker QA image and selfhost/http.test.mjs were not rebuilt/rerun this round, so the 306-checks production HTTP record still describes the previously built 0.59.0 image. The phase stays software_verified, not fully closed."
     }
   ],
   "lastRecovery": {

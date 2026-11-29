@@ -30,12 +30,58 @@ const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;s
  // consistent; reverting to active is also allowed to correct a mistake.
  const stateOverride=typeof b.state==='string'&&adDirectiveStates.some((s:any)=>s.id===b.state)?b.state:undefined;
  if(old&&old.state!=='active'&&stateOverride&&stateOverride!=='active'&&stateOverride!==old.state)throw new AccessError('التوجيه المؤرشف لا يقبل تغيير حالة إلا بالعودة إلى ساري',409);
+ // 0.59.0 — ربط الإصدارات (supersession linking) بنمط الأنظمة العالمية (IFS/Maintenix):
+ // الإصدار الجديد يُربط بالسابق بـ ID (supersedesId)، رقم السابق يُملأ تلقائياً، ويصبح
+ // السابق «مُستبدلاً» في نفس الدفعة الذرية أسفل. الحمايات: منع ربط السجل بنفسه، منع
+ // السلسلة الدائرية (cycle)، منع التفرّع (سابق له خليفة مسجّل)، ومنع استبدال ملغى.
+ interface AdItem { id:string; kind?:string; code?:string; state?:string; data?:{supersedesId?:string;supersedesNumber?:string;revision?:string;directiveNumber?:string;authority?:string} }
+ const items=c.items as AdItem[];
+ const writeData:Record<string,unknown>=(b.data&&typeof b.data==='object')?b.data as Record<string,unknown>:b as unknown as Record<string,unknown>;
+ const rawSupersedesId=typeof writeData?.supersedesId==='string'?String(writeData.supersedesId).trim():'';
+ let resolvedSupersedesId='';
+ if(rawSupersedesId){
+  const prior=items.find(r=>r.kind==='ad_directive'&&r.id===rawSupersedesId);
+  if(!prior)throw new AccessError('التوجيه المُشار إليه (يحل محلّه) غير موجود',404);
+  if(old&&prior.id===old.id)throw new AccessError('لا يمكن ربط التوجيه بنفسه',400);
+  if(prior.state==='cancelled')throw new AccessError('لا يمكن استبدال توجيه ملغى من الجهة المصدرة؛ اربط بالإصدار الساري',400);
+  const successor=items.find(r=>r.kind==='ad_directive'&&r.data?.supersedesId===prior.id&&r.id!==old?.id);
+  if(successor)throw new AccessError('التوجيه المحدد له خليفة مسجّل بالفعل ('+(successor.data?.revision||successor.data?.directiveNumber||'')+')؛ اربط بالسلسلة عند آخر إصدار',409);
+  const byId=new Map(items.filter(r=>r.kind==='ad_directive').map(r=>[r.id,r] as [string,AdItem]));
+  const seen=new Set<string>();
+  let cur:AdItem|undefined=prior;
+  while(cur){
+   if(seen.has(cur.id))throw new AccessError('السلسلة المحفوظة تحتوي دورة؛ صحّح الروابط قبل الحفظ',400);
+   seen.add(cur.id);
+   if(old&&cur.id===old.id)throw new AccessError('دورة في سلسلة الإصدارات (cycle detected)',400);
+   const pid:string|undefined=cur.data?.supersedesId;
+   cur=pid?byId.get(pid):undefined;
+  }
+  resolvedSupersedesId=prior.id;
+  if(!writeData.supersedesNumber)writeData.supersedesNumber=prior.data?.directiveNumber||'';
+ }
+ // المفتاح يُكتب فقط عند وجود رابط فعلي — فكّ الربط يحذفه فلا تُخزَّن قيمة فارغة زائدة.
+ if(writeData&&typeof writeData==='object'){
+  if(resolvedSupersedesId)writeData.supersedesId=resolvedSupersedesId;
+  else if('supersedesId' in writeData)delete writeData.supersedesId;
+  else if(old?.data?.supersedesId)writeData.supersedesId=old.data.supersedesId;
+ }
  const valid=normalizeDirective(b.data||b,old,stateOverride);
  // 0.57.0 — الجهة المصدرة إلزامية عند الإنشاء بنمط الأنظمة العالمية (AMOS/TRAX). البوابة في مسار
  // الـAPI لا تُدخل normalizeDirective عمداً (نمط certificateExpiryError الموثق) حتى يبقى استعادة
  // النسخ الاحتياطية للسجلات المحفوظة قبل 0.57.0 (بلا جهة) صادقة بلا أي كسر.
  if(!old&&!valid.authority)throw Error('الجهة المصدرة مطلوبة — اخترها من قائمة الجهات المعتمدة في تهيئة النظام');
  if(old&&old.data?.authority&&!valid.authority)throw Error('لا يمكن حذف الجهة المصدرة المسجلة');
+ // 0.59.0 — رمز السجل فريد لكل (مساحة، نوع، رمز). الإصدار الجديد في الأنظمة العالمية يحمل
+ // الرقم نفسه ويُميَّز بـ Revision، فرمز العمود يأخذ لاحقة إصدار (البيانات تحتفظ برقم التوجيه
+ // الأصلي كما كتبه المستخدم، فلا يمس مدقق النسخ الاحتياطي). التكرار بلا ربط = 409 واضح.
+ let recordCode=valid.code;
+ if(items.some(r=>r.kind==='ad_directive'&&r.id!==old?.id&&r.code===recordCode)){
+  if(!resolvedSupersedesId)throw new AccessError('رقم التوجيه مستخدم بالفعل؛ أضف «الإصدار» واربطه بالتوجيه السابق كإصدار جديد',409);
+  const base=recordCode+' / '+(valid.revision||'R2');
+  let candidate=base,n=2;
+  while(items.some(r=>r.kind==='ad_directive'&&r.code===candidate&&r.id!==old?.id)){candidate=base+' ('+n+')';n++}
+  recordCode=candidate;
+ }
  // 0.55.0 — خط المستند المصدر: كل التحققات قبل أي كتابة للملف أو السجل حتى لا يبقى كائن يتيم عند الرفض؛
  // الرفع إلى Bucket ثم صف document_versions يُكتب حتمياً مع كتابة التوجيه في نفس الدفعة الذرية (extras)،
  // ومرجع الطلب يصبح اسم الملف المعتمد، والاستبدال يحدّث الصف نفسه (فهرس document_id+revision الفريد).
@@ -54,6 +100,6 @@ const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;s
   valid.sourceReference=sanitized;valid.fileVersionId=versionId;valid.file=fileMeta;
  }
  const state=valid.state;
- const result=await commitDomain(db,a,lock,old,'ad_directive',valid.code,valid,state,{modified:a.userId},[],()=>[...(dvStmt?[dvStmt]:[])],'توجيه إلزامي: '+valid.directiveNumber+' — '+valid.subject.slice(0,80)+(state!=='active'?' / الحالة: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
+ const result=await commitDomain(db,a,lock,old,'ad_directive',recordCode,valid,state,{modified:a.userId},[],(w:any)=>[...(dvStmt?[dvStmt]:[]),...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND "+w.proof).bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,...w.proofArgs)]:[])],'توجيه إلزامي: '+valid.directiveNumber+' — '+valid.subject.slice(0,80)+(state!=='active'?' / الحالة: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
  return Response.json(result);
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}

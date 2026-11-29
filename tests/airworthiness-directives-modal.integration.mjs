@@ -330,6 +330,44 @@ try{
  ok(cBody.body.complianceCycles==='300','stored cycles reading carried through');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('compliance modal still open')},'compliance modal closes after save');
 
+ // 12) 0.59.0 — supersession linking in the UI: read-only «عرض السلسلة» on the row, then
+ // «نسخ كإصدار جديد» with the hybrid «يحل محل التوجيه» select (link by id or external number).
+ await act(async()=>{fireEvent.click(getByLabelText(win.document,'عرض سلسلة إصدارات التوجيه SYN-AD-HRS'))});
+ const chainDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ ok(chainDialog.textContent.includes('سلسلة إصدارات SYN-AD-HRS'),'chain dialog names the directive series');
+ ok(chainDialog.textContent.includes('1 إصدار مرتبط'),'chain dialog reports the linked revisions count');
+ ok(chainDialog.textContent.includes('الحالي'),'chain dialog marks the selected revision as current');
+ ok(!chainDialog.querySelector('input,select,textarea'),'chain dialog is read-only');
+ await act(async()=>{fireEvent.click([...chainDialog.querySelectorAll('button')].find(b=>b.textContent==='إغلاق'))});
+ ok(queryByRole(win.document,'dialog')===null,'chain dialog closes');
+ await act(async()=>{fireEvent.click(getByLabelText(win.document,'نسخ التوجيه SYN-AD-HRS كإصدار جديد'))});
+ const copyDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ const copySelect=getByLabelText(copyDialog,'يحل محل التوجيه');
+ const linkedOption=[...copySelect.querySelectorAll('option')].find(o=>o.value===copySelect.value);
+ const priorId=copySelect.value;
+ ok(!!priorId&&priorId!=='__ext__','copy preselects the prior directive for linking');
+ ok(!!linkedOption&&linkedOption.textContent.includes('SYN-AD-HRS'),'the link is by record id of the copied directive, not by typed number');
+ ok(getByLabelText(copyDialog,/الإصدار \(Revision\)/).value==='R1','copy bumps a missing revision to R1');
+ ok(copyDialog.textContent.includes('يُحدّث حالتها إلى «مُستبدل»'),'auto-supersede hint pinned in the form');
+ ok(getByLabelText(copyDialog,/يحل محل التوجيه/).value!==''&&!copyDialog.querySelector('input[placeholder="رقم التوجيه السابق (خارجي)"]'),'no external number input while linked by id');
+ await act(async()=>{fireEvent.change(copySelect,{target:{value:'__ext__'}})});
+ const externalInput=win.document.querySelector('input[placeholder="رقم التوجيه السابق (خارجي)"]');
+ ok(externalInput,'external prior number input appears for out-of-system directives');
+ await act(async()=>{fireEvent.change(copySelect,{target:{value:priorId}})});
+ ok(!win.document.querySelector('input[placeholder="رقم التوجيه السابق (خارجي)"]'),'relinking by id hides the external input again');
+ await act(async()=>{fireEvent.change(getByLabelText(copyDialog,'الجهة المصدرة'),{target:{value:'FAA'}})});
+ await act(async()=>{fireEvent.drop(copyDialog.querySelector('.cert-file-upload'),{dataTransfer:{files:[new File(['%PDF-1.4 copy synthetic'],'ad-copy.pdf',{type:'application/pdf'})]}})});
+ const copyPostsBefore=posts.filter(p=>p.method==='POST').length;
+ await act(async()=>{fireEvent.click([...copyDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
+ await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===copyPostsBefore)throw Error('copy save not captured yet')},'copy save captured');
+ const copyBody=posts.filter(p=>p.method==='POST').at(-1);
+ const copyPayload=copyBody.body&&typeof copyBody.body.get==='function'?JSON.parse(copyBody.body.get('payload')):copyBody.body;
+ ok(copyPayload.data.supersedesId===priorId,'copy payload links the prior directive by id');
+ ok(copyPayload.data.supersedesNumber==='SYN-AD-HRS','copy payload carries the prior number for legacy readers');
+ ok(copyPayload.data.revision==='R1','copy payload carries the bumped revision');
+ ok(!copyPayload.id,'copy creates a new record (no id)');
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('copy modal still open')},'copy modal closes after save');
+
  console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.57.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), per-tail compliance readings with basis-aware mandatory stars, the mandatory settings-managed authority select (legacy out-of-list values preserved), and the explicit «كل الأسطول» fleet-model multi-select chips.`, 'counterDueLabel', counterDueLabel({hours:1200}));
 }finally{
  await act(async()=>root.unmount());
