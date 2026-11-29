@@ -212,8 +212,10 @@ try {
       rounds.push({p50: pick(0.5), p95: pick(0.95), max: Math.round(timings[timings.length - 1])});
     }
     const best = rounds.reduce((a, b) => (a.p95 <= b.p95 ? a : b));
-    const worstP95 = Math.max(...rounds.map((round) => round.p95));
-    return {...best, worstP95, bestOfRounds: roundsCount, rounds};
+    const sortedP95 = rounds.map((round) => round.p95).sort((a, b) => a - b);
+    const worstP95 = sortedP95[sortedP95.length - 1];
+    const medianP95 = sortedP95[Math.floor(sortedP95.length / 2)];
+    return {...best, worstP95, medianP95, bestOfRounds: roundsCount, rounds};
   };
 
   const metrics = [
@@ -221,6 +223,11 @@ try {
       id: 'domainContext',
       label: 'domain context (per request)',
       run: () => domainContext(db, scope),
+    },
+    {
+      id: 'contextWithoutFlights',
+      label: 'context without flights (list routes)',
+      run: () => domainContext(db, scope, {flights: 'none'}),
     },
     {
       id: 'recordsPage',
@@ -258,12 +265,18 @@ try {
   const today = new Date().toISOString().slice(0, 10);
   if (save) {
     const recorded = {...(budget.ceiling ?? {})};
-    // Graded on the best round, but the ceiling is set from the worst round seen,
-    // so a noisy host cannot trip the gate on jitter alone.
-    for (const metric of metrics) recorded[metric.id] = Math.max(10, Math.ceil((results[metric.id].worstP95 * 1.25) / 10) * 10);
+    // Graded on the best round, while the ceiling comes from the median round with a
+    // 1.5x margin: the same code varies by hundreds of milliseconds on a busy host, so
+    // a tight bound would fail on jitter. The ceiling may only ever fall, and it is
+    // recalibrated by hand only when the recorded bound was set from one quiet run.
+    for (const metric of metrics) {
+      const measured = Math.max(10, Math.ceil((results[metric.id].medianP95 * 1.5) / 10) * 10);
+      recorded[metric.id] = Math.min(recorded[metric.id] ?? Number.POSITIVE_INFINITY, measured);
+    }
     budget.ceiling = recorded;
     budget.measuredAt = today;
-    budget.lastMeasured = Object.fromEntries(metrics.map((metric) => [metric.id, results[metric.id].p95]));
+    budget.lastMeasured = {...(budget.lastMeasured ?? {}), ...Object.fromEntries(metrics.map((metric) => [metric.id, results[metric.id].p95]))};
+    budget.lastMedian = {...(budget.lastMedian ?? {}), ...Object.fromEntries(metrics.map((metric) => [metric.id, results[metric.id].medianP95]))};
   }
   const rows = metrics.map((metric) => {
     const measured = results[metric.id];

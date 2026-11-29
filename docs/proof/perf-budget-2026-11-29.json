@@ -1,6 +1,6 @@
 {
   "release": "0.59.0",
-  "generatedAt": "2026-11-29T22:52:11.696Z",
+  "generatedAt": "2026-11-29T23:06:57.718Z",
   "runtime": "v24.2.0",
   "platform": "win32",
   "layer": "data seam (no HTTP): the same domain context and queries every API read executes",
@@ -14,36 +14,68 @@
   },
   "iterations": 5,
   "rounds": 3,
-  "seedMs": 2597,
+  "seedMs": 1596,
   "metrics": [
     {
       "label": "domain context (per request)",
-      "p50": 919,
-      "p95": 1054,
-      "max": 1054,
-      "worstP95": 1157,
+      "p50": 798,
+      "p95": 843,
+      "max": 843,
+      "worstP95": 1236,
+      "medianP95": 962,
       "bestOfRounds": 3,
       "rounds": [
         {
-          "p50": 835,
-          "p95": 1157,
-          "max": 1157
+          "p50": 798,
+          "p95": 843,
+          "max": 843
         },
         {
-          "p50": 919,
-          "p95": 1054,
-          "max": 1054
+          "p50": 823,
+          "p95": 962,
+          "max": 962
         },
         {
-          "p50": 791,
-          "p95": 1082,
-          "max": 1082
+          "p50": 640,
+          "p95": 1236,
+          "max": 1236
         }
       ],
       "id": "domainContext",
       "target": 500,
-      "ceiling": 1450,
+      "ceiling": 1480,
       "overBudget": true,
+      "overCeiling": false
+    },
+    {
+      "label": "context without flights (list routes)",
+      "p50": 20,
+      "p95": 21,
+      "max": 21,
+      "worstP95": 52,
+      "medianP95": 21,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 20,
+          "p95": 21,
+          "max": 21
+        },
+        {
+          "p50": 21,
+          "p95": 52,
+          "max": 52
+        },
+        {
+          "p50": 20,
+          "p95": 21,
+          "max": 21
+        }
+      ],
+      "id": "contextWithoutFlights",
+      "target": 500,
+      "ceiling": 40,
+      "overBudget": false,
       "overCeiling": false
     },
     {
@@ -52,6 +84,7 @@
       "p95": 0,
       "max": 0,
       "worstP95": 0,
+      "medianP95": 0,
       "bestOfRounds": 3,
       "rounds": [
         {
@@ -78,26 +111,27 @@
     },
     {
       "label": "flight page (100 rows)",
-      "p50": 1,
-      "p95": 1,
-      "max": 1,
-      "worstP95": 1,
+      "p50": 0,
+      "p95": 0,
+      "max": 0,
+      "worstP95": 0,
+      "medianP95": 0,
       "bestOfRounds": 3,
       "rounds": [
         {
-          "p50": 1,
-          "p95": 1,
-          "max": 1
+          "p50": 0,
+          "p95": 0,
+          "max": 0
         },
         {
-          "p50": 1,
-          "p95": 1,
-          "max": 1
+          "p50": 0,
+          "p95": 0,
+          "max": 0
         },
         {
-          "p50": 1,
-          "p95": 1,
-          "max": 1
+          "p50": 0,
+          "p95": 0,
+          "max": 0
         }
       ],
       "id": "flightsPage",
@@ -108,31 +142,32 @@
     },
     {
       "label": "lease MR portfolio",
-      "p50": 239,
-      "p95": 256,
-      "max": 256,
-      "worstP95": 291,
+      "p50": 151,
+      "p95": 155,
+      "max": 155,
+      "worstP95": 193,
+      "medianP95": 180,
       "bestOfRounds": 3,
       "rounds": [
         {
-          "p50": 196,
-          "p95": 291,
-          "max": 291
+          "p50": 151,
+          "p95": 155,
+          "max": 155
         },
         {
-          "p50": 239,
-          "p95": 256,
-          "max": 256
+          "p50": 160,
+          "p95": 180,
+          "max": 180
         },
         {
-          "p50": 253,
-          "p95": 269,
-          "max": 269
+          "p50": 170,
+          "p95": 193,
+          "max": 193
         }
       ],
       "id": "leasePortfolio",
       "target": 500,
-      "ceiling": 370,
+      "ceiling": 250,
       "overBudget": false,
       "overCeiling": false
     }

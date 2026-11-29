@@ -10,7 +10,7 @@ import {issuingAuthorityItemsFromSetting,issuingAuthorityWriteError} from '../..
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
- const a=await access(),c=await domainContext(env.DB!,a.scope);
+ const a=await access(),c=await domainContext(env.DB!,a.scope,{flights:'none'});
  const aircraftId=new URL(req.url).searchParams.get('aircraftId');
  const certs=c.items.filter((r:any)=>r.kind==='aircraft_certificate').filter((r:any)=>!aircraftId||r.data.aircraftId===aircraftId);
  // Attach file metadata from document_versions

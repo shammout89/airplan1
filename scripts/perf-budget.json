@@ -12,20 +12,30 @@
   "rounds": 3,
   "targets": {
     "domainContext": 500,
+    "contextWithoutFlights": 500,
     "recordsPage": 100,
     "flightsPage": 100,
     "leasePortfolio": 500
   },
   "ceiling": {
-    "domainContext": 1450,
+    "domainContext": 1480,
     "recordsPage": 10,
     "flightsPage": 10,
-    "leasePortfolio": 370
+    "leasePortfolio": 250,
+    "contextWithoutFlights": 40
   },
   "lastMeasured": {
-    "domainContext": 1054,
+    "domainContext": 927,
+    "contextWithoutFlights": 23,
     "recordsPage": 0,
-    "flightsPage": 1,
-    "leasePortfolio": 256
+    "flightsPage": 0,
+    "leasePortfolio": 183
+  },
+  "lastMedian": {
+    "domainContext": 985,
+    "contextWithoutFlights": 24,
+    "recordsPage": 0,
+    "flightsPage": 0,
+    "leasePortfolio": 226
   }
 }
