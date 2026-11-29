@@ -51,14 +51,17 @@ function roleMapOf(raw) {
 export class SSOStore {
   constructor(db, options = {}) {
     this.db = db;
-    this.sql = db.sqlite;
     this.dataDir = options.dataDir;
     this.fetch = options.fetch || globalThis.fetch;
     this.now = options.now || Date.now;
     this.cache = { discovery: null, jwks: null };
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS _local_sso(id INTEGER PRIMARY KEY CHECK (id=1),enabled INTEGER NOT NULL,issuer TEXT,client_id TEXT,secret TEXT,domains TEXT NOT NULL DEFAULT '[]',default_role TEXT NOT NULL,role_map TEXT NOT NULL DEFAULT '{}',updated TEXT,updated_by TEXT);
+    }
+
+  async init() {
+    await this.db.exec(`CREATE TABLE IF NOT EXISTS _local_sso(id INTEGER PRIMARY KEY CHECK (id=1),enabled INTEGER NOT NULL,issuer TEXT,client_id TEXT,secret TEXT,domains TEXT NOT NULL DEFAULT '[]',default_role TEXT NOT NULL,role_map TEXT NOT NULL DEFAULT '{}',updated TEXT,updated_by TEXT);
 CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TEXT NOT NULL,verifier TEXT NOT NULL,return_to TEXT,created INTEGER NOT NULL,expires INTEGER NOT NULL);`);
-    this.sql.prepare('DELETE FROM _local_sso_state WHERE expires<=?').run(this.now());
+    await this.db.prepare('DELETE FROM _local_sso_state WHERE expires<=?').bind(this.now()).run();
+
   }
 
   // The client secret is sealed with a key that only the server data directory holds.
@@ -91,10 +94,10 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     return Buffer.concat([decipher.update(Buffer.from(body, 'hex')), decipher.final()]).toString('utf8');
   }
 
-  #row() { return this.sql.prepare('SELECT * FROM _local_sso WHERE id=1').get(); }
+  async #row() { return await this.db.prepare('SELECT * FROM _local_sso WHERE id=1').first(); }
 
-  config() {
-    const row = this.#row();
+  async config() {
+    const row = await this.#row();
     if (!row) return {configured: false, enabled: false, issuer: '', clientId: '', domains: [], defaultRole: 'viewer', roleMap: {}, hasSecret: false, updated: null, updatedBy: null};
     return {
       configured: true,
@@ -123,7 +126,7 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     const defaultRole = String(input.defaultRole || 'viewer');
     if (!ROLE_SET.has(defaultRole)) throw Error('الدور الافتراضي غير صالح');
     const roleMap = roleMapOf(input.roleMap);
-    const existing = this.#row();
+    const existing = await this.#row();
     let secret = existing?.secret || '';
     const supplied = typeof input.clientSecret === 'string' ? input.clientSecret.trim() : '';
     if (supplied) secret = await this.seal(supplied);
@@ -134,7 +137,7 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
       .bind(enabled ? 1 : 0, issuer, clientId, secret, JSON.stringify(normalized), defaultRole, JSON.stringify(roleMap), now, actor.id).run();
     this.cache = {discovery: null, jwks: null};
     await this.audit(actor.id, 'sso-config', enabled ? 'sso-enabled' : 'sso-disabled');
-    return this.config();
+    return await this.config();
   }
 
   async audit(actor, action, target) {
@@ -158,7 +161,7 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
   }
 
   async discovery() {
-    const config = this.config();
+    const config = await this.config();
     if (!config.configured || !config.issuer) throw Error('لم يُعد الدخول الموحّد بعد');
     if (this.cache.discovery && this.cache.discovery.expires > this.now()) return this.cache.discovery.value;
     const document = await this.document(config.issuer + '/.well-known/openid-configuration', 'بيانات الاكتشاف');
@@ -179,7 +182,7 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
   }
 
   async begin(returnTo = '/') {
-    const config = this.config();
+    const config = await this.config();
     if (!config.configured) throw Error('لم يُعد الدخول الموحّد بعد');
     if (!config.enabled) throw Error('الدخول الموحّد غير مفعّل');
     const points = await this.discovery();
@@ -189,8 +192,8 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     const challenge = createHash('sha256').update(verifier).digest('base64url');
     const safeReturn = typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') ? returnTo.slice(0, 500) : '/';
     const now = this.now();
-    this.sql.prepare('DELETE FROM _local_sso_state WHERE expires<=?').run(now);
-    this.sql.prepare('INSERT INTO _local_sso_state VALUES(?,?,?,?,?,?)').run(hash(state), nonce, verifier, safeReturn, now, now + STATE_TTL);
+    await this.db.prepare('DELETE FROM _local_sso_state WHERE expires<=?').bind(now).run();
+    await this.db.prepare('INSERT INTO _local_sso_state VALUES(?,?,?,?,?,?)').bind(hash(state), nonce, verifier, safeReturn, now, now + STATE_TTL).run();
     const url = new URL(points.authorization_endpoint);
     url.searchParams.set('response_type', 'code');
     url.searchParams.set('client_id', config.clientId);
@@ -222,7 +225,7 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
   }
 
   async verifyIdToken(idToken, nonce) {
-    const config = this.config();
+    const config = await this.config();
     if (typeof idToken !== 'string' || !idToken || Buffer.byteLength(idToken) > MAX_TOKEN_BYTES) throw Error('رمز الهوية غير صالح');
     const parts = idToken.split('.');
     if (parts.length !== 3) throw Error('رمز الهوية غير صالح');
@@ -270,8 +273,8 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     };
   }
 
-  roleFor(groups) {
-    const config = this.config();
+  async roleFor(groups) {
+    const config = await this.config();
     for (const group of groups) if (Object.hasOwn(config.roleMap, group)) return config.roleMap[group];
     return config.defaultRole;
   }
@@ -279,17 +282,17 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
   // Exchanges the authorization code, verifies the signed identity, and returns
   // a decision the caller turns into a session. The state row is consumed once.
   async complete({code, state, expectedState}) {
-    const config = this.config();
+    const config = await this.config();
     if (!config.enabled) throw Error('الدخول الموحّد غير مفعّل');
     if (typeof code !== 'string' || !code || code.length > 4096) throw Error('رمز التفويض غير صالح');
     if (typeof state !== 'string' || !/^[A-Za-z0-9_-]{20,100}$/.test(state)) throw Error('حالة التفويض غير صالحة');
     if (typeof expectedState !== 'string' || state !== expectedState) throw Error('حالة التفويض لا تطابق الطلب');
     const now = this.now();
-    const row = this.sql.prepare('SELECT * FROM _local_sso_state WHERE state_hash=? AND expires>?').get(hash(state), now);
+    const row = await this.db.prepare('SELECT * FROM _local_sso_state WHERE state_hash=? AND expires>?').bind(hash(state), now).first();
     if (!row) throw Error('انتهت جلسة الدخول الموحّد؛ أعد المحاولة');
-    this.sql.prepare('DELETE FROM _local_sso_state WHERE state_hash=?').run(hash(state));
+    await this.db.prepare('DELETE FROM _local_sso_state WHERE state_hash=?').bind(hash(state)).run();
     const points = await this.discovery();
-    const secret = await this.open(this.#row().secret);
+    const secret = await this.open((await this.#row()).secret);
     const response = await this.request(points.token_endpoint, {
       method: 'POST',
       headers: {'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json'},
@@ -303,6 +306,6 @@ CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TE
     const identity = await this.verifyIdToken(tokens?.id_token, row.nonce);
     const domain = identity.email.slice(identity.email.lastIndexOf('@') + 1);
     if (config.domains.length && !config.domains.includes(domain)) throw Error('نطاق بريدك غير مسموح للدخول الموحّد');
-    return {...identity, role: this.roleFor(identity.groups), returnTo: row.return_to || '/'};
+    return {...identity, role: await this.roleFor(identity.groups), returnTo: row.return_to || '/'};
   }
 }

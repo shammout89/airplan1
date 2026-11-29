@@ -1,5 +1,12 @@
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
+## 2026-11-29 (الجلسة الخامسة والعشرون) — P3/المرحلة A: `sso.mjs` عبر الواجهة
+
+- حُوّل `SSOStore` (6 مواقع مباشرة) بالكامل: `init()` غير متزامنة تنشئ جدولَي `_local_sso` و`_local_sso_state` وتنظّف الحالات المنتهية، و`#row()` و`config()` صارتا async، و`begin/complete` تكتبان وتقرأان `_local_sso_state` عبر `.bind(...).run()/.first()`، و`roleFor` صارت async.
+- تابعت التوقيعات: `await sso.init()` بعد الإنشاء و`await sso.config()` في 10 نداءات داخل `server.mjs`، و`await sso.config()` في `sso.test.mjs`.
+- **الأدلة:** `sso.test` 65/65؛ tsc نظيف؛ lint 3246/192 (الأساس 3247/193)؛ `build:docker` ناجح؛ 298 فحص HTTP؛ db-seam **15/45** (نزول 6، الأساس حُفظ).
+- **باقٍ (15):** `audit-integrity.mjs` (11، تُترك للمرحلة B: مشغّلات ودالة توقيع)، `server.mjs` (2 PRAGMA مقصود)، `runtime.mjs` (2 إنشاء الاتصال).
+
 ## 2026-11-29 (الجلسة الرابعة والعشرون) — P3/المرحلة A: `services.mjs` كاملاً عبر الواجهة
 
 - حُوّل `NativeServices` (5 مواقع مباشرة) إلى الواجهة غير المتزامنة: `init()` تُنشئ جدول `_local_services_meta` وتقرأ `policy`/`state` عبر `db.exec` و`db.prepare().bind().first()`، ويُنتظر مرة واحدة عبر `this.ready`؛ `reload()` تنتظرها فلا يتغير ترتيب الإقلاع في `server.mjs`.

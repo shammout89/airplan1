@@ -115,7 +115,7 @@ export async function startServer(options={}){
   const publicURL=new URL(options.publicURL||process.env.PUBLIC_URL||'http://localhost:8080');
   if(!['http:','https:'].includes(publicURL.protocol)||publicURL.pathname!=='/'||publicURL.search||publicURL.hash||publicURL.username||publicURL.password)throw Error('PUBLIC_URL must be an http(s) origin without a path or credentials');
   runtime.publicOrigin=publicURL.origin;
-  const sso=new SSOStore(db,{dataDir:options.dataDir||runtime.directory||'data'});sso.publicOrigin=publicURL.origin;
+  const sso=new SSOStore(db,{dataDir:options.dataDir||runtime.directory||'data'});await sso.init();sso.publicOrigin=publicURL.origin;
   const scim=new SCIMService(db,{auth});
   const cookie=token=>`aeroplan_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token?28800:0}${publicURL.protocol==='https:'?'; Secure':''}`;
   const wantsJSON=req=>String(req.headers.accept||'').includes('application/json');
@@ -201,17 +201,17 @@ export async function startServer(options={}){
         if(read){
           if(['/auth/logout','/auth/logout-all','/auth/password'].includes(url.pathname)){res.setHeader('Allow','POST');json(res,405,{error:'هذا الإجراء يتطلب POST'});return}
           if(url.pathname==='/auth/session'){if(!user)json(res,401,{error:'يلزم تسجيل الدخول'});else json(res,200,{userId:user.id,sessionId:session.scope});return}
-          if(url.pathname==='/auth/login'){if(user)redirect(res,'/');else html(res,200,loginPage('',sso.config().enabled));return}
+          if(url.pathname==='/auth/login'){if(user)redirect(res,'/');else html(res,200,loginPage('',await sso.config().enabled));return}
           if(url.pathname==='/auth/sso/start'){
             if(user){redirect(res,'/');return}
             try{const begun=await sso.begin(url.searchParams.get('returnTo')||'/');res.setHeader('Set-Cookie','aeroplan_sso='+begun.state+'; HttpOnly; SameSite=Lax; Path=/auth/sso; Max-Age=600'+(publicURL.protocol==='https:'?'; Secure':''));redirect(res,begun.url)}
-            catch(e){html(res,400,loginPage(String(e.message).slice(0,300),sso.config().enabled))}
+            catch(e){html(res,400,loginPage(String(e.message).slice(0,300),await sso.config().enabled))}
             return;
           }
           if(url.pathname==='/auth/sso/callback'){
             if(user){redirect(res,'/');return}
             const jars=Object.fromEntries(String(req.headers.cookie||'').split(';').map(v=>v.trim()).filter(Boolean).map(v=>{const i=v.indexOf('=');return i<0?[v,'']:[v.slice(0,i),decodeURIComponent(v.slice(i+1))]}));
-            if(url.searchParams.get('error')){html(res,401,loginPage('رفض مزود الهوية تسجيل الدخول',sso.config().enabled));return}
+            if(url.searchParams.get('error')){html(res,401,loginPage('رفض مزود الهوية تسجيل الدخول',await sso.config().enabled));return}
             try{
               const identity=await sso.complete({code:url.searchParams.get('code')||'',state:url.searchParams.get('state')||'',expectedState:jars.aeroplan_sso||''});
               let account=auth.externalFind(identity.email);
@@ -220,13 +220,13 @@ export async function startServer(options={}){
               const signed=auth.issueSession(account.id);
               res.setHeader('Set-Cookie',[cookie(signed.token),'aeroplan_sso=; HttpOnly; SameSite=Lax; Path=/auth/sso; Max-Age=0']);
               redirect(res,signed.needsMFASetup?'/auth/mfa':identity.returnTo);
-            }catch(e){html(res,401,loginPage(String(e.message).slice(0,300),sso.config().enabled))}
+            }catch(e){html(res,401,loginPage(String(e.message).slice(0,300),await sso.config().enabled))}
             return;
           }
           if(url.pathname==='/auth/sso'){
             if(!user){redirect(res,'/auth/login');return}
             if(user.id!==(await auth.owner())?.id){json(res,403,{error:'إعداد الدخول الموحّد متاح للمالك فقط'});return}
-            html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI()}));return;
+            html(res,200,ssoPage({config:await sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI()}));return;
           }
           if(url.pathname==='/auth/activate'){html(res,200,activatePage(url.searchParams.get('token')||''));return}
           if(!user){redirect(res,'/auth/login');return}
@@ -257,10 +257,10 @@ export async function startServer(options={}){
               const config=await sso.configure(user,{enabled:form.enabled==='1',issuer:form.issuer,clientId:form.clientId,clientSecret:form.clientSecret,defaultRole:form.defaultRole,domains:form.domains,roleMap:form.roleMap,clearSecret:form.clearSecret==='1'});
               html(res,200,ssoPage({config,tokens:await scim.tokens(),callbackURL:sso.redirectURI(),message:'حُفظ إعداد الدخول الموحّد'}));return;
             }
-            if(url.pathname==='/auth/sso/scim-token'){const issued=await scim.issueToken(user,form.name);html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),issued:issued.token,message:'أُصدر رمز تزويد جديد'}));return}
-            if(url.pathname==='/auth/sso/scim-token/revoke'){await scim.revokeToken(user,form.id);html(res,200,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),message:'أُلغي رمز التزويد'}));return}
+            if(url.pathname==='/auth/sso/scim-token'){const issued=await scim.issueToken(user,form.name);html(res,200,ssoPage({config:await sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),issued:issued.token,message:'أُصدر رمز تزويد جديد'}));return}
+            if(url.pathname==='/auth/sso/scim-token/revoke'){await scim.revokeToken(user,form.id);html(res,200,ssoPage({config:await sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),message:'أُلغي رمز التزويد'}));return}
             json(res,404,{error:'الإجراء غير موجود'});return;
-          }catch(e){html(res,400,ssoPage({config:sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
+          }catch(e){html(res,400,ssoPage({config:await sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
         }
         if(url.pathname==='/auth/login'||url.pathname==='/auth/activate'||url.pathname==='/auth/password'){
           // Bound memory use for password hashing instead of admitting an unbounded queue.

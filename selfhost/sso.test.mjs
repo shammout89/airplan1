@@ -53,10 +53,11 @@ try{
  await new Promise(resolve=>idpServer.listen(0,'127.0.0.1',resolve));
  issuer='http://127.0.0.1:'+idpServer.address().port;
  const sso=new SSOStore(db,{dataDir});
+ await sso.init();
  sso.publicOrigin='https://aeroplan.example.test';
 
  // Nothing is accepted before an owner configures a connection.
- eq(sso.config(),{configured:false,enabled:false,issuer:'',clientId:'',domains:[],defaultRole:'viewer',roleMap:{},hasSecret:false,updated:null,updatedBy:null});
+ eq(await sso.config(),{configured:false,enabled:false,issuer:'',clientId:'',domains:[],defaultRole:'viewer',roleMap:{},hasSecret:false,updated:null,updatedBy:null});
  await rejects(()=>sso.begin(),/لم يُعد/);
  await rejects(()=>sso.configure(owner,{enabled:true,issuer:'http://idp.public.example',clientId:'aeroplan-client',clientSecret:'x'.repeat(24)}),/HTTPS/);
  await rejects(()=>sso.configure(owner,{enabled:true,issuer,clientId:'aeroplan-client'}),/سر العميل/);
