@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-29T21:48:30.658Z",
+  "updatedAt": "2026-11-29T22:21:20.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -2054,6 +2054,25 @@
       "delivered": "The 0.58.0 lessor phase is wired again: settings kind lessors/list with prior-version enforcement (no delete), a dedicated GET /api/lessors read model, a «الجهات المؤجرة» tab inside Settings → تهيئة النظام (add, rename, deactivate), and Leasing.tsx reads the list from /api/settings so the contract dropdown shows active lessors immediately while a record's saved label stays selectable and marked «معطّلة في الإعدادات». POST /api/control for lease_contract now enforces the same write rule (unknown or deactivated lessor rejected with 400, the record's own saved value accepted on edit). The lease modal was rebuilt to its agreed shape: fixed header outside the form, one padded scrolling body, sticky footer, five sections, and new international terms (contractDate, ampReference, settlementCycle, returnNoticeDays, redeliveryLocation, seven returnConditions) validated and persisted by validateLeaseData; a blank planned utilisation reads as zero instead of refusing the save. selfhost/storage.mjs now treats the directory fsync as best effort so object uploads work on Windows (EPERM) while Linux durability is unchanged.",
       "automatedChecks": "31 lessor-list unit checks, 78 lease-form/settings integration checks on real SQLite, the 60 + 42 pre-existing lease checks, clean tsc, lint ratchet back at its recorded baseline, regenerated API spec passing its check, and a green production build.",
       "limitations": "No browser or screen-reader verification and no pixel measurement: the UI check is a jsdom DOM/CSS simulation, so the rendered RTL layout and keyboard focus order are unverified. The Docker QA image and selfhost/http.test.mjs were not rebuilt/rerun this round, so the 306-checks production HTTP record still describes the previously built 0.59.0 image. The phase stays software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-1-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T22:21:20.000Z",
+      "evidence": "docs/COMPETITIVE_ROADMAP_AR.md, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-29.json, package.json (perf:budget), CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (eleventh round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; data-seam measurement, no Docker or browser run this round"
+      },
+      "commandsExecuted": [
+        "node scripts/perf-budget.mjs with a 3-aircraft/20-day smoke dataset -> all four metrics measured, report written, exit 0",
+        "npm run perf:budget -- --save -> 25 aircraft / 3650 days / 91,250 flights / 5,000 tasks / 25 contracts seeded in 2.1-6.1s; domainContext p50 2797ms p95 3598ms; recordsPage p95 1ms; flightsPage p95 1ms; leasePortfolio p95 195ms; ceiling recorded {domainContext 4500, recordsPage 10, flightsPage 10, leasePortfolio 250}; PASS with recorded debt on domainContext",
+        "npm run perf:budget (ratchet re-run) -> PASS, domainContext p95 2401ms, no ceiling breach",
+        "npm run perf:budget -- --save (earlier run) exposed the finding: 91,250 flights make the per-request domain context cost 2.1-5.1s and 376-589MB RSS"
+      ],
+      "delivered": "The competitive roadmap is documented (market position against AMOS/TRAX/Ramco/IFS/CAMP, six gap axes, target segment, three phases with acceptance criteria, control KPIs, and explicit non-goals), and its first phase-1 increment P1.1 is delivered as a real gate: scripts/perf-budget.mjs seeds a deterministic ten-year fleet into SQLite and measures the data seam every read pays for (full domain context, 50-row records page, 100-row flight page, lease portfolio accrual), grading three rounds of five iterations on the best p95 because heap churn on 91,250 flights swings a single round by seconds. scripts/perf-budget.json carries the published targets and a recorded ceiling (p95 + 25%, minimum 10ms) that may only fall; --save records a new ceiling after a measurement, a breach fails the command, and a metric above its target is reported as recorded debt instead of being hidden. The dated report lands in docs/proof/. Measured baseline: domainContext p50 2797ms / p95 3598ms against a 500ms target (recorded debt, ceiling 4500ms) at ~450-590MB RSS, while recordsPage, flightsPage and leasePortfolio are within budget (1ms, 1ms, 195ms).",
+      "automatedChecks": "The budget harness itself ran end to end three times (smoke dataset, --save recording, ratchet re-run) with exit 0; the seeded fleet is verified by assertions on aircraft count, flight count and contract count before any timing is reported; the JSON budget file round-trips through --save.",
+      "limitations": "Measurement is at the data seam, not over HTTP: the self-hosted gateway refuses to start natively on Windows because selfhost/audit-integrity.mjs requires POSIX 0600 key permissions, so tests/load.mjs remains the HTTP-level measurement and runs inside Docker. Numbers come from one Windows workstation with a generated fleet and are not a production capacity or vendor-acceptance certificate; the report records this in its limits field. No browser or screen-reader check and no company acceptance, so the phase stays software_verified, not fully closed. The measured 3.6s context cost is recorded debt (P1.1a), not a pass."
     }
   ],
   "lastRecovery": {

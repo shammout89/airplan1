@@ -29,6 +29,7 @@
     "test:advanced": "node tests/advanced-domain.test.mjs && node tests/advanced.integration.mjs && node selfhost/services.test.mjs",
     "benchmark:docker": "node tests/load.mjs",
     "benchmark:recovery": "node tests/recovery-load.mjs",
+    "perf:budget": "node scripts/perf-budget.mjs",
     "package:release": "node scripts/package-docker-release.mjs"
   },
   "dependencies": {
