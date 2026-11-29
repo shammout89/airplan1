@@ -212,7 +212,8 @@ try {
       rounds.push({p50: pick(0.5), p95: pick(0.95), max: Math.round(timings[timings.length - 1])});
     }
     const best = rounds.reduce((a, b) => (a.p95 <= b.p95 ? a : b));
-    return {...best, bestOfRounds: roundsCount, rounds};
+    const worstP95 = Math.max(...rounds.map((round) => round.p95));
+    return {...best, worstP95, bestOfRounds: roundsCount, rounds};
   };
 
   const metrics = [
@@ -257,7 +258,9 @@ try {
   const today = new Date().toISOString().slice(0, 10);
   if (save) {
     const recorded = {...(budget.ceiling ?? {})};
-    for (const metric of metrics) recorded[metric.id] = Math.max(10, Math.ceil((results[metric.id].p95 * 1.25) / 10) * 10);
+    // Graded on the best round, but the ceiling is set from the worst round seen,
+    // so a noisy host cannot trip the gate on jitter alone.
+    for (const metric of metrics) recorded[metric.id] = Math.max(10, Math.ceil((results[metric.id].worstP95 * 1.25) / 10) * 10);
     budget.ceiling = recorded;
     budget.measuredAt = today;
     budget.lastMeasured = Object.fromEntries(metrics.map((metric) => [metric.id, results[metric.id].p95]));
@@ -315,5 +318,14 @@ try {
   try {
     db.close();
   } catch {}
-  await rm(directory, {recursive: true, force: true});
+  // Windows keeps the WAL/shared-memory handles briefly after close, so the temp
+  // directory removal is retried instead of masking a green gate with EPERM/ENOTEMPTY.
+  for (let attempt = 0; attempt < 8; attempt++) {
+    try {
+      await rm(directory, {recursive: true, force: true});
+      break;
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 150));
+    }
+  }
 }

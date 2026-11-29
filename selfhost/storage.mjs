@@ -12,7 +12,7 @@ import {AsyncLocalStorage} from 'node:async_hooks';
 // behind this facade later (see docs/P3_POSTGRES_PLAN_AR.md, stage A).
 const transactionScope=new AsyncLocalStorage();
 
-const plain=row=>row?Object.fromEntries(Object.entries(row)):null;
+const plain=row=>row?Object.assign({},row):null;
 const binding=value=>{if(value===undefined)throw Error('Undefined SQL binding');if(typeof value==='boolean')return Number(value);if(value instanceof ArrayBuffer)return new Uint8Array(value);return value};
 class LocalStatement{
  constructor(db,sql,args=[]){this.db=db;this.sql=sql;this.args=args}
@@ -21,6 +21,7 @@ class LocalStatement{
   if(mode==='run'&&!this.db.sqlite.isTransaction)this.db.auditIntegrity?.checkpoint();const statement=this.db.sqlite.prepare(this.sql),start=performance.now();
   if(mode==='raw'){statement.setReturnArrays(true);return statement.all(...this.args)}
   if(mode==='first')return plain(statement.get(...this.args));
+  if(mode==='all'&&/^\s*(select|pragma|explain)\b/i.test(this.sql)){const rows=statement.all(...this.args);return {success:true,results:rows.map(plain),meta:{changes:0,last_row_id:0,duration:performance.now()-start,rows_read:rows.length,rows_written:0,changed_db:false}}}
   const before=this.db.sqlite.prepare('SELECT total_changes() n').get().n;
   const result=statement.all(...this.args).map(plain);
   const after=this.db.sqlite.prepare('SELECT total_changes() n').get().n;if(mode==='run'&&!this.db.sqlite.isTransaction)this.db.auditCheckpointAfterCommit();

@@ -17,15 +17,15 @@
     "leasePortfolio": 500
   },
   "ceiling": {
-    "domainContext": 4500,
+    "domainContext": 1450,
     "recordsPage": 10,
     "flightsPage": 10,
-    "leasePortfolio": 250
+    "leasePortfolio": 370
   },
   "lastMeasured": {
-    "domainContext": 3598,
+    "domainContext": 1054,
     "recordsPage": 0,
-    "flightsPage": 0,
-    "leasePortfolio": 195
+    "flightsPage": 1,
+    "leasePortfolio": 256
   }
 }

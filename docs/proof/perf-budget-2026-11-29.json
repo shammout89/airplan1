@@ -1,6 +1,6 @@
 {
   "release": "0.59.0",
-  "generatedAt": "2026-11-29T22:20:51.766Z",
+  "generatedAt": "2026-11-29T22:52:11.696Z",
   "runtime": "v24.2.0",
   "platform": "win32",
   "layer": "data seam (no HTTP): the same domain context and queries every API read executes",
@@ -14,58 +14,60 @@
   },
   "iterations": 5,
   "rounds": 3,
-  "seedMs": 2565,
+  "seedMs": 2597,
   "metrics": [
     {
       "label": "domain context (per request)",
-      "p50": 1342,
-      "p95": 2401,
-      "max": 2401,
+      "p50": 919,
+      "p95": 1054,
+      "max": 1054,
+      "worstP95": 1157,
       "bestOfRounds": 3,
       "rounds": [
         {
-          "p50": 2129,
-          "p95": 3498,
-          "max": 3498
+          "p50": 835,
+          "p95": 1157,
+          "max": 1157
         },
         {
-          "p50": 3345,
-          "p95": 5334,
-          "max": 5334
+          "p50": 919,
+          "p95": 1054,
+          "max": 1054
         },
         {
-          "p50": 1342,
-          "p95": 2401,
-          "max": 2401
+          "p50": 791,
+          "p95": 1082,
+          "max": 1082
         }
       ],
       "id": "domainContext",
       "target": 500,
-      "ceiling": 4500,
+      "ceiling": 1450,
       "overBudget": true,
       "overCeiling": false
     },
     {
       "label": "records page (50 rows)",
       "p50": 0,
-      "p95": 1,
-      "max": 1,
+      "p95": 0,
+      "max": 0,
+      "worstP95": 0,
       "bestOfRounds": 3,
       "rounds": [
         {
           "p50": 0,
-          "p95": 10,
-          "max": 10
+          "p95": 0,
+          "max": 0
         },
         {
           "p50": 0,
-          "p95": 1,
-          "max": 1
+          "p95": 0,
+          "max": 0
         },
         {
           "p50": 0,
-          "p95": 1,
-          "max": 1
+          "p95": 0,
+          "max": 0
         }
       ],
       "id": "recordsPage",
@@ -79,6 +81,7 @@
       "p50": 1,
       "p95": 1,
       "max": 1,
+      "worstP95": 1,
       "bestOfRounds": 3,
       "rounds": [
         {
@@ -87,14 +90,14 @@
           "max": 1
         },
         {
-          "p50": 0,
+          "p50": 1,
           "p95": 1,
           "max": 1
         },
         {
           "p50": 1,
-          "p95": 12,
-          "max": 12
+          "p95": 1,
+          "max": 1
         }
       ],
       "id": "flightsPage",
@@ -105,30 +108,31 @@
     },
     {
       "label": "lease MR portfolio",
-      "p50": 206,
-      "p95": 215,
-      "max": 215,
+      "p50": 239,
+      "p95": 256,
+      "max": 256,
+      "worstP95": 291,
       "bestOfRounds": 3,
       "rounds": [
         {
-          "p50": 217,
-          "p95": 242,
-          "max": 242
+          "p50": 196,
+          "p95": 291,
+          "max": 291
         },
         {
-          "p50": 182,
-          "p95": 339,
-          "max": 339
+          "p50": 239,
+          "p95": 256,
+          "max": 256
         },
         {
-          "p50": 206,
-          "p95": 215,
-          "max": 215
+          "p50": 253,
+          "p95": 269,
+          "max": 269
         }
       ],
       "id": "leasePortfolio",
       "target": 500,
-      "ceiling": 250,
+      "ceiling": 370,
       "overBudget": false,
       "overCeiling": false
     }
