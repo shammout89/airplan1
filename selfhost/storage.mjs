@@ -14,6 +14,11 @@ const transactionScope=new AsyncLocalStorage();
 
 const plain=row=>row?Object.assign({},row):null;
 const binding=value=>{if(value===undefined)throw Error('Undefined SQL binding');if(typeof value==='boolean')return Number(value);if(value instanceof ArrayBuffer)return new Uint8Array(value);return value};
+// The signed audit chain is dialect infrastructure: SQLite implements it with triggers and
+// a user-defined seal function, and PostgreSQL would replace the port plus that trigger
+// body. audit-integrity.mjs owns the chain format and signatures; this port is the only
+// place the audit engine meets the synchronous handle, including read-only backup files.
+export function sqliteAuditPort(sqlite){return {get:(sql,...args)=>sqlite.prepare(sql).get(...args),all:(sql,...args)=>sqlite.prepare(sql).all(...args),run:(sql,...args)=>sqlite.prepare(sql).run(...args),exec:sql=>sqlite.exec(sql),inTransaction:()=>!!sqlite.isTransaction,registerSeal:fn=>sqlite.function('aeroplan_audit_seal',{deterministic:true},fn)}}
 class LocalStatement{
  constructor(db,sql,args=[]){this.db=db;this.sql=sql;this.args=args}
  bind(...args){return new LocalStatement(this.db,this.sql,args.map(binding))}
@@ -34,7 +39,8 @@ class LocalStatement{
  async raw(options){await this.db.awaitTurn();const values=this._execute('raw');if(options?.columnNames){const statement=this.db.sqlite.prepare(this.sql);return [statement.columns().map(c=>c.name),...values]}return values}
 }
 export class LocalDatabase{
- constructor(filename){mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});this.filename=filename;this.sqlite=new DatabaseSync(filename,{timeout:5000});this.sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');chmodSync(filename,0o600);if(AuditIntegrity.exists(this.sqlite))new AuditIntegrity(this)}
+ constructor(filename){mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});this.filename=filename;this.sqlite=new DatabaseSync(filename,{timeout:5000});this.sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');chmodSync(filename,0o600);if(AuditIntegrity.exists(this.auditPort()))new AuditIntegrity(this)}
+ auditPort(){return sqliteAuditPort(this.sqlite)}
  prepare(sql){return new LocalStatement(this,sql)}
  async transaction(fn){
   while(this.openTransaction)await this.openTransaction.promise;

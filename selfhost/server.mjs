@@ -9,7 +9,7 @@ import {SELFHOST_VERSION} from './release.mjs';
 import path from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {startProdServer} from 'vinext/server/prod-server';
-import {localRuntime} from './runtime.mjs';
+import {ensureInstallationId,localRuntime} from './runtime.mjs';
 import {migrate,bootstrapWorkspace} from './migrate.mjs';
 import {LocalAuth,localRoles,roleLabels} from './auth.mjs';
 import {SSOStore} from './sso.mjs';
@@ -116,6 +116,7 @@ export async function startServer(options={}){
   // through the async facade like every other read so no synchronous handle leaks here;
   // PostgreSQL replaces this measurement with pg_database_size() in Stage B/C.
   const databaseBytes=async()=>{const pageCount=(await db.prepare('PRAGMA page_count').first()).page_count,pageSize=(await db.prepare('PRAGMA page_size').first()).page_size;return Number(pageCount)*Number(pageSize)};
+  await ensureInstallationId();
   const publicURL=new URL(options.publicURL||process.env.PUBLIC_URL||'http://localhost:8080');
   if(!['http:','https:'].includes(publicURL.protocol)||publicURL.pathname!=='/'||publicURL.search||publicURL.hash||publicURL.username||publicURL.password)throw Error('PUBLIC_URL must be an http(s) origin without a path or credentials');
   runtime.publicOrigin=publicURL.origin;

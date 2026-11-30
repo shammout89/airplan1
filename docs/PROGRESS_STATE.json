@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-30T06:40:00.000Z",
+  "updatedAt": "2026-11-30T07:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -699,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P1.2 remains open: decide and implement the two documented synchronous exceptions (audit-integrity seal/checkpoint design and a boot-time INSTALLATION_ID instead of a synchronous env getter) to reach zero direct SQLite sites, then start PostgreSQL Stage B (schema/adapters) when a database environment exists. Coverage of tenant scoping by query (not only by schema column) is the complementary check.",
+  "nextAction": "P1.2 access work is complete at zero direct SQLite sites; confirm the Docker/CI run for the audit, accounts, SCIM and full-backup suites that cannot execute on this Windows host. Next: PostgreSQL Stage B (schema and adapter) once a database environment exists, plus query-level tenant-scoping coverage beyond the schema-column gate.",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",
@@ -2150,6 +2150,26 @@
       "delivered": "P1.2 (partial): the db-seam gate now also enforces tenant isolation at the schema level, failing if any of the 24 deployed tables lacks a workspace scope without a documented owner-scoped exception (records/audit) or the tenant registry itself (workspaces). The owner metrics endpoint reads database size through the async facade instead of the synchronous handle, lowering direct SQLite sites from 15 to 13 with the gain recorded in the baseline.",
       "automatedChecks": "db-seam gate green with the new schema-scope assertion and the lowered ratchet; exact PRAGMA reads exercised through the async facade; selfhost storage suite PASS; server syntax check clean.",
       "limitations": "Not zero direct sites: audit-integrity.mjs keeps 11 because its SQLite triggers, user-defined seal function and synchronous post-write checkpoint are inherently synchronous, and runtime.mjs keeps 2 because INSTALLATION_ID is read from a synchronous env getter; converting them is a design decision, not an await edit. The /api/local-metrics endpoint itself was not started (native Windows server needs POSIX audit-key permissions), so that response is verified only at the query level. PostgreSQL stages B-D still need a database environment."
+    },
+    {
+      "id": "competitive-roadmap-p1-2-zero-direct-sites-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T07:30:00.000Z",
+      "evidence": "selfhost/audit-integrity.mjs, selfhost/storage.mjs, selfhost/full-backup.mjs, selfhost/runtime.mjs, selfhost/server.mjs, scripts/db-seam.mjs, scripts/db-seam-baseline.json, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (sixteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "gate, syntax and storage suite verified locally; the signed-audit and full-backup suites need the POSIX audit key and run in the Docker/CI job"
+      },
+      "commandsExecuted": [
+        "node scripts/db-seam.mjs --save -> 0 direct sites (was 13), 50 facade sites; baseline written",
+        "node scripts/db-seam.mjs -> OK: 0 direct SQLite sites (baseline 0); tenant scope OK: 24 tables, 2 documented owner-scoped, 1 tenant registry",
+        "node --check selfhost/{server,runtime,audit-integrity,full-backup}.mjs -> syntax clean",
+        "node selfhost/storage.test.mjs -> PASS (atomicity, serialized transactions, migration guards, object integrity, backups, auth/session, rate limits, restart persistence)",
+        "GitHub Actions \"Docker build and persistence checks\" on the pushed commit -> see run result after push"
+      ],
+      "delivered": "P1.2 access milestone: no module outside the storage adapter touches the synchronous SQLite handle any more. The signed audit chain now runs through a small dialect port (sqliteAuditPort) supplied by LocalDatabase and, for read-only backup snapshots, by full-backup; the engine keeps the chain format, signatures and anchors but owns no raw database access. INSTALLATION_ID is created once at boot through the async facade and cached on the runtime instead of being read synchronously from env. Direct SQLite sites fell from 15 to 0 and the ratchet baseline records it.",
+      "automatedChecks": "db-seam gate green at 0 direct sites with the schema tenant-scope assertion still passing; syntax checks clean; selfhost storage suite PASS; the signed-audit, accounts, SCIM and full-backup suites are covered by the Docker/CI job because the audit signing key requires POSIX 0600 permissions that this Windows host cannot satisfy.",
+      "limitations": "The audit port is still a synchronous interface, by design: SQLite triggers invoke the seal inside the same statement and the checkpoint relies on transaction state, so a PostgreSQL implementation replaces sqliteAuditPort and the trigger body rather than merely adding awaits. PostgreSQL stages B-D still need a database environment. Local checks could not execute the audit/backup suites (POSIX key permissions); that verification is delegated to Docker/CI and must be green before this is treated as done."
     }
   ],
   "lastRecovery": {
