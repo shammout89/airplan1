@@ -91,6 +91,7 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(typeof raw.revision==='string'){const revision=raw.revision.trim();if(revision&&!text(revision,1,40))throw Error('رقم/حرف إصدار التوجيه غير صالح (1-40 حرف)');result.revision=revision}
  if(typeof raw.complianceCategory==='string'){const category=raw.complianceCategory.trim();if(category&&!adComplianceCategories.some(c=>c.id===category))throw Error('فئة الامتثال غير صالحة');result.complianceCategory=category}
  if(typeof raw.supersedesNumber==='string'){const supersedesNumber=raw.supersedesNumber.trim();if(supersedesNumber&&!text(supersedesNumber,3,100))throw Error('مرجع التوجيه الذي حُلّ محلّه غير صالح (3-100 حرف)');result.supersedesNumber=supersedesNumber}
+ if(typeof raw.supersedesId==='string'){const supersedesId=raw.supersedesId.trim();if(supersedesId&&!text(supersedesId,1,100))throw Error('مرجع التوجيه (ID) الذي حُلّ محلّه غير صالح');result.supersedesId=supersedesId}
  if(typeof raw.recurring==='boolean')result.recurring=raw.recurring;
  // 0.56.0 — أساس الاستحقاق التكراري: تقويمي (أيام) + ساعات طيران + دورات، بنفس نمط خطة
  // الصيانة (lib/recurrence.ts). كل بُعد اختياري، ويكفي بُعد واحد على الأقل عند التكراري.

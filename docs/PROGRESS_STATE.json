@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-30T11:56:42.000Z",
+  "updatedAt": "2026-11-30T12:20:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -699,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "The login screen is now two steps: username plus password first, and the access-code screen only for accounts with an enrolled second factor. Pending code steps live in process memory for 5 minutes. Stage A of the PostgreSQL plan still has 15 direct SQLite sites (audit-integrity 11 stage B, server 2 intentional PRAGMA, runtime 2); stage B needs a real PostgreSQL server.",
+  "nextAction": "The login screen is now two steps: username plus password first, and the access-code screen only for accounts with an enrolled second factor. Pending code steps live in process memory for 5 minutes. main reported zero direct SQLite sites (0 direct / 50 facade); the next database step is PostgreSQL Stage B, which needs a real PostgreSQL server, plus query-level tenant-scoping coverage.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",
@@ -708,17 +708,17 @@
       "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (session 26)",
       "results": {
         "typescript": "passed",
-        "lintGate": "3246 errors / 192 warnings (baseline 3247/193)",
+        "lintGate": "3247 errors / 193 warnings (baseline 3247/193)",
         "productionBuild": "passed",
-        "productionHttpChecks": 305,
+        "productionHttpChecks": 313,
         "localAccountChecks": 98,
         "usersManagementChecks": 137,
         "mfaChecks": 57,
         "ssoChecks": 65,
         "securityPolicyChecks": 30,
         "dbSeam": {
-          "direct": 15,
-          "facade": 45
+          "direct": 0,
+          "facade": 50
         }
       },
       "delivered": [
@@ -2093,6 +2093,173 @@
       "delivered": "MFAStore reads and writes through LocalDatabase.prepare(...).bind(...).first()/run() only; the table DDL runs through db.exec inside a ready promise awaited by every method; state/begin/enable/consume/rotateRecovery/remove are async and their callers in auth.mjs, server.mjs and the tests await them. The 0.14.6 upgrade fixture now carries its own copy of the old synchronous store, so the legacy on-disk contract is still exercised.",
       "automatedChecks": "Full suite, build, tsc, lint ratchet and db-seam gate green; db-seam gain recorded in the baseline file.",
       "limitations": "No browser/screen-reader verification. services.mjs still holds 4 direct sites; PostgreSQL stages B-E remain unverifiable here (no server)."
+    },
+    {
+      "id": "ad-supersession-linking-0.59.0-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T18:27:00.000Z",
+      "evidence": "app/api/airworthiness-directives/route.ts, app/components/AirworthinessDirectives.tsx, lib/fleet-compliance.ts, lib/lessors.ts, tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs, selfhost/http.test.mjs, CHANGELOG.md, docs/openapi.json, package.json, release.json, compose.yaml, docs/IMPLEMENTATION_PROGRESS_AR.md (ninth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; no Docker, no browser verification"
+      },
+      "commandsExecuted": [
+        "npx tsc --noEmit -> clean (tsconfig include lists the project's own source roots: app, components, db, hooks, lib, scripts, selfhost, worker plus root files; no local snapshot path is pinned in tsconfig.json)",
+        "node tests/airworthiness-directives.integration.mjs -> engine + UI passed; new 0.59.0 API scenario on real SQLite passed (prior state/data superseded, supersedesNumber filled, code 'AD-… / R2', canonical backup validation, 400 self-link/cycle, 409 branch/duplicate)",
+        "node tests/airworthiness-directives-modal.integration.mjs -> 104 checks passed (was 88)",
+        "npm run build -> Build complete",
+        "npm run build:docker -> exit 0 (dist-node build)",
+        "docker build -t aeroplan:qa-0.59.0 . -> image built; release.json inside the image = 0.59.0",
+        "docker run --rm aeroplan:qa-0.59.0 node selfhost/http.test.mjs -> 306 production HTTP checks passed, EXIT=0 (includes the 0.59.0 supersession-linking scenario and the backup drill)",
+        "npm run api:spec -> 96 operations / 52 paths, 0.59.0; npm run check:api-spec -> current",
+        "npm run check:consistency -> 0.59.0 consistent across package.json/release.json/compose.yaml",
+        "npx eslint . --ignore-pattern 'airplan1-*' -> 3251 errors / 192 warnings, then lib/lessors.ts any fixed -> 3247/192 equal to scripts/eslint-baseline.json",
+        "rm -rf the stray snapshot directory airplan1-cf934… (owner-authorized) -> folder gone, 0 remaining airplan1-* paths; plain npx eslint . (no ignore pattern) -> 477 files, 0 snapshot files, 3247 errors / 192 warnings; node scripts/lint-baseline.mjs -> pass; npx tsc --noEmit -> clean; npm run build -> Build complete",
+        "node tests/lease-lessors.test.mjs -> FAILS (pre-existing: settings type 'lessors' never wired)",
+        "node tests/lease-lessor-sync.integration.mjs -> FAILS (pre-existing: same missing settings wiring, plus EPERM fsync on this host)"
+      ],
+      "delivered": "Directive revisions link by record id (supersedesId) as well as the legacy supersedesNumber: the prior directive is resolved, its number is filled automatically, and it becomes superseded in the state column AND in data (json_set) inside the same atomic extras batch, so the canonical backup validator stays honest. Guards: self-link 400, superseding a cancelled directive 400, cycle 400, an already-superseded prior with a recorded successor 409 (no branching), duplicate directive number without a link 409; the unique record code takes a ' / R2' suffix only when linked, while data.code keeps the operator's directive number. UI: hybrid «يحل محل التوجيه» select with an «أدخل رقم خارجي…» fallback, a per-row «نسخ كإصدار جديد» that bumps the revision and pre-links the prior, and a per-row read-only «عرض السلسلة» dialog that walks the chain up and down and includes legacy number matches. Issuing authorities needed no new code: the 0.57.0 settings section and its live-synced mandatory select were verified, not rebuilt. Version raised to 0.59.0 (package.json, release.json, compose.yaml, package-lock.json, regenerated docs/openapi.json).",
+      "automatedChecks": "tsc clean, vinext production build and the Node/dist-node build green, API-level supersession scenario green on real SQLite, UI contract 104 checks green, 306 production HTTP checks green inside a Linux Docker container (audit drill included), API spec and consistency gates green, lint ratchet back to its recorded baseline.",
+      "limitations": "No browser or screen-reader verification, and no company acceptance: the phase stays software_verified, not fully closed. selfhost/http.test.mjs cannot run on the native Windows host (audit-integrity.mjs requires POSIX file modes), so it was executed in the Linux container built from this tree instead; lint:gate is now measurable: with the owner's authorization the stray snapshot directory airplan1-cf934… was deleted from the workspace, so plain `npx eslint .` lints 477 files (0 from that copy) at 3247 errors/192 warnings, equal to scripts/eslint-baseline.json (3247/193), and node scripts/lint-baseline.mjs passes. The 3247 remaining errors are the recorded legacy debt, not new debt from this phase."
+    },
+    {
+      "id": "lessors-phase-restored-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T21:48:30.658Z",
+      "evidence": "lib/settings.ts, app/api/settings/route.ts, app/api/lessors/route.ts, app/api/control/route.ts, app/components/Configuration.tsx, app/components/Leasing.tsx, lib/lease.ts, lib/lease-view.ts, app/globals.css, selfhost/storage.mjs, tests/lease-lessors.test.mjs, tests/lease-lessor-sync.integration.mjs, tests/lease.test.mjs, tests/lease.integration.mjs, docs/openapi.json, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (tenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; no Docker build and no browser verification this round"
+      },
+      "commandsExecuted": [
+        "node tests/lease-lessors.test.mjs -> 31 lessor-list checks passed (previously failed with 'unknown settings type')",
+        "node tests/lease-lessor-sync.integration.mjs -> 78 lease-form/settings checks passed (real API + SQLite, production CSS/DOM in jsdom)",
+        "node tests/lease.test.mjs -> 60 checks passed; node tests/lease.integration.mjs -> 42 checks passed (no regression on the lease approval path)",
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3247 errors / 192 warnings (baseline 3247/193) -> pass, no new debt",
+        "npm run api:spec -> wrote docs/openapi.json: 97 operations across 53 paths for 0.59.0; npm run check:api-spec -> current",
+        "npm run build -> Build complete",
+        "throwaway fixture script (deleted after use): GET /api/lessors -> empty list before setup, then planner reads both saved lessors with active=['ACME AIR'], and a request without a session returns 401"
+      ],
+      "delivered": "The 0.58.0 lessor phase is wired again: settings kind lessors/list with prior-version enforcement (no delete), a dedicated GET /api/lessors read model, a «الجهات المؤجرة» tab inside Settings → تهيئة النظام (add, rename, deactivate), and Leasing.tsx reads the list from /api/settings so the contract dropdown shows active lessors immediately while a record's saved label stays selectable and marked «معطّلة في الإعدادات». POST /api/control for lease_contract now enforces the same write rule (unknown or deactivated lessor rejected with 400, the record's own saved value accepted on edit). The lease modal was rebuilt to its agreed shape: fixed header outside the form, one padded scrolling body, sticky footer, five sections, and new international terms (contractDate, ampReference, settlementCycle, returnNoticeDays, redeliveryLocation, seven returnConditions) validated and persisted by validateLeaseData; a blank planned utilisation reads as zero instead of refusing the save. selfhost/storage.mjs now treats the directory fsync as best effort so object uploads work on Windows (EPERM) while Linux durability is unchanged.",
+      "automatedChecks": "31 lessor-list unit checks, 78 lease-form/settings integration checks on real SQLite, the 60 + 42 pre-existing lease checks, clean tsc, lint ratchet back at its recorded baseline, regenerated API spec passing its check, and a green production build.",
+      "limitations": "No browser or screen-reader verification and no pixel measurement: the UI check is a jsdom DOM/CSS simulation, so the rendered RTL layout and keyboard focus order are unverified. The Docker QA image and selfhost/http.test.mjs were not rebuilt/rerun this round, so the 306-checks production HTTP record still describes the previously built 0.59.0 image. The phase stays software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-1-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T22:21:20.000Z",
+      "evidence": "docs/COMPETITIVE_ROADMAP_AR.md, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-29.json, package.json (perf:budget), CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (eleventh round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "user workstation; data-seam measurement, no Docker or browser run this round"
+      },
+      "commandsExecuted": [
+        "node scripts/perf-budget.mjs with a 3-aircraft/20-day smoke dataset -> all four metrics measured, report written, exit 0",
+        "npm run perf:budget -- --save -> 25 aircraft / 3650 days / 91,250 flights / 5,000 tasks / 25 contracts seeded in 2.1-6.1s; domainContext p50 2797ms p95 3598ms; recordsPage p95 1ms; flightsPage p95 1ms; leasePortfolio p95 195ms; ceiling recorded {domainContext 4500, recordsPage 10, flightsPage 10, leasePortfolio 250}; PASS with recorded debt on domainContext",
+        "npm run perf:budget (ratchet re-run) -> PASS, domainContext p95 2401ms, no ceiling breach",
+        "npm run perf:budget -- --save (earlier run) exposed the finding: 91,250 flights make the per-request domain context cost 2.1-5.1s and 376-589MB RSS"
+      ],
+      "delivered": "The competitive roadmap is documented (market position against AMOS/TRAX/Ramco/IFS/CAMP, six gap axes, target segment, three phases with acceptance criteria, control KPIs, and explicit non-goals), and its first phase-1 increment P1.1 is delivered as a real gate: scripts/perf-budget.mjs seeds a deterministic ten-year fleet into SQLite and measures the data seam every read pays for (full domain context, 50-row records page, 100-row flight page, lease portfolio accrual), grading three rounds of five iterations on the best p95 because heap churn on 91,250 flights swings a single round by seconds. scripts/perf-budget.json carries the published targets and a recorded ceiling (p95 + 25%, minimum 10ms) that may only fall; --save records a new ceiling after a measurement, a breach fails the command, and a metric above its target is reported as recorded debt instead of being hidden. The dated report lands in docs/proof/. Measured baseline: domainContext p50 2797ms / p95 3598ms against a 500ms target (recorded debt, ceiling 4500ms) at ~450-590MB RSS, while recordsPage, flightsPage and leasePortfolio are within budget (1ms, 1ms, 195ms).",
+      "automatedChecks": "The budget harness itself ran end to end three times (smoke dataset, --save recording, ratchet re-run) with exit 0; the seeded fleet is verified by assertions on aircraft count, flight count and contract count before any timing is reported; the JSON budget file round-trips through --save.",
+      "limitations": "Measurement is at the data seam, not over HTTP: the self-hosted gateway refuses to start natively on Windows because selfhost/audit-integrity.mjs requires POSIX 0600 key permissions, so tests/load.mjs remains the HTTP-level measurement and runs inside Docker. Numbers come from one Windows workstation with a generated fleet and are not a production capacity or vendor-acceptance certificate; the report records this in its limits field. No browser or screen-reader check and no company acceptance, so the phase stays software_verified, not fully closed. The measured 3.6s context cost is recorded debt (P1.1a), not a pass."
+    },
+    {
+      "id": "competitive-roadmap-p1-1a-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T22:53:23.000Z",
+      "evidence": "selfhost/storage.mjs, lib/domain.ts, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-29.json, CHANGELOG.md, docs/COMPETITIVE_ROADMAP_AR.md, docs/IMPLEMENTATION_PROGRESS_AR.md (twelfth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "data-seam measurement; no Docker image rebuild and no browser run this round"
+      },
+      "commandsExecuted": [
+        "instrumented probe (deleted after use) -> flights SELECT of 91,250 rows costs ~1.7s in node:sqlite, JSON parse 120ms, facade all() 695ms vs raw 240ms",
+        "npm run perf:budget -- --save -> domainContext p50 919ms p95 1054ms (was 3598ms), recordsPage 0ms, flightsPage 1ms, leasePortfolio 256ms; ceiling recorded {domainContext 1450, recordsPage 10, flightsPage 10, leasePortfolio 370} -> PASS",
+        "node tests/lease.test.mjs -> 60 checks; node tests/lease.integration.mjs -> 42 checks; node tests/lease-lessor-sync.integration.mjs -> 78 checks; node tests/lease-lessors.test.mjs -> 31 checks; node tests/advanced-domain.test.mjs -> 34 checks; node selfhost/storage.test.mjs -> PASS",
+        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247 errors / 192 warnings equal to the recorded baseline; npm run build -> Build complete"
+      ],
+      "delivered": "P1.1a first step: the domain context load is 71% cheaper with no behaviour change. The LocalDatabase read path no longer computes total_changes/last_insert_rowid or double-copies rows for SELECT/PRAGMA/EXPLAIN, while write and batch statements keep the exact previous meta semantics (a 409 in the lease integration test exposed the write leak before the fix). domainContext now hydrates rows in place instead of re-spreading them, and reuses the flights array untouched when no effective_values override exists. The perf harness also records its ceiling from the worst measured round instead of the best, so host jitter cannot fail a healthy gate, and its temp-directory cleanup retries on Windows WAL locks instead of masking the result.",
+      "automatedChecks": "tsc clean, lint ratchet at baseline, 245 domain checks across the lease/lessor/advanced/storage suites, a green production build, and the performance gate passing with the lowered ceiling (domainContext 1450ms, leasePortfolio 370ms).",
+      "limitations": "The 500ms target is not met: the context still loads all 91,250 flights per request (~0.7s alone). Bounding the window by default would change lease accrual, frozen reporting facts and reliability windows, so the remaining step is an explicit per-route flightScope with the default kept complete until every consumer is reviewed. Measurement is at the data seam (the native Windows server still cannot start because the audit key requires POSIX permissions), on one workstation with generated data; no browser, Docker rebuild or company acceptance. software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-1a-2-2026-11-29",
+      "status": "software_verified",
+      "at": "2026-11-29T23:07:05.000Z",
+      "evidence": "lib/domain.ts, app/api/airports/route.ts, app/api/airworthiness-directives/route.ts, app/api/aircraft-certificates/route.ts, app/api/units/route.ts, tests/domain-scope.test.mjs, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-29.json, CHANGELOG.md, docs/COMPETITIVE_ROADMAP_AR.md, docs/IMPLEMENTATION_PROGRESS_AR.md (thirteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "data-seam measurement; no Docker image rebuild and no browser run this round"
+      },
+      "commandsExecuted": [
+        "node tests/domain-scope.test.mjs -> 9 checks passed (flights:none drops only the journal; records/items/versions/members byte-identical; default still full history)",
+        "npm run perf:budget -- --save -> contextWithoutFlights p50 19ms p95 20ms (ceiling 40ms), domainContext p95 1054-1518ms depending on host jitter; PASS with recorded debt on domainContext",
+        "npm run perf:budget (ratchet re-run) -> PASS, domainContext p95 927ms, contextWithoutFlights 23ms, leasePortfolio 183ms",
+        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247 errors / 192 warnings equal to baseline; npm run build -> Build complete"
+      ],
+      "delivered": "P1.1a-2: domainContext accepts {flights:'none'} and four read routes that never touch the flight journal now use it (airports, airworthiness-directives GET, aircraft-certificates GET, units GET), while write handlers in the same files keep the full context and the default stays complete history. The converted context costs 23ms p95 instead of 927-1054ms, guarded by a new 9-check regression test that proves every other collection is byte-identical and that the default still carries all flights. The perf gate also got two corrections: the ceiling is derived from the median round with a 1.5x margin (this host varies the same code by 500ms) and it may only fall, with one documented recalibration because the previous bound came from a single quiet run.",
+      "automatedChecks": "9 new domain-scope checks, clean tsc, lint ratchet at baseline, a green production build, and two consecutive performance gate runs passing with the new metric recorded (contextWithoutFlights ceiling 40ms).",
+      "limitations": "Routes that read the flight journal still load all 91,250 flights per request, so the 500ms target for the full context is still open; several of them genuinely need long history (lease accrual from contract start, frozen reporting facts). No local HTTP verification (the native Windows server requires POSIX audit-key permissions) and no browser check; the production HTTP suite still runs in CI/Docker. Measurement is one workstation with generated data, so software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-1a-3-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T06:00:00.000Z",
+      "evidence": "lib/domain.ts, lib/reliability.ts, lib/health-trends.ts, lib/fleet-simulation.ts, app/api/health/route.ts, app/api/simulation/route.ts, tests/flight-window.test.mjs, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-30.json, CHANGELOG.md, docs/COMPETITIVE_ROADMAP_AR.md, docs/IMPLEMENTATION_PROGRESS_AR.md (fourteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "data-seam measurement; no Docker image rebuild and no browser run this round"
+      },
+      "commandsExecuted": [
+        "node tests/flight-window.test.mjs -> 18 checks passed (reliability/health/simulation reports identical from the windowed context; narrower window changes the result; corrected departure survives the SQL window; invalid flightsSince rejected)",
+        "node tests/domain-scope.test.mjs -> 9 checks passed, unchanged behaviour for {flights:none} and the full default",
+        "npm run perf:budget -- --save then npm run perf:budget -> both PASS; contextWindow12 p95 76-92ms (ceiling 140ms), contextWithoutFlights 18-26ms (ceiling 40ms), domainContext 519-618ms (ceiling 870ms, recorded debt), leasePortfolio 135-190ms (ceiling 240ms)",
+        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247 errors / 193 warnings equal to baseline; npm run build -> Build complete; npm run check:consistency -> consistent"
+      ],
+      "delivered": "P1.1a-3: domainContext accepts {flightsSince}; the lower bound is pushed into SQL over the flights_scope_departure index, while flights corrected by an effective value are always fetched because the correction, not the stored departure column, decides the departure. The three read routes with a published window now use it: reliability (its validated from date), predictive health (first day of the oldest requested month), and fleet simulation (last twelve months of observed utilisation). The windowed context measures 76ms p95 against 519ms for the full context, inside the 500ms target with a 140ms ceiling, while every path that genuinely needs the whole journal (lease accrual from contract start, frozen report facts) stays on full history.",
+      "automatedChecks": "18 new equivalence checks comparing each converted report built from the windowed context with the same report built from the full context, plus a vacuity check and a correction-window case; 9 existing domain-scope checks; clean tsc; lint ratchet at baseline; green production build and consistency check; two consecutive performance gate runs passing with contextWindow12 recorded (ceiling 140ms).",
+      "limitations": "The full domain context is still 519-618ms p95, close to but not inside the 500ms target, and stays recorded debt under its 870ms ratchet; lease and frozen-report routes keep loading all 91,250 flights because they use the whole journal. No local HTTP verification (the native Windows server requires POSIX audit-key permissions) and no browser check; the production HTTP suite still runs in CI/Docker. Measurement is one workstation with generated data, so software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-2-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T06:40:00.000Z",
+      "evidence": "scripts/db-seam.mjs, scripts/db-seam-baseline.json, selfhost/server.mjs, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (fifteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "gate and facade checks run locally; the HTTP metrics endpoint itself is not started on Windows"
+      },
+      "commandsExecuted": [
+        "node scripts/db-seam.mjs --save -> 13 direct sites (was 15), 47 facade sites; baseline written",
+        "node scripts/db-seam.mjs -> OK: 13 direct sites (baseline 13); tenant scope OK: 24 tables, 2 documented owner-scoped, 1 tenant registry",
+        "node --check selfhost/server.mjs -> syntax clean",
+        "PRAGMA page_count/page_size through the async facade on a real LocalDatabase -> 1 / 4096, 4096 bytes",
+        "node selfhost/storage.test.mjs -> PASS (atomicity, serialized transactions, migration guards, object integrity, backups, auth/session, rate limits, restart persistence)"
+      ],
+      "delivered": "P1.2 (partial): the db-seam gate now also enforces tenant isolation at the schema level, failing if any of the 24 deployed tables lacks a workspace scope without a documented owner-scoped exception (records/audit) or the tenant registry itself (workspaces). The owner metrics endpoint reads database size through the async facade instead of the synchronous handle, lowering direct SQLite sites from 15 to 13 with the gain recorded in the baseline.",
+      "automatedChecks": "db-seam gate green with the new schema-scope assertion and the lowered ratchet; exact PRAGMA reads exercised through the async facade; selfhost storage suite PASS; server syntax check clean.",
+      "limitations": "Not zero direct sites: audit-integrity.mjs keeps 11 because its SQLite triggers, user-defined seal function and synchronous post-write checkpoint are inherently synchronous, and runtime.mjs keeps 2 because INSTALLATION_ID is read from a synchronous env getter; converting them is a design decision, not an await edit. The /api/local-metrics endpoint itself was not started (native Windows server needs POSIX audit-key permissions), so that response is verified only at the query level. PostgreSQL stages B-D still need a database environment."
+    },
+    {
+      "id": "competitive-roadmap-p1-2-zero-direct-sites-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T07:30:00.000Z",
+      "evidence": "selfhost/audit-integrity.mjs, selfhost/storage.mjs, selfhost/full-backup.mjs, selfhost/runtime.mjs, selfhost/server.mjs, scripts/db-seam.mjs, scripts/db-seam-baseline.json, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (sixteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "gate, syntax and storage suite verified locally; the signed-audit and full-backup suites need the POSIX audit key and run in the Docker/CI job"
+      },
+      "commandsExecuted": [
+        "node scripts/db-seam.mjs --save -> 0 direct sites (was 13), 50 facade sites; baseline written",
+        "node scripts/db-seam.mjs -> OK: 0 direct SQLite sites (baseline 0); tenant scope OK: 24 tables, 2 documented owner-scoped, 1 tenant registry",
+        "node --check selfhost/{server,runtime,audit-integrity,full-backup}.mjs -> syntax clean",
+        "node selfhost/storage.test.mjs -> PASS (atomicity, serialized transactions, migration guards, object integrity, backups, auth/session, rate limits, restart persistence)",
+        "GitHub Actions \"Docker build and persistence checks\" on the pushed commit -> see run result after push"
+      ],
+      "delivered": "P1.2 access milestone: no module outside the storage adapter touches the synchronous SQLite handle any more. The signed audit chain now runs through a small dialect port (sqliteAuditPort) supplied by LocalDatabase and, for read-only backup snapshots, by full-backup; the engine keeps the chain format, signatures and anchors but owns no raw database access. INSTALLATION_ID is created once at boot through the async facade and cached on the runtime instead of being read synchronously from env. Direct SQLite sites fell from 15 to 0 and the ratchet baseline records it.",
+      "automatedChecks": "db-seam gate green at 0 direct sites with the schema tenant-scope assertion still passing; syntax checks clean; selfhost storage suite PASS; the signed-audit, accounts, SCIM and full-backup suites are covered by the Docker/CI job because the audit signing key requires POSIX 0600 permissions that this Windows host cannot satisfy.",
+      "limitations": "The audit port is still a synchronous interface, by design: SQLite triggers invoke the seal inside the same statement and the checkpoint relies on transaction state, so a PostgreSQL implementation replaces sqliteAuditPort and the trigger body rather than merely adding awaits. PostgreSQL stages B-D still need a database environment. Local checks could not execute the audit/backup suites (POSIX key permissions); that verification is delegated to Docker/CI and must be green before this is treated as done."
     }
   ],
   "lastRecovery": {

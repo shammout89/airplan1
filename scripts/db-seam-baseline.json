@@ -1,11 +1,7 @@
 {
-  "measuredAt": "2026-11-29",
+  "measuredAt": "2026-11-30",
   "note": "Direct synchronous SQLite sites outside the async facade. This number may only fall; Stage A of the PostgreSQL plan migrates them file by file.",
-  "directSites": 15,
-  "facadeSites": 45,
-  "files": {
-    "audit-integrity.mjs": 11,
-    "runtime.mjs": 2,
-    "server.mjs": 2
-  }
+  "directSites": 0,
+  "facadeSites": 50,
+  "files": {}
 }

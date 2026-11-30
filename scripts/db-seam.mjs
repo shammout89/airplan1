@@ -36,6 +36,19 @@ for (const name of files) {
   direct += hits;
 }
 
+// Tenant isolation: every table in the deployed schema must carry a workspace scope.
+// Three documented exceptions are the two legacy append-only tables that scope by
+// `owner` (the workspace owner id) and the tenant registry itself.
+const OWNER_SCOPED = {records: 'owner', audit: 'owner'};
+const TENANT_REGISTRY = new Set(['workspaces']);
+const drizzle = path.join(root, 'drizzle');
+const tables = new Map();
+for (const name of readdirSync(drizzle).filter((n) => /^\d+_.+\.sql$/.test(n)).sort()) {
+  const sql = readFileSync(path.join(drizzle, name), 'utf8');
+  for (const match of sql.matchAll(/CREATE TABLE `?(\w+)`? \(([\s\S]*?)\n\);/g)) tables.set(match[1], match[2]);
+}
+const unscoped = [...tables].filter(([name, body]) => !/workspace_id/.test(body) && !(name in OWNER_SCOPED) && !TENANT_REGISTRY.has(name)).map(([name]) => name);
+
 const baseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
 
 if (process.argv.includes('--save')) {
@@ -67,6 +80,7 @@ for (const [name, value] of Object.entries(counts)) {
   const allowed = baseline.files[name] ?? 0;
   if (value > allowed) problems.push(`selfhost/${name}: ${value} direct SQLite sites, baseline allows ${allowed}`);
 }
+if (unscoped.length) problems.push(`tables without a workspace scope: ${unscoped.join(', ')} (add workspace_id or document an owner-scoped exception)`);
 if (problems.length) {
   console.error('db-seam check failed:');
   for (const problem of problems) console.error(`- ${problem}`);
@@ -79,5 +93,8 @@ console.log(
   `db-seam OK: ${direct} direct SQLite sites (baseline ${baseline.directSites}` +
     (removed > 0 ? `, down ${removed}` : '') +
     `), ${facade} through the async facade across ${files.length} files`,
+);
+console.log(
+  `tenant scope OK: ${tables.size} tables, ${Object.keys(OWNER_SCOPED).length} documented owner-scoped, ${TENANT_REGISTRY.size} tenant registry`,
 );
 if (removed > 0) console.log('db-seam: record the new lower count with --save so the gain is kept');

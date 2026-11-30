@@ -1,0 +1,207 @@
+{
+  "release": "0.59.0",
+  "generatedAt": "2026-11-30T05:52:22.849Z",
+  "runtime": "v24.2.0",
+  "platform": "win32",
+  "layer": "data seam (no HTTP): the same domain context and queries every API read executes",
+  "dataset": {
+    "aircraft": 25,
+    "days": 3650,
+    "flightsPerDay": 1,
+    "tasks": 5000,
+    "contracts": 25,
+    "flights": 91250
+  },
+  "iterations": 5,
+  "rounds": 3,
+  "seedMs": 1440,
+  "metrics": [
+    {
+      "label": "domain context (per request)",
+      "p50": 513,
+      "p95": 519,
+      "max": 519,
+      "worstP95": 560,
+      "medianP95": 532,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 505,
+          "p95": 560,
+          "max": 560
+        },
+        {
+          "p50": 528,
+          "p95": 532,
+          "max": 532
+        },
+        {
+          "p50": 513,
+          "p95": 519,
+          "max": 519
+        }
+      ],
+      "id": "domainContext",
+      "target": 500,
+      "ceiling": 870,
+      "overBudget": true,
+      "overCeiling": false
+    },
+    {
+      "label": "context without flights (list routes)",
+      "p50": 17,
+      "p95": 18,
+      "max": 18,
+      "worstP95": 31,
+      "medianP95": 28,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 17,
+          "p95": 31,
+          "max": 31
+        },
+        {
+          "p50": 18,
+          "p95": 28,
+          "max": 28
+        },
+        {
+          "p50": 17,
+          "p95": 18,
+          "max": 18
+        }
+      ],
+      "id": "contextWithoutFlights",
+      "target": 500,
+      "ceiling": 40,
+      "overBudget": false,
+      "overCeiling": false
+    },
+    {
+      "label": "context, 12-month flight window",
+      "p50": 72,
+      "p95": 76,
+      "max": 76,
+      "worstP95": 99,
+      "medianP95": 77,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 73,
+          "p95": 77,
+          "max": 77
+        },
+        {
+          "p50": 78,
+          "p95": 99,
+          "max": 99
+        },
+        {
+          "p50": 72,
+          "p95": 76,
+          "max": 76
+        }
+      ],
+      "id": "contextWindow12",
+      "target": 500,
+      "ceiling": 140,
+      "overBudget": false,
+      "overCeiling": false
+    },
+    {
+      "label": "records page (50 rows)",
+      "p50": 0,
+      "p95": 0,
+      "max": 0,
+      "worstP95": 0,
+      "medianP95": 0,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        }
+      ],
+      "id": "recordsPage",
+      "target": 100,
+      "ceiling": 10,
+      "overBudget": false,
+      "overCeiling": false
+    },
+    {
+      "label": "flight page (100 rows)",
+      "p50": 0,
+      "p95": 0,
+      "max": 0,
+      "worstP95": 0,
+      "medianP95": 0,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        },
+        {
+          "p50": 0,
+          "p95": 0,
+          "max": 0
+        }
+      ],
+      "id": "flightsPage",
+      "target": 100,
+      "ceiling": 10,
+      "overBudget": false,
+      "overCeiling": false
+    },
+    {
+      "label": "lease MR portfolio",
+      "p50": 133,
+      "p95": 135,
+      "max": 135,
+      "worstP95": 223,
+      "medianP95": 161,
+      "bestOfRounds": 3,
+      "rounds": [
+        {
+          "p50": 151,
+          "p95": 161,
+          "max": 161
+        },
+        {
+          "p50": 149,
+          "p95": 223,
+          "max": 223
+        },
+        {
+          "p50": 133,
+          "p95": 135,
+          "max": 135
+        }
+      ],
+      "id": "leasePortfolio",
+      "target": 500,
+      "ceiling": 240,
+      "overBudget": false,
+      "overCeiling": false
+    }
+  ],
+  "limits": "Synthetic local Node/SQLite measurement on one machine with a generated fleet. Not a production capacity or vendor-acceptance certificate; rerun on the target host with representative data. HTTP/Next overhead is covered separately by tests/load.mjs (Docker)."
+}

@@ -493,3 +493,54 @@ console.log('AirworthinessDirectives checks passed (0.56.0 counter-based recurri
  await act(async()=>root.unmount());
  win.close();
 }
+
+// ── 0.59.0: supersession linking at the API layer on a real SQLite workspace ──
+// يثبت العقد الخادمي بنمط الأنظمة العالمية: الربط بالسابق بـ ID، ملء الرقم تلقائياً،
+// تحويل السابق إلى «مُستبدل» في العمود والبيانات معاً داخل الدفعة الذرية (فتبقى النسخة
+// الاحتياطية قابلة للتحقق بمدققها canonical)، ومنع ربط الذات والتفرّع والدورة والتكرار.
+const {mkdtemp,rm}=await import('node:fs/promises');
+const os=await import('node:os'),path=await import('node:path');
+const {LocalDatabase}=await import('../selfhost/storage.mjs');
+const {migrate}=await import('../selfhost/migrate.mjs');
+await build({
+ stdin:{contents:`export {GET as list,POST as write} from './app/api/airworthiness-directives/route';`,
+  resolveDir:process.cwd(),loader:'ts'},
+ outfile:'.sites-runtime/ad-link-route.mjs',bundle:true,platform:'node',format:'esm',
+ plugins:[{name:'bindings',setup(b){b.onResolve({filter:/^(next\/headers|cloudflare:workers)$/},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:a.path==='next/headers'?'export async function headers(){return globalThis.__headers}':'export const env=globalThis.__env',loader:'js'}))}}]
+});
+const linkDir=await mkdtemp(path.join(os.tmpdir(),'aeroplan-ad-link-')),linkDb=new LocalDatabase(path.join(linkDir,'test.sqlite'));
+try{
+ await migrate(linkDb);
+ const at=new Date().toISOString(),ws='maintenance-department';
+ await linkDb.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(ws,'SYNTHETIC','owner',at).run();
+ await linkDb.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('owner',ws,'owner@example.test','owner','admin','active',at,at).run();
+ // الربط البيئي يجب أن يسبق تحميل الوحدة: وحدة الربط تصدّر env وقت التهيئة.
+ globalThis.__env={DB:linkDb};
+ const route=await import('../.sites-runtime/ad-link-route.mjs');
+ async function ad(body,status=200){
+  globalThis.__headers=new Headers({'oai-authenticated-user-id':'owner','oai-authenticated-user-email':'owner@example.test'});
+  const res=await route[body?'write':'list'](new Request('https://test.local/api/airworthiness-directives',{method:body?'POST':'GET',headers:{origin:'https://test.local','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}));
+  const j=await res.json();assert.equal(res.status,status,'AD route: '+JSON.stringify(j));return j;
+ }
+ const base={directiveType:'ad',applicableModels:['A320'],complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',authority:'FAA'};
+ const a=await ad({data:{...base,directiveNumber:'AD-2026-500',issueDate:'2026-05-01',subject:'توجيه أصلي لسلسلة الإصدارات التجريبية',sourceReference:'FAA AD 2026-500',revision:'R1'}});assert(a.id);
+ const b=await ad({data:{...base,directiveNumber:'AD-2026-500',issueDate:'2026-06-01',subject:'إصدار لاحق يحل محل الأصلي في السلسلة',sourceReference:'FAA AD 2026-500 R2',revision:'R2',supersedesId:a.id}});assert(b.id);
+ const listed=(await ad()).directives;
+ const rowA=listed.find(d=>d.id===a.id),rowB=listed.find(d=>d.id===b.id);
+ assert.equal(rowA.state,'superseded');assert.equal(rowA.data.state,'superseded');
+ assert.equal(rowB.state,'active');assert.equal(rowB.data.supersedesId,a.id);
+ assert.equal(rowB.data.supersedesNumber,'AD-2026-500','يُملأ رقم السابق تلقائياً');
+ assert.equal(rowB.code,'AD-2026-500 / R2','رمز العمود فريد بالإصدار مع بقاء رقم التوجيه في البيانات');
+ assert.equal(rowB.data.directiveNumber,'AD-2026-500');
+ const rawA=await linkDb.prepare('SELECT state,data FROM extension_items WHERE id=?').bind(a.id).first(),parsedA=JSON.parse(rawA.data);
+ assert.equal(rawA.state,'superseded');assert.equal(parsedA.state,'superseded','العمود والبيانات متسقان في الدفعة نفسها');
+ assert.deepEqual(normalizeDirective(parsedA,{state:rawA.state}),parsedA,'مدقق النسخة الاحتياطية canonical للتوجيه المُستبدل');
+ await ad({id:rowB.id,etag:rowB.etag,data:{...rowB.data,supersedesId:rowB.id}},400);
+ await ad({data:{...base,directiveNumber:'AD-2026-501',issueDate:'2026-07-01',subject:'إصدار ثالث يحاول استبدال سابق له خليفة',sourceReference:'FAA AD 2026-501',revision:'R2',supersedesId:a.id}},409);
+ await ad({data:{...base,directiveNumber:'AD-2026-500',issueDate:'2026-07-02',subject:'رقم توجيه مكرر بلا ربط إصدار',sourceReference:'FAA AD 2026-500 X'}},409);
+ await ad({id:rowA.id,etag:rowA.etag,data:{...rowA.data,supersedesId:b.id}},400);
+ const afterCycle=(await ad()).directives;
+ assert.equal(afterCycle.find(d=>d.id===a.id).state,'superseded','طلب مرفوض لا يغيّر حالة السلسلة');
+ assert.equal(afterCycle.find(d=>d.id===b.id).state,'active');
+ console.log('AD 0.59.0 supersession linking (API + real SQLite): prior auto-superseded in column and data, canonical backup check, self-link/branch/cycle/duplicate-code guards.');
+}finally{linkDb.close();await rm(linkDir,{recursive:true,force:true})}

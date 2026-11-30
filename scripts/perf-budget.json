@@ -1,0 +1,45 @@
+{
+  "measuredAt": "2026-11-30",
+  "note": "P1.1 read-path budget, measured at the data seam (the cost every API read pays before HTTP/Next overhead): full domain context load, a 50-row records page, a 100-row flight page and lease portfolio accrual over a ten-year fleet. Targets are the published budget; ceilings are the recorded ratchet (p95 + 25%) and may only fall.",
+  "dataset": {
+    "aircraft": 25,
+    "days": 3650,
+    "flightsPerDay": 1,
+    "tasks": 5000,
+    "contracts": 25
+  },
+  "iterations": 5,
+  "rounds": 3,
+  "targets": {
+    "domainContext": 500,
+    "contextWithoutFlights": 500,
+    "contextWindow12": 500,
+    "recordsPage": 100,
+    "flightsPage": 100,
+    "leasePortfolio": 500
+  },
+  "ceiling": {
+    "domainContext": 870,
+    "recordsPage": 10,
+    "flightsPage": 10,
+    "leasePortfolio": 240,
+    "contextWithoutFlights": 40,
+    "contextWindow12": 140
+  },
+  "lastMeasured": {
+    "domainContext": 618,
+    "contextWithoutFlights": 26,
+    "recordsPage": 0,
+    "flightsPage": 0,
+    "leasePortfolio": 190,
+    "contextWindow12": 85
+  },
+  "lastMedian": {
+    "domainContext": 690,
+    "contextWithoutFlights": 30,
+    "recordsPage": 0,
+    "flightsPage": 0,
+    "leasePortfolio": 204,
+    "contextWindow12": 92
+  }
+}

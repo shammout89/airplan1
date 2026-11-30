@@ -1,6 +1,6 @@
 'use client';
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
-import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,type LucideIcon} from 'lucide-react';
+import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,Copy,GitBranch,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
 import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,counterDueLabel} from '../../lib/fleet-compliance';
@@ -25,6 +25,7 @@ interface DirectiveData{
  recurringIntervalHours?:number;
  recurringIntervalCycles?:number;
  supersedesNumber?:string;
+ supersedesId?:string;
 }
 interface ComplianceRecord{
  id?:string;
@@ -48,6 +49,8 @@ interface MatrixRow{
  directive:{id:string;kind:string;code?:string;state:string;data:DirectiveData;etag?:string};
  aircraft:MatrixAircraftCell[];
 }
+// 0.59.0 — سجل سلسلة الإصدارات: صف المصفوفة أو صف الأرشيف بالشكل نفسه الذي يقرأه buildChain.
+type SeriesEntry={id:string,state:string,data:DirectiveData,etag?:string,updated?:string};
 interface ViewState{
  matrix?:MatrixRow[];
  states?:{id:string,label:string}[];
@@ -74,6 +77,8 @@ interface DirectiveModalState{
  recurringIntervalHours:string;
  recurringIntervalCycles:string;
  supersedesNumber:string;
+ supersedesId:string;
+ supersedesExternal:boolean;
  sourceReference:string;
  fileVersionId?:string;
  file?:{name:string;size?:number;type?:string;digest?:string}|null;
@@ -104,7 +109,7 @@ const statusColors:Record<string,string>={compliant:COLORS.success,in_progress:C
 const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 const dueLabels:Record<string,string>={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
 const stateLabels:Record<string,string>={active:'ساري',superseded:'مُستبدل بإصدار أحدث',cancelled:'ملغى من الجهة المصدرة'};
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:''});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,sourceReference:'',fileVersionId:'',file:null,complianceMethod:''});
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){
  const [view,setView]=useState<ViewState|null>(null);
@@ -120,6 +125,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [aircraftFilter,setAircraftFilter]=useState('all');
  const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
+ const [chainModal,setChainModal]=useState<{id:string}|null>(null);
  // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
  const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
  async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j=await r.json() as {authorities?:{id:string;data?:{name?:string}}[]};if(r.ok)setAuthorities((j.authorities||[]).map((x)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
@@ -218,6 +224,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     recurringIntervalHours:modal!.recurring?Number(modal!.recurringIntervalHours||0):0,
     recurringIntervalCycles:modal!.recurring?Number(modal!.recurringIntervalCycles||0):0,
     supersedesNumber:modal!.supersedesNumber,
+    supersedesId:modal!.supersedesId,
     ...(modal!.fileVersionId&&!adFile?{fileVersionId:modal!.fileVersionId,file:modal!.file||null}:{}),
    };
    const meta:Record<string, unknown>={data,state:modal!.state};
@@ -285,11 +292,50 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    applicableModels:[...(d.applicableModels||[])],
    wholeFleet:(d.applicableModels||[]).length===0,
    recurring:d.recurring===true,recurringIntervalDays:d.recurringIntervalDays!=null?String(d.recurringIntervalDays):'',recurringIntervalHours:d.recurringIntervalHours!=null?String(d.recurringIntervalHours):'',recurringIntervalCycles:d.recurringIntervalCycles!=null?String(d.recurringIntervalCycles):'',
-   supersedesNumber:d.supersedesNumber||'',sourceReference:d.sourceReference||'',fileVersionId:d.fileVersionId||'',file:d.file||null,
+   supersedesNumber:d.supersedesNumber||'',supersedesId:d.supersedesId||'',supersedesExternal:!!(d.supersedesNumber&&!d.supersedesId),sourceReference:d.sourceReference||'',fileVersionId:d.fileVersionId||'',file:d.file||null,
    complianceMethod:d.complianceMethod||'',
   });
  }
 
+ function openCopyModal(row:MatrixRow){
+  const d=row.directive.data;
+  setModalError('');setAdFile(null);setAdDrag(false);
+  void loadAuthorities();
+  const rev=d.revision||'';
+  let nextRev=rev;
+  if(rev){const m=rev.match(/(\d+)/);if(m)nextRev=rev.replace(/(\d+)/,String(Number(m[1])+1));else nextRev=rev+'2'}else nextRev='R1';
+  const ivDays=d.recurringIntervalDays!=null?String(d.recurringIntervalDays):'';
+  const ivHours=d.recurringIntervalHours!=null?String(d.recurringIntervalHours):'';
+  const ivCycles=d.recurringIntervalCycles!=null?String(d.recurringIntervalCycles):'';
+  setModal({
+   id:'',etag:'',state:'active',
+   directiveNumber:d.directiveNumber,directiveType:d.directiveType,issueDate:d.issueDate||'',deadline:d.deadline||'',subject:d.subject,
+   authority:d.authority||'',revision:nextRev,complianceCategory:d.complianceCategory||'',
+   applicableModels:[...(d.applicableModels||[])],
+   wholeFleet:(d.applicableModels||[]).length===0,
+   recurring:d.recurring===true,recurringIntervalDays:ivDays,recurringIntervalHours:ivHours,recurringIntervalCycles:ivCycles,
+   supersedesNumber:d.directiveNumber,supersedesId:row.directive.id,supersedesExternal:false,
+   sourceReference:d.sourceReference||'',fileVersionId:'',file:null,
+   complianceMethod:d.complianceMethod||'',
+  });
+ }
+ function buildChain(startId:string){
+  const all:SeriesEntry[]=[...(view?.matrix||[]).map((r:MatrixRow)=>r.directive),...(view?.archived||[])];
+  const byId=new Map(all.map(d=>[d.id,d] as [string,SeriesEntry]));
+  const seed=all.find(d=>d.id===startId);
+  const ids=new Set<string>();
+  // walk up
+  const up:string[]=[];
+  const seen=new Set<string>();
+  let cur:SeriesEntry|undefined=seed;
+  while(cur&&!seen.has(cur.id)){seen.add(cur.id);up.unshift(cur.id);ids.add(cur.id);const pid:string|undefined=cur.data?.supersedesId;cur=pid?byId.get(pid):undefined}
+  // walk down
+  let changed=true;
+  while(changed){changed=false;for(const d of all){if(d.data?.supersedesId&&ids.has(d.data.supersedesId)&&!ids.has(d.id)){ids.add(d.id);changed=true}}}
+  // also include by matching supersedesNumber to the seed's directiveNumber
+  for(const d of all){if(d.data?.supersedesNumber===seed?.data?.directiveNumber&&!ids.has(d.id))ids.add(d.id)}
+  return all.filter(d=>ids.has(d.id)).sort((a,b)=>String(a.data?.issueDate||'').localeCompare(String(b.data?.issueDate||'')));
+ }
  async function handleStatusChange(row:MatrixRow,cell:MatrixAircraftCell,newStatus:string){
   if(!newStatus)return;
   if(newStatus==='compliant'){
@@ -357,6 +403,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const categories=adComplianceCategories;
  // 0.57.0 — قائمة الطرازات تُقرأ من الأسطول العامل (مصدر مُشترك مع المصفوفة والمرشّح)
  const fleetModels=useMemo(()=>[...new Set(aircraftList.map(p=>(p.model||'').trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'en')),[aircraftList]);
+ const allDirectives=useMemo<SeriesEntry[]>(()=>[...(view?.matrix||[]).map((r:MatrixRow)=>r.directive),...(view?.archived||[])],[view]);
+ const candidatePriors=useMemo(()=>modal?allDirectives.filter(d=>d.id!==modal.id):[],[allDirectives,modal]);
 
  return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.</p></div>
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -385,7 +433,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?'لا نتائج مطابقة للتصفية':'لا توجد توجيهات بعد'}</h3><p>{matrix.length?'عدّل البحث أو الفلاتر لعرض التوجيهات.':'أضف أول توجيه إلزامي لبدء تتبّع الامتثال.'}</p></div>:
  <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>النوع</th><th>الموضوع</th><th>الجهة</th><th>الفئة</th><th>الإصدار</th><th>الموعد</th><th>الاستحقاق القادم</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
  <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+'ي':'',d.recurringIntervalHours!=null?d.recurringIntervalHours+'س':'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+'د':''].filter(Boolean).join('/'):'';const models=(d.applicableModels||[]).join('، ');return <tr key={row.directive.id}>
-  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title="المستند المصدر المرفق" aria-label={`المستند المصدر المرفق للتوجيه ${d.directiveNumber}`} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {recurringBadge}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{models&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>تطبق على: {models}</small>}</td>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title="المستند المصدر المرفق" aria-label={`المستند المصدر المرفق للتوجيه ${d.directiveNumber}`} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>تكراري {recurringBadge}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title="تعديل التوجيه ودورة حياته" aria-label={`تعديل التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title="نسخ كإصدار جديد (يحل محل هذا الإصدار)" aria-label={`نسخ التوجيه ${d.directiveNumber} كإصدار جديد`} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title="عرض سلسلة الإصدارات" aria-label={`عرض سلسلة إصدارات التوجيه ${d.directiveNumber}`} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{models&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>تطبق على: {models}</small>}</td>
   <td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
   <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
   <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
@@ -403,7 +451,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
- {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}>{/* قفل المالك 0.57.0: نموذج «توجيه إلزامي» مقفل منذ 0.55.0 (رفع مستند المصدر بنمط 0.54.0) ثم 0.56.0 (فاصلا الساعات والدورات وقراءات الامتثال بإذن المالك «الأصالة الكاملة»)؛ أضيف 0.57.0 بإذن المالك: «الجهة المصدرة» قائمة إلزامية مُدارة من تهيئة النظام (نمط البرامج العالمية) وقائمة الطرازات اختيار متعدد من الأسطول مع «كل الأسطول» صريحاً؛ أي تعديل هيكلي آخر يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?'تعديل التوجيه الإلزامي':'توجيه إلزامي جديد'}>{/* قفل المالك 0.57.0: نموذج «توجيه إلزامي» مقفل منذ 0.55.0 (رفع مستند المصدر بنمط 0.54.0) ثم 0.56.0 (فاصلا الساعات والدورات وقراءات الامتثال بإذن المالك «الأصالة الكاملة»)؛ أضيف 0.57.0 بإذن المالك: «الجهة المصدرة» قائمة إلزامية مُدارة من تهيئة النظام (نمط البرامج العالمية) وقائمة الطرازات اختيار متعدد من الأسطول مع «كل الأسطول» صريحاً؛ وأضيف 0.59.0 بإذن المالك: «يحل محل التوجيه» حقل هجين (ربط by ID من سلسلة الإصدارات + رقم خارجي)، وزر «نسخ كإصدار جديد»، وزر «عرض السلسلة» على الصف؛ أي تعديل هيكلي آخر يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?'تعديل التوجيه':'توجيه إلزامي جديد'}</h2><p>{modal.id?'حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ.':'سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.'}</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={save} autoComplete="off"><fieldset className="formfieldset" disabled={busy}>
  <div className="formgrid ad-form">
@@ -423,7 +471,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label>فاصل الساعات (ساعة طيران)<input type="number" min={0} max={1000000} step={0.5} disabled={!modal.recurring} value={modal.recurringIntervalHours} onChange={e=>setModal({...modal,recurringIntervalHours:e.target.value})} placeholder="500"/></label>
   <label>فاصل الدورات<input type="number" min={0} max={1000000} step={1} disabled={!modal.recurring} value={modal.recurringIntervalCycles} onChange={e=>setModal({...modal,recurringIntervalCycles:e.target.value})} placeholder="300"/></label>
   <small style={{gridColumn:'1 / -1',display:'block',color:COLORS.muted}}>التكراري يلزم بُعداً واحداً على الأقل: تقويمي (أيام) أو ساعات طيران أو دورات — يكفي واحد ويجوز اجتماعها، والاستحقاق يُحسب على البُعد الأنسب للطائرة.</small>
-  <label className={modal.id?'':'ad-wide'}>يحل محل التوجيه<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value})} maxLength={100} placeholder="رقم الإصدار السابق إن وجد"/></label>
+  <label className={modal.id?'':'ad-wide'}>يحل محل التوجيه<select value={modal.supersedesId||(modal.supersedesExternal?'__ext__':(modal.supersedesNumber?'__ext__':''))} onChange={e=>{const v=e.target.value;if(v==='')setModal({...modal,supersedesId:'',supersedesNumber:'',supersedesExternal:false});else if(v==='__ext__')setModal({...modal,supersedesId:'',supersedesExternal:true});else{const prior=candidatePriors.find(c=>c.id===v);setModal({...modal,supersedesId:v,supersedesNumber:prior?.data?.directiveNumber||modal.supersedesNumber,supersedesExternal:false})}}} aria-label="يحل محل التوجيه"><option value="">— لا يحل محل توجيه —</option>{candidatePriors.map(c=><option key={c.id} value={c.id}>{c.data?.directiveNumber}{c.data?.revision?' · '+c.data.revision:''}{c.data?.authority?' — '+c.data.authority:''}</option>)}<option value="__ext__">أدخل رقم خارجي…</option></select>{(!modal.supersedesId&&(modal.supersedesExternal||modal.supersedesNumber))&&<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value,supersedesExternal:true})} maxLength={100} placeholder="رقم التوجيه السابق (خارجي)" style={{marginTop:4}}/>}<small style={{display:'block',color:COLORS.muted}}>يُربط تلقائياً بالنسخة السابقة ويُحدّث حالتها إلى «مُستبدل» عند الحفظ (نمط البرامج العالمية). للربط خارجي (AD من جهة أخرى) استخدم «أدخل رقم خارجي».</small></label>
   {modal.id&&<label>حالة التوجيه<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(s=><option key={s.id} value={s.id}>{s.label}</option>)}</select><small style={{display:'block',color:COLORS.muted}}>المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف</small></label>}
   <p className="ad-form-sec">المصدر وطريقة الامتثال</p>
   <div className="ad-wide"><label className={adDrag?'cert-file-upload dragover':'cert-file-upload'} onDragOver={e=>{e.preventDefault();setAdDrag(true)}} onDragLeave={()=>setAdDrag(false)} onDrop={e=>{e.preventDefault();setAdDrag(false);const f=e.dataTransfer.files?.[0];if(f)acceptAdFile(f)}}><input ref={adFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>{const f=e.target.files?.[0];if(f)acceptAdFile(f)}} disabled={busy} aria-label="مستند مصدر التوجيه"/><span className="cert-file-upload-label"><Upload size={16}/> {adFile?'الملف المختار: '+adFile.name:(modal.id?'اختر ملفًا جديدًا لاستبدال المستند الحالي (اختياري عند التعديل)':'اختر ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)')}<span className="required-mark" aria-hidden="true"> *</span></span><small className="hint" style={{marginTop:6}}>أو اسحب الملف وأفلته هنا</small></label>{modal.id&&modal.file&&!adFile&&<div className="doc-ref-linked-info"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(modal.fileVersionId||'')} target="_blank" rel="noreferrer">{modal.file.name}</a><span>{Math.round(Number(modal.file.size||0)/1024)} كيلوبايت</span></div>}</div>
@@ -451,5 +499,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  <DocumentReferenceField label="مرجع الامتثال" required={complianceModal.status==='compliant'} disabled={busy||!can} value={complianceModal.complianceReference||''} documentVersionId={complianceModal.evidenceVersionId||''} onChange={(text:string,docVersionId:string)=>setComplianceModal({...complianceModal,complianceReference:text,evidenceVersionId:docVersionId})}/>
  <label>ملاحظات<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </fieldset><div className="modalfoot">{can&&<button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':'حفظ حالة الامتثال'}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?'إلغاء':'إغلاق'}</button></div></form></section></div>}
+ {chainModal&&(()=>{const chain=buildChain(chainModal.id);const seed=allDirectives.find(d=>d.id===chainModal.id);return <div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setChainModal(null)}}><section className="modal" role="dialog" aria-modal="true" aria-label="سلسلة إصدارات التوجيه"><div className="sectionhead"><div><h2>سلسلة إصدارات {seed?.data?.directiveNumber}</h2><p className="hint">{chain.length} إصدار مرتبط</p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>setChainModal(null)}><X/></button></div>
+ <div className="tablewrap"><table><thead><tr><th>رقم التوجيه</th><th>الإصدار</th><th>الجهة</th><th>الحالة</th><th>تاريخ الإصدار</th><th>يحل محل</th></tr></thead><tbody>{chain.map(d=>{const isCurrent=d.id===chainModal.id;return <tr key={d.id} style={isCurrent?{background:'var(--color-info-surface,rgba(59,130,246,.08))'}:{}}><td><strong className="mono">{d.data?.directiveNumber}</strong>{isCurrent&&<span className="badge" style={{marginInlineStart:6}}>الحالي</span>}</td><td className="mono">{d.data?.revision||'—'}</td><td style={{fontSize:11}}>{d.data?.authority||'—'}</td><td><span className="badge">{stateLabels[d.state]||d.state}</span></td><td className="mono">{d.data?.issueDate||'—'}</td><td className="mono" style={{fontSize:10}}>{d.data?.supersedesNumber||'—'}</td></tr>})}</tbody></table></div>
+ <div className="modalfoot"><button type="button" className="secondary" onClick={()=>setChainModal(null)}>إغلاق</button></div></section></div>})()}
  </div>;
 }

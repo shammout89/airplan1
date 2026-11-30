@@ -7,7 +7,7 @@ import {normalizeAirport} from '../../../lib/airports';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(){try{
- const a=await access(),c=await domainContext(env.DB!,a.scope);
+ const a=await access(),c=await domainContext(env.DB!,a.scope,{flights:'none'});
  const airports=c.items.filter((r:any)=>r.kind==='airport'&&r.state==='active').map((r:any)=>({id:r.id,data:r.data,etag:r.etag}));
  return Response.json({airports});
 }catch(e){return failure(e)}}

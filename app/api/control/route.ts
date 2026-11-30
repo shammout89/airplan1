@@ -8,6 +8,8 @@ import {controlledKinds,controlPermission,normalizeControlled,controlledEffects}
 import {unitTaskView} from '../../../lib/unit-tasks';
 import {componentAircraftId} from '../../../lib/component-tree';
 import {readWriteBody} from '../../../lib/payload';
+import {currentSetting} from '../../../lib/settings';
+import {lessorItemsFromSetting,lessorWriteError} from '../../../lib/lessors';
 export const dynamic='force-dynamic';
 function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(!d)return null;
@@ -59,7 +61,10 @@ export async function GET(req:Request){try{const a=await access(),c=await domain
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await readWriteBody(req);if(JSON.stringify(b).length>400000)throw Error('السجل كبير؛ قسم العمل إلى سجلات أصغر');const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:any)=>r.id===b.id&&controlledKinds.includes(r.kind)):null;if(b.id&&!old)throw new AccessError('السجل غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);const kind=old?.kind||b.kind;if(!controlledKinds.includes(kind))throw Error('نوع سجل غير صالح');const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
  if(old){const oldIds=controlAircraftIds(kind,old.data,c);if(oldIds)for(const aid of oldIds)await requireAircraftIdInScope(a,aid);}
- if(b.action==='save'){requirePermission(a,controlPermission(kind));if(state!=='draft')throw Error('السجل مقفل بعد الإرسال');valid=await normalizeControlled(kind,b.data,old,c,db,env.BUCKET,a.scope,id);actors={modified:a.userId};}
+ if(b.action==='save'){requirePermission(a,controlPermission(kind));if(state!=='draft')throw Error('السجل مقفل بعد الإرسال');valid=await normalizeControlled(kind,b.data,old,c,db,env.BUCKET,a.scope,id);actors={modified:a.userId};
+  // 0.58.0 — الجهة المؤجرة تُقبل من القائمة المفعّلة في الإعدادات بعد تهيئتها، وتُقبل
+  // القيمة المحفوظة في السجل نفسه (تحرير عقد قديم أو جهة عُطّلت) فلا تنكسر العقود السابقة.
+  if(kind==='lease_contract'){const lessorError=lessorWriteError(String(valid.data?.lessor||''),lessorItemsFromSetting(await currentSetting(db,a.scope,'lessors','list')||undefined),old?.data?.lessor);if(lessorError)throw new AccessError(lessorError,400);}}
  else if(b.action==='return'){requirePermission(a,controlPermission(kind));if(!old||!['submitted','reviewed'].includes(state))throw Error('لا يمكن إعادة السجل');state='draft';valid={data:old.data,checks:[]};}
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}
  const targetIds=controlAircraftIds(kind,valid.data,c);
