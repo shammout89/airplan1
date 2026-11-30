@@ -25,8 +25,15 @@ function slopeOf(points:{x:number,y:number}[]){
   if(!denominator)return null;
   return round(points.reduce((s,p)=>s+(p.x-meanX)*(p.y-meanY),0)/denominator,4);
 }
+// The analysis window starts on the first day of the oldest month; the flight journal
+// only needs rows at or after it (domainContext flightsSince), and future rows are
+// simply ignored below, so this lower bound is exactly equivalent to the full context.
+export function healthFlightWindow(rawOptions:{months?:unknown}={},today=programToday()){
+  const options=normalizeHealthOptions(rawOptions);
+  return addMonths(today,-(options.months-1)).slice(0,7)+'-01T00:00:00.000Z';
+}
 export function healthTrends(c:any,rawOptions:any={},today=programToday()){
-  const options=normalizeHealthOptions(rawOptions),from=addMonths(today,-(options.months-1)).slice(0,7)+'-01',start=from+'T00:00:00.000Z',end=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString();
+  const options=normalizeHealthOptions(rawOptions),start=healthFlightWindow(rawOptions,today),from=start.slice(0,10),end=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString();
   const keys=Array.from({length:options.months},(_,i)=>addMonths(from,i).slice(0,7));
   const records:any[]=c.records||[],items:any[]=c.items||[],planning:any[]=c.planning||[],allFlights:any[]=c.flights||[];
   const planes=records.filter((r:any)=>r.kind==='aircraft'&&(!options.aircraftId||r.id===options.aircraftId));

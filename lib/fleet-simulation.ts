@@ -30,9 +30,11 @@ export function normalizeSimulationOptions(raw:any){
   return {years,hoursPerMonth,cyclesPerMonth,capacityManHours,manHours,heavy,aircraftId:typeof raw?.aircraftId==='string'?raw.aircraftId:''};
 }
 
+/** First day the twelve-month utilisation window looks back to. */
+export function observedWindowStart(today=programToday()){return addMonths(today,-12)}
 /** Observed monthly utilisation from the last twelve months of recorded flights. */
 export function observedRates(c:any,aircraftId:string,today=programToday()){
-  const start=addMonths(today,-12),rows=(c.flights||[]).filter((f:any)=>f.aircraft_id===aircraftId&&typeof f.data?.departure==='string'&&f.data.departure.slice(0,10)>start&&f.data.departure.slice(0,10)<=today);
+  const start=observedWindowStart(today),rows=(c.flights||[]).filter((f:any)=>f.aircraft_id===aircraftId&&typeof f.data?.departure==='string'&&f.data.departure.slice(0,10)>start&&f.data.departure.slice(0,10)<=today);
   const hours=round(rows.reduce((n:number,f:any)=>n+Number(f.data.durationMinutes||0)/60,0),2),cycles=round(rows.reduce((n:number,f:any)=>n+Number(f.data.cycles||0),0),2);
   const first=rows.map((f:any)=>f.data.departure).sort()[0]||'';
   return {hoursPerMonth:round(hours/12,2),cyclesPerMonth:round(cycles/12,2),sectors:rows.length,windowStart:start,firstSector:first,shortHistory:!!first&&first>addMonths(start,1),source:rows.length?'flights':'default'};

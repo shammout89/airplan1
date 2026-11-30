@@ -186,6 +186,13 @@ try {
   const seedMs = Math.round(performance.now() - seeding);
   console.log(`perf-budget: seeded in ${(seedMs / 1000).toFixed(1)}s`);
 
+  // Lower bound of the published twelve-month windows (health/simulation/reliability)
+  // measured against the newest seeded day so the subset is fixed, not clock-dependent.
+  const windowSince = (() => {
+    const newest = new Date(startDay + (dataset.days - 1) * 86400000);
+    newest.setUTCFullYear(newest.getUTCFullYear() - 1);
+    return newest.toISOString();
+  })();
   const recordPage = db.prepare("SELECT id,kind,data,updated FROM records WHERE owner=? AND kind='task' ORDER BY id LIMIT 50");
   const flightPage = db.prepare('SELECT id,aircraft_id,reference,departure,data FROM flights WHERE workspace_id=? ORDER BY departure DESC, id DESC LIMIT 100');
   const context = await domainContext(db, scope);
@@ -228,6 +235,11 @@ try {
       id: 'contextWithoutFlights',
       label: 'context without flights (list routes)',
       run: () => domainContext(db, scope, {flights: 'none'}),
+    },
+    {
+      id: 'contextWindow12',
+      label: 'context, 12-month flight window',
+      run: () => domainContext(db, scope, {flightsSince: windowSince}),
     },
     {
       id: 'recordsPage',

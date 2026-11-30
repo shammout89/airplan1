@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-29T23:07:05.000Z",
+  "updatedAt": "2026-11-30T06:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -699,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "0.59.0 AD supersession linking is implemented, regression-tested at the API layer on real SQLite and in the UI contract, and the production build is green. Next: run the queued selfhost/http.test.mjs 0.59.0 scenario inside the Linux/Docker QA container (it cannot run on this Windows host: audit-integrity needs a signing key and POSIX file modes), then restore the orphaned lessors phase (lib/lessors.ts exists but settings, Leasing.tsx and app/api/lessors never landed; tests/lease-lessors.test.mjs fails with «نوع إعداد غير معروف»).",
+  "nextAction": "P1.1a-3 is delivered and pushed to main; the next roadmap item is P1.2 (tenant isolation and the PostgreSQL path): every operational table scoped by workspace and the count of direct SQLite call sites reduced to zero with the existing tests still green. The remaining P1.1 debt is the full-context paths (lease accrual, frozen reports) at 519-618ms p95, which need a reviewed per-consumer window before they can leave the journal-wide load.",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",
@@ -2111,6 +2111,25 @@
       "delivered": "P1.1a-2: domainContext accepts {flights:'none'} and four read routes that never touch the flight journal now use it (airports, airworthiness-directives GET, aircraft-certificates GET, units GET), while write handlers in the same files keep the full context and the default stays complete history. The converted context costs 23ms p95 instead of 927-1054ms, guarded by a new 9-check regression test that proves every other collection is byte-identical and that the default still carries all flights. The perf gate also got two corrections: the ceiling is derived from the median round with a 1.5x margin (this host varies the same code by 500ms) and it may only fall, with one documented recalibration because the previous bound came from a single quiet run.",
       "automatedChecks": "9 new domain-scope checks, clean tsc, lint ratchet at baseline, a green production build, and two consecutive performance gate runs passing with the new metric recorded (contextWithoutFlights ceiling 40ms).",
       "limitations": "Routes that read the flight journal still load all 91,250 flights per request, so the 500ms target for the full context is still open; several of them genuinely need long history (lease accrual from contract start, frozen reporting facts). No local HTTP verification (the native Windows server requires POSIX audit-key permissions) and no browser check; the production HTTP suite still runs in CI/Docker. Measurement is one workstation with generated data, so software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-1a-3-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T06:00:00.000Z",
+      "evidence": "lib/domain.ts, lib/reliability.ts, lib/health-trends.ts, lib/fleet-simulation.ts, app/api/health/route.ts, app/api/simulation/route.ts, tests/flight-window.test.mjs, scripts/perf-budget.mjs, scripts/perf-budget.json, docs/proof/perf-budget-2026-11-30.json, CHANGELOG.md, docs/COMPETITIVE_ROADMAP_AR.md, docs/IMPLEMENTATION_PROGRESS_AR.md (fourteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "data-seam measurement; no Docker image rebuild and no browser run this round"
+      },
+      "commandsExecuted": [
+        "node tests/flight-window.test.mjs -> 18 checks passed (reliability/health/simulation reports identical from the windowed context; narrower window changes the result; corrected departure survives the SQL window; invalid flightsSince rejected)",
+        "node tests/domain-scope.test.mjs -> 9 checks passed, unchanged behaviour for {flights:none} and the full default",
+        "npm run perf:budget -- --save then npm run perf:budget -> both PASS; contextWindow12 p95 76-92ms (ceiling 140ms), contextWithoutFlights 18-26ms (ceiling 40ms), domainContext 519-618ms (ceiling 870ms, recorded debt), leasePortfolio 135-190ms (ceiling 240ms)",
+        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247 errors / 193 warnings equal to baseline; npm run build -> Build complete; npm run check:consistency -> consistent"
+      ],
+      "delivered": "P1.1a-3: domainContext accepts {flightsSince}; the lower bound is pushed into SQL over the flights_scope_departure index, while flights corrected by an effective value are always fetched because the correction, not the stored departure column, decides the departure. The three read routes with a published window now use it: reliability (its validated from date), predictive health (first day of the oldest requested month), and fleet simulation (last twelve months of observed utilisation). The windowed context measures 76ms p95 against 519ms for the full context, inside the 500ms target with a 140ms ceiling, while every path that genuinely needs the whole journal (lease accrual from contract start, frozen report facts) stays on full history.",
+      "automatedChecks": "18 new equivalence checks comparing each converted report built from the windowed context with the same report built from the full context, plus a vacuity check and a correction-window case; 9 existing domain-scope checks; clean tsc; lint ratchet at baseline; green production build and consistency check; two consecutive performance gate runs passing with contextWindow12 recorded (ceiling 140ms).",
+      "limitations": "The full domain context is still 519-618ms p95, close to but not inside the 500ms target, and stays recorded debt under its 870ms ratchet; lease and frozen-report routes keep loading all 91,250 flights because they use the whole journal. No local HTTP verification (the native Windows server requires POSIX audit-key permissions) and no browser check; the production HTTP suite still runs in CI/Docker. Measurement is one workstation with generated data, so software_verified, not fully closed."
     }
   ],
   "lastRecovery": {
