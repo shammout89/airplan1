@@ -16,6 +16,7 @@ export interface GlobalSearchResult {
   tab: string;
   recordId?: string;
   settingsSection?: string;
+  settingsTopic?: string;
   score: number;
 }
 
@@ -53,7 +54,7 @@ export interface SearchWorkspaceInput {
   programs?: SearchRecordLike[];
   planningItems?: SearchRecordLike[];
   navigationItems?: Array<{ key: string; label: string }>;
-  settingsItems?: Array<{ id: string; title: string; description?: string }>;
+  settingsItems?: Array<{ id: string; title: string; description?: string; topic?: string }>;
   limit?: number;
 }
 
@@ -102,6 +103,7 @@ export function searchWorkspace(input: SearchWorkspaceInput): GlobalSearchResult
         subtitle: 'الإعدادات',
         tab: 'settings',
         settingsSection: sec.id,
+        ...(sec.topic ? { settingsTopic: sec.topic } : {}),
         score,
       });
     }

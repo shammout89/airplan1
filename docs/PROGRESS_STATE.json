@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "project": "AeroPlan",
-  "release": "0.60.0",
-  "updatedAt": "2026-11-30T16:20:00.000Z",
+  "release": "0.60.1",
+  "updatedAt": "2026-11-30T18:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "release-0.60.0-ad-completion",
+  "currentPhase": "release-0.60.1-settings-reference-tabs",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -529,6 +529,23 @@
       "at": "2026-11-30T16:20:00.000Z",
       "limitations": "No browser/visual acceptance of the AD screen and no Windows/Docker target run here. Exa removal is unverified by runtime tests because no module imported it (verified by exhaustive search). npm prune affected the development tree only; previously published images keep their old tag until rebuilt.",
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 36,
+      "id": "settings-reference-lists-into-system-setup-0-60-1",
+      "title": "نقل تبويبَي «المطارات» و«الجهات المصدرة للتوجيهات» إلى داخل «تهيئة النظام» (0.60.1)",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/settings-navigation.ts (حذف القسمين وتحديث وصف تهيئة النظام), app/components/Configuration.tsx (topics + managedTopics + initialTopic), app/components/SettingsHub.tsx (أيقونات), app/page.tsx (settingsTopic والتنقل والبحث), lib/nav-url.ts (topic + تحويل الروابط القديمة), lib/global-search.ts + app/components/GlobalSearch.tsx (settingsTopic), CHANGELOG.md, release.json, package.json, package-lock.json, compose.yaml, docs/openapi.json",
+      "testFiles": [
+        "tests/settings-reference-tabs.test.mjs",
+        "tests/settings-ui.test.mjs",
+        "tests/role-matrix.integration.mjs"
+      ],
+      "results": "tests/settings-reference-tabs.test.mjs 28 checks; tests/settings-ui.test.mjs 56 checks; tests/role-matrix.integration.mjs 93 checks; npm run test:docker exited 0 (full suite); tsc clean; lint baseline unchanged 3247/193; check:a11y, check:tokens, check:consistency, check:api-spec (97 operations/53 paths at 0.60.1) passed; npm run build and npm run build:docker passed.",
+      "at": "2026-11-30T18:45:00.000Z",
+      "limitations": "No browser/visual acceptance of the settings screen and no Windows/Docker target run here; the tab row and both manager screens were verified by static SSR rendering, not pixels.",
+      "finalOperationalAcceptance": "pending"
     }
   ],
   "pending": [
@@ -733,7 +750,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Release 0.60.0 is built and consistent with the AD scope work and the Exa removal. Next: browser acceptance of the AD screen on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
+  "nextAction": "Release 0.60.1 is built and consistent: the Airports and Directive Authorities reference lists now live inside System Setup, with legacy ?settings= links and global-search entries preserved. Next: browser acceptance of the settings hub and the AD screen on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",

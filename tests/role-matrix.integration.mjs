@@ -51,8 +51,8 @@ try{
 
  // 1. Every role sees its permitted navigation, and settings only when a settings section is permitted.
  const expectedSettings={
-  owner:['company','policy','catalog','airports','directive_authorities','ingest','field','team','audit','recovery'],
-  admin:['policy','catalog','airports','directive_authorities','ingest','field','team','audit'],
+  owner:['company','policy','catalog','ingest','field','team','audit','recovery'],
+  admin:['policy','catalog','ingest','field','team','audit'],
   planner:[],
   reviewer:['policy','audit'],
   approver:['policy','audit'],

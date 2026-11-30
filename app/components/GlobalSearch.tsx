@@ -29,7 +29,7 @@ interface GlobalSearchProps {
   programs: SearchRecordLike[];
   planningItems: SearchRecordLike[];
   navigationItems: Array<{ key: string; label: string }>;
-  settingsItems: Array<{ id: string; title: string; description?: string }>;
+  settingsItems: Array<{ id: string; title: string; description?: string; topic?: string }>;
   onSelect: (result: GlobalSearchResult) => void;
 }
 
