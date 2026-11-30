@@ -10,7 +10,7 @@ await build({
  stdin:{
   contents:`
    export {default as AirworthinessDirectives} from './app/components/AirworthinessDirectives';
-   export {normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays} from './lib/fleet-compliance';
+   export {normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon} from './lib/fleet-compliance';
   `,
   resolveDir:process.cwd(),
   loader:'ts'
@@ -23,7 +23,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AirworthinessDirectives,normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays}=await import('../.sites-runtime/ad-test.mjs');
+const {AirworthinessDirectives,normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon}=await import('../.sites-runtime/ad-test.mjs');
 
 // 1. Business logic checks
 assert.throws(()=>normalizeCompliance({status:'compliant'},null,{id:'ad-1'},{id:'plane-1'}),/تاريخ الامتثال مطلوب/);
@@ -200,13 +200,55 @@ assert.equal(directiveApplies({data:{applicableModels:['A320NEO']}},'A320'),fals
 assert.equal(directiveApplies({data:{applicableModels:['A320neo']}},'A320NEO'),true,'variant exact match after normalization');
 assert.equal(directiveApplies({data:{applicableModels:['A320','B737']}},'B737-900'),true,'any listed family may match');
 
+// 0.60.0 — MSN effectivity (serial window inside the published model scope)
+const msnBase={directiveNumber:'AD-2026-900',directiveType:'ad',issueDate:'2026-01-01',subject:'توجيه بمجال MSN محدد',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-900'};
+const msnDirective=normalizeDirective({...msnBase,applicableModels:['A320'],msnFrom:'1001',msnTo:'2500'},null);
+assert.equal(msnDirective.msnFrom,1001);assert.equal(msnDirective.msnTo,2500);
+const msnScoped={data:msnDirective}; // the stored record shape the helpers read
+assert.equal(msnDirective.msnFrom,Number(msnDirective.msnFrom),'MSN stored numerically');
+assert.equal('msnFrom' in normalizeDirective({...msnBase,applicableModels:[]},null),false,'rows without a serial window keep no MSN keys');
+assert.throws(()=>normalizeDirective({...msnBase,msnFrom:1001},null),/مجال MSN يحتاج الحدّين/);
+assert.throws(()=>normalizeDirective({...msnBase,msnFrom:2501,msnTo:2500},null),/بداية مجال MSN يجب ألا تتجاوز/);
+assert.throws(()=>normalizeDirective({...msnBase,msnFrom:-1,msnTo:10},null),/بداية مجال MSN غير صالح/);
+assert.throws(()=>normalizeDirective({...msnBase,msnFrom:1.5,msnTo:10},null),/بداية مجال MSN غير صالح/);
+assert.deepEqual(adMsnRange(msnScoped),{from:1001,to:2500});
+assert.equal(adMsnRange({data:{applicableModels:['A320']}}),null);
+assert.equal(directiveApplies(msnScoped,'A320','1500'),true,'serial inside the window applies');
+assert.equal(directiveApplies(msnScoped,'A320','1001'),true,'lower bound is inclusive');
+assert.equal(directiveApplies(msnScoped,'A320','2500'),true,'upper bound is inclusive');
+assert.equal(directiveApplies(msnScoped,'A320','2501'),false,'serial above the window is outside effectivity');
+assert.equal(directiveApplies(msnScoped,'A320','900'),false,'serial below the window is outside effectivity');
+assert.equal(directiveApplies(msnScoped,'A320'),true,'an aircraft without MSN stays subject to assessment');
+assert.equal(directiveApplies(msnScoped,'B737','1500'),false,'the model scope still applies before the serial window');
+assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'1500'}}).applicable,true);
+assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).applicable,false);
+assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).reason,'MSN 199999 خارج مجال 1001–2500');
+assert.equal(adEffectivity(msnScoped,{data:{model:'A320'}}).unverified,true,'missing MSN keeps the tail in scope but flagged for manual check');
+assert.equal(adEffectivity({data:{applicableModels:['A320']}},{data:{model:'B737',msn:'1500'}}).applicable,false);
+assert.equal(adEffectivityLabel(msnScoped),'A320 · MSN 1001–2500');
+assert.equal(adEffectivityLabel({data:{applicableModels:[]}}),'كل الأسطول');
+
+// 0.60.0 — 30/60/90-day workload horizon (cumulative, calendar dimension only)
+const horizonToday='2026-11-30';
+const horizonMatrix=[{aircraft:[
+ {forecast:{nextDueDate:addDays(horizonToday,10)}},
+ {forecast:{nextDueDate:addDays(horizonToday,45)}},
+ {forecast:{nextDueDate:addDays(horizonToday,80)}},
+ {forecast:{nextDueDate:addDays(horizonToday,120)}},
+ {forecast:{nextDueDate:addDays(horizonToday,-5)}},
+ {forecast:{nextDueDate:null,nextDueCounter:{hours:1200}}},
+]}];
+assert.deepEqual(adDueHorizon(horizonMatrix,horizonToday),{d30:1,d60:2,d90:3});
+assert.deepEqual(adDueHorizon([],horizonToday),{d30:0,d60:0,d90:0});
+
 // 0.18.0: regulator CSV export
 const csvMatrix=[{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',notes:'تم الفحص, OK'},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}];
-const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320'}],adDirectiveTypes,adComplianceCategories);
+const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csv.startsWith('\uFEFF'));
 assert.ok(csv.includes('رقم التوجيه'));
 assert.ok(csv.includes('فاصل الساعات'));assert.ok(csv.includes('فاصل الدورات')); // 0.56.0 counter columns
 assert.ok(csv.includes('ساعات عند الامتثال'));assert.ok(csv.includes('دورات عند الامتثال'));
+assert.ok(csv.includes('MSN'));assert.ok(csv.includes('1500'),'regulator CSV carries the airframe serial');
 assert.ok(csv.includes('JY-TEST'));
 assert.ok(csv.includes('"تم الفحص, OK"')); // ASCII comma is quoted
 assert.ok(csv.includes('ممتثل'));

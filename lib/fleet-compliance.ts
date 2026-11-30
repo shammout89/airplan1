@@ -93,6 +93,13 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(typeof raw.supersedesNumber==='string'){const supersedesNumber=raw.supersedesNumber.trim();if(supersedesNumber&&!text(supersedesNumber,3,100))throw Error('مرجع التوجيه الذي حُلّ محلّه غير صالح (3-100 حرف)');result.supersedesNumber=supersedesNumber}
  if(typeof raw.supersedesId==='string'){const supersedesId=raw.supersedesId.trim();if(supersedesId&&!text(supersedesId,1,100))throw Error('مرجع التوجيه (ID) الذي حُلّ محلّه غير صالح');result.supersedesId=supersedesId}
  if(typeof raw.recurring==='boolean')result.recurring=raw.recurring;
+ // 0.60.0 — انطباق MSN (رقم الهيكل): التوجيهات الحقيقية تحدد مجال تسلسلي لا طرازاً فقط.
+ // الحدّان يُكتبان معاً أو لا يُكتبان؛ المفاتيح تُضاف فقط عند وجودها فتبقى سجلات ما قبل
+ // 0.60.0 مطابقة canonical في مدقق النسخ الاحتياطي.
+ const msnInput=(v:unknown,label:string)=>{if(v==null||String(v).trim()==='')return null;const n=Number(String(v).trim());if(!Number.isSafeInteger(n)||n<0||n>1e9)throw Error(label+' غير صالح (رقم صحيح بين 0 و1,000,000,000)');return n};
+ const msnFrom=msnInput(raw.msnFrom,'بداية مجال MSN'),msnTo=msnInput(raw.msnTo,'نهاية مجال MSN');
+ if((msnFrom==null)!==(msnTo==null))throw Error('مجال MSN يحتاج الحدّين معاً (من/إلى)');
+ if(msnFrom!=null&&msnTo!=null){if(msnFrom>msnTo)throw Error('بداية مجال MSN يجب ألا تتجاوز نهايته');result.msnFrom=msnFrom;result.msnTo=msnTo}
  // 0.56.0 — أساس الاستحقاق التكراري: تقويمي (أيام) + ساعات طيران + دورات، بنفس نمط خطة
  // الصيانة (lib/recurrence.ts). كل بُعد اختياري، ويكفي بُعد واحد على الأقل عند التكراري.
  // الدلالة الموحدة مع الواجهة: القيمة 0 تعني «غير مفعّل» (غياب البُعد) وليست خطأ —
@@ -203,12 +210,68 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
  return /[A-Z0-9]/.test(aircraftToken[dirToken.length]||'');
 }
 /** Model effectivity: an empty applicableModels list applies to the whole fleet. */
-export function directiveApplies(directive:any,aircraftModel:string):boolean{
+export function directiveApplies(directive:any,aircraftModel:string,aircraftMsn?:string|number):boolean{
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
- if(!models.length)return true;
- const aircraftToken=modelToken(aircraftModel);
- if(!aircraftToken)return false;
- return models.some((m:string)=>familyMatch(modelToken(m),aircraftToken));
+ if(models.length){
+  const aircraftToken=modelToken(aircraftModel);
+  if(!aircraftToken)return false;
+  if(!models.some((m:string)=>familyMatch(modelToken(m),aircraftToken)))return false;
+ }
+ // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
+ // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.
+ const range=adMsnRange(directive);
+ if(!range)return true;
+ const serial=String(aircraftMsn??'').trim();
+ if(!/^\d+$/.test(serial))return true;
+ const value=Number(serial);
+ return value>=range.from&&value<=range.to;
+}
+
+type AdScopeDirective={data?:{applicableModels?:string[];msnFrom?:unknown;msnTo?:unknown}}|null|undefined;
+/** Numeric MSN window of a directive, or null when it applies to every serial. */
+export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|null{
+ const from=directive?.data?.msnFrom,to=directive?.data?.msnTo;
+ return typeof from==='number'&&typeof to==='number'&&Number.isSafeInteger(from)&&Number.isSafeInteger(to)&&from<=to?{from,to}:null;
+}
+
+/** One-line effectivity summary for the matrix and the regulator CSV. */
+export function adEffectivityLabel(directive:AdScopeDirective):string{
+ const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels.filter(Boolean):[];
+ const scope=models.length?models.join('، '):'كل الأسطول';
+ const range=adMsnRange(directive);
+ return range?scope+' · MSN '+range.from+'–'+range.to:scope;
+}
+
+/**
+ * Effectivity verdict for one directive × aircraft, with the reason a tail is outside
+ * the published scope. `unverified` marks an in-scope decision that rests on a missing
+ * MSN (the tail has no serial recorded), so the screen can ask for a manual check
+ * instead of silently claiming compliance or applicability.
+ */
+export function adEffectivity(directive:AdScopeDirective,aircraft:{model?:unknown;msn?:unknown;data?:{model?:unknown;msn?:unknown}}|null|undefined):{applicable:boolean,unverified:boolean,reason:string}{
+ const model=String(aircraft?.data?.model??aircraft?.model??'');
+ const msn=String(aircraft?.data?.msn??aircraft?.msn??'').trim();
+ if(!directiveApplies(directive,model))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
+ const range=adMsnRange(directive);
+ if(!range)return{applicable:true,unverified:false,reason:''};
+ if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'MSN غير مسجل — تحقق من الانطباق يدوياً'};
+ if(Number(msn)<range.from||Number(msn)>range.to)return{applicable:false,unverified:false,reason:'MSN '+msn+' خارج مجال '+range.from+'–'+range.to};
+ return{applicable:true,unverified:false,reason:''};
+}
+
+/** Calendar workload of the next 30/60/90 days (cumulative), overdue counted separately. */
+export function adDueHorizon(matrix:{aircraft?:{forecast?:{nextDueDate?:unknown}}[]}[]|null|undefined,today:string):{d30:number,d60:number,d90:number}{
+ let d30=0,d60=0,d90=0;
+ for(const row of matrix||[])for(const cell of row?.aircraft||[]){
+  const ref=cell?.forecast?.nextDueDate;
+  if(typeof ref!=='string'||!isoDate(ref))continue;
+  const diff=daysBetween(today,ref);
+  if(diff<0)continue;
+  if(diff<=30)d30++;
+  else if(diff<=60)d60++;
+  else if(diff<=90)d90++;
+ }
+ return{d30,d60:d30+d60,d90:d30+d60+d90};
 }
 
 /**
@@ -342,8 +405,9 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const dueLabel:(Record<string,string>)={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
  const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
  const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
+ const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','MSN','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -354,7 +418,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
-    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),
+    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),serialOf(cell.aircraft?.id),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
     comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
    ].map(csvCell).join(','));

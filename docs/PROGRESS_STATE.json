@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-30T12:20:00.000Z",
+  "updatedAt": "2026-11-30T14:40:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "login-two-step-access-code",
+  "currentPhase": "airworthiness-directives-msn-effectivity-0.60.0",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -495,6 +495,23 @@
         "lib/fleet-compliance.ts"
       ],
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 34,
+      "id": "ad-msn-effectivity-screen",
+      "title": "تطوير شاشة التوجيهات الإلزامية ونموذج الإضافة: انطباق MSN، مراجعة الانطباق قبل الحفظ، تحذير التكرار، أفق 30/60/90، واستبعاد خارج النطاق من المؤشرات",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/fleet-compliance.ts, app/components/AirworthinessDirectives.tsx, app/api/airworthiness-directives/compliance/route.ts, tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs (125 checks), docs/COMPETITIVE_ROADMAP_AR.md (P1.6 + 4.1), docs/IMPLEMENTATION_PROGRESS_AR.md (round 17)",
+      "testFiles": [
+        "tests/airworthiness-directives.integration.mjs",
+        "tests/airworthiness-directives-modal.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "results": "Both AD suites pass (modal contract 125 checks); npx tsc --noEmit clean; lint baseline unchanged at 3247/193; db-seam 0 direct / 50 facade with 24 tenant-scoped tables; npm run build:docker passed; node selfhost/http.test.mjs 313 production HTTP checks passed.",
+      "at": "2026-11-30T14:40:00.000Z",
+      "limitations": "Release version not bumped (release.json stays 0.59.0) because package.json/package-lock.json carry uncommitted Exa changes. No browser/visual check of the screen and no Windows/Docker target run in this environment; four-eyes approval of the pre-save scope review remains out of scope.",
+      "finalOperationalAcceptance": "pending"
     }
   ],
   "pending": [
@@ -699,7 +716,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "The login screen is now two steps: username plus password first, and the access-code screen only for accounts with an enrolled second factor. Pending code steps live in process memory for 5 minutes. main reported zero direct SQLite sites (0 direct / 50 facade); the next database step is PostgreSQL Stage B, which needs a real PostgreSQL server, plus query-level tenant-scoping coverage.",
+  "nextAction": "The AD screen now applies directives by model and MSN with a pre-save effectivity review; no browser visual check was possible here and the release version stays 0.59.0. Next candidates: browser acceptance of the AD screen on the target host, roadmap P1.3 (signed record chain) or P1.4 (migration tooling), and PostgreSQL Stage B when a real server is available.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",
@@ -2260,6 +2277,28 @@
       "delivered": "P1.2 access milestone: no module outside the storage adapter touches the synchronous SQLite handle any more. The signed audit chain now runs through a small dialect port (sqliteAuditPort) supplied by LocalDatabase and, for read-only backup snapshots, by full-backup; the engine keeps the chain format, signatures and anchors but owns no raw database access. INSTALLATION_ID is created once at boot through the async facade and cached on the runtime instead of being read synchronously from env. Direct SQLite sites fell from 15 to 0 and the ratchet baseline records it.",
       "automatedChecks": "db-seam gate green at 0 direct sites with the schema tenant-scope assertion still passing; syntax checks clean; selfhost storage suite PASS; the signed-audit, accounts, SCIM and full-backup suites are covered by the Docker/CI job because the audit signing key requires POSIX 0600 permissions that this Windows host cannot satisfy.",
       "limitations": "The audit port is still a synchronous interface, by design: SQLite triggers invoke the seal inside the same statement and the checkpoint relies on transaction state, so a PostgreSQL implementation replaces sqliteAuditPort and the trigger body rather than merely adding awaits. PostgreSQL stages B-D still need a database environment. Local checks could not execute the audit/backup suites (POSIX key permissions); that verification is delegated to Docker/CI and must be green before this is treated as done."
+    },
+    {
+      "id": "competitive-roadmap-p1-6-ad-msn-effectivity-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T14:40:00.000Z",
+      "evidence": "lib/fleet-compliance.ts, app/components/AirworthinessDirectives.tsx, app/api/airworthiness-directives/compliance/route.ts, tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs, docs/COMPETITIVE_ROADMAP_AR.md, docs/IMPLEMENTATION_PROGRESS_AR.md (round 17)",
+      "environment": {
+        "runtime": "node v24 / Linux cloud worktree / SQLite",
+        "note": "automated suites and production build executed here; browser and Windows/Docker checks not available"
+      },
+      "commandsExecuted": [
+        "node tests/airworthiness-directives.integration.mjs -> PASS",
+        "node tests/airworthiness-directives-modal.integration.mjs -> PASS (125 checks)",
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3247 errors / 193 warnings (baseline unchanged)",
+        "node scripts/db-seam.mjs -> 0 direct SQLite sites, 50 facade sites, tenant scope 24 tables",
+        "npm run build:docker -> passed",
+        "node selfhost/http.test.mjs -> 313 production HTTP checks passed"
+      ],
+      "delivered": "AD screen and add-directive form now model effectivity at the airframe serial level within the published model scope: optional MSN from/to validation on client and server, a live pre-save effectivity review against the operating fleet, an early duplicate-number warning, a cumulative 30/60/90-day workload horizon, out-of-scope cells excluded from the compliance summary and next-due with an explicit reason badge, an unverified-MSN indicator, and an MSN column in the regulator CSV export.",
+      "automatedChecks": "Both airworthiness-directive suites, strict TypeScript, ESLint ratchet, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
+      "limitations": "No browser/visual acceptance of the screen here, no Windows/Docker target run, and the release version stays 0.59.0 because package.json/package-lock.json hold uncommitted Exa changes."
     }
   ],
   "lastRecovery": {

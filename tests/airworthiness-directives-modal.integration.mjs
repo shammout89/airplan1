@@ -66,7 +66,12 @@ const legacyDirective={
  id:'ad-1',kind:'ad_directive',code:'AD-2026-01',state:'active',etag:'etag-1',
  data:{directiveNumber:'AD-2026-01',directiveType:'ad',issueDate:'2026-01-15',subject:'فحص هيكل الجناح الرئيسي',applicableModels:[],complianceMethod:'فحص غير إتلافي كل 500 ساعة',sourceReference:'EASA AD 2026-0100'}
 };
-const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320',hours:900,cycles:400}};
+const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320',msn:'1500',hours:900,cycles:400}};
+// 0.60.0 — directive whose published MSN window excludes the fleet tail above (2000–3000 vs 1500)
+const msnDirective={
+ id:'ad-4',kind:'ad_directive',code:'SYN-AD-MSN',state:'active',etag:'etag-4',
+ data:{directiveNumber:'SYN-AD-MSN',directiveType:'ad',issueDate:'2026-02-01',subject:'توجيه بمجال MSN لا يشمل الطائرة التجريبية',applicableModels:[],msnFrom:2000,msnTo:3000,complianceMethod:'فحص وفق مجال الهياكل المنشور',sourceReference:'FAA AD 2026-0900',authority:'FAA'}
+};
 // 0.56.0 — hours-based repetitive directive with a stored compliant reading:
 // target = 700 + 500 = 1200 FH vs the aircraft's 900 → left 300 > 100 → ok.
 const hourlyDirective={
@@ -75,13 +80,14 @@ const hourlyDirective={
 };
 const adMatrix=[dirWithFile,legacyDirective].map(d=>({directive:d,aircraft:[{aircraft,compliance:null}]}));
 adMatrix.push({directive:hourlyDirective,aircraft:[{aircraft,compliance:{status:'compliant',complianceDate:'2026-10-01',complianceReference:'WO-HRS-1',complianceHours:'700',complianceCycles:'300'},forecast:null}]});
+adMatrix.push({directive:msnDirective,aircraft:[{aircraft,compliance:null}]});
 const payload={
  matrix:adMatrix,
  states:[{id:'active',label:'ساري'},{id:'superseded',label:'مُستبدل بإصدار أحدث'},{id:'cancelled',label:'ملغى من الجهة المصدرة'}],
  types:[{id:'ad',label:'توجيه إلزامي'},{id:'sb_mandatory',label:'نشرة خدمة إلزامية'}],
- directives:[dirWithFile,legacyDirective,hourlyDirective],
+ directives:[dirWithFile,legacyDirective,hourlyDirective,msnDirective],
  archived:[],
- aircraft:[{id:aircraft.id,name:'JY-TEST',model:'A320'}]
+ aircraft:[{id:aircraft.id,name:'JY-TEST',model:'A320',msn:'1500'}]
 };
 const authorities=[
  {id:'auth-faa',data:{name:'FAA'},etag:'etag-a1'},
@@ -115,6 +121,16 @@ try{
  const attachLink=[...win.document.querySelectorAll('td a')].find(a=>a.getAttribute('href')==='/api/documents?version=ver-ad-1');
  ok(attachLink&&attachLink.getAttribute('aria-label')==='المستند المصدر المرفق للتوجيه SYN-AD-DOC','matrix links the stored source document');
  ok(![...win.document.querySelectorAll('td a')].some(a=>(a.getAttribute('aria-label')||'').includes('AD-2026-01')),'legacy text-only directive row shows no attachment link');
+
+ // 1b) 0.60.0 — MSN effectivity verdicts and the 30/60/90-day horizon on the screen
+ const outOfScopeBadge=[...win.document.querySelectorAll('span')].find(s=>s.getAttribute('aria-label')==='خارج النطاق: SYN-AD-MSN للطائرة JY-TEST');
+ ok(outOfScopeBadge,'tail outside the published MSN window is marked خارج النطاق');
+ ok(outOfScopeBadge.getAttribute('title')==='MSN 1500 خارج مجال 2000–3000','out-of-scope badge states the MSN reason');
+ ok(![...win.document.querySelectorAll('select')].some(s=>(s.getAttribute('aria-label')||'').includes('SYN-AD-MSN')),'no compliance select on an out-of-scope tail');
+ ok(win.document.body.textContent.includes('خارج النطاق'),'summary strip counts out-of-scope cells');
+ const horizonStrip=win.document.querySelector('.ad-horizon');
+ ok(horizonStrip&&horizonStrip.getAttribute('aria-label')==='أفق الاستحقاق القادم','30/60/90 horizon strip present');
+ ok(horizonStrip.textContent.includes('خلال 30 يوماً')&&horizonStrip.textContent.includes('خلال 60 يوماً')&&horizonStrip.textContent.includes('خلال 90 يوماً'),'horizon windows labelled');
 
  // 2) Add modal: the source reference is a certificate-style upload zone (full replacement)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة توجيه'}))});
@@ -154,6 +170,26 @@ try{
  ok(modelChip&&modelChip.disabled,'fleet model chips disabled while «كل الأسطول» is checked');
  ok(dialog.textContent.includes('اختر «كل الأسطول» أو حدد الطرازات'),'fleet chips hint pinned');
  ok(!dialog.querySelector('input[placeholder="A320, A321"]'),'free-text comma models input is gone');
+
+ // 2d) 0.60.0 — MSN window fields + live effectivity review before saving
+ const msnFromInput=getByLabelText(dialog,/مجال MSN — من/);
+ const msnToInput=getByLabelText(dialog,/مجال MSN — إلى/);
+ ok(msnFromInput&&msnFromInput.type==='number','MSN from field present (numeric)');
+ ok(msnToInput&&msnToInput.type==='number','MSN to field present (numeric)');
+ ok(msnFromInput.value===''&&msnToInput.value==='','MSN window starts empty (whole serial range)');
+ const preview=dialog.querySelector('.ad-effectivity-preview');
+ ok(preview&&preview.getAttribute('role')==='status','effectivity review block is a live status region');
+ ok(preview.textContent.includes('مراجعة الانطباق: 1 من 1 طائرة داخل النطاق'),'effectivity review counts the in-scope tails');
+ ok(dialog.textContent.includes('يُكتب الحدّان معاً أو يُتركان فارغين'),'MSN pair hint pinned');
+
+ // 2e) 0.60.0 — early duplicate-number warning (the server still rejects with 409)
+ const numberInput=getByLabelText(dialog,/رقم التوجيه/);
+ await act(async()=>{fireEvent.change(numberInput,{target:{value:'SYN-AD-DOC'}})});
+ const duplicateWarning=dialog.querySelector('.ad-duplicate-warning');
+ ok(duplicateWarning&&duplicateWarning.textContent.includes('رقم التوجيه مسجل بالفعل'),'duplicate number warns before save');
+ ok(duplicateWarning.textContent.includes('نسخ كإصدار جديد'),'warning points to the revision-copy path');
+ await act(async()=>{fireEvent.change(numberInput,{target:{value:''}})});
+ ok(!dialog.querySelector('.ad-duplicate-warning'),'warning clears when the number changes');
 
  // 3) Mandatory-attachment gate: no POST without a file (the authority select is filled first
  // because the native required gate on the empty select blocks submit at the HTML level —
@@ -196,6 +232,20 @@ try{
  await act(async()=>{fireEvent.click(modelChip)});
  ok(modelChip.checked,'fleet model chip selectable');
 
+ // 5d) 0.60.0 — MSN window: live verdict, single-bound gate, then a complete window
+ await act(async()=>{
+  fireEvent.change(msnFromInput,{target:{value:'2000'}});
+  fireEvent.change(msnToInput,{target:{value:'3000'}});
+ });
+ ok(preview.textContent.includes('مراجعة الانطباق: 0 من 1 طائرة داخل النطاق'),'review shows the tail falls outside the chosen window');
+ ok(preview.textContent.includes('MSN 1500 خارج مجال 2000–3000'),'review names the tail and the reason');
+ ok(preview.textContent.includes('لا طائرة في الأسطول الحالي داخل هذا النطاق'),'empty-scope warning shown before saving');
+ await act(async()=>{fireEvent.change(msnToInput,{target:{value:''}})});
+ await act(async()=>{fireEvent.click(submitBtn)});
+ ok(posts.filter(p=>p.method==='POST').length===prePosts,'no POST with only one MSN bound');
+ ok(win.document.body.textContent.includes('مجال MSN يحتاج الحدّين معاً'),'MSN pair gate message shown');
+ await act(async()=>{fireEvent.change(msnToInput,{target:{value:'3000'}})});
+
  // 6) Save posts multipart FormData: payload JSON carries the directive fields, file rides along
  await act(async()=>{fireEvent.click(submitBtn)});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST').length===prePosts)throw Error('multipart save not captured yet')});
@@ -208,6 +258,7 @@ try{
  ok(mPayload.data.sourceReference==='ad-source.pdf','request reference becomes the file name');
  ok(mPayload.state==='active','state carried');
  ok(JSON.stringify(mPayload.data.applicableModels)===JSON.stringify(['A320']),'selected fleet model carried (explicit multi-select)');
+ ok(mPayload.data.msnFrom===2000&&mPayload.data.msnTo===3000,'MSN window carried numerically in the payload');
  ok(mBody.body.get('file')&&mBody.body.get('file').name==='ad-source.pdf','source document attached to the multipart body');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('modal still open')},'modal closes after multipart save');
 
