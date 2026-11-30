@@ -1573,3 +1573,39 @@ canonical مع `x.state` للعمود (`lib/backup-format.ts:117`). الحماي
 العمل، وهبوط مواقع SQLite المباشرة إلى صفر مع بقاء الاختبارات خضراء).
 
 **الأدلة:** `docs/PROGRESS_STATE.json` (`competitive-roadmap-p1-1a-3-2026-11-30`).
+
+
+---
+
+## الجولة الخامسة عشرة — P1.2: عزل مستأجرين وبوابة وصول واحدة (2026-11-30)
+
+**الطلب:** «اكمل وبسرعه لا املك وقت سوف تنتهي الجلسه» — بدء P1.2 من الخريطة بعد إغلاق نطاق P1.1a.
+
+**نُفِّذ في هذه الجولة (أصغر شريحة قابلة للتحقق الكامل محليًا):**
+1. **بوابة عزل المستأجرين في المخطط** داخل `scripts/db-seam.mjs`: تقرأ كل `CREATE TABLE` من
+   `drizzle/*.sql` وتفشل إذا وُجد جدول بلا `workspace_id` خارج الاستثناءات الموثّقة — `records`
+   و`audit` يُقيَّدان بـ`owner` (معرّف مالك المساحة)، و`workspaces` هو سجل المستأجرين. البوابة
+   موصولة في CI أصلًا، فأي جدول تشغيلي جديد بلا نطاق يُفشل البناء.
+2. **`selfhost/server.mjs`:** قياس حجم القاعدة في `/api/local-metrics` انتقل إلى الواجهة غير
+   المتزامنة (`PRAGMA page_count/page_size` عبر `.first()`)، فانخفضت مواقع SQLite المباشرة
+   **15 → 13** وحُفظ الانخفاض في `scripts/db-seam-baseline.json`.
+
+**الأدلة (أوامر نُفِّذت فعلًا):**
+- `node scripts/db-seam.mjs --save` → `13 direct sites, 47 facade sites`؛ ثم البوابة →
+  `db-seam OK: 13` و`tenant scope OK: 24 tables`.
+- `node --check selfhost/server.mjs` → نظيف.
+- قراءة PRAGMA نفسها عبر الواجهة على `LocalDatabase` حقيقي → `1 / 4096` (4096 بايت).
+- `node selfhost/storage.test.mjs` → PASS (ذرّية، معاملات متسلسلة، حراس الترحيل، سلامة الكائنات،
+  النسخ الكاملة، الجلسات، الحدود، الاستمرارية بعد إعادة التشغيل).
+
+**حدود:** المواقع المباشرة **ليست صفرًا**: `audit-integrity.mjs` (11) متزامن بطبيعته (triggers،
+دالة `aeroplan_audit_seal`، وcheckpoint بعد كل كتابة)، و`runtime.mjs` (2) لأن `INSTALLATION_ID`
+يُقرأ من getter متزامن؛ تحويلهما قرار تصميم لا مجرد `await`. نقطة `/api/local-metrics` نفسها لم
+تُشغَّل على Windows (خادم POSIX)، فالتحقق على مستوى الاستعلام لا الاستجابة. عزل المستأجرين مُثبت
+على مستوى العمود، وفحص كل استعلام مفرد (query-level scoping) ما زال مطلوبًا. مراحل PostgreSQL
+B–D تنتظر بيئة قاعدة بيانات. `software_verified` وليس إغلاقًا نهائيًا.
+
+**الخطوة التالية:** حسم الاستثناءين المتزامنين (تصميم seal/checkpoint، و`INSTALLATION_ID` عند
+الإقلاع بدل getter) للوصول إلى صفر مواقع مباشرة، ثم بدء المرحلة B عند توفر بيئة PostgreSQL.
+
+**الأدلة:** `docs/PROGRESS_STATE.json` (`competitive-roadmap-p1-2-2026-11-30`).

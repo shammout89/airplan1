@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.54.0",
-  "updatedAt": "2026-11-30T06:00:00.000Z",
+  "updatedAt": "2026-11-30T06:40:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -699,7 +699,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P1.1a-3 is delivered and pushed to main; the next roadmap item is P1.2 (tenant isolation and the PostgreSQL path): every operational table scoped by workspace and the count of direct SQLite call sites reduced to zero with the existing tests still green. The remaining P1.1 debt is the full-context paths (lease accrual, frozen reports) at 519-618ms p95, which need a reviewed per-consumer window before they can leave the journal-wide load.",
+  "nextAction": "P1.2 remains open: decide and implement the two documented synchronous exceptions (audit-integrity seal/checkpoint design and a boot-time INSTALLATION_ID instead of a synchronous env getter) to reach zero direct SQLite sites, then start PostgreSQL Stage B (schema/adapters) when a database environment exists. Coverage of tenant scoping by query (not only by schema column) is the complementary check.",
   "checkpoints": [
     {
       "id": "p3-db-seam-stage-a-auth",
@@ -2130,6 +2130,26 @@
       "delivered": "P1.1a-3: domainContext accepts {flightsSince}; the lower bound is pushed into SQL over the flights_scope_departure index, while flights corrected by an effective value are always fetched because the correction, not the stored departure column, decides the departure. The three read routes with a published window now use it: reliability (its validated from date), predictive health (first day of the oldest requested month), and fleet simulation (last twelve months of observed utilisation). The windowed context measures 76ms p95 against 519ms for the full context, inside the 500ms target with a 140ms ceiling, while every path that genuinely needs the whole journal (lease accrual from contract start, frozen report facts) stays on full history.",
       "automatedChecks": "18 new equivalence checks comparing each converted report built from the windowed context with the same report built from the full context, plus a vacuity check and a correction-window case; 9 existing domain-scope checks; clean tsc; lint ratchet at baseline; green production build and consistency check; two consecutive performance gate runs passing with contextWindow12 recorded (ceiling 140ms).",
       "limitations": "The full domain context is still 519-618ms p95, close to but not inside the 500ms target, and stays recorded debt under its 870ms ratchet; lease and frozen-report routes keep loading all 91,250 flights because they use the whole journal. No local HTTP verification (the native Windows server requires POSIX audit-key permissions) and no browser check; the production HTTP suite still runs in CI/Docker. Measurement is one workstation with generated data, so software_verified, not fully closed."
+    },
+    {
+      "id": "competitive-roadmap-p1-2-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T06:40:00.000Z",
+      "evidence": "scripts/db-seam.mjs, scripts/db-seam-baseline.json, selfhost/server.mjs, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (fifteenth round)",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "gate and facade checks run locally; the HTTP metrics endpoint itself is not started on Windows"
+      },
+      "commandsExecuted": [
+        "node scripts/db-seam.mjs --save -> 13 direct sites (was 15), 47 facade sites; baseline written",
+        "node scripts/db-seam.mjs -> OK: 13 direct sites (baseline 13); tenant scope OK: 24 tables, 2 documented owner-scoped, 1 tenant registry",
+        "node --check selfhost/server.mjs -> syntax clean",
+        "PRAGMA page_count/page_size through the async facade on a real LocalDatabase -> 1 / 4096, 4096 bytes",
+        "node selfhost/storage.test.mjs -> PASS (atomicity, serialized transactions, migration guards, object integrity, backups, auth/session, rate limits, restart persistence)"
+      ],
+      "delivered": "P1.2 (partial): the db-seam gate now also enforces tenant isolation at the schema level, failing if any of the 24 deployed tables lacks a workspace scope without a documented owner-scoped exception (records/audit) or the tenant registry itself (workspaces). The owner metrics endpoint reads database size through the async facade instead of the synchronous handle, lowering direct SQLite sites from 15 to 13 with the gain recorded in the baseline.",
+      "automatedChecks": "db-seam gate green with the new schema-scope assertion and the lowered ratchet; exact PRAGMA reads exercised through the async facade; selfhost storage suite PASS; server syntax check clean.",
+      "limitations": "Not zero direct sites: audit-integrity.mjs keeps 11 because its SQLite triggers, user-defined seal function and synchronous post-write checkpoint are inherently synchronous, and runtime.mjs keeps 2 because INSTALLATION_ID is read from a synchronous env getter; converting them is a design decision, not an await edit. The /api/local-metrics endpoint itself was not started (native Windows server needs POSIX audit-key permissions), so that response is verified only at the query level. PostgreSQL stages B-D still need a database environment."
     }
   ],
   "lastRecovery": {
