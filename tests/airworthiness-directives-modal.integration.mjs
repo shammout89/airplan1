@@ -132,6 +132,17 @@ try{
  ok(horizonStrip&&horizonStrip.getAttribute('aria-label')==='أفق الاستحقاق القادم','30/60/90 horizon strip present');
  ok(horizonStrip.textContent.includes('خلال 30 يوماً')&&horizonStrip.textContent.includes('خلال 60 يوماً')&&horizonStrip.textContent.includes('خلال 90 يوماً'),'horizon windows labelled');
 
+ // 1c) 0.60.0 — scope focus filter isolates out-of-scope work
+ const scopeFilter=getByLabelText(win.document,'تصفية الانطباق');
+ ok(scopeFilter,'scope filter present');
+ const bodyRows=()=>[...win.document.querySelectorAll('tbody tr')].map(tr=>tr.textContent||'');
+ await act(async()=>{fireEvent.change(scopeFilter,{target:{value:'out'}})});
+ const outRows=bodyRows();
+ ok(outRows.length===1&&outRows[0].includes('SYN-AD-MSN'),'out-of-scope focus shows only the excluded directive');
+ ok(!outRows.some(t=>t.includes('SYN-AD-DOC')),'in-scope directives are hidden by the out-of-scope focus');
+ await act(async()=>{fireEvent.change(scopeFilter,{target:{value:'all'}})});
+ ok(bodyRows().some(t=>t.includes('SYN-AD-DOC')),'returning to all effectivity restores the matrix');
+
  // 2) Add modal: the source reference is a certificate-style upload zone (full replacement)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة توجيه'}))});
  const dialog=await waitFor(()=>getByRole(win.document,'dialog'));

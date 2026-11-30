@@ -127,6 +127,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [query,setQuery]=useState('');
  const [typeFilter,setTypeFilter]=useState('all');
  const [stateFilter,setStateFilter]=useState('all');
+ // 0.60.0 — تركيز على الانطباق: خارج النطاق أو MSN غير مسجل أو داخل النطاق
+ const [scopeFilter,setScopeFilter]=useState('all');
  const [aircraftFilter,setAircraftFilter]=useState('all');
  const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
@@ -194,8 +196,14 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    if(stateFilter==='pending')return !status;
    return status===stateFilter;
   }));
+  if(scopeFilter!=='all')rows=rows.filter(r=>r.aircraft.some(cell=>{
+   const s=cell.scope;
+   if(scopeFilter==='out')return s?.applicable===false;
+   if(scopeFilter==='unverified')return !!s?.unverified;
+   return s?.applicable!==false&&!s?.unverified;
+  }));
   return rows;
- },[matrix,query,typeFilter,stateFilter,sortBy]);
+ },[matrix,query,typeFilter,stateFilter,scopeFilter,sortBy]);
  const shownAircraft=aircraftFilter==='all'?aircraftList:aircraftList.filter(p=>p.id===aircraftFilter);
 
  function cellKey(cell:MatrixAircraftCell){
@@ -437,6 +445,15 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   const rows=aircraftList.map(p=>({name:p.name||p.id,verdict:adEffectivity(directive,{data:{model:p.model||'',msn:p.msn||''}})}));
   return{inScope:rows.filter(r=>r.verdict.applicable).length,total:rows.length,outside:rows.filter(r=>!r.verdict.applicable),unverified:rows.filter(r=>r.verdict.unverified).length};
  },[aircraftList,modal]);
+ // 0.60.0 — بطاقة الامتثال تعلن حكم الانطباق أيضًَا (خصوصًا MSN غير المسجل)
+ const modalScope=useMemo(()=>{
+  if(!complianceModal)return null;
+  const d=allDirectives.find(x=>x.id===complianceModal.directiveId);
+  if(!d)return null;
+  const p=aircraftList.find(x=>x.id===complianceModal.aircraftId);
+  const verdict=adEffectivity(d,{data:{model:p?.model||'',msn:p?.msn||''}});
+  return verdict.applicable&&!verdict.unverified?null:verdict;
+ },[allDirectives,aircraftList,complianceModal]);
 
  return <div className="panel"><div className="sectionhead"><div><h2>التوجيهات الإلزامية (AD/SB)</h2><p>تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.</p></div>
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
@@ -459,6 +476,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    <option value="all">كل الحالات</option>
    <option value="compliant">ممتثل</option><option value="in_progress">قيد التنفيذ</option><option value="overdue">متجاوز الموعد</option><option value="due_soon">قريب الاستحقاق</option><option value="not_applicable">غير منطبق</option><option value="pending">بانتظار التصنيف</option>
   </select>
+  <select aria-label="تصفية الانطباق" value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">كل الانطباقات</option><option value="in">داخل النطاق</option><option value="out">خارج النطاق</option><option value="unverified">MSN غير مسجل</option></select>
   <select aria-label="تركيز على طائرة" value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}><option value="all">كل الطائرات</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
   <select aria-label="ترتيب" value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">الأقرب موعدًا</option><option value="number">رقم التوجيه</option><option value="subject">الموضوع</option></select>
  </div>
@@ -520,7 +538,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label className="ad-wide">طريقة الامتثال *<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </div>
  </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?'جارٍ الحفظ…':modal.id?'حفظ التغييرات':'حفظ التوجيه'}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>إلغاء</button></div></form></section></div>}
- {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={`امتثال ${complianceModal.directiveNumber} للطائرة ${complianceModal.aircraftName}`}><div className="sectionhead"><div><h2>امتثال التوجيه {complianceModal.directiveNumber}</h2><p className="hint">الطائرة: <span className="mono">{complianceModal.aircraftName}</span></p></div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
+ {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={`امتثال ${complianceModal.directiveNumber} للطائرة ${complianceModal.aircraftName}`}><div className="sectionhead"><div><h2>امتثال التوجيه {complianceModal.directiveNumber}</h2><p className="hint">الطائرة: <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">الانطباق: {modalScope.reason}</p>}</div><button type="button" className="iconbutton" aria-label="إغلاق" onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>
  <div className="formgrid">

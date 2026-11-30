@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "project": "AeroPlan",
-  "release": "0.54.0",
-  "updatedAt": "2026-11-30T14:40:00.000Z",
+  "release": "0.60.0",
+  "updatedAt": "2026-11-30T16:20:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "airworthiness-directives-msn-effectivity-0.60.0",
+  "currentPhase": "release-0.60.0-ad-completion",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -512,6 +512,23 @@
       "at": "2026-11-30T14:40:00.000Z",
       "limitations": "Release version not bumped (release.json stays 0.59.0) because package.json/package-lock.json carry uncommitted Exa changes. No browser/visual check of the screen and no Windows/Docker target run in this environment; four-eyes approval of the pre-save scope review remains out of scope.",
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 35,
+      "id": "release-0.60.0-ad-completion-exa-removal",
+      "title": "إزالة Exa وإكمال P1.6 (تصفية الانطباق وعمود الانطباق في ملف السلطة) وإصدار 0.60.0 عبر package/release/compose/openapi",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/fleet-compliance.ts (scopeOf + الانطباق column), app/components/AirworthinessDirectives.tsx (scopeFilter + modal scope line), tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs (129 checks), CHANGELOG.md, release.json, package.json, package-lock.json, compose.yaml, docs/openapi.json, docs/COMPETITIVE_ROADMAP_AR.md (P1.6), docs/IMPLEMENTATION_PROGRESS_AR.md (round 18)",
+      "testFiles": [
+        "tests/airworthiness-directives.integration.mjs",
+        "tests/airworthiness-directives-modal.integration.mjs",
+        "selfhost/http.test.mjs"
+      ],
+      "results": "Exa removed from source, dependencies and lockfile (npm prune; no remaining importer). AD suites pass (modal contract 129 checks); tsc clean; lint baseline unchanged 3247/193; consistency reports 0.60.0 across package.json/release.json/compose.yaml; openapi regenerated at 0.60.0 (97 operations/53 paths) and check:api-spec current; db-seam 0 direct/50 facade with 24 tenant-scoped tables; npm run build:docker passed; selfhost/http.test.mjs 313 checks passed.",
+      "at": "2026-11-30T16:20:00.000Z",
+      "limitations": "No browser/visual acceptance of the AD screen and no Windows/Docker target run here. Exa removal is unverified by runtime tests because no module imported it (verified by exhaustive search). npm prune affected the development tree only; previously published images keep their old tag until rebuilt.",
+      "finalOperationalAcceptance": "pending"
     }
   ],
   "pending": [
@@ -716,7 +733,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "The AD screen now applies directives by model and MSN with a pre-save effectivity review; no browser visual check was possible here and the release version stays 0.59.0. Next candidates: browser acceptance of the AD screen on the target host, roadmap P1.3 (signed record chain) or P1.4 (migration tooling), and PostgreSQL Stage B when a real server is available.",
+  "nextAction": "Release 0.60.0 is built and consistent with the AD scope work and the Exa removal. Next: browser acceptance of the AD screen on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",
@@ -2299,6 +2316,31 @@
       "delivered": "AD screen and add-directive form now model effectivity at the airframe serial level within the published model scope: optional MSN from/to validation on client and server, a live pre-save effectivity review against the operating fleet, an early duplicate-number warning, a cumulative 30/60/90-day workload horizon, out-of-scope cells excluded from the compliance summary and next-due with an explicit reason badge, an unverified-MSN indicator, and an MSN column in the regulator CSV export.",
       "automatedChecks": "Both airworthiness-directive suites, strict TypeScript, ESLint ratchet, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
       "limitations": "No browser/visual acceptance of the screen here, no Windows/Docker target run, and the release version stays 0.59.0 because package.json/package-lock.json hold uncommitted Exa changes."
+    },
+    {
+      "id": "release-0.60.0-ad-completion-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T16:20:00.000Z",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (round 18), docs/COMPETITIVE_ROADMAP_AR.md (P1.6 + 4.1), CHANGELOG.md, release.json, docs/openapi.json",
+      "environment": {
+        "runtime": "node v24 / Linux cloud worktree / SQLite",
+        "note": "automated suites, consistency/spec gates and production build executed here; browser and Windows/Docker checks not available"
+      },
+      "commandsExecuted": [
+        "rm lib/exa-search.ts .env.example; git checkout -- package.json package-lock.json .gitignore; npm prune -> exa-js no longer installed",
+        "node tests/airworthiness-directives.integration.mjs -> PASS (CSV scope verdict)",
+        "node tests/airworthiness-directives-modal.integration.mjs -> PASS (129 checks, scope filter)",
+        "npx tsc --noEmit -> clean",
+        "node scripts/lint-baseline.mjs -> 3247 errors / 193 warnings (baseline unchanged)",
+        "node scripts/check-consistency.mjs -> 0.60.0 consistent across package.json/release.json/compose.yaml",
+        "npm run api:spec; npm run check:api-spec -> 97 operations / 53 paths, version 0.60.0, current",
+        "node scripts/db-seam.mjs -> 0 direct / 50 facade, tenant scope 24 tables",
+        "npm run build:docker -> passed",
+        "node selfhost/http.test.mjs -> 313 production HTTP checks passed"
+      ],
+      "delivered": "Removed the untracked Exa integration entirely (module, dependency, lockfile entries, env example, ignore exception) so the committed tree matches its lockfile. Finished the P1.6 AD scope across the remaining aspects: the regulator CSV now states each cell effectivity verdict with its reason, the toolbar can focus on in-scope/out-of-scope/unregistered-MSN work, the compliance card announces effectivity when manual verification is needed, and the release was bumped to 0.60.0 with consistent package/release/compose/openapi metadata and a CHANGELOG entry.",
+      "automatedChecks": "AD integration and modal suites, strict TypeScript, ESLint ratchet, consistency and API-spec gates, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
+      "limitations": "No browser/visual acceptance and no Windows/Docker target run in this environment; Exa removal has no runtime test because nothing imported it."
     }
   ],
   "lastRecovery": {

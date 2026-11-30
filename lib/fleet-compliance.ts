@@ -406,8 +406,15 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
  const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
  const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
+ // 0.60.0 — the regulator package states the effectivity verdict, not just the MSN value:
+ // an out-of-scope tail must be auditable without re-deriving the model/MSN rule outside the system.
+ const scopeOf=(directive:AdScopeDirective,id:string)=>{
+  const verdict=adEffectivity(directive,{data:{model:modelOf(id),msn:serialOf(id)}});
+  if(!verdict.applicable)return 'خارج النطاق — '+verdict.reason;
+  return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
+ };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','MSN','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -418,7 +425,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
-    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),serialOf(cell.aircraft?.id),
+    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
     comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
    ].map(csvCell).join(','));

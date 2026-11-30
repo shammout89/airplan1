@@ -249,6 +249,9 @@ assert.ok(csv.includes('رقم التوجيه'));
 assert.ok(csv.includes('فاصل الساعات'));assert.ok(csv.includes('فاصل الدورات')); // 0.56.0 counter columns
 assert.ok(csv.includes('ساعات عند الامتثال'));assert.ok(csv.includes('دورات عند الامتثال'));
 assert.ok(csv.includes('MSN'));assert.ok(csv.includes('1500'),'regulator CSV carries the airframe serial');
+assert.ok(csv.includes('الانطباق'));assert.ok(csv.includes('داخل النطاق'),'regulator CSV states the effectivity verdict');
+const csvOut=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-901',directiveType:'ad',applicableModels:[],msnFrom:2000,msnTo:3000}},aircraft:[{aircraft:{id:'p1'},compliance:null,forecast:{}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+assert.ok(csvOut.includes('خارج النطاق — MSN 1500 خارج مجال 2000–3000'),'out-of-scope tail is exported with its reason');
 assert.ok(csv.includes('JY-TEST'));
 assert.ok(csv.includes('"تم الفحص, OK"')); // ASCII comma is quoted
 assert.ok(csv.includes('ممتثل'));
