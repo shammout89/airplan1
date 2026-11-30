@@ -21,7 +21,7 @@ export class LocalAuth{
  CREATE TABLE IF NOT EXISTS _local_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires INTEGER NOT NULL,created INTEGER NOT NULL);
  CREATE TABLE IF NOT EXISTS _local_enrollment(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires INTEGER NOT NULL,created_by TEXT NOT NULL);
  CREATE TABLE IF NOT EXISTS _local_login_limits(key TEXT PRIMARY KEY,failures INTEGER NOT NULL,window_start INTEGER NOT NULL,blocked_until INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_auth_audit(id TEXT PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL);`)}
+ CREATE TABLE IF NOT EXISTS _local_auth_audit(id TEXT PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL);`);this.pendingLogins=new Map()}
  #first(sql,...args){return this.db.prepare(sql).bind(...args).first()}
  async #all(sql,...args){return (await this.db.prepare(sql).bind(...args).all()).results}
  #run(sql,...args){return this.db.prepare(sql).bind(...args).run()}
@@ -33,12 +33,40 @@ export class LocalAuth{
  async membership(id){const exists=await this.#first("SELECT 1 FROM sqlite_master WHERE type='table' AND name='members'");if(!exists)return null;const row=await this.#first("SELECT * FROM members WHERE workspace_id='maintenance-department' AND user_id=?",id);return row??undefined}
  async blocked(email,ip){const now=Date.now();for(const key of ['email:'+email+'|'+ip,'ip:'+ip]){const row=await this.#first('SELECT blocked_until FROM _local_login_limits WHERE key=?',hash(key));if((row?.blocked_until||0)>now)return true}return false}
  async failure(email,ip){const now=Date.now();for(const [key,maximum] of [['email:'+email+'|'+ip,10],['ip:'+ip,100]]){const id=hash(key),old=await this.#first('SELECT * FROM _local_login_limits WHERE key=?',id),within=old&&now-old.window_start<15*60*1000,failures=within?old.failures+1:1,start=within?old.window_start:now;await this.#run('INSERT INTO _local_login_limits VALUES(?,?,?,?) ON CONFLICT(key) DO UPDATE SET failures=excluded.failures,window_start=excluded.window_start,blocked_until=excluded.blocked_until',id,failures,start,failures>=maximum?now+15*60*1000:0)}}
- async login(email,password,ip,otp=''){
+ // Two-step sign-in. The password step never creates a session for an account
+ // that enrolled a second factor: it only issues a short-lived pending token.
+ async loginStart(email,password,ip){
   email=emailAddress(email);if(await this.blocked(email,ip))throw Error('محاولات كثيرة؛ أعد المحاولة بعد 15 دقيقة');
   const user=await this.#first('SELECT * FROM _local_users WHERE email=?',email),correct=await verifyPassword(password,user?.password),member=user?await this.membership(user.id):null;
   if(!user||!user.password||!correct||!user.enabled||member?.state!=='active'){await this.failure(email,ip);return null}
-  const result=await this.transaction(async()=>{const latest=await this.#first('SELECT password,enabled FROM _local_users WHERE id=?',user.id);if(latest?.password!==user.password||!latest.enabled||(await this.membership(user.id))?.state!=='active')return null;if((await this.mfa.state(user.id)).enabled&&!(await this.mfa.consume(user.id,otp)))return null;const token=randomBytes(32).toString('hex'),now=Date.now();await this.#run('DELETE FROM _local_sessions WHERE expires<=?',now);await this.#run('INSERT INTO _local_sessions VALUES(?,?,?,?)',hash(token),user.id,now+8*60*60*1000,now);await this.#run('DELETE FROM _local_login_limits WHERE key=?',hash('email:'+email+'|'+ip));await this.audit(user.id,'login',user.id);return {token,user:await this.user(user.id),needsMFASetup:await this.requiresMFA(user.id)&&!(await this.mfa.state(user.id)).enabled}});
+  if((await this.mfa.state(user.id)).enabled){
+   // The pending step lives only in this process: no schema change, no stored
+   // secret, and a restart simply sends the user back to the password screen.
+   const token=randomBytes(32).toString('hex'),now=Date.now();this.#prunePending(now);
+   for(const [key,value] of this.pendingLogins)if(value.userId===user.id)this.pendingLogins.delete(key);
+   if(this.pendingLogins.size>=1000){const oldest=[...this.pendingLogins].sort((a,b)=>a[1].expires-b[1].expires)[0];if(oldest)this.pendingLogins.delete(oldest[0])}
+   this.pendingLogins.set(hash(token),{userId:user.id,expires:now+5*60*1000});
+   return {pending:token,user:{id:user.id,email:user.email,name:user.name},requiresMFA:true,expiresAt:new Date(now+5*60*1000).toISOString()};
+  }
+  const result=await this.transaction(async()=>{const latest=await this.#first('SELECT password,enabled FROM _local_users WHERE id=?',user.id);if(latest?.password!==user.password||!latest.enabled||(await this.membership(user.id))?.state!=='active'||(await this.mfa.state(user.id)).enabled)return null;return this.#signIn(user,'login',email,ip)});
   if(!result)await this.failure(email,ip);return result;
+ }
+ #prunePending(now){for(const [key,value] of this.pendingLogins)if(value.expires<=now)this.pendingLogins.delete(key)}
+ async pendingLogin(token){if(!/^[a-f0-9]{64}$/.test(String(token||'')))return null;this.#prunePending(Date.now());const entry=this.pendingLogins.get(hash(token));if(!entry)return null;const user=await this.user(entry.userId);return user?.enabled&&(await this.membership(user.id))?.state==='active'?{user,expiresAt:new Date(entry.expires).toISOString()}:null}
+ async loginOTP(token,otp,ip){
+  const pending=await this.pendingLogin(token);if(!pending)return null;
+  if(await this.blocked(pending.user.email,ip))throw Error('محاولات كثيرة؛ أعد المحاولة بعد 15 دقيقة');
+  const result=await this.transaction(async()=>{const latest=await this.#first('SELECT enabled FROM _local_users WHERE id=?',pending.user.id);if(!latest?.enabled||(await this.membership(pending.user.id))?.state!=='active'||!(await this.mfa.consume(pending.user.id,otp)))return null;this.pendingLogins.delete(hash(token));return this.#signIn(pending.user,'login',pending.user.email,ip)});
+  if(!result)await this.failure(pending.user.email,ip);return result;
+ }
+ async #signIn(user,action,email,ip){const token=randomBytes(32).toString('hex'),now=Date.now();await this.#run('DELETE FROM _local_sessions WHERE expires<=?',now);await this.#run('INSERT INTO _local_sessions VALUES(?,?,?,?)',hash(token),user.id,now+8*60*60*1000,now);await this.#run('DELETE FROM _local_login_limits WHERE key=?',hash('email:'+email+'|'+ip));await this.audit(user.id,action,user.id);return {token,user:await this.user(user.id),needsMFASetup:await this.requiresMFA(user.id)&&!(await this.mfa.state(user.id)).enabled}}
+ // Kept for callers that already hold the second factor in the same call.
+ async login(email,password,ip,otp=''){
+  const started=await this.loginStart(email,password,ip);
+  if(!started)return null;
+  if(!started.pending)return started;
+  if(!otp){await this.failure(started.user.email,ip);return null}
+  return this.loginOTP(started.pending,otp,ip);
  }
  async mfaRoles(){return JSON.parse(await this.#first("SELECT value FROM _local_auth_meta WHERE key='mfa_required_roles'").then(row=>row?.value||'[]'))}
  async requiresMFA(userId){return (await this.mfaRoles()).includes((await this.membership(userId))?.role)}

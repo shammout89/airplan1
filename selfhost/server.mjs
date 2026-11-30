@@ -38,7 +38,10 @@ function page(title,content,error='',authenticated=false){
   *{box-sizing:border-box}body{margin:0;background:#f3f6fa;color:#15253d;font:16px/1.8 system-ui,sans-serif}main{max-width:920px;margin:5vh auto;padding:28px}.brand{font-size:26px;font-weight:800;color:#12584b}h1{font-size:25px;margin:8px 0 20px}h2{font-size:19px}section{background:white;border:1px solid #dce5eb;border-radius:16px;padding:24px;margin:18px 0}form{display:grid;gap:15px;max-width:490px}label{display:grid;gap:5px;font-weight:600}input,select,button{font:inherit;border:1px solid #bccbd6;border-radius:8px;padding:10px;min-width:0}input{direction:ltr;text-align:start;width:100%}input[name=name]{direction:rtl}button{background:#12584b;color:white;border:0;cursor:pointer}a{color:#126655}nav{display:flex;gap:20px;flex-wrap:wrap}.auth-actions{display:flex;gap:12px;flex-wrap:wrap}summary{cursor:pointer;font-weight:700}.muted{color:#5c6b7e;font-size:14px}.error{background:#fff0ef;color:#9c2b20;padding:12px;border-radius:8px}.success{background:#edf9f2;border:1px solid #b5deca;padding:16px;border-radius:10px;overflow-wrap:anywhere}.link{direction:ltr;text-align:left;display:block;word-break:break-all}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:right;border-bottom:1px solid #e0e8ee;padding:10px}td form{display:block}td button{padding:6px 10px;font-size:13px}.table{overflow:auto}@media(max-width:600px){main{padding:16px;margin:0}section{padding:18px}}.mfa-scan{margin:20px 0;text-align:center;max-width:340px}.mfa-qr{display:block;width:320px;max-width:100%;height:auto;background:white;margin:0 auto}.mfa-scan figcaption{font-size:14px;color:#5c6b7e;margin:10px 0}.mfa-manual{margin:20px 0;padding:14px;border:1px solid #dce5eb;border-radius:10px}.mfa-manual strong{overflow-wrap:anywhere}:focus-visible{outline:3px solid #3187cc;outline-offset:3px}
   </style><main><div class="brand" dir="ltr">AeroPlan</div><h1>${escape(title)}</h1>${error?`<p class="error" role="alert">${escape(error)}</p>`:''}${content}<p class="muted">تخطيط صيانة الطائرات · النسخة المحلية ${SELFHOST_VERSION}</p></main>${authenticated?'<script type="module" src="/auth/session-page.js"></script>':''}</html>`;
 }
-const loginPage=(error,ssoEnabled)=>page('تسجيل الدخول',`<section><form method="post" action="/auth/login">${input('email','البريد الإلكتروني','email','maxlength="200" autocomplete="username"')}${password('password','كلمة المرور','current-password')}${otp(false)}${button('دخول النظام')}</form>${ssoEnabled?'<p class="auth-actions"><a href="/auth/sso/start">الدخول الموحّد للمؤسسة (SSO)</a></p>':''}</section><p class="muted">يُنشئ مالك المساحة حسابات الدخول من الإعدادات ← المستخدمون والصلاحيات.</p>`,error);
+// Step one asks for the two values every account has. A second-factor field is
+// never rendered here: only accounts that enrolled a code see step two.
+const loginPage=(error,ssoEnabled,email='')=>page('تسجيل الدخول',`<section><form method="post" action="/auth/login">${input('email','اسم المستخدم (البريد الإلكتروني)','email',`maxlength="200" autocomplete="username" value="${escape(email)}"`)}${password('password','الرقم السري','current-password')}${button('متابعة')}</form>${ssoEnabled?'<p class="auth-actions"><a href="/auth/sso/start">الدخول الموحّد للمؤسسة (SSO)</a></p>':''}</section><p class="muted">إن كان حسابك مربوطًا برمز دخول إضافي فستظهر لك خطوة ثانية لإدخاله. يُنشئ مالك المساحة حسابات الدخول من الإعدادات ← المستخدمون والصلاحيات.</p>`,error);
+const loginCodePage=(email,error)=>page('رمز الدخول',`<section><p>الحساب <span dir="ltr">${escape(email)}</span> محمي برمز دخول إضافي. أدخل الرمز الظاهر في تطبيق المصادقة، أو أحد رموز الاسترداد الاحتياطية.</p><form method="post" action="/auth/login/code"><input type="hidden" name="email" value="${escape(email)}"><label>رمز الدخول<input name="otp" type="text" autocomplete="one-time-code" maxlength="80" required autofocus inputmode="numeric"></label>${button('تأكيد الدخول')}</form><p class="muted">الرمز صالح لاستخدام واحد. إن لم يظهر لديك رمز فتوقف عن المحاولة وتواصل مع مالك المساحة.</p><a href="/auth/login">العودة إلى اسم المستخدم والرقم السري</a></section>`,error);
 const activatePage=(token,error)=>page('تفعيل الحساب',`<section><p>اختر كلمة مرور لحسابك. رابط التفعيل صالح لمرة واحدة ولمدة 24 ساعة.</p><form method="post" action="/auth/activate"><input type="hidden" name="token" value="${escape(token)}">${password('password','كلمة المرور')}${password('confirm','تأكيد كلمة المرور')}${button('تفعيل الحساب')}</form></section><a href="/auth/login">العودة لتسجيل الدخول</a>`,error);
 const accountPage=(user,isOwner,error)=>page('حسابي',`
 <nav><a href="/">العودة للنظام</a><a href="/auth/mfa">المصادقة الإضافية</a>${isOwner?'<a href="/?settings=team">المستخدمون والصلاحيات</a><a href="/auth/audit">فحص التدقيق الموقع</a>':''}</nav>
@@ -118,6 +121,8 @@ export async function startServer(options={}){
   const sso=new SSOStore(db,{dataDir:options.dataDir||runtime.directory||'data'});await sso.init();sso.publicOrigin=publicURL.origin;
   const scim=new SCIMService(db,{auth});
   const cookie=token=>`aeroplan_session=${token}; HttpOnly; SameSite=Strict; Path=/; Max-Age=${token?28800:0}${publicURL.protocol==='https:'?'; Secure':''}`;
+  const pendingCookie=token=>`aeroplan_login=${token}; HttpOnly; SameSite=Strict; Path=/auth; Max-Age=${token?300:0}${publicURL.protocol==='https:'?'; Secure':''}`;
+  const jarCookie=(req,name)=>{const found=String(req.headers.cookie||'').split(';').map(value=>value.trim()).filter(value=>value.startsWith(name+'='));return found.length===1?found[0].slice(name.length+1):''};
   const wantsJSON=req=>String(req.headers.accept||'').includes('application/json');
   const finishLogout=(req,res,session,all)=>{
     res.setHeader('Set-Cookie',cookie(''));
@@ -262,15 +267,30 @@ export async function startServer(options={}){
             json(res,404,{error:'الإجراء غير موجود'});return;
           }catch(e){html(res,400,ssoPage({config:await sso.config(),tokens:await scim.tokens(),callbackURL:sso.redirectURI(),error:String(e.message).slice(0,300)}));return}
         }
-        if(url.pathname==='/auth/login'||url.pathname==='/auth/activate'||url.pathname==='/auth/password'){
+        if(url.pathname==='/auth/login'||url.pathname==='/auth/login/code'||url.pathname==='/auth/activate'||url.pathname==='/auth/password'){
           // Bound memory use for password hashing instead of admitting an unbounded queue.
           if(expensive>=2){json(res,429,{error:'الخادم مشغول؛ أعد المحاولة بعد قليل'});return}
           expensive++;
           try{
+            const ip=req.socket.remoteAddress||'local';
             if(url.pathname==='/auth/login'){
-              const signed=await auth.login(form.email,form.password,req.socket.remoteAddress||'local',form.otp);
-              if(!signed){html(res,401,loginPage('بيانات الدخول غير صحيحة أو العضوية غير مفعّلة'));return}
-              res.setHeader('Set-Cookie',cookie(signed.token));redirect(res,signed.needsMFASetup?'/auth/mfa':'/');return;
+              const started=await auth.loginStart(form.email,form.password,ip);
+              if(!started){html(res,401,loginPage('اسم المستخدم أو الرقم السري غير صحيح، أو الحساب غير مفعّل'));return}
+              if(!started.pending){res.setHeader('Set-Cookie',cookie(started.token));redirect(res,started.needsMFASetup?'/auth/mfa':'/');return}
+              if(form.otp){
+                const signed=await auth.loginOTP(started.pending,form.otp,ip);
+                if(!signed){html(res,401,loginCodePage(started.user.email,'رمز الدخول غير صحيح أو مستخدم'));return}
+                res.setHeader('Set-Cookie',[cookie(signed.token),pendingCookie('')]);redirect(res,signed.needsMFASetup?'/auth/mfa':'/');return;
+              }
+              res.setHeader('Set-Cookie',pendingCookie(started.pending));
+              html(res,200,loginCodePage(started.user.email,''));return;
+            }
+            if(url.pathname==='/auth/login/code'){
+              const token=jarCookie(req,'aeroplan_login'),pending=await auth.pendingLogin(token);
+              if(!pending){res.setHeader('Set-Cookie',pendingCookie(''));html(res,400,loginPage('انتهت خطوة التحقق أو أُلغي طلب الدخول؛ أعد إدخال اسم المستخدم والرقم السري'));return}
+              const signed=await auth.loginOTP(token,form.otp,ip);
+              if(!signed){html(res,401,loginCodePage(pending.user.email,'رمز الدخول غير صحيح أو مستخدم'));return}
+              res.setHeader('Set-Cookie',[cookie(signed.token),pendingCookie('')]);redirect(res,signed.needsMFASetup?'/auth/mfa':'/');return;
             }
             if(url.pathname==='/auth/activate'){
               await auth.activate(form.token,matchingPasswords(form));
@@ -281,7 +301,8 @@ export async function startServer(options={}){
             finishLogout(req,res,session,true);return;
           }catch(e){
             if(wantsJSON(req))json(res,400,{error:e.message});
-            else if(url.pathname==='/auth/login')html(res,400,loginPage(e.message));
+            else if(url.pathname==='/auth/login')html(res,400,loginPage(e.message,'',form.email));
+            else if(url.pathname==='/auth/login/code')html(res,400,loginCodePage(form.email,e.message));
             else if(url.pathname==='/auth/activate')html(res,400,activatePage(form.token,e.message));
             else html(res,400,accountPage(user,user?.id===(await auth.owner()).id,e.message));
             return;
