@@ -1843,3 +1843,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - evidenceVersionIds أُزيل من بيانات lease_contract (normalizeLease) ومن leaseFormDefaults.
 - تحقق: tsc --noEmit ✅، npm run build ✅، tests/lease.test.mjs 60/60 ✅، check:consistency 0.62.0 ✅.
 - ملاحظة: evidenceVersionIds يبقى في أشكال السجلات الأخرى (Technical, Registers, ...) لربط مستندات المكتبة (AMP/MPD/إجراءات) لأغراض التدقيق؛ إزالته من جميع الشاشات تغيير أوسع خارج نطاق هذا التسليم.
+
+## 2026-12-01 — تصنيفات المرفقات per-model (جميع النماذج)
+
+- `ATTACHMENT_MODELS` (36 نموذجًا) في `lib/attachment-categories.ts`: مفاتيح + تسميات عربية (الطائرات، المهام، الرحلات، الأعطال، المتطلبات الفنية، التوجيهات، المكونات/المحركات، الشهادات، عقود الإيجار، المستندات، المواد، المخزون، التجميعات، حزم العمل، بطاقات العمل، التصحيحات، التأجيل، التمديدات، تسامحات الاستحقاق، الإصلاح، الجودة، الهندسة، التخطيط، الموثوقية، البرامج، التنفيذ، …).
+- Configuration: تبويب «تصنيفات المرفقات» يعرض أولًا **مُنتقى نموذج** (Model) ثم قائمة التصنيفات لذلك النموذج (per-model, code=model key). القيم الافتراضية (defaultAttachmentCategoryItems) تُطبَّق فقط لـ `lease_contract`.
+- توافق: التصنيفات القديمة `code='list'` تُقرأ كـ fallback لـ `lease_contract` (Leasing + API).
+- Leasing/API: تحميل `attachment_categories` بـ code `lease_contract` مع fallback `list`.
+- التحقق: tsc --noEmit ✅، npm run build ✅.
+- متبقي: ربط رفع المرفقات (UI+API) في النماذج غير lease_contract (البنية/التعريف جاهز).

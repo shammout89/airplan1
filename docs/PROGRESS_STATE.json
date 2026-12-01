@@ -771,7 +771,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Attachment categories (managed list, 60 max) added for lease contracts: settings kind + Configuration tab + category-aware upload with per-category extension/size constraints; evidenceVersionIds removed from lease_contract. Verified: tsc clean, production build passed, lease unit 60/60, consistency 0.62.0. Browser/Windows acceptance still pending.",
+  "nextAction": "Attachment categories now per-model (36 models) in Configuration with model selector; lease_contract keeps defaults and upload UI. Other models defined but upload UI pending. Verified tsc + build. Next: wire upload UI/API per model incrementally, or browser/Windows acceptance.",
   "checkpoints": [
     {
       "id": "release-0.61.0-lease-settlement",

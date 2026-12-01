@@ -27,6 +27,44 @@ export const DEFAULT_ATTACHMENT_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'png', 'jpg
 
 export const ALLOWED_ATTACHMENT_EXTENSIONS = ['pdf', 'docx', 'xlsx', 'png', 'jpg', 'jpeg', 'gif', 'bmp', 'tiff', 'txt', 'csv', 'zip', 'rar', '7z'];
 
+export const ATTACHMENT_MODELS: {key:string;label:string}[] = [
+ {key:'aircraft',label:'الطائرات'},
+ {key:'task',label:'المهام (الصيانة)'},
+ {key:'flight',label:'الرحلات'},
+ {key:'defect',label:'الأعطال والمؤجلات'},
+ {key:'technical_revision',label:'المتطلبات الفنية — إصدار'},
+ {key:'applicability',label:'المتطلبات الفنية — انطباق'},
+ {key:'technical_execution',label:'المتطلبات الفنية — تنفيذ'},
+ {key:'airworthiness_directive',label:'التوجيهات (Airworthiness Directives)'},
+ {key:'component',label:'المكونات (المحركات/APU)'},
+ {key:'movement',label:'حركات المكونات'},
+ {key:'unit_service',label:'صيانة وعمرة الوحدات'},
+ {key:'unit_correction',label:'تصحيح عدادات الوحدات'},
+ {key:'unit_classification',label:'تصنيف المحركات/APU'},
+ {key:'unit_usage',label:'استخدام المحركات/APU'},
+ {key:'certificate',label:'الشهادات'},
+ {key:'lease_contract',label:'عقود الإيجار'},
+ {key:'document',label:'المستندات'},
+ {key:'material',label:'طلبات المواد'},
+ {key:'inventory',label:'المخزون'},
+ {key:'stock_move',label:'حركات المخزون'},
+ {key:'assembly',label:'التجميعات'},
+ {key:'package',label:'حزم العمل'},
+ {key:'manual_execution',label:'بطاقات العمل (Manual Execution)'},
+ {key:'correction_request',label:'طلبات التصحيح'},
+ {key:'deferral',label:'التأجيل (Deferral)'},
+ {key:'deferral_extension',label:'تمديد التأجيل'},
+ {key:'defect_extension',label:'تمديد العطل'},
+ {key:'schedule_variation',label:'تسامحات الاستحقاق'},
+ {key:'rectification',label:'الإصلاح وإغلاق العطل'},
+ {key:'quality',label:'الجودة'},
+ {key:'engineering',label:'الهندسة'},
+ {key:'planning',label:'التخطيط (Forecast/Packages/Resources)'},
+ {key:'reliability',label:'الموثوقية'},
+ {key:'program',label:'البرامج (Programs)'},
+ {key:'execution',label:'التنفيذ (Execution)'},
+];
+
 export const CUSTOM_ATTACHMENT_CATEGORY_PATTERN = /^custom_[A-Za-z0-9_-]{1,40}$/;
 
 export const defaultAttachmentCategoryItems: AttachmentCategoryItem[] = [];

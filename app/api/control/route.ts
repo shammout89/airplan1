@@ -84,7 +84,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   if(!env.BUCKET)throw Error('خدمة تخزين الملفات غير متاحة');
   const created:{versionId:string;name:string;size:number;type:string;digest:string;uploadedAt:string;categoryId?:string;categoryName?:string}[]=[];
   const now=new Date().toISOString();
-  const categories=attachmentCategoriesFromSetting(await currentSetting(db,a.scope,'attachment_categories','list')||undefined);
+  const categories=attachmentCategoriesFromSetting((await currentSetting(db,a.scope,'attachment_categories','lease_contract'))||(await currentSetting(db,a.scope,'attachment_categories','list'))||undefined);
   const catById=new Map(categories.map((c)=>[c.id,c]));
   const mimeMap:Record<string,string>={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',gif:'image/gif',bmp:'image/bmp',tiff:'image/tiff',txt:'text/plain',csv:'text/csv',zip:'application/zip',rar:'application/x-rar-compressed','7z':'application/x-7z-compressed'};
   const allowed=['pdf','docx','xlsx','png','jpg','jpeg','gif','bmp','tiff','txt','csv','zip','rar','7z'];

@@ -32,7 +32,8 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   const [c,st,l,s]=loaded as [ControlPayload,ControlPayload,LeasingPayload,SettingsPayload];
   if(!control.ok)throw Error(c.error);if(!statements.ok)throw Error(st.error);if(!leasing.ok)throw Error(l.error);if(!settings.ok)throw Error(s.error);
   setData(c);setReport(l);setSettlementRows(st.items||[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
-  setAttachmentCategories(attachmentCategoriesFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='attachment_categories'&&x.code==='list')));
+  const acSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='attachment_categories'&&(x.code==='lease_contract'||x.code==='list'));
+  setAttachmentCategories(attachmentCategoriesFromSetting(acSetting));
  }
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function reload(){await load();await onChanged?.()}
