@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.62.0",
-  "updatedAt": "2026-12-01T12:37:37.000Z",
+  "updatedAt": "2026-12-01T12:55:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -588,6 +588,31 @@
       "at": "2026-12-01T12:37:37.000Z",
       "limitations": "No browser/visual pixel check; DOM/CSS simulation with production components and CSS. No Windows/Docker target run.",
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 38,
+      "id": "attachment-categories-per-model-backend-sync",
+      "title": "إصلاح تزامن backend لتصنيفات المرفقات (per-model) وprior version protection",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "lib/settings.ts, app/api/settings/route.ts, tests/lease-lessor-sync.integration.mjs, tests/lease-settlement-ui.integration.mjs, tests/settings-ui.test.mjs, tests/settings-upgrade.test.mjs",
+      "testFiles": [
+        "tests/lease-lessor-sync.integration.mjs",
+        "tests/lease-settlement-ui.integration.mjs",
+        "tests/settings-ui.test.mjs",
+        "tests/settings-upgrade.test.mjs"
+      ],
+      "results": {
+        "typescript": "passed (npx tsc --noEmit)",
+        "productionBuild": "passed (npm run build)",
+        "leaseLessorSyncChecks": 78,
+        "leaseSettlementUiChecks": 41,
+        "settingsUiChecks": 56,
+        "settingsUpgradeChecks": 17
+      },
+      "at": "2026-12-01T12:55:00.000Z",
+      "limitations": "No browser/visual pixel check; no Windows/Docker target run. Fix addresses backend validation/prior protection only; upload UI for non-lease models remains incremental.",
+      "finalOperationalAcceptance": "pending"
     }
   ],
   "pending": [
@@ -792,7 +817,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Attachment categories now per-model (36 models) in Configuration with model selector; lease_contract keeps defaults and upload UI. Other models defined but upload UI pending. Verified tsc + build. Next: wire upload UI/API per model incrementally, or browser/Windows acceptance.",
+  "nextAction": "Backend now accepts per-model attachment category settings and applies prior-version protection. Verified tsc + build + 78/41/56/17 checks. Next: browser/Windows acceptance or incremental per-model upload UI.",
   "checkpoints": [
     {
       "id": "release-0.61.0-lease-settlement",

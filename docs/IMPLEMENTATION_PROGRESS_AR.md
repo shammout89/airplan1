@@ -1868,3 +1868,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - الحفاظ على staging قبل الحفظ (leaseFiles/fileCategory) و78 + 41 فحص DOM/CSS (5 sections).
 - التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، `node tests/lease-lessor-sync.integration.mjs` → 78 ✅، `node tests/lease-settlement-ui.integration.mjs` → 41 ✅.
 - حدود: لا فحص بصري/متصفح، لا Windows/Docker.
+
+## 2026-12-01 — إصلاح تزامن backend لتصنيفات المرفقات (per-model)
+
+- `lib/settings.ts`: السماح بـ codes نماذج `ATTACHMENT_MODELS` (بالإضافة إلى legacy `list`) في `normalizeSetting` (attachment_categories).
+- `app/api/settings/route.ts`: تمرير prior (currentSetting) لـ attachment_categories حسب code (أو list للأنواع legacy) لتفعيل حماية «لا حذف».
+- التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، lease-lessor-sync 78 ✅، lease-settlement-ui 41 ✅، settings-ui 56 ✅، settings-upgrade 17 ✅.
+- حدود: لا فحص بصري/Windows; رفع UI للنماذج غير lease (incremental) ما زال اختياريًا.
