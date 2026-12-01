@@ -1110,3 +1110,30 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .lease-settlement{box-shadow:0 1px 2px rgba(15,23,42,.04)}
 @media(max-width:800px){.leasepanel .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}
 @media(max-width:640px){.leasepanel .stats.lease-stats{grid-template-columns:repeat(2,1fr)}}
+
+/* 0.62.0 — unified attachment categories (compact cards) */
+.lease-attachments-empty{display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px dashed var(--color-neutral-4, #cbd5e1);border-radius:8px;background:var(--color-neutral-0, #f8fafc);color:var(--color-neutral-6, #64748b);font-size:13px}
+.lease-attachments-empty strong{display:block;color:var(--color-neutral-7, #334155)}
+.lease-attachments-empty small{display:block;margin-top:2px}
+.lease-category-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-top:10px}
+.lease-cat-card{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border:1px solid var(--color-neutral-3, #e2e8f0);border-radius:9px;background:var(--color-neutral-1, #fff);transition:border-color .12s ease,box-shadow .12s ease}
+.lease-cat-card:hover{border-color:var(--color-primary-5, #3b82f6);box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.lease-cat-card.lease-cat-saved{background:var(--color-success-0, #f0fdf4);border-color:var(--color-success-2, #86efac)}
+.lease-cat-card.lease-cat-pending{background:var(--color-primary-0, #eff6ff);border-color:var(--color-primary-5, #3b82f6)}
+.lease-cat-card.lease-cat-empty{background:var(--color-neutral-0, #f8fafc)}
+.lease-cat-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.lease-cat-label{font-size:13px;color:var(--color-neutral-8, #1e293b)}
+.lease-cat-badge{font-size:11px;padding:2px 8px;border-radius:999px;font-weight:600}
+.lease-cat-badge-saved{background:var(--color-success-1, #dcfce7);color:var(--color-success-7, #166534)}
+.lease-cat-badge-pending{background:var(--color-primary-1, #dbeafe);color:var(--color-primary-7, #1d4ed8)}
+.lease-cat-badge-empty{background:var(--color-neutral-2, #e2e8f0);color:var(--color-neutral-6, #64748b)}
+.lease-cat-constraints{color:var(--color-neutral-6, #64748b);font-size:11px}
+.lease-cat-error{color:var(--color-danger-6, #dc2626);font-size:12px}
+.lease-cat-saved,.lease-cat-pending{display:flex;align-items:center;gap:6px;font-size:12px;flex-wrap:wrap}
+.lease-cat-saved a,.lease-cat-pending span.lease-attachment-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lease-cat-actions{margin-top:2px}
+.lease-upload-btn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;padding:6px 10px}
+.lease-upload-btn input[type=file]{display:none}
+.lease-attachments-legacy{margin-top:10px;padding-top:8px;border-top:1px dashed var(--color-neutral-4, #cbd5e1)}
+.lease-attachments-legacy small.hint{display:block;margin-bottom:6px}
+@media(max-width:640px){.lease-category-grid{grid-template-columns:1fr}}

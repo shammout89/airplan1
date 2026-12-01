@@ -23,6 +23,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const can=(p:string)=>permissions.includes(p);
  const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{},settlement:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[attachmentCategories,setAttachmentCategories]=useState<AttachmentCategoryItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[settleForm,setSettleForm]=useState<any>(null),[focus,setFocus]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [leaseFileCategories,setLeaseFileCategories]=useState<string[]>([]);
+ const [leaseCategoryErrors,setLeaseCategoryErrors]=useState<Record<string,string>>({});
  const [settlementRows,setSettlementRows]=useState<SettlementUiRow[]>([]);
  const [leaseFiles,setLeaseFiles]=useState<File[]>([]);
  const [leaseDragOver,setLeaseDragOver]=useState(false);
@@ -43,7 +44,8 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
  }
  function open(row?:any){
-  setError('');setMessage('');setLeaseFiles([]);setLeaseFileCategories([]);setLeaseDragOver(false);
+  setError('');setMessage('');  setLeaseFiles([]);setLeaseFileCategories([]);setLeaseCategoryErrors({});setLeaseDragOver(false);
+
   if(!row){setForm(leaseFormDefaults(data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);
   setForm({...d,id:row.id,etag:row.etag,
@@ -244,28 +246,54 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
        <h3>المستندات والملاحظات</h3>
               <div className="formgrid">
         <label className="cert-notes">ملاحظات<textarea rows={3} maxLength={2000} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
-       </div>
+       </div>
               <div className="lease-attachments">
-        <div className="lease-attachments-head"><h4>مرفقات عقد الإيجار — تصنيفات مُعرّفة (حتى 10 ملفات)</h4><small className="hint">لكل تصنيف مرفق واحد (اختياري). القيود (امتداد/حجم) لكل تصنيف تُعرّف من الإعدادات ← تهيئة النظام ← تصنيفات المرفقات.</small></div>
-        {attachmentCategories.filter(c=>c.active!==false).length===0&&<small className="hint lease-required-hint"><Paperclip size={12}/> لا توجد تصنيفات مرفقات مفعّلة. أضفها من «الإعدادات ← تهيئة النظام ← تصنيفات المرفقات» (اختياري).</small>}
-        <div className="lease-category-list">
+        <div className="lease-attachments-head"><h4>مرفقات عقد الإيجار — تصنيفات مُعرّفة</h4><small className="hint">لكل تصنيف مرفق واحد (اختياري). القيود (امتداد/حجم) لكل تصنيف تُعرّف من الإعدادات ← تهيئة النظام ← تصنيفات المرفقات.</small></div>
+        {attachmentCategories.filter(c=>c.active!==false).length===0&&(
+         <div className="lease-attachments-empty" role="status">
+          <Paperclip size={18}/>
+          <div><strong>لا توجد تصنيفات مرفقات مفعّلة لهذا النموذج.</strong><small className="hint">أضفها من «الإعدادات ← تهيئة النظام ← تصنيفات المرفقات» (اختياري). يمكن حفظ العقد بدون مرفقات.</small></div>
+         </div>
+        )}
+        <div className="lease-category-grid" role="list">
          {attachmentCategories.filter(c=>c.active!==false).map((cat:AttachmentCategoryItem)=>{
           const existing=(form.attachments||[]).find((a:any)=>a.categoryId===cat.id);
           const pendingIndex=leaseFileCategories.findIndex((cid:string)=>cid===cat.id);
           const pendingFile=pendingIndex>=0?leaseFiles[pendingIndex]:null;
-          return <div key={cat.id} className="lease-category-row">
-           <div className="lease-category-info"><strong>{cat.label}</strong><small className="hint">{cat.extensions.join(', ')} · حد {cat.maxSizeMB} م.ب.</small></div>
-           <div className="lease-category-actions">
-            {existing&&!pendingFile&&<span className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(existing.versionId)} target="_blank" rel="noreferrer">{existing.name}</a><span className="lease-attachment-size">{(Number(existing.size)/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label="إزالة المرفق" onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)})}><X size={13}/></button></span>}
-            {pendingFile&&<span className="lease-attachment-item"><FileText size={13}/><span className="lease-attachment-name">{pendingFile.name}</span><span className="lease-attachment-size">{(pendingFile.size/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label="إزالة الملف" onClick={()=>{const idx=pendingIndex;setLeaseFiles(prev=>prev.filter((_,j)=>j!==idx));setLeaseFileCategories(prev=>prev.filter((_,j)=>j!==idx))}}><X size={13}/></button></span>}
-            {!existing&&!pendingFile&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{const f=e.target.files?.[0];if(!f)return;const err=attachmentCategoryFileError(cat,f.name,f.size);if(err){setError(err);e.currentTarget.value='';return}setError('');setLeaseFiles(prev=>[...prev,f]);setLeaseFileCategories(prev=>[...prev,cat.id]);e.currentTarget.value=''}} aria-label={'رفع '+cat.label}/><Upload size={14}/> رفع</label>}
-            {(existing||pendingFile)&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{const f=e.target.files?.[0];if(!f)return;const err=attachmentCategoryFileError(cat,f.name,f.size);if(err){setError(err);e.currentTarget.value='';return}setError('');if(existing)setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)});setLeaseFiles(prev=>[...prev,f]);setLeaseFileCategories(prev=>[...prev,cat.id]);e.currentTarget.value=''}} aria-label={'استبدال '+cat.label}/><Upload size={14}/> استبدال</label>}
+          const rowError=leaseCategoryErrors[cat.id];
+          const state=existing&&!pendingFile?'saved':pendingFile?'pending':'empty';
+          const handleFile=(f:File|null,replace:boolean)=>{
+           if(!f)return;
+           const err=attachmentCategoryFileError(cat,f.name,f.size);
+           if(err){setLeaseCategoryErrors(prev=>({...prev,[cat.id]:err}));return;}
+           setLeaseCategoryErrors(prev=>{const next={...prev};delete next[cat.id];return next;});
+           if(existing&&replace)setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)});
+           setLeaseFiles(prev=>[...prev,f]);
+           setLeaseFileCategories(prev=>[...prev,cat.id]);
+          };
+          return <div key={cat.id} className={'lease-cat-card lease-cat-'+state} role="listitem">
+           <div className="lease-cat-head">
+            <strong className="lease-cat-label">{cat.label}</strong>
+            <span className={'lease-cat-badge lease-cat-badge-'+state}>{state==='saved'?'محفوظ':state==='pending'?'معلّق':'فارغ'}</span>
+           </div>
+           <small className="lease-cat-constraints">{cat.extensions.join(', ')} · حد {cat.maxSizeMB} م.ب.</small>
+           {rowError&&<small className="lease-cat-error" role="alert">{rowError}</small>}
+           {(existing&&!pendingFile)&&<div className="lease-cat-saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(existing.versionId)} target="_blank" rel="noreferrer">{existing.name}</a><span className="lease-attachment-size">{(Number(existing.size)/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label="إزالة المرفق" onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)})}><X size={13}/></button></div>}
+           {pendingFile&&<div className="lease-cat-pending"><FileText size={13}/><span className="lease-attachment-name">{pendingFile.name}</span><span className="lease-attachment-size">{(pendingFile.size/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label="إزالة الملف" onClick={()=>{const idx=pendingIndex;setLeaseFiles(prev=>prev.filter((_,j)=>j!==idx));setLeaseFileCategories(prev=>prev.filter((_,j)=>j!==idx))}}><X size={13}/></button></div>}
+           <div className="lease-cat-actions">
+            {state==='empty'&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{handleFile(e.target.files?.[0]??null,false);e.currentTarget.value=''}} aria-label={'رفع '+cat.label}/><Upload size={14}/> رفع</label>}
+            {state!=='empty'&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{handleFile(e.target.files?.[0]??null,true);e.currentTarget.value=''}} aria-label={'استبدال '+cat.label}/><Upload size={14}/> استبدال</label>}
            </div>
           </div>;
          })}
         </div>
-        {!!(form.attachments||[]).filter((a:any)=>!a.categoryId).length&&<ul className="lease-attachment-list">{(form.attachments||[]).filter((a:any)=>!a.categoryId).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)} كيلوبايت</span><button type="button" className="iconbutton" aria-label="إزالة المرفق المحفوظ" onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((x:any)=>x.versionId!==a.versionId)})}><X size={13}/></button></li>)}</ul>}
-       </div>
+        {!!(form.attachments||[]).filter((a:any)=>!a.categoryId).length&&(
+         <div className="lease-attachments-legacy">
+          <small className="hint">مرفقات بدون تصنيف (قديمة):</small>
+          <ul className="lease-attachment-list">{(form.attachments||[]).filter((a:any)=>!a.categoryId).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)} كيلوبايت</span><button type="button" className="iconbutton" aria-label="إزالة المرفق المحفوظ" onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((x:any)=>x.versionId!==a.versionId)})}><X size={13}/></button></li>)}</ul>
+         </div>
+        )}
+       </div>
        <div className="hint" style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:12}}><span><Wallet size={13}/> الرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.</span><span><Gauge size={13}/> التراكم اللاحق من دفتر الرحلات المسجل.</span><span><CalendarClock size={13}/> التوقع حتى تاريخ إعادة التسليم.</span></div>
       </div>
      </div>
