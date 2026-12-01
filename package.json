@@ -30,6 +30,8 @@
     "benchmark:docker": "node tests/load.mjs",
     "benchmark:recovery": "node tests/recovery-load.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
+    "pg:schema": "node scripts/pg-schema.mjs",
+    "check:pg-schema": "node scripts/pg-schema.mjs --verify",
     "package:release": "node scripts/package-docker-release.mjs"
   },
   "dependencies": {

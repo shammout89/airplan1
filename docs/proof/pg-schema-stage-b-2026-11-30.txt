@@ -1,0 +1,62 @@
+Stage B — PostgreSQL schema verification (2026-11-30)
+====================================================
+
+Environment
+-----------
+PostgreSQL 18.6 on x86_64-windows (local temporary cluster, port 55432, trust auth, disposable)
+Node v24.2.0 / Windows
+Database: aeroplan_stage_b (dropped and recreated by the verifier)
+
+Source
+------
+drizzle/*.sql     14 SQLite migrations, 24 tables, 29 indexes
+db/schema.ts      24 sqliteTable definitions
+
+Generated
+---------
+node scripts/pg-schema.mjs
+  -> drizzle/pg/0001_initial.sql
+  -> 24 tables, 29 translated indexes, 15 GIN indexes
+
+Mapping applied by the generator
+--------------------------------
+- every column is TEXT in SQLite (188 columns); JSON payload columns named
+  data/manifest/report/payload become JSONB and receive a GIN index
+- json_extract(data,'$.x')            -> (data::jsonb->>'x')
+- json_extract(data,'$.a.b')          -> (data::jsonb->'a'->>'b')
+- upper(trim(json_extract(...)))      -> upper(trim((data::jsonb->>'...')))
+- partial predicates (WHERE kind=...) are preserved verbatim after translation
+- backticks, PRAGMA, AUTOINCREMENT, WITHOUT ROWID and sqlite_schema never reach the file
+
+Live verification
+-----------------
+node scripts/pg-schema.mjs --verify
+  pg-schema verified on PostgreSQL: 24/24 tables, 68 indexes
+    (29 translated + 15 GIN + 24 primary-key indexes), 15 jsonb columns.
+
+Smoke query (jsonb + translated expression index)
+------------------------------------------------
+INSERT INTO extension_items(... data ...) VALUES (..., '{"type":"model","nameKey":"A320",
+  "installation":{"aircraftId":"plane-9"}}'::jsonb, ...);
+
+SELECT code, data->>'type', data->'installation'->>'aircraftId' FROM extension_items;
+  REF-1 | model | plane-9
+
+EXPLAIN (COSTS OFF) SELECT id FROM extension_items
+  WHERE workspace_id='ws-1' AND kind='aircraft_reference' AND data->>'type'='model';
+  Index Scan using aircraft_reference_name on extension_items
+    Index Cond: ((workspace_id = 'ws-1'::text) AND ((data ->> 'type'::text) = 'model'::text))
+
+Database-free gate (runs in CI)
+-------------------------------
+node tests/pg-schema.test.mjs
+  13 checks passed: 24 tables and 29 indexes covered, 15 jsonb columns with GIN,
+  JSON paths and partial predicates translated, no SQLite-only syntax.
+
+Limitations
+-----------
+- This verifies the schema and its indexes, not the application on PostgreSQL: no PG
+  driver is wired into the runtime, queries still use json_extract, and backups still copy
+  a SQLite file. Stages C (query translation) and D (pg_dump/restore) remain open.
+- Production paths on Cloudflare keep D1; running both dialects stays an explicit decision.
+- The verifier needs DATABASE_URL and psql; CI runs only the database-free gate.

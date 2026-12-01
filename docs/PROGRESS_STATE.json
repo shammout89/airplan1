@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.60.1",
-  "updatedAt": "2026-11-30T18:45:00.000Z",
+  "updatedAt": "2026-11-30T08:15:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -750,7 +750,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Release 0.60.1 is built and consistent: the Airports and Directive Authorities reference lists now live inside System Setup, with legacy ?settings= links and global-search entries preserved. Next: browser acceptance of the settings hub and the AD screen on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
+  "nextAction": "Stage B is verified. Next: Stage C - translate the 95 json_extract call sites to jsonb operators behind the async facade and prove identical results on a fixed dataset against PostgreSQL, then Stage D (pg_dump/restore) and Stage E (RLS). Product-side, P1.3 (signed record proof chain) and P1.4 (import tooling) remain unstarted.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",
@@ -2358,6 +2358,26 @@
       "delivered": "Removed the untracked Exa integration entirely (module, dependency, lockfile entries, env example, ignore exception) so the committed tree matches its lockfile. Finished the P1.6 AD scope across the remaining aspects: the regulator CSV now states each cell effectivity verdict with its reason, the toolbar can focus on in-scope/out-of-scope/unregistered-MSN work, the compliance card announces effectivity when manual verification is needed, and the release was bumped to 0.60.0 with consistent package/release/compose/openapi metadata and a CHANGELOG entry.",
       "automatedChecks": "AD integration and modal suites, strict TypeScript, ESLint ratchet, consistency and API-spec gates, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
       "limitations": "No browser/visual acceptance and no Windows/Docker target run in this environment; Exa removal has no runtime test because nothing imported it."
+    },
+    {
+      "id": "postgres-stage-b-2026-11-30",
+      "status": "software_verified",
+      "at": "2026-11-30T08:15:00.000Z",
+      "evidence": "scripts/pg-schema.mjs, drizzle/pg/0001_initial.sql, tests/pg-schema.test.mjs, selfhost/test.mjs, package.json, docs/proof/pg-schema-stage-b-2026-11-30.txt, docs/P3_POSTGRES_PLAN_AR.md, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (seventeenth round)",
+      "environment": {
+        "runtime": "PostgreSQL 18.6 local temporary cluster (127.0.0.1:55432) / Node v24.2.0 / Windows",
+        "note": "real database verification for the schema; no application runtime on PostgreSQL"
+      },
+      "commandsExecuted": [
+        "node scripts/pg-schema.mjs -> drizzle/pg/0001_initial.sql: 24 tables, 29 translated indexes, 15 GIN indexes",
+        "node scripts/pg-schema.mjs --verify (DATABASE_URL to a disposable PostgreSQL 18.6 database) -> verified: 24/24 tables, 68 indexes (29 translated + 15 GIN + 24 primary keys), 15 jsonb columns",
+        "jsonb insert + SELECT data->> and EXPLAIN -> Index Scan using aircraft_reference_name with (data ->> 'type') condition",
+        "node tests/pg-schema.test.mjs -> 13 checks passed",
+        "node scripts/lint-baseline.mjs -> 3247/193 equal to baseline; npx tsc --noEmit -> clean; npm run check:consistency -> 0.60.1 consistent"
+      ],
+      "delivered": "PostgreSQL Stage B: a deterministic generator translates the 14 SQLite migrations into drizzle/pg/0001_initial.sql (JSON payload columns become jsonb with GIN indexes, json_extract becomes jsonb operators, partial predicates and functions are preserved, SQLite-only syntax never appears), and a live verifier applies the file to a real PostgreSQL database and compares object counts and index names with the source. A database-free 13-check gate runs in the existing suite so CI fails if coverage or translation regresses.",
+      "automatedChecks": "13 static schema checks in selfhost/test.mjs run without a database; the live verifier passed on PostgreSQL 18.6 with 24/24 tables, 68 indexes and 15 jsonb columns; tsc, lint ratchet and consistency all green.",
+      "limitations": "Only the schema and indexes are verified. No PostgreSQL driver is wired into the runtime, application queries still use json_extract, and backups still copy a SQLite file, so Stages C (query translation), D (pg_dump/restore) and E (row-level security) remain open. Cloudflare paths keep D1; running both dialects is still an explicit decision. The live verifier needs psql and DATABASE_URL and is not run by CI."
     }
   ],
   "lastRecovery": {

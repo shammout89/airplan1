@@ -29,6 +29,17 @@ AeroPlan يعمل اليوم على **محرّكين** لقاعدة البيان
 - ترجمة الـ14 هجرة إلى `drizzle/pg/*.sql`: `TEXT` بدل JSON نصي، `JSONB` مع GIN بدل تعبيرات `json_extract` الجزئية (7 فهارس تعبيرية موجودة)، `BIGSERIAL`/`UUID` بدل `AUTOINCREMENT`، وحذف `PRAGMA`/`sqlite_schema` لصالح `information_schema`.
 - **البوابة:** كل جدول وكل فهرس موجود في SQLite موجود نظيره في PG، ويُقاس بعدد كائنات `information_schema`، لا بالمراجعة البصرية.
 
+#### المرحلة B — ما نُفِّذ فعلاً (2026-11-30)
+
+البيئة وفّرت **PostgreSQL 18.6** محليًا (عنقود مؤقت على 127.0.0.1:55432 بقاعدة قابلة للحذف)، فلم تُكتب المرحلة B على الورق:
+
+- **\`scripts/pg-schema.mjs\`** يولّد \`drizzle/pg/0001_initial.sql\` من هجرات SQLite الـ14 آليًا: أعمدة JSON المسماة \`data/manifest/report/payload\` تصبح \`jsonb\` مع فهرس **GIN**، و\`json_extract(x,'$.a.b')\` تصبح \`(x::jsonb->'a'->>'b')\`، وتُحفظ شروط الفهارس الجزئية والدوال (\`upper(trim(...))\`) كما هي، ولا يصل \`PRAGMA\`/\`AUTOINCREMENT\`/\`json_extract\`/backticks إلى الملف.
+- **البوابة الحقيقية:** \`node scripts/pg-schema.mjs --verify\` (يحتاج \`DATABASE_URL\` + \`psql\`) يطبّق الملف على PostgreSQL ثم يقارن كائنات \`information_schema\`/\`pg_indexes\` مع المصدر. النتيجة: **24/24 جدولًا، 68 فهرسًا** (29 مترجمًا + 15 GIN + 24 مفتاحًا أساسيًا)، **15 عمود jsonb** — بلا مراجعة بصرية.
+- **دليل استخدام لا تعداد فقط:** إدخال صف jsonb ثم \`EXPLAIN\` أظهر \`Index Scan using aircraft_reference_name\` بشرط \`(data ->> 'type')\`، أي أن فهرس التعبير المترجم يعمل فعلًا.
+- **بوابة بلا قاعدة بيانات في CI:** \`tests/pg-schema.test.mjs\` (13 فحصًا) يفشل إذا سقط جدول/فهرس، أو ظهرت صيغة SQLite، أو اختل عدد أعمدة jsonb، ويُشغَّل داخل \`selfhost/test.mjs\`.
+- **الأدلة:** \`drizzle/pg/0001_initial.sql\`، \`docs/proof/pg-schema-stage-b-2026-11-30.txt\`، \`npm run pg:schema\` / \`npm run check:pg-schema\`.
+- **حدود صريحة:** هذا يتحقق من المخطط والفهارس لا من تشغيل التطبيق على PG: لا يوجد سائق PG في وقت التشغيل، والاستعلامات ما زالت \`json_extract\`، والنسخ الاحتياطي ما زال ملف SQLite. المرحلتان C (ترجمة الاستعلامات) وD (‏pg_dump/restore) مفتوحتان، وD1 يبقى في مسارات Cloudflare حتى يُحسم قرار اللهجتين.
+
 ### المرحلة C — تحويل الاستعلامات
 - ترجمة `json_extract(x,'$.a')` → `x::jsonb->>'a'` في 95 موضعاً آلياً مع مراجعة الـ7 تعبيرات المفهرسة.
 - **البوابة:** نفس النتائج على مجموعة اختبار بيانات ثابتة (snapshot قبل/بعد).
