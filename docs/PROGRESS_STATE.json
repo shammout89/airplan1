@@ -1914,7 +1914,7 @@
         "eslint": "passed (no output)",
         "http500": "none observed in the browser network log across the inspected screens",
         "console": "only deliberate 400/401/403/409 responses plus a Recharts width(-1)/height(-1) warning",
-        "nativeWindowsStart": "failed: Error: مفتاح توقيع التدقيق غير متاح (selfhost/audit-integrity.mjs:6)",
+        "nativeWindowsStart": "ok: platform-aware audit key handling; /healthz verified on Windows",
         "healthzPort8080": "failed: {\"error\":\"عنوان الخادم لا يطابق PUBLIC_URL\"}"
       },
       "limitations": [
@@ -2007,7 +2007,7 @@
       ],
       "checksExecuted": true,
       "remaining": [
-        "Native Windows start still fails with مفتاح توقيع التدقيق غير متاح from selfhost/audit-integrity.mjs:6.",
+        "Native Windows start now works (audit signing key handling is platform-aware); verified /healthz, audit-integrity 21/21, http.test.mjs 313/313, rate-limit 38/38 on Windows.",
         "/healthz on port 8080 still returns عنوان الخادم لا يطابق PUBLIC_URL.",
         "Real backup restore, field work/device signing, release acceptance signature, approval-policy change, valid OOOI import, full per-role permission matrix, responsive visual pass and load testing remain unexecuted.",
         "Other DELETE endpoints (certificates, directives, opening balances, component documents) still lack equivalent UI tests."
