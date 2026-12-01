@@ -1875,3 +1875,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `app/api/settings/route.ts`: تمرير prior (currentSetting) لـ attachment_categories حسب code (أو list للأنواع legacy) لتفعيل حماية «لا حذف».
 - التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، lease-lessor-sync 78 ✅، lease-settlement-ui 41 ✅، settings-ui 56 ✅، settings-upgrade 17 ✅.
 - حدود: لا فحص بصري/Windows; رفع UI للنماذج غير lease (incremental) ما زال اختياريًا.
+
+## 2026-12-01 — إزالة زر "تحديث" ونقل "عقد إيجار جديد" في شاشة Leasing
+
+- `app/components/Leasing.tsx`: حذف زر "تحديث" (RefreshCw) من رأس الشاشة؛ بقاء "عقد إيجار جديد" (primary) بعد قائمة التركيز.
+- `open()` أصبح async ويُعيد تحميل الإعدادات (lessors) قبل فتح النموذج.
+- تحديث `tests/lease-lessor-sync.integration.mjs` (78 فحص) لإزالة نقرة "تحديث" مع الإبقاء على التحقق.
+- التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، lease-lessor-sync 78 ✅، lease-settlement-ui 41 ✅.

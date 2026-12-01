@@ -179,7 +179,6 @@ try{
  await f.call('admin','settingsWrite',{kind:'lessors',code:'list',data:{items:[{id:'custom_syn_a',label:'SYNTHETIC LEASING A',active:false},{id:'custom_syn_b',label:'SYNTHETIC LEASING B',active:false}]},previousId:latest.id});
  actor='planner';
  await click(getByRole(dialog(),'button',{name:'إلغاء',exact:true}));
- await click(getByRole(page(),'button',{name:'تحديث'}));
  await settled();
  await click(getByRole(page(),'button',{name:'تعديل المسودة',exact:true}));
  const legacy=getByLabelText(dialog(),/الجهة المؤجرة/);

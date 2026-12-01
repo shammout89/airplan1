@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
-import {Plus,X,RefreshCw,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
+import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
 import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 import {lessorItemsFromSetting,type LessorItem} from '../../lib/lessors';
@@ -35,6 +35,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   setData(c);setReport(l);setSettlementRows(st.items||[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
   const acSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='attachment_categories'&&(x.code==='lease_contract'||x.code==='list'));
   setAttachmentCategories(attachmentCategoriesFromSetting(acSetting));
+  return l;
  }
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function reload(){await load();await onChanged?.()}
@@ -43,10 +44,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage('تم حفظ الإجراء وتسجيله في سجل التدقيق.');return j}
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
  }
- function open(row?:any){
+ async function open(row?:any){
   setError('');setMessage('');  setLeaseFiles([]);setLeaseFileCategories([]);setLeaseCategoryErrors({});setLeaseDragOver(false);
-
-  if(!row){setForm(leaseFormDefaults(data.aircraft[0]?.id||''));return}
+  const loaded:any=await load().catch(()=>null);
+  if(!row){setForm(leaseFormDefaults(loaded?.aircraft?.[0]?.id||data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);
   setForm({...d,id:row.id,etag:row.etag,
    contractDate:d.contractDate||'',ampReference:d.ampReference||'',settlementCycle:d.settlementCycle||'monthly',
@@ -124,7 +125,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  return <section className="panel modulepanel leasepanel">
   <div className="sectionhead">
    <div><h2>عقود الإيجار واحتياطي الصيانة (MR)</h2><p>تراكم الاحتياطي من دفتر الرحلات، توقع شروط إعادة التسليم، وتسوية كشوف المؤجر بفترات مطابقة لمطالباته.</p></div>
-   <div className="programactions"><select aria-label="تركيز العقود" value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">كل العقود</option><option value="notice">إشعار إرجاع مفتوح</option><option value="settlement">تسوية متأخرة</option><option value="claim">مطالبة غير مطابقة</option></select><button type="button" className="secondary" disabled={busy} onClick={()=>{setError('');load().catch(e=>setError(e.message))}}><RefreshCw size={15}/> تحديث</button>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> عقد إيجار جديد</button>}</div>
+   <div className="programactions"><select aria-label="تركيز العقود" value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">كل العقود</option><option value="notice">إشعار إرجاع مفتوح</option><option value="settlement">تسوية متأخرة</option><option value="claim">مطالبة غير مطابقة</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> عقد إيجار جديد</button>}</div>
   </div>
   {message&&<div className="notice" role="status">{message}</div>}
   {error&&!form&&<div className="error" role="alert">{error}</div>}
