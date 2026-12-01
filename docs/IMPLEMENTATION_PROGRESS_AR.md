@@ -1859,3 +1859,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `AttachmentCategoriesField`: مكوّن قابل لإعادة الاستخدام (modelKey, recordId, value, onChange) — يعرض التصنيفات ويرفع/يُزيل.
 - `app/page.tsx`: modal aircraft/task يعرض الحقل عند وجود recordId؛ save() يحافظ على attachments من DB.
 - متبقي: ربط النماذج الأخرى (technical, units, defects, certificates, documents, materials, inventory, planning, …) — كل منها في جداول/مسارات منفصلة؛ يمكن اعتماد المكوّن + endpoint مع handler صغير per-kind.
+
+## 2026-12-01 — توحيد مرفقات التصنيفات (Leasing + AttachmentCategoriesField)
+
+- أُعيد بناء قسم مرفقات عقد الإيجار في `app/components/Leasing.tsx` كـ grid بطاقات مدمجة (`.lease-category-grid` / `.lease-cat-card`) مع شارات حالة (محفوظ/معلّق/فارغ)، تحقق inline per-row (`leaseCategoryErrors`), حالة فارغة مع CTA، ومرفقات legacy مجمّعة.
+- أُعيدت كتابة `app/components/AttachmentCategoriesField.tsx` لتطابق المظهر (grid بطاقات، شارات، خطأ inline، حالة فارغة، a11y).
+- أُضيفت أنماط CSS (`.lease-attachments-empty`, `.lease-cat-*`, `.lease-upload-btn`, `.lease-attachments-legacy`, responsive) في `app/globals.css`.
+- الحفاظ على staging قبل الحفظ (leaseFiles/fileCategory) و78 + 41 فحص DOM/CSS (5 sections).
+- التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، `node tests/lease-lessor-sync.integration.mjs` → 78 ✅، `node tests/lease-settlement-ui.integration.mjs` → 41 ✅.
+- حدود: لا فحص بصري/متصفح، لا Windows/Docker.

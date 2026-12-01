@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.62.0",
-  "updatedAt": "2026-12-01T06:12:01.905Z",
+  "updatedAt": "2026-12-01T12:37:37.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -566,6 +566,27 @@
       },
       "at": "2026-12-01T06:12:01.905Z",
       "limitations": "No browser/visual acceptance of the settlement table, dialog or focus filter, and no Windows/Docker target run; the screen check is a DOM/CSS simulation with production components, CSS and real API/SQLite, not browser pixels. The production HTTP suite could not execute on native Windows because of the pre-existing audit-key defect, so its result is not claimed. Settlement never auto-corrects an unpaid credit; it announces it for reconciliation.",
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 37,
+      "id": "lease-attachment-categories-ui-unification",
+      "title": "توحيد مرفقات التصنيفات (Leasing + AttachmentCategoriesField) بنمط بطاقات مدمجة",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "app/components/Leasing.tsx, app/components/AttachmentCategoriesField.tsx, app/globals.css, tests/lease-lessor-sync.integration.mjs, tests/lease-settlement-ui.integration.mjs",
+      "testFiles": [
+        "tests/lease-lessor-sync.integration.mjs",
+        "tests/lease-settlement-ui.integration.mjs"
+      ],
+      "results": {
+        "typescript": "passed (npx tsc --noEmit)",
+        "productionBuild": "passed (npm run build)",
+        "leaseLessorSyncChecks": 78,
+        "leaseSettlementUiChecks": 41
+      },
+      "at": "2026-12-01T12:37:37.000Z",
+      "limitations": "No browser/visual pixel check; DOM/CSS simulation with production components and CSS. No Windows/Docker target run.",
       "finalOperationalAcceptance": "pending"
     }
   ],
