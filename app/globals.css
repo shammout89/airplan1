@@ -1090,3 +1090,23 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .lease-required-hint{display:inline-flex;align-items:center;gap:4px;margin-top:8px}
 .lease-attachments-saved{margin-top:12px}
 .lease-attachments-saved h4{margin:0 0 6px;font-size:14px}
+
+/* 0.62.0 — Polish pass: visual hierarchy, focus, hover, responsive for Leasing */
+.leasepanel .sectionhead{gap:12px}
+.leasepanel .stats.lease-stats .stat{transition:transform .12s ease,box-shadow .12s ease;border:1px solid var(--color-green-1,#e2e8f0);border-radius:10px;padding:12px 14px;background:var(--color-neutral-1,#fff);box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.leasepanel .stats.lease-stats .stat:hover{transform:translateY(-1px);box-shadow:0 4px 12px rgba(15,23,42,.06)}
+.leasepanel .stat strong{font-size:20px;font-variant-numeric:tabular-nums}
+.leasepanel .stat small{color:var(--color-neutral-2,#64748b)}
+.leasepanel .empty{padding:28px 20px;text-align:center;color:var(--color-neutral-2,#64748b);font-size:13px;border:1px dashed var(--color-neutral-4,#cbd5e1);border-radius:10px;margin:12px 0}
+.leasepanel table thead th{position:sticky;top:0;background:var(--color-neutral-1,#fff);z-index:1;box-shadow:0 1px 0 var(--color-green-1,#e2e8f0)}
+.leasepanel table tbody tr{transition:background .1s ease}
+.leasepanel table tbody tr:hover{background:var(--color-primary-0,#f1f5f9)}
+.lease-return,.lease-accrual{box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.lease-return strong,.lease-accrual strong{font-variant-numeric:tabular-nums}
+.lease-form-section{box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.lease-form-section:focus-within{border-color:var(--color-teal-42,#0d9488)}
+.lease-modal .modalfoot button{transition:transform .08s ease}
+.lease-modal .modalfoot button:active{transform:scale(.98)}
+.lease-settlement{box-shadow:0 1px 2px rgba(15,23,42,.04)}
+@media(max-width:800px){.leasepanel .tablewrap{overflow-x:auto;-webkit-overflow-scrolling:touch}}
+@media(max-width:640px){.leasepanel .stats.lease-stats{grid-template-columns:repeat(2,1fr)}}
