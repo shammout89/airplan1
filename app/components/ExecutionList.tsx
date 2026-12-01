@@ -1,6 +1,8 @@
 'use client';
 import {useState,useMemo} from 'react';
 import {Search,Filter} from 'lucide-react';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {executionStates} from './executionStates';
 
 /**
@@ -12,6 +14,7 @@ import {executionStates} from './executionStates';
  *   - Summary counts at the top
  */
 export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:any){
+ const {lang}=useLanguage();
  const [query,setQuery]=useState('');
  const [statusFilter,setStatusFilter]=useState('all');
  const [aircraftFilter,setAircraftFilter]=useState('all');
@@ -54,15 +57,15 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
  },[entries,taskMap,aircraft]);
 
  const summaryItems=[
-  {label:'الكل',value:'all',count:counts.total,color:'blue'},
-  {label:'مسودة',value:'draft',count:counts.draft||0,color:'amber'},
-  {label:'قيد المراجعة',value:'submitted',count:counts.submitted||0,color:'amber'},
-  {label:'مراجَع',value:'reviewed',count:counts.reviewed||0,color:'amber'},
-  {label:'معتمد',value:'approved',count:counts.approved||0,color:'ok'},
+  {label:t(lang,'el.all','الكل'),value:'all',count:counts.total,color:'blue'},
+  {label:t(lang,'el.draft','مسودة'),value:'draft',count:counts.draft||0,color:'amber'},
+  {label:t(lang,'el.submitted','قيد المراجعة'),value:'submitted',count:counts.submitted||0,color:'amber'},
+  {label:t(lang,'el.reviewed','مراجَع'),value:'reviewed',count:counts.reviewed||0,color:'amber'},
+  {label:t(lang,'el.approved','معتمد'),value:'approved',count:counts.approved||0,color:'ok'},
  ];
 
  return <section className="panel executionlist">
-  <div className="sectionhead"><div><h2>سجل التنفيذ والمراجعة والاعتماد</h2><p>سجلات إنجاز المهام ودورة المراجعة والاعتماد المستقل.</p></div></div>
+  <div className="sectionhead"><div><h2>{t(lang,'el.title','سجل التنفيذ والمراجعة والاعتماد')}</h2><p>{t(lang,'el.subtitle','سجلات إنجاز المهام ودورة المراجعة والاعتماد المستقل.')}</p></div></div>
 
   {/* Summary bar */}
   <div className="exec-summary-bar">
@@ -76,16 +79,16 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
   {/* Toolbar: search + aircraft filter */}
   <div className="toolbar">
    <Search size={17}/>
-   <input placeholder="بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…" value={query} onChange={e=>setQuery(e.target.value)}/>
+   <input placeholder={t(lang,'el.search','بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…')} value={query} onChange={e=>setQuery(e.target.value)}/>
    {aircraftWithExec.length>1&&<select value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}>
-    <option value="all">كل الطائرات</option>
+    <option value="all">{t(lang,'el.allAircraft','كل الطائرات')}</option>
     {aircraftWithExec.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}
    </select>}
    <span>{filtered.length} من {entries.length}</span>
   </div>
 
   {/* Table */}
-  <div className="tablewrap"><table><thead><tr><th>المهمة / الطائرة</th><th>التاريخ والعدادات</th><th>مرجع التنفيذ</th><th>الحالة</th><th></th></tr></thead>
+  <div className="tablewrap"><table><thead><tr><th>{t(lang,'el.taskAircraft','المهمة / الطائرة')}</th><th>{t(lang,'el.dateCounters','التاريخ والعدادات')}</th><th>{t(lang,'el.execRef','مرجع التنفيذ')}</th><th>{t(lang,'el.status','الحالة')}</th><th></th></tr></thead>
    <tbody>
     {filtered.map((e:any)=>{
      const task:any=taskMap.get(e.task_id);
@@ -93,13 +96,13 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
      return <tr key={e.id}>
       <td><strong>{task?.data?.name||'—'}</strong><small>{plane?.data?.name||'—'}</small></td>
       <td>{e.data.date}<small>FH {e.data.hours} · FC {e.data.cycles}</small></td>
-      <td>{e.data.reference}<small>{e.data.performedBy}</small>{e.correctionId&&<span className="autotag">تنفيذ مصحح — الأصل محفوظ</span>}</td>
+      <td>{e.data.reference}<small>{e.data.performedBy}</small>{e.correctionId&&<span className="autotag">تنفيذ مصحح — {t(lang,'el.originalPreserved','الأصل محفوظ')}</span>}</td>
       <td><span className={'badge '+(e.state==='approved'?'ok':'soon')}>{executionStates[e.state]}</span></td>
-      <td><button type="button" className="link" onClick={()=>onShowExecution(e.task_id)}>عرض السجل ↖</button></td>
+      <td><button type="button" className="link" onClick={()=>onShowExecution(e.task_id)}>{t(lang,'el.viewRecord','عرض السجل ↖')}</button></td>
      </tr>;
     })}
    </tbody>
   </table>
-  {!filtered.length&&<div className="empty">{!entries.length?'افتح «الاستحقاق والتنفيذ» من إحدى المهام لبدء التوثيق.':'لا توجد سجلات مطابقة للبحث.'}</div>}
+  {!filtered.length&&<div className="empty">{!entries.length?t(lang,'el.openTask','افتح «الاستحقاق والتنفيذ» من إحدى المهام لبدء التوثيق.'):t(lang,'el.noMatch','لا توجد سجلات مطابقة للبحث.')}</div>}
  </div></section>;
 }
