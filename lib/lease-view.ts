@@ -1,6 +1,7 @@
 // Shared presentation constants for aircraft lease contracts (0.48.0).
 // Kept free of server imports so client components can use the Arabic labels.
 export const maxLeaseReserves = 12;
+export const maxLeaseAttachments = 10;
 
 export const leaseTypes: Record<string, string> = {
   dry: 'إيجار جاف — الصيانة على المستأجر',
@@ -110,6 +111,7 @@ export function leaseFormDefaults(aircraftId = '') {
     returnConditions: [],
     reserves: [{ code: 'AIRFRAME', basis: 'flight_hour', rate: '', cap: '', openingBalance: '' }],
     evidenceVersionIds: [],
+    attachments: [],
     notes: '',
   };
 }

@@ -1073,3 +1073,20 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 @media(max-width:800px){.lease-settlement{margin:0 12px 14px}}
 .cellbutton{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
 .cellbutton:hover strong,.cellbutton:focus-visible strong{text-decoration:underline}
+
+/* 0.62.0 — مرفقات عقد الإيجار (متعدّد) */
+.lease-attachments{margin-top:12px;padding:12px;border:1px dashed var(--color-neutral-4, #cbd5e1);border-radius:10px;background:var(--color-neutral-0, #f8fafc)}
+.lease-attachments-head{display:flex;flex-direction:column;gap:2px;margin-bottom:8px}
+.lease-attachments-head h4{margin:0;font-size:14px}
+.lease-dropzone{display:flex;align-items:center;justify-content:center;padding:16px;border:2px dashed var(--color-neutral-5, #94a3b8);border-radius:8px;cursor:pointer;transition:background .15s,border-color .15s;background:transparent}
+.lease-dropzone:hover,.lease-dropzone.dragover{background:var(--color-primary-0, #eff6ff);border-color:var(--color-primary-5, #3b82f6)}
+.lease-dropzone input[type=file]{display:none}
+.lease-dropzone-label{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--color-neutral-7, #334155)}
+.lease-attachment-list{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
+.lease-attachment-item{display:flex;align-items:center;gap:8px;padding:6px 8px;border:1px solid var(--color-neutral-3, #e2e8f0);border-radius:6px;background:var(--color-neutral-1, #fff);font-size:13px}
+.lease-attachment-item.saved{background:var(--color-success-0, #f0fdf4)}
+.lease-attachment-name{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lease-attachment-size{color:var(--color-neutral-6, #64748b);font-size:11px;white-space:nowrap}
+.lease-required-hint{display:inline-flex;align-items:center;gap:4px;margin-top:8px}
+.lease-attachments-saved{margin-top:12px}
+.lease-attachments-saved h4{margin:0 0 6px;font-size:14px}

@@ -1,3 +1,19 @@
+# سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
+
+## 2026-12-01 — إصدار 0.62.0: مرفقات عقود الإيجار متعدّدة (multi-file) داخل نموذج Leasing
+
+- نمط مرفقات متعدّدة على سجل عقد الإيجار (Option A pattern): `fileVersionId` + metadata على السجل، نشر عند الاعتماد، باتباع نمط التوجيهات الإلزامية/الشهادات/التصحيحات. `evidenceVersionIds` بقي لربط مستندات المكتبة (AMP/MPD/إجراءات)، وأُضيف قسم «مرفقات» منفصل.
+- **lib/lease-view.ts**: `maxLeaseAttachments = 10` + `attachments: []` في `leaseFormDefaults`.
+- **lib/lease.ts**: نوع `LeaseAttachment` ضمن البيانات (versionId/name/size/type/digest/uploadedAt); `validateLeaseData` يتحقق من `attachments` (dedup + cap 10); `normalizeLease` يحفظ `old.attachments` عند عدم تمرير قائمة جديدة.
+- **app/api/control/route.ts**: دعم multipart (payload JSON + files متعدّدة) لـ`lease_contract`: التحقق من الامتداد (pdf/docx/xlsx/png/jpg) ومحتوى magic bytes وحجم ≤10 MiB؛ إنشاء `document_versions` (revision = versionId لضمان uniqueness) + storage key `leases/{scope}/{id}/...`؛ دمج attachments جديدة مع kept.
+- **lib/backup-format.ts**: إضافة `leaseVersionIds` set ( exemptions من شرط وثيقة المكتبة) + السماح ببادئة `leases/` في sourceKey + digest/size/published checks.
+- **app/components/Leasing.tsx**: state `leaseFiles`/`leaseDragOver`؛ قسم مرفقات (dropzone drag-and-drop + input multiple + قائمة selected + existing with download/remove + soft checklist hint)؛ `request` يكتشف FormData؛ `save` يرسل FormData عند وجود ملفات؛ open/reset؛ detail panel يعرض مرفقات.
+- **app/globals.css**: أنماط `.lease-attachments`/`.lease-dropzone`/dragover/attachment item.
+- **التحقق:** tsc نظيف؛ lint 3241/192 (الأساس 3247/193، لم يُرفع)؛ db-seam 0/50؛ check:consistency 0.62.0؛ api:spec 97/53 current؛ build:docker؛ lease tests 60/42 + settlement 88/68/41 passed. HTTP suite blocked (pre-existing audit-key defect).
+- **محدودية:** لا فحص متصفح/Windows/Docker target؛ لم يُضَف DOM contract test جديد (الخطة الأصلية أشارت إليه) — يُؤجَّل. المرفقات تُنشر مع الاعتماد (نمط التوجيهات/الشهادات/التصحيحات).
+
+---
+
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
 ## 2026-11-30 (الجلسة السادسة والعشرون) — شاشة الدخول على خطوتين: الكود يظهر لأصحاب المصادقة المفعلة فقط

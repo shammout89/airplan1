@@ -59,9 +59,51 @@ function itemInAircraftScope(r:any,c:any,allowedPlanes:Set<string>|null){
 }
 export async function GET(req:Request){try{const a=await access(),c=await domainContext(env.DB!,a.scope),u=new URL(req.url),kind=u.searchParams.get('kind'),componentId=u.searchParams.get('componentId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.floor(Number(u.searchParams.get('offset'))||0)),allowedPlanes=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));const all=c.items.slice().sort((a:any,b:any)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id)).filter((r:any)=>controlledKinds.includes(r.kind)&&(!kind||r.kind===kind)&&(!componentId||r.data.componentId===componentId)&&(!q||r.code.toLowerCase().includes(q)||String(r.data.name||r.data.reference||'').toLowerCase().includes(q))&&itemInAircraftScope(r,c,allowedPlanes));const programs=(await env.DB!.prepare("SELECT * FROM program_revisions WHERE workspace_id=? ORDER BY updated DESC").bind(a.scope).all()).results.map((p:any)=>({...p,data:{...JSON.parse(p.data),tasks:[]}}));return Response.json({ownerUserId:a.workspace.ownerUserId,items:all.slice(offset,offset+50).map((r:any)=>r.kind==='unit_task'?unitTaskView(r,c):r),total:all.length,offset,limit:50,programs,tasks:c.records.filter((r:any)=>r.kind==='task'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))).map((r:any)=>({id:r.id,kind:r.kind,data:{name:r.data.name,aircraftId:r.data.aircraftId,status:r.data.status,reference:r.data.reference}})),registers:c.items.filter((r:any)=>[...controlledKinds,'stock','material','defect','integration_event'].includes(r.kind)&&['approved','superseded','active','open','deferred','closed','applied'].includes(r.state)&&(!allowedPlanes||(r.kind==='defect'?allowedPlanes.has(r.data.aircraftId):itemInAircraftScope(r,c,allowedPlanes)))),packages:c.planning.filter((r:any)=>r.kind==='package'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),resources:c.planning.filter((r:any)=>r.kind==='resource'),members:c.members.filter((r:any)=>r.state==='active').map((r:any)=>({id:r.user_id,name:r.email,role:r.role})),components:c.planning.filter((p:any)=>p.kind==='component'&&p.state==='approved'&&(!allowedPlanes||!componentAircraftId(p,c.planning)||allowedPlanes.has(componentAircraftId(p,c.planning)!))),aircraft:c.records.filter((p:any)=>p.kind==='aircraft'&&(!allowedPlanes||allowedPlanes.has(p.id))),evidence:c.versions.filter((v:any)=>v.published).map(({storage_key,...v}:any)=>v)})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);const b:any=await readWriteBody(req);if(JSON.stringify(b).length>400000)throw Error('السجل كبير؛ قسم العمل إلى سجلات أصغر');const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:any)=>r.id===b.id&&controlledKinds.includes(r.kind)):null;if(b.id&&!old)throw new AccessError('السجل غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);const kind=old?.kind||b.kind;if(!controlledKinds.includes(kind))throw Error('نوع سجل غير صالح');const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
+ checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);
+ // 0.62.0 — دعم رفع مرفقات عقد الإيجار (متعدّد) عبر multipart، following the AD/certificate pattern.
+ let uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
+ let b:any;
+ const ct=String(req.headers.get('content-type')||'');
+ if(ct.includes('multipart/form-data')){
+  const fd=await req.formData();
+  const collected:File[]=[];
+  for(const v of fd.getAll('file'))if(v instanceof File)collected.push(v);
+  for(const v of fd.getAll('files'))if(v instanceof File)collected.push(v);
+  for(const f of collected)uploadedFiles.push({name:f.name,type:f.type,size:f.size,buffer:new Uint8Array(await f.arrayBuffer())});
+  const pl=JSON.parse(String(fd.get('payload')||'{}')) as {action?:string;id?:string;etag?:string;kind?:string;data?:unknown;state?:string};
+  b={action:pl.action,id:pl.id,etag:pl.etag,kind:pl.kind,data:pl.data||pl,state:pl.state};
+ }else b=await readWriteBody(req);
+ if(JSON.stringify(b).length>400000)throw Error('السجل كبير؛ قسم العمل إلى سجلات أصغر');const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:any)=>r.id===b.id&&controlledKinds.includes(r.kind)):null;if(b.id&&!old)throw new AccessError('السجل غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);const kind=old?.kind||b.kind;if(!controlledKinds.includes(kind))throw Error('نوع سجل غير صالح');const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
  if(old){const oldIds=controlAircraftIds(kind,old.data,c);if(oldIds)for(const aid of oldIds)await requireAircraftIdInScope(a,aid);}
- if(b.action==='save'){requirePermission(a,controlPermission(kind));if(state!=='draft')throw Error('السجل مقفل بعد الإرسال');valid=await normalizeControlled(kind,b.data,old,c,db,env.BUCKET,a.scope,id);actors={modified:a.userId};
+ if(b.action==='save'){requirePermission(a,controlPermission(kind));if(state!=='draft')throw Error('السجل مقفل بعد الإرسال');
+ // 0.62.0 — رفع مرفقات عقد الإيجار (متعدّد): التحقق والتخزين وإنشاء إصدارات document_versions، ثم دمجها في data.attachments.
+ if(kind==='lease_contract'&&uploadedFiles.length){
+  if(!env.BUCKET)throw Error('خدمة تخزين الملفات غير متاحة');
+  const created:{versionId:string;name:string;size:number;type:string;digest:string;uploadedAt:string}[]=[];
+  const now=new Date().toISOString();
+  const mimeMap:Record<string,string>={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
+  const allowed=['pdf','docx','xlsx','png','jpg','jpeg'];
+  for(const f of uploadedFiles){
+   const name=f.name.replace(/[\r\n/\\\x00]/g,'_').slice(0,180);
+   const ext=name.split('.').pop()?.toLowerCase();
+   if(!ext||!allowed.includes(ext))throw Error('الملفات المدعومة: PDF وDOCX وXLSX وPNG وJPEG');
+   const contentType=mimeMap[ext];
+   const head=f.buffer.slice(0,8);
+   if((ext==='pdf'&&new TextDecoder().decode(head.slice(0,5))!=='%PDF-')||(['docx','xlsx'].includes(ext)&&(head[0]!==0x50||head[1]!==0x4B))||(ext==='png'&&(head[0]!==0x89||head[1]!==0x50))||(['jpg','jpeg'].includes(ext)&&(head[0]!==0xFF||head[1]!==0xD8)))throw Error('محتوى الملف لا يطابق امتداده');
+   if(f.size<=0||f.size>10*1024*1024)throw Error('حجم الملف يتجاوز 10 ميجابايت أو فارغ');
+   const dg=await crypto.subtle.digest('SHA-256',f.buffer as BufferSource);
+   const digest=[...new Uint8Array(dg)].map(v=>v.toString(16).padStart(2,'0')).join('');
+   const storageKey=`leases/${a.scope}/${id}/${created.length}-${name}`;
+   await env.BUCKET.put(storageKey,f.buffer,{httpMetadata:{contentType},customMetadata:{digest}});
+   const versionId=crypto.randomUUID();
+   try{
+    await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,id,versionId,storageKey,name,contentType,String(f.size),digest,'مرفق عقد إيجار',a.userId,now,now).run();
+   }catch(e){await env.BUCKET.delete(storageKey);throw e;}
+   created.push({versionId,name,size:f.size,type:contentType,digest,uploadedAt:now});
+  }
+  b.data={...(b.data||{}),attachments:[...((b.data?.attachments)||[]),...created]};
+ }
+ valid=await normalizeControlled(kind,b.data,old,c,db,env.BUCKET,a.scope,id);actors={modified:a.userId};
   // 0.58.0 — الجهة المؤجرة تُقبل من القائمة المفعّلة في الإعدادات بعد تهيئتها، وتُقبل
   // القيمة المحفوظة في السجل نفسه (تحرير عقد قديم أو جهة عُطّلت) فلا تنكسر العقود السابقة.
   if(kind==='lease_contract'){const lessorError=lessorWriteError(String(valid.data?.lessor||''),lessorItemsFromSetting(await currentSetting(db,a.scope,'lessors','list')||undefined),old?.data?.lessor);if(lessorError)throw new AccessError(lessorError,400);}}

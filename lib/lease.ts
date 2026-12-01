@@ -1,5 +1,5 @@
 import {newDependencies} from './domain';
-import {leaseClaimToleranceFloor, leaseClaimTolerancePct, leaseReserveBases, leaseSettlementCycles, leaseSettlementGraceDays, leaseReturnConditions, leaseTypes, maxLeaseReserves} from './lease-view';
+import {leaseClaimToleranceFloor, leaseClaimTolerancePct, leaseReserveBases, leaseSettlementCycles, leaseSettlementGraceDays, leaseReturnConditions, leaseTypes, maxLeaseReserves, maxLeaseAttachments} from './lease-view';
 
 // Aircraft lease contracts with maintenance-reserve (MR) accrual and redelivery forecasting.
 // Accrual is derived from the recorded flight journal only; nothing here writes counters or flights.
@@ -132,7 +132,27 @@ export function validateLeaseData(raw: any) {
     if (cap > 0 && openingBalance > cap) throw Error('الرصيد الافتتاحي للبند ' + code + ' يتجاوز سقفه');
     return {code, basis: line.basis, rate, cap, openingBalance};
   });
-  return {lessor, reference, contractDate, ampReference, leaseType: raw.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false)};
+  // مرفقات عقد الإيجار — ملفات منشورة على سجل العقد (حتى maxLeaseAttachments).
+  const rawAttachments = Array.isArray(raw.attachments) ? raw.attachments : [];
+  if (rawAttachments.length > maxLeaseAttachments) throw Error('عدد مرفقات عقد الإيجار يتجاوز ' + maxLeaseAttachments);
+  const seenAtt = new Set<string>();
+  const attachments = rawAttachments.map((a: unknown) => {
+    if (!a || typeof a !== 'object' || Array.isArray(a)) throw Error('مرفق عقد إيجار غير صالح');
+    const rec = a as Record<string, unknown>;
+    if (typeof rec.versionId !== 'string' || !rec.versionId.trim()) throw Error('مرجع مرفق عقد الإيجار غير صالح');
+    const versionId = rec.versionId.trim();
+    if (seenAtt.has(versionId)) throw Error('مرفق عقد إيجار مكرر: ' + versionId);
+    seenAtt.add(versionId);
+    if (typeof rec.name !== 'string' || !rec.name.trim()) throw Error('اسم مرفق عقد الإيجار غير صالح');
+    const size = Number(rec.size);
+    if (!Number.isFinite(size) || size < 0) throw Error('حجم مرفق عقد الإيجار غير صالح');
+    if (typeof rec.type !== 'string' || !rec.type.trim()) throw Error('نوع مرفق عقد الإيجار غير صالح');
+    if (typeof rec.digest !== 'string' || !rec.digest.trim()) throw Error('بصمة مرفق عقد الإيجار غير صالحة');
+    const out: {versionId:string;name:string;size:number;type:string;digest:string;uploadedAt?:string} = {versionId, name: rec.name.trim(), size, type: rec.type.trim(), digest: rec.digest.trim()};
+    if (rec.uploadedAt && typeof rec.uploadedAt === 'string') out.uploadedAt = rec.uploadedAt.trim();
+    return out;
+  });
+  return {lessor, reference, contractDate, ampReference, leaseType: raw.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false), attachments};
 }
 
 export function normalizeLease(raw: any, old: any, c: any) {
@@ -140,6 +160,10 @@ export function normalizeLease(raw: any, old: any, c: any) {
   const plane = dep.add('records', c.records.find((p: any) => p.kind === 'aircraft' && p.id === raw.aircraftId));
   if (plane.data.profileStatus !== 'verified') throw Error('أكمل بطاقة الطائرة والتحقق منها قبل تسجيل عقد الإيجار');
   const data = validateLeaseData(raw);
+  // حفظ المرفقات anteriores عند عدم تمرير قائمة جديدة (تحرير عقد قديم)
+  if (old && raw.attachments === undefined && Array.isArray(old.data?.attachments)) {
+    data.attachments = old.data.attachments;
+  }
   if (old && (old.data.aircraftId !== plane.id || old.data.reference !== data.reference)) throw Error('الطائرة ومرجع العقد ثابتان بعد الإنشاء');
   const clash = c.items.find((r: any) => r.id !== old?.id && r.kind === 'lease_contract' && ['submitted', 'reviewed', 'approved'].includes(r.state) && r.data.aircraftId === plane.id && r.data.accrualStart <= data.redeliveryDate && data.accrualStart <= r.data.redeliveryDate);
   if (clash) throw Error('يوجد عقد إيجار آخر للطائرة يتداخل مع هذه الفترة: ' + clash.code);

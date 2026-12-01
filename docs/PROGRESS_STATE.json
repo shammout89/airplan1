@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "project": "AeroPlan",
-  "release": "0.61.0",
+  "release": "0.62.0",
   "updatedAt": "2026-12-01T06:12:01.905Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "release-0.61.0-lease-settlement",
+  "currentPhase": "release-0.62.0-lease-attachments",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",

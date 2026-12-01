@@ -1,7 +1,7 @@
 'use client';
 import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
-import {Plus,X,RefreshCw,Trash2,Plane,Wallet,Gauge,CalendarClock} from 'lucide-react';
+import {Plus,X,RefreshCw,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
 import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 import {lessorItemsFromSetting,type LessorItem} from '../../lib/lessors';
@@ -22,6 +22,8 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const can=(p:string)=>permissions.includes(p);
  const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{},settlement:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[settleForm,setSettleForm]=useState<any>(null),[focus,setFocus]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [settlementRows,setSettlementRows]=useState<SettlementUiRow[]>([]);
+ const [leaseFiles,setLeaseFiles]=useState<File[]>([]);
+ const [leaseDragOver,setLeaseDragOver]=useState(false);
  async function load(){
   const [control,statements,leasing,settings]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/control?kind=lease_settlement'),apiFetch('/api/leasing'),apiFetch('/api/settings')]);
   const loaded=await Promise.all([control.json(),statements.json(),leasing.json(),settings.json()]);
@@ -33,11 +35,11 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  async function reload(){await load();await onChanged?.()}
  async function request(body:any){
   setBusy(true);setError('');setMessage('');
-  try{const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage('تم حفظ الإجراء وتسجيله في سجل التدقيق.');return j}
+  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage('تم حفظ الإجراء وتسجيله في سجل التدقيق.');return j}
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
  }
  function open(row?:any){
-  setError('');setMessage('');
+  setError('');setMessage('');setLeaseFiles([]);setLeaseDragOver(false);
   if(!row){setForm(leaseFormDefaults(data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);
   setForm({...d,id:row.id,etag:row.etag,
@@ -46,15 +48,25 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    returnConditions:[...(d.returnConditions||[])],
    plannedUtilization:{hoursPerDay:String(d.plannedUtilization?.hoursPerDay??''),cyclesPerDay:String(d.plannedUtilization?.cyclesPerDay??'')},
    returnLimits:{hours:String(d.returnLimits?.hours??''),cycles:String(d.returnLimits?.cycles??'')},
-   reserves:(d.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''}))});
+   reserves:(d.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),
+   attachments:[...(d.attachments||[])]});
  }
  function reserve(index:number,key:string,value:any){setForm({...form,reserves:form.reserves.map((r:any,i:number)=>i===index?{...r,[key]:value}:r)})}
  function condition(code:string,on:boolean){const current:string[]=form.returnConditions||[];setForm({...form,returnConditions:(on?[...current.filter(c=>c!==code),code]:current.filter(c=>c!==code)).sort((a,b)=>conditionOrder(a)-conditionOrder(b))})}
  async function save(e:any){
   e.preventDefault();
   if(!form.reserves.length){setError('أضف بندًا احتياطيًا واحدًا على الأقل');return}
-  const j=await request({action:'save',kind:'lease_contract',id:form.id,etag:form.etag,data:form});
-  if(j){setForm(null);setSelected(j.id);setReport(null);await load()}
+  const keptAttachments=Array.isArray(form.attachments)?form.attachments:[];
+  const payload={action:'save',kind:'lease_contract',id:form.id,etag:form.etag,data:{...form,attachments:keptAttachments}};
+  let body:unknown=payload;
+  if(leaseFiles.length){
+   const fd=new FormData();
+   fd.append('payload',JSON.stringify(payload));
+   for(const f of leaseFiles)fd.append('file',f,f.name);
+   body=fd;
+  }
+  const j=await request(body);
+  if(j){setForm(null);setSelected(j.id);setReport(null);setLeaseFiles([]);await load()}
  }
  // تسوية كشف المؤجر: سجل مستقل معتمد، لا يعدّل بيانات العقد ولا دفتر الرحلات.
  function openSettlement(contractId:string,periodIndex:string|number,existing?:SettlementUiRow){
@@ -169,6 +181,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
     </div>
     <ul className="hint lease-assumptions">{detail.assumptions.map((line:string,i:number)=><li key={i}>{line}</li>)}</ul>
     <EvidenceList rows={active.data.evidenceSnapshot||[]}/>
+    {!!(active.data.attachments||[]).length&&<div className="lease-attachments-saved"><h4>مرفقات العقد</h4><ul className="lease-attachment-list">{(active.data.attachments||[]).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)} كيلوبايت</span></li>)}</ul></div>}
    </>:<div className="notice">يبدأ حساب الاحتياطي وتوقع الإرجاع بعد اعتماد العقد.</div>}
   </section>}
   {form&&<div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label="عقد إيجار طائرة">
@@ -228,6 +241,16 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
        <div className="formgrid">
         <label>مستندات العقد المنشورة — مطلوبة للاعتماد<select multiple value={form.evidenceVersionIds||[]} onChange={e=>setForm({...form,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{(data.evidence||[]).map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select><small className="hint">عقد الإيجار وملحق الاحتياطي المعتمد — إصدار منشور.</small></label>
         <label className="cert-notes">ملاحظات<textarea rows={3} maxLength={2000} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
+       </div>
+       <div className="lease-attachments">
+        <div className="lease-attachments-head"><h4>مرفقات عقد الإيجار (حتى 10 ملفات)</h4><small className="hint">PDF / DOCX / XLSX / PNG / JPG — حد 10 ميجابايت لكل ملف. سحب وإفلات أو اختيار ملفات.</small></div>
+        <label className={leaseDragOver?'lease-dropzone dragover':'lease-dropzone'} onDragOver={e=>{e.preventDefault();setLeaseDragOver(true)}} onDragLeave={()=>setLeaseDragOver(false)} onDrop={e=>{e.preventDefault();setLeaseDragOver(false);const fs=Array.from(e.dataTransfer.files||[]);if(fs.length)setLeaseFiles(prev=>[...prev,...fs].slice(0,10))}}>
+         <input type="file" multiple accept=".pdf,.docx,.xlsx,.png,.jpg,.jpeg,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/png,image/jpeg" onChange={e=>{const fs=Array.from(e.target.files||[]);if(fs.length)setLeaseFiles(prev=>[...prev,...fs].slice(0,10));e.currentTarget.value=''}} aria-label="رفع مرفقات عقد الإيجار"/>
+         <span className="lease-dropzone-label"><Upload size={16}/> اسحب ملفات هنا أو انقر لاختيارها (متعدّد)</span>
+        </label>
+        {!!leaseFiles.length&&<ul className="lease-attachment-list">{leaseFiles.map((f,i)=><li key={i} className="lease-attachment-item"><FileText size={13}/><span className="lease-attachment-name">{f.name}</span><span className="lease-attachment-size">{(f.size/1024).toFixed(1)} كيلوبايت</span><button type="button" className="iconbutton" aria-label="إزالة الملف" onClick={()=>setLeaseFiles(prev=>prev.filter((_,j)=>j!==i))}><X size={13}/></button></li>)}</ul>}
+        {!!(form.attachments||[]).length&&<ul className="lease-attachment-list">{(form.attachments||[]).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)} كيلوبايت</span><button type="button" className="iconbutton" aria-label="إزالة المرفق المحفوظ" onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((_:unknown,j:number)=>j!==i)})}><X size={13}/></button></li>)}</ul>}
+        {!(form.attachments||[]).length&&!leaseFiles.length&&<small className="hint lease-required-hint"><Paperclip size={12}/> موصى به: عقد موقّع + ملحق احتياطي + جدول reserve. (غير إلزامي)</small>}
        </div>
        <div className="hint" style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:12}}><span><Wallet size={13}/> الرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.</span><span><Gauge size={13}/> التراكم اللاحق من دفتر الرحلات المسجل.</span><span><CalendarClock size={13}/> التوقع حتى تاريخ إعادة التسليم.</span></div>
       </div>
