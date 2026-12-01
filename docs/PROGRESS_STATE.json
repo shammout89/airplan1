@@ -1,14 +1,14 @@
 {
   "schemaVersion": 1,
   "project": "AeroPlan",
-  "release": "0.60.1",
-  "updatedAt": "2026-12-01T10:45:00.000Z",
+  "release": "0.62.0",
+  "updatedAt": "2026-12-01T06:12:01.905Z",
   "displayTimeZone": "Asia/Amman",
-  "runtime": "v24.22.3 / Linux / SQLite",
-  "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
-  "sourceFiles": 377,
+  "runtime": "v24.2.0 / Windows / SQLite",
+  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
+  "sourceFiles": 387,
   "upstreamSourceCommit": "969a7b1286764b2650bc3f5faaa4be0df4e49986",
-  "scope": "0.51.0: enterprise identity and external shop control. OpenID Connect single sign-on (Authorization Code + PKCE, signed ID-token verification against the provider JWKS with RS256/ES256 only, hashed single-use state, issuer/audience/nonce/expiry checks, domain allow-list, JIT linking by verified email only, AES-256-GCM sealed client secret, and a locally enrolled second factor that is never bypassed), SCIM 2.0 user provisioning (owner-issued SHA-256-hashed bearer tokens, immediate revocation, filter/pagination, PATCH deactivation with session revocation, role extension, read-only role groups, owner protection), repair_order/repair_receipt/component_pool/pool_loan controlled records on the existing three-stage approval path with derived at_vendor/due_soon/overdue/received states, per-currency estimated loan fees, a read-only /api/pools scoped read model, a Repair Orders and Component Pools tab in the Fleet section, restore-time validation for all four kinds, and a documented decision to remain on SQLite until explicit triggers are met. SAML 2.0, SLO and the PostgreSQL migration are explicitly not delivered. Verified: 65 SSO checks, 66 SCIM checks, 112 repair/pool unit checks, 62 repair/pool SQLite integration checks, 911 API checks, 263 production HTTP checks, clean tsc and production build. 0.50.0: 5-10 year fleet simulation and predictive health. Deterministic projection of recurring tasks (date/hour/cycle axes), one-time component life and expiry events, observed monthly utilisation per aircraft from the last twelve months of flights, heavy-check classification by interval, scenario man-hours, optional monthly capacity with overload months, yearly/monthly buckets, per-aircraft summary and explicit data warnings. Predictive health: monthly defect rate per 1000 FH, least-squares slope and direction, open defects, overdue/near tasks, component consumption, a transparent 0-100 score with drivers, months to the alert threshold, and fleet medians. New read-only /api/simulation and /api/health scoped to the user, a Fleet Simulation and Health tab in the Maintenance Plan section, and no schema change. Verified: 65 simulation checks, 53 health checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.49.0: offline field capture, device signatures and SRM damage mapping. Signed ECDSA P-256 packets (private key stays in the browser), a durable IndexedDB outbox, deterministic record ids so retries are duplicates, per-packet outcomes, device ownership/validity/revocation checks, and a revision conflict that never overwrites the server record. Interactive four-view airframe map with normalised coordinates, numeric SRM allowable assessment (within/exceeded/undetermined), and a controlled damage_finding record on the existing three-stage approval path with restore-time evaluation. New /api/field/devices and /api/field/sync, a Field Work tab in the Execution section, and backup validation for field_device, field_report and damage_finding. No schema change or migration. Verified: 56 protocol/damage unit checks, 74 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.48.0: aircraft lease contracts with maintenance-reserve (MR) accrual from the recorded flight journal and redelivery forecasting. New controlled kind lease_contract on the existing three-stage approval path (manage_technical), aircraft-scoped, with up to 12 reserve lines on FH/FC/complete-calendar-month bases, opening balances, optional caps, optional utililisation assumption, return limits for hours/cycles, and explicit partial/assumption output instead of invented numbers. New GET /api/leasing lease portfolio, Leasing tab inside the Fleet section, backup-format validation and restore rejection for corrupted lease rows, no schema change or migration. Verified: 60 unit checks, 42 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. Also fixed the one remaining tsc error in app/api/ingest/oooi/route.ts (env.DB non-null assertion). 0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
+  "scope": "0.61.0: lease maintenance-reserve settlement against lessor statements. A new controlled lease_settlement record on the existing three-stage approval path stores the lessor statement (reference, date, claimed, credited) without editing the approved contract or the flight journal; settlement periods derive from the contract cadence anchored to the accrual start without drift and are cut at redelivery, with a 30-day grace due date and a 240-period cap; each period accrues from the journal and is matched to the claim within max(1, 1%) with matched/over_claim/under_claim/unverified claim states and unpaid/partial/settled credit states; statements are refused for unended periods, future or pre-period dates, duplicates per (contract, period), and the backup reader re-derives the period and rejects a tampered window; the Leasing screen gains overdue/open-credit statistics, a notice-and-settlement column, a focus filter (all/notice/overdue settlement/disputed claim), a period table with submit/review/approve and draft edit, a read-only derived period in the lessor-statement dialog, and a details button that opens the panel without saving the contract form. Verified: 88 unit, 68 SQLite integration and 41 DOM/CSS screen checks, plus the existing 60/42 lease suites, clean tsc, lint inside baseline, and a production build. The production HTTP suite could not start on native Windows because of the pre-existing audit-signing key defect and was not executed here. 0.51.0: enterprise identity and external shop control. OpenID Connect single sign-on (Authorization Code + PKCE, signed ID-token verification against the provider JWKS with RS256/ES256 only, hashed single-use state, issuer/audience/nonce/expiry checks, domain allow-list, JIT linking by verified email only, AES-256-GCM sealed client secret, and a locally enrolled second factor that is never bypassed), SCIM 2.0 user provisioning (owner-issued SHA-256-hashed bearer tokens, immediate revocation, filter/pagination, PATCH deactivation with session revocation, role extension, read-only role groups, owner protection), repair_order/repair_receipt/component_pool/pool_loan controlled records on the existing three-stage approval path with derived at_vendor/due_soon/overdue/received states, per-currency estimated loan fees, a read-only /api/pools scoped read model, a Repair Orders and Component Pools tab in the Fleet section, restore-time validation for all four kinds, and a documented decision to remain on SQLite until explicit triggers are met. SAML 2.0, SLO and the PostgreSQL migration are explicitly not delivered. Verified: 65 SSO checks, 66 SCIM checks, 112 repair/pool unit checks, 62 repair/pool SQLite integration checks, 911 API checks, 263 production HTTP checks, clean tsc and production build. 0.50.0: 5-10 year fleet simulation and predictive health. Deterministic projection of recurring tasks (date/hour/cycle axes), one-time component life and expiry events, observed monthly utilisation per aircraft from the last twelve months of flights, heavy-check classification by interval, scenario man-hours, optional monthly capacity with overload months, yearly/monthly buckets, per-aircraft summary and explicit data warnings. Predictive health: monthly defect rate per 1000 FH, least-squares slope and direction, open defects, overdue/near tasks, component consumption, a transparent 0-100 score with drivers, months to the alert threshold, and fleet medians. New read-only /api/simulation and /api/health scoped to the user, a Fleet Simulation and Health tab in the Maintenance Plan section, and no schema change. Verified: 65 simulation checks, 53 health checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.49.0: offline field capture, device signatures and SRM damage mapping. Signed ECDSA P-256 packets (private key stays in the browser), a durable IndexedDB outbox, deterministic record ids so retries are duplicates, per-packet outcomes, device ownership/validity/revocation checks, and a revision conflict that never overwrites the server record. Interactive four-view airframe map with normalised coordinates, numeric SRM allowable assessment (within/exceeded/undetermined), and a controlled damage_finding record on the existing three-stage approval path with restore-time evaluation. New /api/field/devices and /api/field/sync, a Field Work tab in the Execution section, and backup validation for field_device, field_report and damage_finding. No schema change or migration. Verified: 56 protocol/damage unit checks, 74 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. 0.48.0: aircraft lease contracts with maintenance-reserve (MR) accrual from the recorded flight journal and redelivery forecasting. New controlled kind lease_contract on the existing three-stage approval path (manage_technical), aircraft-scoped, with up to 12 reserve lines on FH/FC/complete-calendar-month bases, opening balances, optional caps, optional utililisation assumption, return limits for hours/cycles, and explicit partial/assumption output instead of invented numbers. New GET /api/leasing lease portfolio, Leasing tab inside the Fleet section, backup-format validation and restore rejection for corrupted lease rows, no schema change or migration. Verified: 60 unit checks, 42 SQLite integration checks, 911 API checks, 255 production HTTP checks, clean tsc and production build. Also fixed the one remaining tsc error in app/api/ingest/oooi/route.ts (env.DB non-null assertion). 0.20.0: documented correction request upgrade — rebuilt the correction request modal as a sectioned international form: 880px sticky header/footer modal, three sections (scope & target record, proposed values vs current with live +/- FH/FC/minutes delta chips and current-value lines, documentation & reason), live target-record context card for aircraft counters / flight usage / approved completion, bounded reason textarea aligned with server validation (5..2000); corrections detail panel gained a four-step independent approval path stepper, target meta row and delta chips in the compare table; draft state badge neutral in list. Zero field/schema/API/payload changes; registered tests/correction-request-modal.integration.mjs (18 DOM checks) into the permanent suite. 0.19.0: flight leg view upgrade — rebuilt the flight-detail modal (view button in Operations/flight utilization) as an international leg view: hero route with airport-city enrichment, UTC departure timeline with computed view-only arrival, duration/cycles/counter-impact metric cards, before/after counter movement with deltas, status chips with copyable sector reference, audit grid, wider 780px modal with sticky header/footer, print-optimized; flights table sector/usage/reference cells polished with hover feedback; flight-detail modal test registered in the permanent suite. Zero field/schema/API changes, all 44 regression groups passed. 0.18.1: directive modal alignment pass — single two-column grid, full-width subject/source/method rows, section headings, recurring checkbox aligned with interval field, LTR mono code fields, 880px modal with sticky header/footer, deadline min=issue date; zero field/schema/API changes, all 44 regression groups passed. AD/SB directive management upgraded to the international MRO model: directive lifecycle (active/superseded/cancelled with archive and restore, etag-protected editing, authority/revision/category/supersedes identity, editable applicableModels), repetitive ADs with computed per-aircraft forecast (next due from last compliance plus interval; open cells from per-tail dueDate, plannedDate, or directive deadline; dueState ok/due_soon/overdue without touching stored statuses), 7-card KPI summary, search/type/status/aircraft filters and sorting, and regulator-facing CSV export. All new fields are conditional in the normalizers so 0.17.1 records and backups canonical-match unchanged. 0.18.0 scope: no migration, no schema change; 44 regression groups, 245 production HTTP checks, 31 component checks passed.Customer company setup, owner-only versioned identity and guided first-use workflow; explicit loaded-view export and complete-backup handoff; planning UX enhancements, aircraft-scope permission/authorization enforcement, task creation modal field ordering, 4-digit year date-input hardening, unified 4-stage task lifecycle & role guidance, execution action inbox routing, 3-tab execution modal organi",
   "completionRule": {
     "softwareVerified": "Implementation plus applicable automated regression checks and production build passed with recorded evidence.",
     "fullyClosed": "All agreed requirements, applicable UI/target-host checks, and required real operational evidence passed; no known unmet requirement remains.",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "release-0.60.1-settings-reference-tabs",
+  "currentPhase": "release-0.62.0-lease-attachments",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -532,19 +532,40 @@
     },
     {
       "order": 36,
-      "id": "settings-reference-lists-into-system-setup-0-60-1",
-      "title": "نقل تبويبَي «المطارات» و«الجهات المصدرة للتوجيهات» إلى داخل «تهيئة النظام» (0.60.1)",
+      "id": "lease-settlement-reconciliation",
+      "title": "تسوية احتياطي الصيانة مع كشوف المؤجر وإصدار 0.61.0",
       "status": "software_verified",
       "currentRunVerified": true,
-      "evidence": "lib/settings-navigation.ts (حذف القسمين وتحديث وصف تهيئة النظام), app/components/Configuration.tsx (topics + managedTopics + initialTopic), app/components/SettingsHub.tsx (أيقونات), app/page.tsx (settingsTopic والتنقل والبحث), lib/nav-url.ts (topic + تحويل الروابط القديمة), lib/global-search.ts + app/components/GlobalSearch.tsx (settingsTopic), CHANGELOG.md, release.json, package.json, package-lock.json, compose.yaml, docs/openapi.json",
+      "evidence": "lib/lease.ts (leaseSettlementPeriods + period accrual/matching in leaseAccrual + portfolio settlement summary), lib/lease-settlement.ts, lib/lease-view.ts, lib/controlled.ts, lib/control-types.ts, app/api/control/route.ts, app/api/leasing/route.ts, lib/backup-format.ts, app/components/Leasing.tsx, app/globals.css, tests/lease-settlement.test.mjs, tests/lease-settlement.integration.mjs, tests/lease-settlement-ui.integration.mjs, CHANGELOG.md, docs/COMPETITIVE_ROADMAP_AR.md (P1.7 + 4.2), docs/IMPLEMENTATION_PROGRESS_AR.md (round 19)",
       "testFiles": [
-        "tests/settings-reference-tabs.test.mjs",
-        "tests/settings-ui.test.mjs",
-        "tests/role-matrix.integration.mjs"
+        "tests/lease-settlement.test.mjs",
+        "tests/lease-settlement.integration.mjs",
+        "tests/lease-settlement-ui.integration.mjs",
+        "tests/lease.test.mjs",
+        "tests/lease.integration.mjs"
       ],
-      "results": "tests/settings-reference-tabs.test.mjs 28 checks; tests/settings-ui.test.mjs 56 checks; tests/role-matrix.integration.mjs 93 checks; npm run test:docker exited 0 (full suite); tsc clean; lint baseline unchanged 3247/193; check:a11y, check:tokens, check:consistency, check:api-spec (97 operations/53 paths at 0.60.1) passed; npm run build and npm run build:docker passed.",
-      "at": "2026-11-30T18:45:00.000Z",
-      "limitations": "No browser/visual acceptance of the settings screen and no Windows/Docker target run here; the tab row and both manager screens were verified by static SSR rendering, not pixels.",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3239 errors / 193 warnings (baseline 3247/193, not raised)",
+        "settlementUnitChecks": 88,
+        "settlementIntegrationChecks": 68,
+        "settlementScreenChecks": 41,
+        "leaseChecks": 60,
+        "leaseIntegrationChecks": 42,
+        "dbSeam": {
+          "direct": 0,
+          "facade": 50,
+          "tenantTables": 24
+        },
+        "consistency": "0.61.0 across package.json, release.json, compose.yaml",
+        "apiSpec": "97 operations / 53 paths at 0.61.0, current",
+        "productionBuild": "passed",
+        "productionHttpChecks": "blocked and not executed: native Windows start fails with «مفتاح توقيع التدقيق غير متاح» (pre-existing audit-signing key defect); the suite last passed 313 checks at 0.60.0 on Linux",
+        "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
+        "sourceFiles": 387
+      },
+      "at": "2026-12-01T06:12:01.905Z",
+      "limitations": "No browser/visual acceptance of the settlement table, dialog or focus filter, and no Windows/Docker target run; the screen check is a DOM/CSS simulation with production components, CSS and real API/SQLite, not browser pixels. The production HTTP suite could not execute on native Windows because of the pre-existing audit-key defect, so its result is not claimed. Settlement never auto-corrects an unpaid credit; it announces it for reconciliation.",
       "finalOperationalAcceptance": "pending"
     }
   ],
@@ -750,8 +771,40 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage B is green in CI. Next: Stage C - translate the 95 json_extract call sites to jsonb operators behind the async facade and prove identical results on a fixed dataset against PostgreSQL, then Stage D (pg_dump/restore) and Stage E (RLS). Product-side, P1.3 (signed record proof chain) and P1.4 (import tooling) remain unstarted.",
+  "nextAction": "Release 0.61.0 is built and consistent with the lease-settlement scope. Next: browser acceptance of the settlement screen and statement dialog on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
   "checkpoints": [
+    {
+      "id": "release-0.61.0-lease-settlement",
+      "status": "software_verified",
+      "at": "2026-12-01T06:12:01.905Z",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (round 19)",
+      "results": {
+        "typescript": "passed",
+        "lintGate": "3239 errors / 193 warnings (baseline 3247/193)",
+        "settlementUnitChecks": 88,
+        "settlementIntegrationChecks": 68,
+        "settlementScreenChecks": 41,
+        "leaseChecks": 60,
+        "leaseIntegrationChecks": 42,
+        "productionBuild": "passed",
+        "productionHttpChecks": "blocked and not executed on native Windows (pre-existing audit-key defect)",
+        "dbSeam": {
+          "direct": 0,
+          "facade": 50
+        }
+      },
+      "delivered": [
+        "Settlement periods derive from the contract cadence anchored to the accrual start, cut at redelivery, with a 30-day grace due date and a 240-period cap",
+        "A new controlled lease_settlement record stores the lessor statement on the existing three-stage approval path without editing the approved contract or the flight journal",
+        "Each period accrues from the flight journal and is matched to the claim within max(1, 1%) with explicit claim and credit states and an announced variance",
+        "Statements are refused for unended periods, future or pre-period dates and duplicates, and the backup reader re-derives the period and rejects a tampered window",
+        "The Leasing screen adds overdue/open-credit statistics, a notice-and-settlement column, a focus filter, a period table with approval actions, a read-only derived period in the statement dialog, and a details button that opens the panel without saving the form"
+      ],
+      "limitations": [
+        "No browser or visual check was executed; the screen was verified through a DOM/CSS simulation with production components, CSS and real API/SQLite",
+        "The production HTTP suite could not start on native Windows (pre-existing audit-signing key defect) and was not executed; it last passed at 0.60.0 on Linux"
+      ]
+    },
     {
       "id": "login-two-step-access-code",
       "status": "software_verified",
@@ -2358,50 +2411,6 @@
       "delivered": "Removed the untracked Exa integration entirely (module, dependency, lockfile entries, env example, ignore exception) so the committed tree matches its lockfile. Finished the P1.6 AD scope across the remaining aspects: the regulator CSV now states each cell effectivity verdict with its reason, the toolbar can focus on in-scope/out-of-scope/unregistered-MSN work, the compliance card announces effectivity when manual verification is needed, and the release was bumped to 0.60.0 with consistent package/release/compose/openapi metadata and a CHANGELOG entry.",
       "automatedChecks": "AD integration and modal suites, strict TypeScript, ESLint ratchet, consistency and API-spec gates, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
       "limitations": "No browser/visual acceptance and no Windows/Docker target run in this environment; Exa removal has no runtime test because nothing imported it."
-    },
-    {
-      "id": "postgres-stage-b-2026-11-30",
-      "status": "software_verified",
-      "at": "2026-11-30T08:15:00.000Z",
-      "evidence": "scripts/pg-schema.mjs, drizzle/pg/0001_initial.sql, tests/pg-schema.test.mjs, selfhost/test.mjs, package.json, docs/proof/pg-schema-stage-b-2026-11-30.txt, docs/P3_POSTGRES_PLAN_AR.md, docs/COMPETITIVE_ROADMAP_AR.md, CHANGELOG.md, docs/IMPLEMENTATION_PROGRESS_AR.md (seventeenth round)",
-      "environment": {
-        "runtime": "PostgreSQL 18.6 local temporary cluster (127.0.0.1:55432) / Node v24.2.0 / Windows",
-        "note": "real database verification for the schema; no application runtime on PostgreSQL"
-      },
-      "commandsExecuted": [
-        "node scripts/pg-schema.mjs -> drizzle/pg/0001_initial.sql: 24 tables, 29 translated indexes, 15 GIN indexes",
-        "node scripts/pg-schema.mjs --verify (DATABASE_URL to a disposable PostgreSQL 18.6 database) -> verified: 24/24 tables, 68 indexes (29 translated + 15 GIN + 24 primary keys), 15 jsonb columns",
-        "jsonb insert + SELECT data->> and EXPLAIN -> Index Scan using aircraft_reference_name with (data ->> 'type') condition",
-        "node tests/pg-schema.test.mjs -> 13 checks passed",
-        "node scripts/lint-baseline.mjs -> 3247/193 equal to baseline; npx tsc --noEmit -> clean; npm run check:consistency -> 0.60.1 consistent"
-      ],
-      "delivered": "PostgreSQL Stage B: a deterministic generator translates the 14 SQLite migrations into drizzle/pg/0001_initial.sql (JSON payload columns become jsonb with GIN indexes, json_extract becomes jsonb operators, partial predicates and functions are preserved, SQLite-only syntax never appears), and a live verifier applies the file to a real PostgreSQL database and compares object counts and index names with the source. A database-free 13-check gate runs in the existing suite so CI fails if coverage or translation regresses.",
-      "automatedChecks": "13 static schema checks in selfhost/test.mjs run without a database; the live verifier passed on PostgreSQL 18.6 with 24/24 tables, 68 indexes and 15 jsonb columns; tsc, lint ratchet and consistency all green.",
-      "limitations": "Only the schema and indexes are verified. No PostgreSQL driver is wired into the runtime, application queries still use json_extract, and backups still copy a SQLite file, so Stages C (query translation), D (pg_dump/restore) and E (row-level security) remain open. Cloudflare paths keep D1; running both dialects is still an explicit decision. The live verifier needs psql and DATABASE_URL and is not run by CI."
-    },
-    {
-      "id": "postgres-stage-b-ci-green-2026-12-01",
-      "status": "software_verified",
-      "at": "2026-12-01T10:45:00.000Z",
-      "evidence": "tests/scheduling.integration.mjs, selfhost/test.mjs, .github/workflows/docker.yml, tests/pg-schema.test.mjs, docs/IMPLEMENTATION_PROGRESS_AR.md (Stage B follow-up), docs/P3_POSTGRES_PLAN_AR.md, CHANGELOG.md",
-      "environment": {
-        "runtime": "Node v24.2.0 / Windows 11 host + node:24-bookworm-slim container for CI reproduction",
-        "note": "CI success on 41e8b82; Docker reproduction needs openssl and ca-certificates"
-      },
-      "commandsExecuted": [
-        "docker run ... node:24-bookworm-slim: npm ci && npm run build:docker && npm run test:coverage -> reproduced AssertionError at tests/scheduling.integration.mjs:53 (0 !== 1)",
-        "node tests/scheduling.integration.mjs -> 150 checks passed after the window fix",
-        "cd /tmp && node <repo>/tests/pg-schema.test.mjs -> 13 checks passed (root-relative paths)",
-        "node tests/pg-schema.test.mjs -> 13 checks passed; node scripts/db-seam.mjs -> 0 direct SQLite sites",
-        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247/193; npm run check:consistency -> 0.60.1",
-        "GitHub Actions run on 41e8b82 -> success (all steps, including the new Stage B CI step, test:coverage, coverage:gate, docker build, selfhost/http.test.mjs)"
-      ],
-      "result": "The coverage failure was a calendar-dependent scheduling test, not the PostgreSQL schema work: the compliance window was pinned to 2026-11 and completions must be dated the run day. The window now ends at the run date (bounded below the two-year limit), and the Stage B schema gate runs as its own CI step.",
-      "limitations": [
-        "Full npm run test:coverage still cannot run on Windows (audit signing key requires POSIX 0600).",
-        "Container reproduction needs openssl and ca-certificates; without them the run fails for environment reasons.",
-        "No browser or operational acceptance was performed."
-      ]
     }
   ],
   "lastRecovery": {

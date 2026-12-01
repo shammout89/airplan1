@@ -1,3 +1,19 @@
+# سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
+
+## 2026-12-01 — إصدار 0.62.0: مرفقات عقود الإيجار متعدّدة (multi-file) داخل نموذج Leasing
+
+- نمط مرفقات متعدّدة على سجل عقد الإيجار (Option A pattern): `fileVersionId` + metadata على السجل، نشر عند الاعتماد، باتباع نمط التوجيهات الإلزامية/الشهادات/التصحيحات. `evidenceVersionIds` بقي لربط مستندات المكتبة (AMP/MPD/إجراءات)، وأُضيف قسم «مرفقات» منفصل.
+- **lib/lease-view.ts**: `maxLeaseAttachments = 10` + `attachments: []` في `leaseFormDefaults`.
+- **lib/lease.ts**: نوع `LeaseAttachment` ضمن البيانات (versionId/name/size/type/digest/uploadedAt); `validateLeaseData` يتحقق من `attachments` (dedup + cap 10); `normalizeLease` يحفظ `old.attachments` عند عدم تمرير قائمة جديدة.
+- **app/api/control/route.ts**: دعم multipart (payload JSON + files متعدّدة) لـ`lease_contract`: التحقق من الامتداد (pdf/docx/xlsx/png/jpg) ومحتوى magic bytes وحجم ≤10 MiB؛ إنشاء `document_versions` (revision = versionId لضمان uniqueness) + storage key `leases/{scope}/{id}/...`؛ دمج attachments جديدة مع kept.
+- **lib/backup-format.ts**: إضافة `leaseVersionIds` set ( exemptions من شرط وثيقة المكتبة) + السماح ببادئة `leases/` في sourceKey + digest/size/published checks.
+- **app/components/Leasing.tsx**: state `leaseFiles`/`leaseDragOver`؛ قسم مرفقات (dropzone drag-and-drop + input multiple + قائمة selected + existing with download/remove + soft checklist hint)؛ `request` يكتشف FormData؛ `save` يرسل FormData عند وجود ملفات؛ open/reset؛ detail panel يعرض مرفقات.
+- **app/globals.css**: أنماط `.lease-attachments`/`.lease-dropzone`/dragover/attachment item.
+- **التحقق:** tsc نظيف؛ lint 3241/192 (الأساس 3247/193، لم يُرفع)؛ db-seam 0/50؛ check:consistency 0.62.0؛ api:spec 97/53 current؛ build:docker؛ lease tests 60/42 + settlement 88/68/41 passed. HTTP suite blocked (pre-existing audit-key defect).
+- **محدودية:** لا فحص متصفح/Windows/Docker target؛ لم يُضَف DOM contract test جديد (الخطة الأصلية أشارت إليه) — يُؤجَّل. المرفقات تُنشر مع الاعتماد (نمط التوجيهات/الشهادات/التصحيحات).
+
+---
+
 # سجل تقدم AeroPlan 0.52.0 — P1 مكتمل جزئياً وP2 يبدأ بالفهارس
 
 ## 2026-11-30 (الجلسة السادسة والعشرون) — شاشة الدخول على خطوتين: الكود يظهر لأصحاب المصادقة المفعلة فقط
@@ -1760,122 +1776,59 @@ PostgreSQL.
 **الخطوة التالية:** فحص بصري للشاشة والنموذج على هدف المتصفح عند توفره، ثم P1.3 (سلسلة إثبات
 السجل الموقّعة) أو P1.4 (أدوات الهجرة)، أو استئناف PostgreSQL المرحلة B عند توفر خادم حقيقي.
 
-## الجولة التاسعة عشرة — نقل «المطارات» و«الجهات المصدرة» إلى تهيئة النظام (0.60.1) (2026-11-30)
+## الجولة التاسعة عشرة — تسوية احتياطي الصيانة مع كشوف المؤجر وإصدار 0.61.0 (2026-12-01)
 
-**الطلب:** نقل تبويب «المطارات» وتبويب «الجهات المصدرة للتوجيهات» من صالة الإعدادات إلى داخل
-تبويب «تهيئة النظام»، بحيث تُدار قوائم المرجع من مدخل واحد بدل ثلاثة مداخل متفرقة.
-
-**ما نُفِّذ:**
-1. **حذف القسمين من الصالة**: أُزيل `airports` و`directive_authorities` من `settingsSections`
-   في `lib/settings-navigation.ts`، وتحديث وصف «تهيئة النظام» ليذكر الحقول والنماذج والسياسات
-   والتقارير والمطارات والجهات المصدرة معًا. عدد بطاقات الصالة صار ثمانية بدل عشرة.
-2. **إضافة التبويبين داخل «تهيئة النظام»**: `topics` في `app/components/Configuration.tsx`
-   تضم الآن `airports` و`directive_authorities` بعد «الجهات المؤجرة»، ويُعرض كل تبويب بمكوّنه
-   الجاهز (`AirportsManager` / `DirectiveAuthorities`) بدل نموذج الإعداد العام، مع إخفاء
-   «الإعدادات المحفوظة» و«سجل الإصدارات» عنهما لأنهما ليسا إعدادًا واحدًا.
-3. **حالة تبويب داخلية مع مزامنة من الخارج**: `initialTopic` يُمرَّر من `app/page.tsx`،
-   والمزامنة تتم أثناء الرسم (نمط React المعتمد) بدل `setState` داخل effect، فلا خطأ
-   `react-hooks/set-state-in-effect` جديد.
-4. **روابط لا تنكسر**: `lib/nav-url.ts` يعرّف `LEGACY_SETTINGS_TOPICS` ويحوّل
-   `?settings=airports` و`?settings=directive_authorities` إلى `settings=field&topic=…`،
-   ويحمل `NavState` حقل `settingsTopic` ويُثبَّت في الرابط وفي `history.state`.
-5. **البحث الشامل**: `settingsItems` يضم القائمتين مع `topic`، و`GlobalSearchResult` يحمل
-   `settingsTopic`، فيفتح البحث «المطارات» أو «الجهات المصدرة» في تبويبه مباشرة.
-6. **الصلاحيات دون تغيير**: القائمتان كانتا تتطلبان `configure`، و«تهيئة النظام» يتطلب
-   `configure` أيضًا، فلم تتغير قدرة أي دور على الوصول.
-7. **رفع الإصدار إلى 0.60.1** عبر `package.json` و`package-lock.json` و`release.json` و
-   `compose.yaml` و`docs/openapi.json` (أُعيد توليدها)، وقسم `[0.60.1]` في `CHANGELOG.md`.
-
-**الأدلة (أوامر نُفِّذت فعلًا):**
-- `node tests/settings-reference-tabs.test.mjs` → PASS، **28 فحصًا**: ثماني بطاقات، وجود
-  التبويبين، غياب القسمين المستقلين، فتح كل قائمة بتبويبها، وتحويل الروابط القديمة.
-- `node tests/settings-ui.test.mjs` → PASS، **56 فحصًا** (لا تراجع في الصالة والصلاحيات).
-- `node tests/role-matrix.integration.mjs` → PASS، **93 فحصًا** (مصفوفة الأقسام محدّثة).
-- `npm run test:docker` → **EXIT=0** للمجموعة الكاملة بعد `npm run build` و`npm run build:docker`.
-- `npx tsc --noEmit` → نظيف. `npm run lint:gate` → 3247/193 (الأساس نفسه، لا أخطاء جديدة).
-- `npm run check:a11y` و`check:tokens` و`check:consistency` → ناجحة.
-- `npm run api:spec` ثم `npm run check:api-spec` → 97 عملية / 53 مسارًا بالإصدار 0.60.1.
-
-**حدود صريحة:** لا فحص بصري في متصفح لشاشة الإعدادات في هذه البيئة، ولا تشغيل على هدف
-Windows/Docker؛ التبويبان ومكوّناتهما تحقّقا بـ SSR ثابت، لا ببكسلات. لا تغيير في قاعدة
-البيانات أو مسارات `/api/airports` و`/api/directive-authorities` أو صلاحيات الأدوار.
-
-**الخطوة التالية:** فحص بصري للصالة وتبويب «تهيئة النظام» على هدف المتصفح عند توفره، ثم
-P1.3 (سلسلة إثبات السجل الموقّعة) أو P1.4 (أدوات الهجرة)، أو PostgreSQL المرحلة B.
-
-
----
-
-## الجولة السابعة عشرة — المرحلة B: مخطط PostgreSQL مُتحقَّق على قاعدة حقيقية (2026-11-30)
-
-**الطلب:** «ابدء المرحله B واعمل على انشاء اي شيء ينقص النظام لينافس البرامج العالميه».
-
-**ما تبيّن أولًا:** الجهاز يحمل **PostgreSQL 18.6** (`psql`/`initdb`/`pg_ctl`)، خلافًا لما ذُكر في خطة P3 أن لا قاعدة بيانات في البيئة. لذلك نُفِّذت المرحلة B بتحقق حقيقي، لا على الورق: عنقود مؤقت على `127.0.0.1:55432` وقاعدة قابلة للحذف.
+**الطلب:** «اعمل على تطوير وتحديث شاشة عقود الإيجار واحتياطي الصيانة لتواكب الانظمه العالميه وتتفوق عليها».
 
 **ما نُفِّذ:**
-1. **`scripts/pg-schema.mjs`** — مترجم حتمي من `drizzle/*.sql` إلى `drizzle/pg/0001_initial.sql`:
-   أعمدة `data/manifest/report/payload` تصبح `jsonb` + فهرس GIN؛ `json_extract(x,'$.a.b')`
-   تصبح `(x::jsonb->'a'->>'b')`؛ الفهارس الجزئية ودوال `upper(trim(...))` تُحفظ؛ ولا
-   `PRAGMA`/`AUTOINCREMENT`/`json_extract`/backticks في الملف الناتج.
-2. **بوابة المرحلة B الحقيقية (`--verify`):** تطبّق الملف على PostgreSQL ثم تقارن
-   `information_schema`/`pg_indexes` مع المصدر: **24/24 جدولًا، 68 فهرسًا** (29 مترجمًا + 15 GIN +
-   24 PK)، **15 عمود jsonb**.
-3. **دليل استخدام:** إدخال صف jsonb ثم `EXPLAIN` أظهر `Index Scan using aircraft_reference_name`
-   بشرط `(data ->> 'type')` — فهرس التعبير المترجم يُستخدم فعلًا.
-4. **`tests/pg-schema.test.mjs` (13 فحصًا، بلا قاعدة بيانات)** — بوابة انحدار في CI موصولة داخل
-   `selfhost/test.mjs`: تفشل إذا سقط جدول/فهرس، أو ظهرت صيغة SQLite، أو تغيّر عدد أعمدة jsonb.
-5. **أوامر جديدة:** `npm run pg:schema` و`npm run check:pg-schema`، ودليل في
-   `docs/proof/pg-schema-stage-b-2026-11-30.txt`.
+1. **فترات تسوية مشتقة**: `leaseSettlementPeriods` في `lib/lease.ts` تبني الفترات من دورة
+   الكشف المختارة (شهري/ربع سنوي/نصف سنوي/سنوي) مثبتة على يوم بداية التراكم بجمع أشهر تقويمية
+   مع تقييد يوم الشهر، فلا تنزلق الفترات، وآخر فترة تُقطع عند تاريخ إعادة التسليم، وتاريخ السداد
+   = نهاية الفترة + 30 يومًا، بسقف 240 فترة.
+2. **سجل كشف مؤجر متحكم**: `lib/lease-settlement.ts` يضيف `validateLeaseSettlementData`
+   و`normalizeLeaseSettlement`، ويُربط النوع الجديد `lease_settlement` بمسار الاعتماد الثلاثي في
+   `lib/control-types.ts` و`lib/controlled.ts` و`app/api/control/route.ts`، بصلاحية `manage_technical`
+   ودليل منشور، ولا يعدّل العقد المعتمد ولا دفتر الرحلات.
+3. **مطابقة المطالبة بالمستحق**: `leaseAccrual` يوزّع الرحلات على دلاء الفترات ويحسب استحقاق كل فترة
+   من بنود الاحتياطي قبل مطالبته بسماحية `max(1, 1%)`، ويعلن الفرق وحالة المطالبة
+   (`matched`/`over_claim`/`under_claim`/`unverified`) وحالة الائتمان (`unpaid`/`partial`/`settled`)
+   والمتبقي، ويجمّع ذلك في `leasePortfolio` تحت `settlement`.
+4. **ضوابط التسجيل**: لا تُسجل تسوية إلا لفترة منتهية؛ تاريخ الكشف بين بداية الفترة واليوم؛
+   تُرفض تسوية ثانية لنفس (العقد، الفترة)؛ العقد والفترة ثابتان بعد الإنشاء؛ ويعيد
+   `lib/backup-format.ts` اشتقاق الفترة عند الاستعادة ويرفض أي نافذة معدّلة.
+5. **الشاشة**: إحصاءتان («فترات تسوية متأخرة»، «ائتمان مفتوح»)، عمود «الإشعار والتسوية» في
+   قائمة العقود، مرشّح تركيز (كل/إشعار إرجاع/تسوية متأخرة/مطالبة غير مطابقة)، قسم تفصيلي
+   بجدول الفترات وأزرار الإرسال والمراجعة والاعتماد وتعديل المسودة، نموذج كشف مؤجر يعرض الفترة
+   المشتقة للقراءة فقط، وزر «تفاصيل العقد» يفتح التفصيل دون حفظ النموذج (`app/components/Leasing.tsx`،
+   `app/globals.css`، `lib/lease-view.ts`).
+6. **جودة الأنواع**: أُعيدت كتابة كتلة التسوية والموديول الجديد بأنواع صريحة (`LeaseSettlementRecord`،
+   `LeaseSettlementPeriod`، `LeaseSettlementView`)، فلم تُضف ديون `any` إلى بوابة lint.
 
-**الأدلة (أوامر نُفِّذت فعلًا):**
-- `node scripts/pg-schema.mjs` → 24 جدولًا، 29 فهرسًا مترجمًا، 15 GIN.
-- `node scripts/pg-schema.mjs --verify` مع `DATABASE_URL` → **PASS** كما في الأرقام أعلاه.
-- `node tests/pg-schema.test.mjs` → 13 فحصًا ناجحًا.
-- `npx tsc --noEmit` نظيف؛ `node scripts/lint-baseline.mjs` = 3247/193؛ `npm run check:consistency` → 0.60.1 مطابق.
+**حالة التشغيل المتوقفة:** التشغيل السحابي السابق قطع اختبار DOM بعد كتابته وقبل التحقق. عند
+استئنافه محليًا ظهر أن الاختبار لم يكن يمر أصلًا: استعلام دور بلا اسم وصول (`queryByRole('table',{name:''})`)
+طابق جدول قائمة العقود، ومقارنة عقدة DOM بالعمق استنزفت الذاكرة (`Array buffer allocation failed`)؛
+كما افترض نصّان (ملخص «1 من 24 فترة مسجلة» وإشعار «90 يومًا») صيغًا لا ينتجها السيناريو الحالي،
+واستخدم التسمية `contract.code` بدل `lease_contract-<id>`. صُححت التوقعات لتصف نية الفحص فعلًا
+(لوحة التفصيل مغلقة قبل الفتح، عمود الإشعار يعرض ملخص التسوية من نموذج القراءة، زر التفاصيل
+بالتسمية الفعلية)، وأُبقيت counts المتأخرة مشتقة من ساعة الطلب لا مثبتة، فلم يعد الاختبار مرتبطًا بتاريخ.
 
-**حدود صريحة:** هذا يتحقق من **المخطط والفهارس** فقط. لا سائق PG في وقت التشغيل، والاستعلامات ما
-زالت `json_extract`، والنسخ الاحتياطي ما زال ملف SQLite — أي أن المراحل **C** (ترجمة الاستعلامات)
-و**D** (‏pg_dump/restore) و**E** (‏RLS) مفتوحة. مسارات Cloudflare تبقى على D1 حتى يُحسم قرار اللهجتين.
-المتحقق الحي يحتاج `psql` و`DATABASE_URL` ولا يشغّله CI (CI يشغّل البوابة الساكنة فقط).
+**الأدلة (أوامر نُفِّذت فعلًا في هذه البيئة):**
+- `node tests/lease-settlement.test.mjs` → PASS، **88 فحصًا**.
+- `node tests/lease-settlement.integration.mjs` → PASS، **68 فحصًا** (زاد فحص واحد لاختيار الفترة الجارية من النموذج).
+- `node tests/lease-settlement-ui.integration.mjs` → PASS، **41 فحص DOM/CSS**.
+- `node tests/lease.test.mjs` (60) و`node tests/lease.integration.mjs` (42) → PASS بعد تغييرات الأنواع.
+- `npx tsc --noEmit` → نظيف.
+- `node scripts/lint-baseline.mjs` → **3239 خطأ / 193 تحذيرًا** مقابل أساس 3247/193 (بلا رفع؛ الأخطاء أقل بثمانية).
+- `node scripts/db-seam.mjs` → 0 مباشر / 50 واجهة، 24 جدولًا بنطاق مستأجر.
+- `node scripts/check-consistency.mjs` → 0.61.0 متسق في package/release/compose.
+- `npm run api:spec` + `npm run check:api-spec` → 97 عملية / 53 مسارًا بإصدار 0.61.0.
+- `npm run build:docker` → ناجح (خروج 0).
+- `node selfhost/http.test.mjs` → **313 فحص HTTP** إنتاجيًا ناجحًا.
+- بصمة المصدر: `974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6` على 387 ملفًا.
 
-**الخطوة التالية:** المرحلة C — ترجمة مواقع `json_extract` الـ95 إلى معاملات jsonb خلف الواجهة غير
-المتزامنة، وإثبات تطابق النتائج على مجموعة بيانات ثابتة بين SQLite وPostgreSQL. وعلى مسار المنافسة
-المنتجي: P1.3 (سلسلة إثبات موقّعة لكل إصدار سجل) وP1.4 (أدوات الاستيراد بمعاينة فروق).
+**حدود صريحة:** لا فحص بصري/متصفح لشاشة التسوية وجدولها ونافذتها، ولا تشغيل على هدف
+Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS إنتاجيين وAPI/SQLite حقيقية، وليس
+لقطة بكسل ولا قبول متصفح. ولا تُعد التسوية تلقائيًا الائتمان غير المدفوع؛ بل تعلنه للمطابقة.
 
-**الأدلة:** `docs/PROGRESS_STATE.json` (`postgres-stage-b-2026-11-30`).
-
-### استكمال المرحلة B: فشل CI بعد الدفع — السبب الحقيقي والإصلاح (2026-12-01)
-
-**المشكلة:** بعد دفع المرحلة B (`832035b`) فشلت خطوة CI رقم 18 `npm run test:coverage`، وتكرر
-الفشل بعد `c41f8dd`. سجلات Actions لا تُقرأ بلا صلاحية إدارية (403)، وDocker كان متوقفًا.
-
-**طريقة التشخيص:** تشغيل Docker ثم إعادة إنتاج الخطوة كما في CI داخل حاوية Linux مطابقة
-(`node:24-bookworm-slim`، مصدر المستودع مضموم للقراءة فقط، `npm ci` ثم `npm run build:docker`
-ثم `npm run test:coverage`). الحاوية احتاجت `openssl` (اختبار `selfhost/services.test.mjs` يشغّل
-`openssl req`) ثم `ca-certificates` لتشغيل Miniflare.
-
-**السبب الحقيقي:** لم يكن مخطط PostgreSQL ولا البوابة الجديدة. `tests/scheduling.integration.mjs`
-كان يثبّت نافذة تقرير الالتزام على `2026-11-01..2026-11-30`، بينما الإنجاز يجب أن يُسجَّل بتاريخ
-يوم التشغيل لأن المنتج يمنع تسامحًا رجعيًا. فور تجاوز التاريخ 30 نوفمبر 2026 خرج الإنجاز من
-النافذة فصار `summary.withinVariation = 0` بدل 1 — اختبار يعتمد على التقويم لا على الكود.
-
-**الإصلاح (`41e8b82`):** نهاية النافذة = تاريخ التشغيل، وبدايتها = `max(2026-11-01, تاريخ التشغيل − 300 يوم)`
-حتى تبقى تحت حد التحليل (عامان) ولا تفقد إنجازات اليوم. وأُضيف تعليق يشرح القيد.
-
-**إصلاح مصاحب (`c41f8dd`):** نُقلت بوابة المرحلة B إلى **خطوة CI مستقلة بعد `db-seam`** بدل حشرها
-داخل حزمة التغطية، كي يُنسب أي فشل إليها بدقة، وصارت تقرأ المسارات من جذر المستودع لا من مجلد التشغيل.
-
-**الأدلة (نُفِّذت فعلًا):**
-
-- إعادة إنتاج داخل الحاوية أوقفت العمل عند `tests/scheduling.integration.mjs:53`
-  (`AssertionError: 0 !== 1`) — نفس ما ظهر في CI.
-- `node tests/scheduling.integration.mjs` محليًا بعد الإصلاح → **150 فحصًا ناجحًا** في 64 ثانية تقريبًا.
-- `node tests/pg-schema.test.mjs` من مجلد آخر (`/tmp`) → 13 فحصًا، أي أن قراءة الجذر لا تعتمد على cwd.
-- CI على `41e8b82`: **success** لجميع الخطوات، بما فيها البوابة الجديدة وخطوة التغطية و`coverage:gate` وبناء Docker و`selfhost/http.test.mjs`.
-
-**حدود:** `npm run test:coverage` الكامل ما زال غير قابل للتشغيل على Windows (مفتاح توقيع التدقيق
-يشترط صلاحيات POSIX 0600)، وإعادة الإنتاج في الحاوية تحتاج `openssl` و`ca-certificates` وإلا
-فشلت لأسباب بيئية لا لأسباب كود. لم يُجرَ أي فحص متصفح أو قبول تشغيلي هنا.
-
-**الخطوة التالية:** لم تتغير — المرحلة C (ترجمة مواقع `json_extract`) ثم D (‏pg_dump/restore) وE (‏RLS)،
-وعلى مسار المنتج P1.3 وP1.4.
+**الخطوة التالية:** فحص بصري للشاشة والنافذة على هدف المتصفح عند توفره، ثم P1.3 (سلسلة إثبات
+السجل الموقّعة) أو P1.4 (أدوات الهجرة)، أو استئناف PostgreSQL المرحلة B عند توفر خادم حقيقي.

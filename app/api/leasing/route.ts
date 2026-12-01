@@ -12,8 +12,10 @@ export async function GET(req: Request) {
     if (aircraftId) await requireAircraftIdInScope(a, aircraftId);
     const allowed = await scopedAircraftSet(a, c.records.filter((r: any) => r.kind === 'aircraft'));
     const rows = c.items.filter((r: any) => r.kind === 'lease_contract' && (!aircraftId || r.data.aircraftId === aircraftId) && (!allowed || allowed.has(r.data.aircraftId)));
+    // Lessor statements stay separate from the contract so a claim never edits the record.
+    const settlements = c.items.filter((r: {kind: string; data: {aircraftId: string}}) => r.kind === 'lease_settlement' && (!aircraftId || r.data.aircraftId === aircraftId) && (!allowed || allowed.has(r.data.aircraftId)));
     return Response.json({
-      ...leasePortfolio(rows, c),
+      ...leasePortfolio(rows, c, Date.now(), settlements),
       aircraft: c.records.filter((r: any) => r.kind === 'aircraft' && (!allowed || allowed.has(r.id))).map((r: any) => ({id: r.id, name: r.data.name, hours: r.data.hours, cycles: r.data.cycles})),
     });
   } catch (e) {
