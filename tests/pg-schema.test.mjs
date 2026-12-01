@@ -4,16 +4,20 @@
 // SQLite table and index or leaks SQLite-only syntax.
 import assert from 'node:assert/strict';
 import {readdirSync, readFileSync} from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 import {generatePgSchema} from '../scripts/pg-schema.mjs';
 
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const drizzle = path.join(root, 'drizzle');
 const JSON_COLUMNS = ['data', 'manifest', 'report', 'payload'];
 let checks = 0;
 const schema = generatePgSchema();
 
-const sqlite = readdirSync('drizzle')
+const sqlite = readdirSync(drizzle)
   .filter((name) => /^\d+_.+\.sql$/.test(name))
   .sort()
-  .map((name) => readFileSync('drizzle/' + name, 'utf8'))
+  .map((name) => readFileSync(path.join(drizzle, name), 'utf8'))
   .join('\n');
 const tables = new Set([...sqlite.matchAll(/CREATE TABLE (?:IF NOT EXISTS )?`?([a-z_]+)`?/g)].map((m) => m[1]));
 const indexes = [...sqlite.matchAll(/CREATE (?:UNIQUE )?INDEX (?:IF NOT EXISTS )?`?([a-z_]+)`?\s+[\s\S]*?;/g)];

@@ -26,6 +26,8 @@ jobs:
       - run: npm run check:sbom
       # Stage A ratchet: direct synchronous SQLite sites may only fall.
       - run: node scripts/db-seam.mjs
+      # Stage B gate: every SQLite table/index has a PostgreSQL counterpart and no SQLite-only syntax leaks.
+      - run: node tests/pg-schema.test.mjs
       - run: docker compose config --quiet
       - run: npm run build:docker
       # Ratchet: the JavaScript required before the first paint may not grow.
