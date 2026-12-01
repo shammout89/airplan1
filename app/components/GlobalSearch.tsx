@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {useEffect, useMemo, useRef, useState} from 'react';
+import {useLanguage} from './LanguageProvider';
+import {t, type Lang} from '../../lib/i18n';
 import {
   BookOpen,
   Boxes,
@@ -33,16 +35,16 @@ interface GlobalSearchProps {
   onSelect: (result: GlobalSearchResult) => void;
 }
 
-const KIND_LABELS: Record<SearchResultKind, string> = {
-  navigation: 'شاشة',
-  settings: 'إعدادات',
-  aircraft: 'طائرة',
-  task: 'مهمة',
-  flight: 'رحلة',
-  program: 'برنامج',
-  package: 'حزمة عمل',
-  component: 'مكوّن',
-};
+const KIND_LABELS = (lang: Lang): Record<SearchResultKind, string> => ({
+  navigation: t(lang,'gs.screen','شاشة'),
+  settings: t(lang,'gs.settings','إعدادات'),
+  aircraft: t(lang,'gs.aircraft','طائرة'),
+  task: t(lang,'gs.task','مهمة'),
+  flight: t(lang,'gs.flight','رحلة'),
+  program: t(lang,'gs.program','برنامج'),
+  package: t(lang,'gs.package','حزمة عمل'),
+  component: t(lang,'gs.component','مكوّن'),
+});
 
 function KindIcon({ kind }: { kind: SearchResultKind }) {
   switch (kind) {
@@ -77,6 +79,7 @@ export default function GlobalSearch({
   settingsItems,
   onSelect,
 }: GlobalSearchProps) {
+  const {lang}=useLanguage();
   const [query, setQuery] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -143,7 +146,7 @@ export default function GlobalSearch({
         className="modal global-search-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="البحث الشامل"
+        aria-label={t(lang,'gs.title','البحث الشامل')}
         onKeyDown={handleKeyDown}
       >
         <div className="global-search-bar">
@@ -151,8 +154,8 @@ export default function GlobalSearch({
           <input
             ref={inputRef}
             type="search"
-            aria-label="ابحث في الطائرات والرحلات والمهام وحزم العمل والشاشات"
-            placeholder="ابحث عن طائرة، رحلة، مهمة، مرجع MPD، حزمة عمل، مكوّن أو شاشة…"
+            aria-label={t(lang,'gs.searchIn','ابحث في الطائرات والرحلات والمهام وحزم العمل والشاشات')}
+            placeholder={t(lang,'gs.placeholder','ابحث عن طائرة، رحلة، مهمة، مرجع MPD، حزمة عمل، مكوّن أو شاشة…')}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -160,12 +163,12 @@ export default function GlobalSearch({
             }}
           />
           <kbd className="kbd-hint">Esc</kbd>
-          <button type="button" className="iconbutton" onClick={onClose} aria-label="إغلاق البحث">
+          <button type="button" className="iconbutton" onClick={onClose} aria-label={t(lang,'gs.close','إغلاق البحث')}>
             <X size={18} />
           </button>
         </div>
 
-        <div className="global-search-results" role="listbox" aria-label="نتائج البحث">
+        <div className="global-search-results" role="listbox" aria-label={t(lang,'gs.results','نتائج البحث')}>
           {results.length ? (
             results.map((item, idx) => (
               <button
@@ -184,17 +187,17 @@ export default function GlobalSearch({
                   <strong>{item.title}</strong>
                   <small>{item.subtitle}</small>
                 </span>
-                <span className="badge">{KIND_LABELS[item.kind]}</span>
+                <span className="badge">{KIND_LABELS(lang)[item.kind]}</span>
               </button>
             ))
           ) : (
-            <div className="empty">لا توجد نتائج مطابقة لـ «{query}». جرّب تسجيل الطائرة أو مرجع المهمة.</div>
+            <div className="empty">{t(lang,'gs.noResults','لا توجد نتائج مطابقة لـ')} «{query}». {t(lang,'gs.tryReg','جرّب تسجيل الطائرة أو مرجع المهمة.')}</div>
           )}
         </div>
 
         <div className="global-search-foot">
-          <span>اختصار الفتح: Ctrl+K</span>
-          <span>التنقل بالأسهم والفتح بـ Enter</span>
+          <span>{t(lang,'gs.shortcutOpen','اختصار الفتح')}: Ctrl+K</span>
+          <span>{t(lang,'gs.navEnter','التنقل بالأسهم والفتح بـ Enter')}</span>
         </div>
       </section>
     </div>
