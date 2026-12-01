@@ -37,6 +37,53 @@ export const leaseReturnConditions: { code: string; label: string }[] = [
   { code: 'manuals', label: 'دليل الصيانة المعتمد على المتن' },
 ];
 
+// 0.61.0 — دورة تسوية كشف المؤجر: مهلة السداد بعد نهاية الفترة، وحد مطابقة يُعلن
+// صراحةً بدل إخفاء الفرق بين مطالبة المؤجر والمستحق المحسوب من دفتر الرحلات.
+export const leaseSettlementGraceDays = 30;
+export const leaseClaimTolerancePct = 1;
+export const leaseClaimToleranceFloor = 1;
+
+export const leaseSettlementStates: Record<string, string> = {
+  upcoming: 'لم تبدأ',
+  current: 'جارية',
+  due: 'مستحقة',
+  overdue: 'متأخرة',
+  pending: 'بانتظار الاعتماد',
+  recorded: 'مسجلة',
+};
+
+export const leaseClaimStates: Record<string, string> = {
+  matched: 'مطابقة',
+  over_claim: 'مطالبة أعلى من المستحق',
+  under_claim: 'مطالبة أقل من المستحق',
+  unverified: 'غير قابلة للمطابقة (فترة لم تنتهِ)',
+};
+
+export const leaseCreditStates: Record<string, string> = {
+  unpaid: 'بلا ائتمان مسجل',
+  partial: 'ائتمان جزئي',
+  settled: 'مطابقة ومسددة',
+};
+
+export const leaseNoticeStates: Record<string, string> = {
+  upcoming: 'نافذة الإشعار لم تُفتح',
+  open: 'نافذة إشعار الإرجاع مفتوحة',
+  passed: 'انتهى الإيجار',
+};
+
+export function leaseSettlementDefaults(contractId = '', periodIndex = '') {
+  return {
+    contractId,
+    periodIndex,
+    statementReference: '',
+    statementDate: '',
+    claimed: '',
+    credited: '',
+    evidenceVersionIds: [],
+    note: '',
+  };
+}
+
 export const leaseReturnLabels: Record<string, string> = {
   unset: 'لا حد مسجل',
   ok: 'داخل الحد',

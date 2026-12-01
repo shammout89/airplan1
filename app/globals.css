@@ -1059,3 +1059,17 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .lease-modal .modalfoot{position:sticky;bottom:0;background:var(--color-neutral-1);z-index:2;flex-wrap:wrap}
 .lease-returnconditions{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin-top:16px;padding:14px;border:1px solid var(--color-green-13);border-radius:9px;background:var(--color-green-19)}
 .lease-returnconditions label{display:flex;align-items:center;gap:8px;font-size:12px}
+
+/* 0.61.0 — تسويات احتياطي الصيانة مع كشوف المؤجر */
+.lease-settlement{margin:0 22px 18px;padding:16px 18px;border:1px solid var(--color-blue-30);border-radius:10px;background:var(--color-neutral-1)}
+.lease-settlement>h3{margin:0 0 8px;font-size:15px;color:var(--color-teal-42)}
+.lease-settlement>.hint{margin:0 0 12px;line-height:1.8}
+.lease-settlement .tablewrap{border:0;padding:0;margin:0}
+.lease-settlement .tablewrap table{font-size:12px}
+.lease-settlement .tablewrap td small{display:block;margin-top:3px;color:var(--color-neutral-2)}
+.lease-settlement .programactions{margin-top:6px}
+.lease-settlement .programactions button{padding:5px 9px;font-size:11px}
+.lease-modal select[multiple]{min-height:84px}
+@media(max-width:800px){.lease-settlement{margin:0 12px 14px}}
+.cellbutton{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:start;cursor:pointer}
+.cellbutton:hover strong,.cellbutton:focus-visible strong{text-decoration:underline}

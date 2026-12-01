@@ -1,5 +1,5 @@
 import {newDependencies} from './domain';
-import {leaseReserveBases, leaseSettlementCycles, leaseReturnConditions, leaseTypes, maxLeaseReserves} from './lease-view';
+import {leaseClaimToleranceFloor, leaseClaimTolerancePct, leaseReserveBases, leaseSettlementCycles, leaseSettlementGraceDays, leaseReturnConditions, leaseTypes, maxLeaseReserves} from './lease-view';
 
 // Aircraft lease contracts with maintenance-reserve (MR) accrual and redelivery forecasting.
 // Accrual is derived from the recorded flight journal only; nothing here writes counters or flights.
@@ -29,6 +29,56 @@ const endOf = (date: string) => Date.parse(date + 'T23:59:59.999Z');
 const flightHours = (flight: any) => Number(flight?.data?.durationMinutes || 0) / 60;
 const flightCycles = (flight: any) => Number(flight?.data?.cycles || 0);
 const flightDeparture = (flight: any) => Date.parse(flight?.data?.departure || flight?.departure || '');
+const isoDay = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);
+
+function addDays(date: string, days: number) {
+  return isoDay(startOf(date) + days * DAY);
+}
+
+// Adds calendar months with day-of-month clamping (Jan 31 + 1 month = Feb 28).
+function addMonths(date: string, months: number) {
+  const [year, month, day] = date.split('-').map(Number);
+  const total = year * 12 + (month - 1) + months;
+  const y = Math.floor(total / 12), m = total % 12;
+  const last = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m, Math.min(day, last))).toISOString().slice(0, 10);
+}
+
+export const leaseSettlementStep: Record<string, number> = {monthly: 1, quarterly: 3, semi_annual: 6, annual: 12};
+
+// Settlement records keep the lessor statement separate from the contract record.
+export type LeaseSettlementRecord = {id: string; code: string; state: string; etag: string; kind?: string; data: {contractId?: string; periodIndex?: number | string; statementReference?: string; statementDate?: string; claimed?: number | string; credited?: number | string; note?: string}};
+type LeaseReserve = {code: string; basis: string; rate: number; cap: number; openingBalance: number};
+type LeaseSettlementView = {
+  id: string; code: string; state: string; etag: string; statementReference?: string; statementDate?: string;
+  claimed: number | null; credited: number | null; systemAccrued: number | null; tolerance: number | null;
+  variance: number | null; outstanding: number | null; claimState: string; creditState: string; note: string;
+};
+type LeaseSettlementPeriod = {
+  index: number; label: string; from: string; to: string; dueDate: string; elapsed: boolean; state: string;
+  accrued: number; lines: {code: string; accrued: number}[];
+  accrual: {hours: number; cycles: number; months: number};
+  settlement: LeaseSettlementView | null;
+};
+type LeaseContractRow = {id: string; code: string; state: string; kind?: string};
+
+// Settlement periods follow the contract cadence from the accrual start, anchored to the
+// original day of month so they never drift; the last period is cut at redelivery.
+export function leaseSettlementPeriods(data: {settlementCycle?: string; accrualStart?: string; redeliveryDate?: string}) {
+  const step = leaseSettlementStep[data?.settlementCycle || 'monthly'] || 1;
+  const start = data?.accrualStart, end = data?.redeliveryDate;
+  const periods: {index: number, from: string, to: string, dueDate: string}[] = [];
+  if (!start || !end || end < start) return periods;
+  for (let index = 0; index < 240; index++) {
+    const from = index === 0 ? start : addMonths(start, step * index);
+    if (from > end) break;
+    const boundary = addMonths(start, step * (index + 1));
+    const to = addDays(boundary, -1) > end ? end : addDays(boundary, -1);
+    periods.push({index, from, to, dueDate: addDays(to, leaseSettlementGraceDays)});
+    if (to >= end) break;
+  }
+  return periods;
+}
 
 export function completeMonths(from: string, to: number) {
   const start = new Date(startOf(from)), end = new Date(to);
@@ -103,7 +153,7 @@ function accruedAmount(reserve: any, hours: number, cycles: number, months: numb
 }
 
 // Accrual and redelivery forecast for one approved contract.
-export function leaseAccrual(row: any, c: any, now = Date.now()) {
+export function leaseAccrual(row: any, c: any, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
   const data = row.data;
   const plane = c.records.find((p: any) => p.kind === 'aircraft' && p.id === data.aircraftId);
   if (!plane) throw Error('طائرة عقد الإيجار غير موجودة');
@@ -154,6 +204,83 @@ export function leaseAccrual(row: any, c: any, now = Date.now()) {
   else if (rates.source === 'planned') assumptions.push('حدود الإرجاع تقدير تخطيطي يعتمد على الافتراض اليومي لا على جدول تشغيل ملزم.');
   if (!usable) assumptions.push('عدادات الطائرة غير قابلة للقراءة؛ تعذر مقارنة حدود الإرجاع.');
   assumptions.push('الاحتياطي يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.');
+
+  // ── 0.61.0: فترات التسوية، مطابقة كشف المؤجر، ونافذة إشعار الإرجاع ──
+  // كل رقم فترة يُشتق من دفتر الرحلات نفسه (تجميع واحد للرحلات في دلاء الفترات)،
+  // والفرق عن مطالبة المؤجر يُعلن ولا يُصحّح تلقائيًا.
+  const schedule = leaseSettlementPeriods(data), today = isoDay(now);
+  const buckets = schedule.map(() => ({hours: 0, cycles: 0}));
+  const periodAt = (day: string) => {
+    let lo = 0, hi = schedule.length - 1, found = -1;
+    while (lo <= hi) { const mid = (lo + hi) >> 1; if (schedule[mid].from <= day) { found = mid; lo = mid + 1; } else hi = mid - 1; }
+    return found >= 0 && day <= schedule[found].to ? found : -1;
+  };
+  for (const flight of flights) {
+    const index = periodAt(isoDay(flightDeparture(flight)));
+    if (index >= 0) { buckets[index].hours += flightHours(flight); buckets[index].cycles += flightCycles(flight); }
+  }
+  const rank: Record<string, number> = {draft: 0, submitted: 1, reviewed: 2, approved: 3};
+  const byPeriod = new Map<number, LeaseSettlementRecord>();
+  for (const record of settlements) {
+    if (record?.kind !== 'lease_settlement' || record?.data?.contractId !== row.id) continue;
+    const index = Number(record.data.periodIndex), current = byPeriod.get(index);
+    if (!current || (rank[record.state] ?? -1) > (rank[current.state] ?? -1)) byPeriod.set(index, record);
+  }
+  let hoursBefore = 0, cyclesBefore = 0;
+  const settlementPeriods: LeaseSettlementPeriod[] = schedule.map((period, index) => {
+    const bucket = buckets[index], elapsed = period.to < today, started = period.from <= today;
+    const hoursThrough = started ? hoursBefore + bucket.hours : hoursBefore;
+    const cyclesThrough = started ? cyclesBefore + bucket.cycles : cyclesBefore;
+    // A calendar month completes on the first day of the next month, so a period owns
+    // the months that finished by its last day; the boundary day itself never repeats.
+    const monthsBefore = index === 0 ? 0 : completeMonths(data.accrualStart, endOf(addDays(period.from, -1)));
+    const monthsThrough = completeMonths(data.accrualStart, endOf(started ? (elapsed ? period.to : today) : addDays(period.from, -1)));
+    const reserveLines: LeaseReserve[] = data.reserves || [];
+    const lines = reserveLines.map((reserve) => ({
+      code: reserve.code,
+      accrued: round(accruedAmount(reserve, hoursThrough, cyclesThrough, monthsThrough) - accruedAmount(reserve, hoursBefore, cyclesBefore, monthsBefore), 2),
+    }));
+    const accrued = round(lines.reduce((n: number, line) => n + line.accrued, 0), 2);
+    const periodHours = round(hoursThrough - hoursBefore, 3), periodCycles = round(cyclesThrough - cyclesBefore, 3);
+    hoursBefore += bucket.hours; cyclesBefore += bucket.cycles;
+    const record = byPeriod.get(index);
+    const claimed = record ? round(Number(record.data.claimed), 2) : null;
+    const credited = record ? round(Number(record.data.credited) || 0, 2) : null;
+    const systemAccrued = elapsed ? accrued : null;
+    const tolerance = systemAccrued === null ? null : round(Math.max(leaseClaimToleranceFloor, systemAccrued * leaseClaimTolerancePct / 100), 2);
+    const variance = claimed === null || systemAccrued === null ? null : round(claimed - systemAccrued, 2);
+    const creditedValue = credited ?? 0;
+    const outstanding = claimed === null ? null : round(Math.max(0, claimed - creditedValue), 2);
+    const settlement: LeaseSettlementView | null = record ? {
+      id: record.id, code: record.code, state: record.state, etag: record.etag,
+      statementReference: record.data.statementReference, statementDate: record.data.statementDate,
+      claimed, credited, systemAccrued, tolerance, variance, outstanding,
+      claimState: variance === null ? 'unverified' : Math.abs(variance) <= (tolerance ?? 0) ? 'matched' : variance > 0 ? 'over_claim' : 'under_claim',
+      creditState: creditedValue <= 0 ? 'unpaid' : (outstanding ?? 0) > 0.005 ? 'partial' : 'settled',
+      note: record.data.note || '',
+    } : null;
+    const state = record ? (record.state === 'approved' ? 'recorded' : 'pending')
+      : !started ? 'upcoming' : !elapsed ? 'current' : today <= period.dueDate ? 'due' : 'overdue';
+    return {
+      index, label: period.from + ' → ' + period.to, from: period.from, to: period.to, dueDate: period.dueDate,
+      elapsed, state, accrued, lines,
+      accrual: {hours: periodHours, cycles: periodCycles, months: Math.max(0, monthsThrough - monthsBefore)},
+      settlement,
+    };
+  });
+  const approvedTotal = (key: keyof LeaseSettlementView) => round(settlementPeriods.reduce((n: number, period) => n + (period.settlement?.state === 'approved' ? Number(period.settlement[key] || 0) : 0), 0), 2);
+  const nextDue = settlementPeriods.filter((p) => ['due', 'overdue'].includes(p.state)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0] || null;
+  const settlementSummary = {
+    periods: settlementPeriods.length,
+    recorded: settlementPeriods.filter((p) => p.state === 'recorded').length,
+    pending: settlementPeriods.filter((p) => p.state === 'pending').length,
+    overdue: settlementPeriods.filter((p) => p.state === 'overdue').length,
+    claimed: approvedTotal('claimed'), credited: approvedTotal('credited'), outstanding: approvedTotal('outstanding'), variance: approvedTotal('variance'),
+    disputed: settlementPeriods.filter((p) => p.settlement?.state === 'approved' && p.settlement.claimState !== 'matched').length,
+    nextDue: nextDue ? {index: nextDue.index, label: nextDue.label, dueDate: nextDue.dueDate, state: nextDue.state, days: Math.round((startOf(nextDue.dueDate) - now) / DAY)} : null,
+  };
+  const noticeDays = Number(data.returnNoticeDays) || 90, noticeOpens = addDays(data.redeliveryDate, -noticeDays);
+  const notice = {days: noticeDays, opensOn: noticeOpens, state: now < startOf(noticeOpens) ? 'upcoming' : now <= redelivery ? 'open' : 'passed', daysToOpen: Math.max(0, Math.ceil((startOf(noticeOpens) - now) / DAY))};
   return {
     contractId: row.id,
     code: row.code,
@@ -177,19 +304,42 @@ export function leaseAccrual(row: any, c: any, now = Date.now()) {
       current: usable ? {hours: currentHours, cycles: currentCycles} : null,
       returnLimits: {hours: evaluate(data.returnLimits?.hours, projectedHours), cycles: evaluate(data.returnLimits?.cycles, projectedCycles)},
     },
+    settlements: settlementPeriods,
+    settlement: settlementSummary,
+    notice,
     partial: !canForecast || !usable,
     assumptions,
   };
 }
 
-export function leasePortfolio(rows: any[], c: any, now = Date.now()) {
-  const contracts = rows.filter((r: any) => r.kind === 'lease_contract' && r.state === 'approved').map((r: any) => leaseAccrual(r, c, now)).sort((a: any, b: any) => a.daysToRedelivery - b.daysToRedelivery || a.aircraft.localeCompare(b.aircraft));
-  const total = (key: string) => contracts.some((r: any) => r.totals[key] !== null) ? round(contracts.reduce((n: number, r: any) => n + Number(r.totals[key] || 0), 0), 2) : null;
-  const alerting = contracts.filter((r: any) => ['exceeded', 'due'].includes(r.projection.returnLimits.hours.state) || ['exceeded', 'due'].includes(r.projection.returnLimits.cycles.state)).length;
+export function leasePortfolio(rows: any[], c: any, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
+  const approved = (rows as LeaseContractRow[]).filter((r) => r.kind === 'lease_contract' && r.state === 'approved');
+  const contracts = approved.map((r) => leaseAccrual(r, c, now, settlements)).sort((a, b) => a.daysToRedelivery - b.daysToRedelivery || a.aircraft.localeCompare(b.aircraft));
+  const totalsOf = (r: (typeof contracts)[number]) => r.totals as Record<string, number | null>;
+  const total = (key: string) => contracts.some((r) => totalsOf(r)[key] !== null) ? round(contracts.reduce((n: number, r) => n + Number(totalsOf(r)[key] || 0), 0), 2) : null;
+  const alerting = contracts.filter((r) => ['exceeded', 'due'].includes(r.projection.returnLimits.hours.state) || ['exceeded', 'due'].includes(r.projection.returnLimits.cycles.state)).length;
   return {
     asOf: new Date(now).toISOString(),
     contracts,
     totals: {contracts: contracts.length, accrued: total('accrued'), projectedAtRedelivery: total('projectedAtRedelivery'), additionalToRedelivery: total('additionalToRedelivery'), remainingToCap: total('remainingToCap'), returnAlerts: alerting, nextRedelivery: contracts.length ? {contractId: contracts[0].contractId, aircraft: contracts[0].aircraft, date: contracts[0].redeliveryDate, days: contracts[0].daysToRedelivery} : null},
-    partial: contracts.some((r: any) => r.partial),
+    settlement: (() => {
+      const sum = (fn: (r: (typeof contracts)[number]) => number) => round(contracts.reduce((n: number, r) => n + fn(r), 0), 2);
+      const periods = contracts.flatMap((r) => r.settlements);
+      const next = periods.filter((p) => ['due', 'overdue'].includes(p.state)).sort((a, b) => a.dueDate.localeCompare(b.dueDate))[0];
+      const owner = next ? contracts.find((r) => r.settlements.includes(next)) : null;
+      return {
+        periods: periods.length,
+        recorded: sum((r) => r.settlement.recorded),
+        pending: sum((r) => r.settlement.pending),
+        overdue: sum((r) => r.settlement.overdue),
+        claimed: sum((r) => r.settlement.claimed),
+        credited: sum((r) => r.settlement.credited),
+        outstanding: sum((r) => r.settlement.outstanding),
+        variance: sum((r) => r.settlement.variance),
+        disputed: sum((r) => r.settlement.disputed),
+        nextDue: next && owner ? {contractId: owner.contractId, aircraft: owner.aircraft, label: next.label, dueDate: next.dueDate, state: next.state, days: Math.round((startOf(next.dueDate) - now) / DAY)} : null,
+      };
+    })(),
+    partial: contracts.some((r) => r.partial),
   };
 }
