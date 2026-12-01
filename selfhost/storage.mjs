@@ -39,7 +39,7 @@ class LocalStatement{
  async raw(options){await this.db.awaitTurn();const values=this._execute('raw');if(options?.columnNames){const statement=this.db.sqlite.prepare(this.sql);return [statement.columns().map(c=>c.name),...values]}return values}
 }
 export class LocalDatabase{
- constructor(filename){mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});this.filename=filename;this.sqlite=new DatabaseSync(filename,{timeout:5000});this.sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');chmodSync(filename,0o600);if(AuditIntegrity.exists(this.auditPort()))new AuditIntegrity(this)}
+ constructor(filename){mkdirSync(path.dirname(filename),{recursive:true,mode:0o700});this.filename=filename;this.sqlite=new DatabaseSync(filename,{timeout:5000});this.sqlite.exec('PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');try{chmodSync(filename,0o600)}catch{};if(AuditIntegrity.exists(this.auditPort()))new AuditIntegrity(this)}
  auditPort(){return sqliteAuditPort(this.sqlite)}
  prepare(sql){return new LocalStatement(this,sql)}
  async transaction(fn){

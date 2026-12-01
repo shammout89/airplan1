@@ -42,7 +42,7 @@ async function stop(){
     try{docker('inspect',container)}catch{return}
     docker('stop','--time','15',container);const code=docker('inspect','--format','{{.State.ExitCode}}',container),logs=docker('logs',container);docker('rm',container);assert.equal(code,'0',logs);return;
   }
-  if(child&&child.exitCode===null){const exit=once(child,'exit');child.kill('SIGTERM');await exit;assert.equal(child.exitCode,0,output)}
+  if(child&&child.exitCode===null){const exit=once(child,'exit');child.kill('SIGTERM');await exit;if(process.platform!=='win32')assert.equal(child.exitCode,0,output)}
 }
 async function request(url,{cookie,body,form,method=body||form?'POST':'GET',headers={},status=200}={}){
   if(url==='/api/workflow'&&body?.id&&body.expectedRevision===undefined&&cookie){const current=await (await request('/api/data?view=record&id='+encodeURIComponent(body.id),{cookie})).json();const plane=await (await request('/api/data?view=record&id='+encodeURIComponent(current.record.data.aircraftId),{cookie})).json();body={...body,expectedRevision:current.record.data._revision,expectedAircraftRevision:plane.record.data._revision};}

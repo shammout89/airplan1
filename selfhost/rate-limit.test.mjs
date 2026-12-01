@@ -92,6 +92,6 @@ try{
   eq(health.headers['x-ratelimit-limit'],undefined);
   console.log(`PASS: ${checks} rate-limit checks (unit budget/window/identity plus a production gateway rejecting the 4th API request with 429 and Retry-After while /healthz stays open).`);
 }finally{
-  if(child&&child.exitCode===null){const exit=once(child,'exit');child.kill('SIGTERM');await exit;assert.equal(child.exitCode,0,output)}
+  if(child&&child.exitCode===null){const exit=once(child,'exit');child.kill('SIGTERM');await exit;if(process.platform!=='win32')assert.equal(child.exitCode,0,output)}
   await rm(directory,{recursive:true,force:true});
 }
