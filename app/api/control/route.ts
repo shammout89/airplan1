@@ -10,6 +10,7 @@ import {componentAircraftId} from '../../../lib/component-tree';
 import {readWriteBody} from '../../../lib/payload';
 import {currentSetting} from '../../../lib/settings';
 import {lessorItemsFromSetting,lessorWriteError} from '../../../lib/lessors';
+import {attachmentCategoriesFromSetting,attachmentCategoryFileError} from '../../../lib/attachment-categories';
 export const dynamic='force-dynamic';
 function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(!d)return null;
@@ -62,6 +63,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);
  // 0.62.0 — دعم رفع مرفقات عقد الإيجار (متعدّد) عبر multipart، following the AD/certificate pattern.
  let uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
+ let uploadedFileCategories:string[]=[];
  let b:any;
  const ct=String(req.headers.get('content-type')||'');
  if(ct.includes('multipart/form-data')){
@@ -69,7 +71,8 @@ export async function POST(req:Request){let lease:string|null=null;try{
   const collected:File[]=[];
   for(const v of fd.getAll('file'))if(v instanceof File)collected.push(v);
   for(const v of fd.getAll('files'))if(v instanceof File)collected.push(v);
-  for(const f of collected)uploadedFiles.push({name:f.name,type:f.type,size:f.size,buffer:new Uint8Array(await f.arrayBuffer())});
+  const cats=fd.getAll('fileCategory').map((v:any)=>String(v||''));
+  for(let i=0;i<collected.length;i++){const f=collected[i];uploadedFiles.push({name:f.name,type:f.type,size:f.size,buffer:new Uint8Array(await f.arrayBuffer())});uploadedFileCategories.push(cats[i]||'');}
   const pl=JSON.parse(String(fd.get('payload')||'{}')) as {action?:string;id?:string;etag?:string;kind?:string;data?:unknown;state?:string};
   b={action:pl.action,id:pl.id,etag:pl.etag,kind:pl.kind,data:pl.data||pl,state:pl.state};
  }else b=await readWriteBody(req);
@@ -79,18 +82,31 @@ export async function POST(req:Request){let lease:string|null=null;try{
  // 0.62.0 — رفع مرفقات عقد الإيجار (متعدّد): التحقق والتخزين وإنشاء إصدارات document_versions، ثم دمجها في data.attachments.
  if(kind==='lease_contract'&&uploadedFiles.length){
   if(!env.BUCKET)throw Error('خدمة تخزين الملفات غير متاحة');
-  const created:{versionId:string;name:string;size:number;type:string;digest:string;uploadedAt:string}[]=[];
+  const created:{versionId:string;name:string;size:number;type:string;digest:string;uploadedAt:string;categoryId?:string;categoryName?:string}[]=[];
   const now=new Date().toISOString();
-  const mimeMap:Record<string,string>={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'};
-  const allowed=['pdf','docx','xlsx','png','jpg','jpeg'];
-  for(const f of uploadedFiles){
+  const categories=attachmentCategoriesFromSetting(await currentSetting(db,a.scope,'attachment_categories','list')||undefined);
+  const catById=new Map(categories.map((c)=>[c.id,c]));
+  const mimeMap:Record<string,string>={pdf:'application/pdf',png:'image/png',jpg:'image/jpeg',jpeg:'image/jpeg',docx:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',xlsx:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',gif:'image/gif',bmp:'image/bmp',tiff:'image/tiff',txt:'text/plain',csv:'text/csv',zip:'application/zip',rar:'application/x-rar-compressed','7z':'application/x-7z-compressed'};
+  const allowed=['pdf','docx','xlsx','png','jpg','jpeg','gif','bmp','tiff','txt','csv','zip','rar','7z'];
+  for(let i=0;i<uploadedFiles.length;i++){
+   const f=uploadedFiles[i];
+   const categoryId=uploadedFileCategories[i]||'';
+   const category=categoryId?catById.get(categoryId):undefined;
    const name=f.name.replace(/[\r\n/\\\x00]/g,'_').slice(0,180);
    const ext=name.split('.').pop()?.toLowerCase();
-   if(!ext||!allowed.includes(ext))throw Error('الملفات المدعومة: PDF وDOCX وXLSX وPNG وJPEG');
-   const contentType=mimeMap[ext];
+   if(category){
+    const cerr=attachmentCategoryFileError(category,name,f.size);
+    if(cerr)throw new AccessError(cerr,400);
+   }else{
+    if(!ext||!allowed.includes(ext))throw Error('الملفات المدعومة: PDF وDOCX وXLSX وPNG وJPEG');
+    if(f.size<=0||f.size>10*1024*1024)throw Error('حجم الملف يتجاوز 10 ميجابايت أو فارغ');
+   }
+   const contentType=category?(mimeMap[ext||'']||f.type||'application/octet-stream'):(mimeMap[ext||'']);
+   if(!contentType)throw Error('نوع ملف غير مدعوم');
    const head=f.buffer.slice(0,8);
-   if((ext==='pdf'&&new TextDecoder().decode(head.slice(0,5))!=='%PDF-')||(['docx','xlsx'].includes(ext)&&(head[0]!==0x50||head[1]!==0x4B))||(ext==='png'&&(head[0]!==0x89||head[1]!==0x50))||(['jpg','jpeg'].includes(ext)&&(head[0]!==0xFF||head[1]!==0xD8)))throw Error('محتوى الملف لا يطابق امتداده');
-   if(f.size<=0||f.size>10*1024*1024)throw Error('حجم الملف يتجاوز 10 ميجابايت أو فارغ');
+   if(!category){
+    if((ext==='pdf'&&new TextDecoder().decode(head.slice(0,5))!=='%PDF-')||(['docx','xlsx'].includes(ext||'')&&(head[0]!==0x50||head[1]!==0x4B))||(ext==='png'&&(head[0]!==0x89||head[1]!==0x50))||(['jpg','jpeg'].includes(ext||'')&&(head[0]!==0xFF||head[1]!==0xD8)))throw Error('محتوى الملف لا يطابق امتداده');
+   }
    const dg=await crypto.subtle.digest('SHA-256',f.buffer as BufferSource);
    const digest=[...new Uint8Array(dg)].map(v=>v.toString(16).padStart(2,'0')).join('');
    const storageKey=`leases/${a.scope}/${id}/${created.length}-${name}`;
@@ -99,7 +115,10 @@ export async function POST(req:Request){let lease:string|null=null;try{
    try{
     await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,id,versionId,storageKey,name,contentType,String(f.size),digest,'مرفق عقد إيجار',a.userId,now,now).run();
    }catch(e){await env.BUCKET.delete(storageKey);throw e;}
-   created.push({versionId,name,size:f.size,type:contentType,digest,uploadedAt:now});
+   const att:{versionId:string;name:string;size:number;type:string;digest:string;uploadedAt:string;categoryId?:string;categoryName?:string}={versionId,name,size:f.size,type:contentType,digest,uploadedAt:now};
+   if(category){att.categoryId=category.id;att.categoryName=category.label;}
+   else if(categoryId){att.categoryId=categoryId;}
+   created.push(att);
   }
   b.data={...(b.data||{}),attachments:[...((b.data?.attachments)||[]),...created]};
  }

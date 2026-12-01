@@ -148,8 +148,10 @@ export function validateLeaseData(raw: any) {
     if (!Number.isFinite(size) || size < 0) throw Error('حجم مرفق عقد الإيجار غير صالح');
     if (typeof rec.type !== 'string' || !rec.type.trim()) throw Error('نوع مرفق عقد الإيجار غير صالح');
     if (typeof rec.digest !== 'string' || !rec.digest.trim()) throw Error('بصمة مرفق عقد الإيجار غير صالحة');
-    const out: {versionId:string;name:string;size:number;type:string;digest:string;uploadedAt?:string} = {versionId, name: rec.name.trim(), size, type: rec.type.trim(), digest: rec.digest.trim()};
+    const out: {versionId:string;name:string;size:number;type:string;digest:string;uploadedAt?:string;categoryId?:string;categoryName?:string} = {versionId, name: rec.name.trim(), size, type: rec.type.trim(), digest: rec.digest.trim()};
     if (rec.uploadedAt && typeof rec.uploadedAt === 'string') out.uploadedAt = rec.uploadedAt.trim();
+    if (rec.categoryId && typeof rec.categoryId === 'string') out.categoryId = rec.categoryId.trim();
+    if (rec.categoryName && typeof rec.categoryName === 'string') out.categoryName = rec.categoryName.trim();
     return out;
   });
   return {lessor, reference, contractDate, ampReference, leaseType: raw.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false), attachments};
@@ -167,8 +169,7 @@ export function normalizeLease(raw: any, old: any, c: any) {
   if (old && (old.data.aircraftId !== plane.id || old.data.reference !== data.reference)) throw Error('الطائرة ومرجع العقد ثابتان بعد الإنشاء');
   const clash = c.items.find((r: any) => r.id !== old?.id && r.kind === 'lease_contract' && ['submitted', 'reviewed', 'approved'].includes(r.state) && r.data.aircraftId === plane.id && r.data.accrualStart <= data.redeliveryDate && data.accrualStart <= r.data.redeliveryDate);
   if (clash) throw Error('يوجد عقد إيجار آخر للطائرة يتداخل مع هذه الفترة: ' + clash.code);
-  if (raw.evidenceVersionIds !== undefined && !Array.isArray(raw.evidenceVersionIds)) throw Error('أدلة العقد غير صالحة');
-  return {checks: dep.checks, data: {aircraftId: plane.id, ...data, evidenceVersionIds: Array.isArray(raw.evidenceVersionIds) ? raw.evidenceVersionIds : []}};
+  return {checks: dep.checks, data: {aircraftId: plane.id, ...data}};
 }
 
 function accruedAmount(reserve: any, hours: number, cycles: number, months: number) {

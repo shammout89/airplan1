@@ -110,7 +110,6 @@ export function leaseFormDefaults(aircraftId = '') {
     redeliveryLocation: '',
     returnConditions: [],
     reserves: [{ code: 'AIRFRAME', basis: 'flight_hour', rate: '', cap: '', openingBalance: '' }],
-    evidenceVersionIds: [],
     attachments: [],
     notes: '',
   };

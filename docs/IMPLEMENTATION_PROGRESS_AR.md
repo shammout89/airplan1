@@ -1832,3 +1832,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 
 **الخطوة التالية:** فحص بصري للشاشة والنافذة على هدف المتصفح عند توفره، ثم P1.3 (سلسلة إثبات
 السجل الموقّعة) أو P1.4 (أدوات الهجرة)، أو استئناف PostgreSQL المرحلة B عند توفر خادم حقيقي.
+
+## 2026-12-01 — تصنيفات المرفقات (الوثائق الواجب ارفاقها) — managed attachment categories
+
+- أُضيفت قائمة مُدارة `attachment_categories` (حد 60) على نمط lessors/certificate_types: lib/attachment-categories.ts + settings kind + تبويب في Configuration.
+- كل تصنيف: اسم وثيقة + قيود امتداد/حجم (extensions, maxSizeMB). مرفق واحد لكل تصنيف (cardinality=1)، غير إلزامي.
+- Leasing: إزالة قسم «المستندات والملاحظات» (evidenceVersionIds) من نموذج عقد الإيجار؛ استبدال مرفقاته بواجهة تصنيفات (رفع/استبدال/إزالة) مع تحقق من القيود (عميل + خادم).
+- API: رفع متعدد مع fileCategory متوازي؛ تحقق لكل ملف مقابل تصنيفه (أو قائمة افتراضية عند غياب التصنيف). حفظ categoryId/categoryName على المرفق.
+- validateLeaseData: attachments تدعم categoryId/categoryName (اختياري، backward compatible).
+- evidenceVersionIds أُزيل من بيانات lease_contract (normalizeLease) ومن leaseFormDefaults.
+- تحقق: tsc --noEmit ✅، npm run build ✅، tests/lease.test.mjs 60/60 ✅، check:consistency 0.62.0 ✅.
+- ملاحظة: evidenceVersionIds يبقى في أشكال السجلات الأخرى (Technical, Registers, ...) لربط مستندات المكتبة (AMP/MPD/إجراءات) لأغراض التدقيق؛ إزالته من جميع الشاشات تغيير أوسع خارج نطاق هذا التسليم.

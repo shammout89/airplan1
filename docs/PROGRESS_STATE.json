@@ -771,7 +771,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Release 0.61.0 is built and consistent with the lease-settlement scope. Next: browser acceptance of the settlement screen and statement dialog on the target host, then roadmap P1.3 (signed record chain) or P1.4 (migration tooling), or PostgreSQL Stage B when a real server is available.",
+  "nextAction": "Attachment categories (managed list, 60 max) added for lease contracts: settings kind + Configuration tab + category-aware upload with per-category extension/size constraints; evidenceVersionIds removed from lease_contract. Verified: tsc clean, production build passed, lease unit 60/60, consistency 0.62.0. Browser/Windows acceptance still pending.",
   "checkpoints": [
     {
       "id": "release-0.61.0-lease-settlement",
