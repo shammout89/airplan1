@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 
 /**
  * LoadingSkeleton: replaces plain "جارٍ تحميل البيانات…" text with animated
@@ -12,10 +14,11 @@
  *   - 'generic': a few lines of text (default)
  */
 export default function LoadingSkeleton({variant='generic',rows=4}:{variant?:'tasks'|'cards'|'dashboard'|'generic';rows?:number}){
+ const {lang}=useLanguage();
  if(variant==='tasks'){
   return <div className="tablewrap skeleton-container">
    <table className="task-table-compact">
-    <thead><tr><th>المهمة / المرجع</th><th>الطائرة</th><th>الحالة</th><th>الإجراء</th></tr></thead>
+    <thead><tr><th>{t(lang,'ls.taskRef','المهمة / المرجع')}</th><th>{t(lang,'ls.aircraft','الطائرة')}</th><th>{t(lang,'ls.status','الحالة')}</th><th>{t(lang,'ls.action','الإجراء')}</th></tr></thead>
     <tbody>
      {Array.from({length:rows}).map((_,i)=>(
       <tr key={i}>

@@ -2,6 +2,8 @@
 import {useEffect,useState} from 'react';
 import {FileText,Link2,X,ExternalLink} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 
 /**
  * DocumentReferenceField: a hybrid field that accepts BOTH a text reference
@@ -17,8 +19,10 @@ import {apiFetch} from '../client-fetch';
  * stores the version ID for the link.
  */
 export default function DocumentReferenceField({
- label,value='',documentVersionId='',onChange,required=false,disabled=false,placeholder='اكتب مرجعاً نصياً أو اربط وثيقة من المكتبة'
+ label,value='',documentVersionId='',onChange,required=false,disabled=false,placeholder
 }:{label:string;value?:string;documentVersionId?:string;onChange:(text:string,docVersionId:string)=>void;required?:boolean;disabled?:boolean;placeholder?:string}){
+ const {lang}=useLanguage();
+ const ph=placeholder||t(lang,'drf.placeholder','اكتب مرجعاً نصياً أو اربط وثيقة من المكتبة');
  const [docs,setDocs]=useState<any[]>([]);
  const [showPicker,setShowPicker]=useState(false);
  const [linkedDoc,setLinkedDoc]=useState<any>(null);
@@ -63,16 +67,16 @@ export default function DocumentReferenceField({
  return <label className="doc-ref-field">
   <span>{label}{required&&<span className="required-mark" aria-hidden="true"> *</span>}</span>
   <div className="doc-ref-input-row">
-   <input type="text" aria-label={label} value={value} required={required} disabled={disabled} placeholder={placeholder}
+   <input type="text" aria-label={label} value={value} required={required} disabled={disabled} placeholder={ph}
     onChange={e=>onChange(e.target.value,documentVersionId)}
     className={linkedDoc?'doc-ref-linked':''}/>
-   {!disabled&&<button type="button" className="doc-ref-link-btn" aria-expanded={showPicker} aria-haspopup="dialog" onClick={()=>setShowPicker(!showPicker)} title="ربط وثيقة من المكتبة">
-    <Link2 size={14}/> ربط
+   {!disabled&&<button type="button" className="doc-ref-link-btn" aria-expanded={showPicker} aria-haspopup="dialog" onClick={()=>setShowPicker(!showPicker)} title={t(lang,'drf.linkTitle','ربط وثيقة من المكتبة')}>
+    <Link2 size={14}/> {t(lang,'drf.link','ربط')}
    </button>}
   </div>
   {showPicker&&!disabled&&(
    <select className="doc-ref-picker" autoFocus onChange={e=>linkDoc(e.target.value)} value="">
-    <option value="">— اختر وثيقة منشورة —</option>
+    <option value="">{t(lang,'drf.choosePublished','— اختر وثيقة منشورة —')}</option>
     {docs.map(d=><option key={d.versionId} value={d.versionId}>{d.docCode} / {d.revision} — {d.fileName}</option>)}
    </select>
   )}
@@ -82,7 +86,7 @@ export default function DocumentReferenceField({
     <a href={'/api/documents?version='+encodeURIComponent(linkedDoc.versionId)} target="_blank" rel="noreferrer">
      {linkedDoc.docCode} / {linkedDoc.revision} — {linkedDoc.fileName}
     </a>
-    <button type="button" className="doc-ref-unlink" onClick={unlinkDoc} disabled={disabled} title="إزالة الربط"><X size={12}/></button>
+    <button type="button" className="doc-ref-unlink" onClick={unlinkDoc} disabled={disabled} title={t(lang,'drf.unlinkTitle','إزالة الربط')}><X size={12}/></button>
    </div>
   )}
  </label>;
