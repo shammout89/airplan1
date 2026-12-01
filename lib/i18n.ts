@@ -1,0 +1,121 @@
+export type Lang = 'ar' | 'en';
+
+export const DEFAULT_LANG: Lang = 'ar';
+
+export const LANGUAGES: { code: Lang; label: string }[] = [
+  { code: 'ar', label: 'العربية' },
+  { code: 'en', label: 'English' },
+];
+
+export const translations: Record<Lang, Record<string, string>> = {
+  ar: {
+    'lang.label': 'اللغة',
+    'nav.dashboard': 'نظرة عامة',
+    'nav.aircraft': 'الأسطول',
+    'nav.task': 'خطة الصيانة',
+    'nav.field': 'تهيئة النظام',
+    'nav.audit': 'سجل التغييرات',
+    'nav.team': 'المستخدمون والصلاحيات',
+    'nav.program': 'برنامج الصيانة',
+    'nav.execution': 'سجل التنفيذ',
+    'nav.usage': 'الرحلات والاستخدام',
+    'nav.corrections': 'التصحيحات المعتمدة',
+    'nav.acceptance': 'اختبارات القبول',
+    'nav.forecast': 'توقع الاستحقاقات',
+    'nav.packages': 'حزم العمل',
+    'nav.resources': 'موارد الصيانة',
+    'nav.components': 'المكونات والعمر',
+    'nav.ad_directives': 'التوجيهات الإلزامية',
+    'nav.aircraft_certificates': 'شهادات الطائرة',
+    'nav.leasing': 'عقود الإيجار واحتياطي الصيانة',
+    'nav.repairpools': 'أوامر الإصلاح ومجمعات المكونات',
+    'nav.fieldwork': 'العمل الميداني والأضرار',
+    'nav.fleetplan': 'محاكاة الأسطول والصحة',
+    'nav.settings': 'الإعدادات',
+    'nav.services': 'التكاملات ومراقبة التشغيل',
+    'nav.notifications': 'المتابعة والبريد',
+    'nav.reliability': 'الاعتمادية والاتجاهات',
+    'nav.powerunits': 'المحركات وAPU',
+    'nav.defects': 'الأعطال والمؤجلات',
+    'nav.technical': 'المتطلبات الفنية',
+    'nav.documents': 'مكتبة الوثائق',
+    'nav.inventory': 'المخزون والمواد',
+    'nav.imports': 'الاستيراد والتبادل',
+    'nav.insights': 'التنبيهات والتقارير',
+    'nav.recovery': 'النسخ والاستعادة',
+    'state.overdue': 'مستحق / متجاوز',
+    'state.soon': 'قريب الاستحقاق',
+    'state.ok': 'ضمن الحدود',
+    'state.closed': 'مغلق',
+    'state.withdrawn': 'مسحوب بخطة انتقال',
+    'state.unknown': 'غير محدد',
+    'header.search': 'بحث سريع',
+    'header.user': 'مستخدم',
+    'common.save': 'حفظ',
+    'common.cancel': 'إلغاء',
+    'common.close': 'إغلاق',
+    'common.loading': 'جارٍ التحميل…',
+    'common.new': 'جديد',
+  },
+  en: {
+    'lang.label': 'Language',
+    'nav.dashboard': 'Overview',
+    'nav.aircraft': 'Fleet',
+    'nav.task': 'Maintenance Plan',
+    'nav.field': 'System Setup',
+    'nav.audit': 'Change Log',
+    'nav.team': 'Users & Permissions',
+    'nav.program': 'Maintenance Program',
+    'nav.execution': 'Execution Log',
+    'nav.usage': 'Flights & Usage',
+    'nav.corrections': 'Approved Corrections',
+    'nav.acceptance': 'Acceptance Tests',
+    'nav.forecast': 'Due Forecast',
+    'nav.packages': 'Work Packages',
+    'nav.resources': 'Maintenance Resources',
+    'nav.components': 'Components & Life',
+    'nav.ad_directives': 'Airworthiness Directives',
+    'nav.aircraft_certificates': 'Aircraft Certificates',
+    'nav.leasing': 'Leasing & Maintenance Reserve',
+    'nav.repairpools': 'Repair Orders & Pools',
+    'nav.fieldwork': 'Field Work & Damage',
+    'nav.fleetplan': 'Fleet Simulation & Health',
+    'nav.settings': 'Settings',
+    'nav.services': 'Integrations & Operations',
+    'nav.notifications': 'Follow-up & Mail',
+    'nav.reliability': 'Reliability & Trends',
+    'nav.powerunits': 'Engines & APU',
+    'nav.defects': 'Defects & Deferrals',
+    'nav.technical': 'Technical Requirements',
+    'nav.documents': 'Document Library',
+    'nav.inventory': 'Inventory & Materials',
+    'nav.imports': 'Import & Exchange',
+    'nav.insights': 'Alerts & Reports',
+    'nav.recovery': 'Backup & Restore',
+    'state.overdue': 'Due / Overdue',
+    'state.soon': 'Due soon',
+    'state.ok': 'Within limits',
+    'state.closed': 'Closed',
+    'state.withdrawn': 'Withdrawn via transition plan',
+    'state.unknown': 'Not specified',
+    'header.search': 'Quick search',
+    'header.user': 'User',
+    'common.save': 'Save',
+    'common.cancel': 'Cancel',
+    'common.close': 'Close',
+    'common.loading': 'Loading…',
+    'common.new': 'New',
+  },
+};
+
+export function navLabel(lang: Lang, key: string): string {
+  return t(lang, 'nav.' + key, key);
+}
+
+export function stateLabel(lang: Lang, key: string): string {
+  return t(lang, 'state.' + key, key);
+}
+
+export function t(lang: Lang, key: string, fallback?: string): string {
+  return translations[lang]?.[key] ?? translations.ar?.[key] ?? fallback ?? key;
+}
