@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { UserCheck, X } from 'lucide-react';
 import { apiFetch } from '../client-fetch';
+import { useLanguage } from './LanguageProvider';
+import { t } from '../../lib/i18n';
 import { roleLabels } from '../../lib/permissions';
 import { ActiveMemberRef } from '../../lib/assignment';
 import { InboxAssignmentRecord } from '../../lib/action-inbox';
@@ -30,6 +32,7 @@ export default function AssignmentModal({
   onSaved,
   onClose,
 }: AssignmentModalProps) {
+  const { lang } = useLanguage();
   const [members, setMembers] = useState<ActiveMemberRef[]>([]);
   const [etag, setEtag] = useState<string>(existingAssignment?.etag || '');
   const [primaryUserId, setPrimaryUserId] = useState<string>(
@@ -56,7 +59,7 @@ export default function AssignmentModal({
       try {
         const r = await apiFetch('/api/assignments');
         const j = (await r.json()) as AssignmentsApiResponse;
-        if (!r.ok) throw Error(j.error || 'تعذر تحميل قائمة الأعضاء');
+        if (!r.ok) throw Error(j.error || t(lang,'am.loadMembers','تعذر تحميل قائمة الأعضاء'));
         if (cancelled) return;
         const activeMembers = Array.isArray(j.members) ? j.members : [];
         setMembers(activeMembers);
@@ -74,7 +77,7 @@ export default function AssignmentModal({
         }
       } catch (e) {
         if (!cancelled) {
-          setError(e instanceof Error ? e.message : 'تعذر تحميل بيانات التعيين');
+          setError(e instanceof Error ? e.message : t(lang,'am.loadData','تعذر تحميل بيانات التعيين'));
         }
       } finally {
         if (!cancelled) setLoading(false);
@@ -105,11 +108,11 @@ export default function AssignmentModal({
         }),
       });
       const j = (await r.json()) as { error?: string };
-      if (!r.ok) throw Error(j.error || 'تعذر حفظ تعيين المسؤول');
+      if (!r.ok) throw Error(j.error || t(lang,'am.saveFail','تعذر حفظ تعيين المسؤول'));
       await onSaved();
       onClose();
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'تعذر حفظ تعيين المسؤول');
+      setError(e instanceof Error ? e.message : t(lang,'am.saveFail','تعذر حفظ تعيين المسؤول'));
     } finally {
       setSaving(false);
     }
@@ -127,13 +130,13 @@ export default function AssignmentModal({
         className="modal assignment-modal"
         role="dialog"
         aria-modal="true"
-        aria-label="تعيين مسؤول التخطيط وتسليم المناوبة"
+        aria-label={t(lang,'am.title','تعيين مسؤول التخطيط وتسليم المناوبة')}
       >
         <div className="sectionhead">
           <div>
-            <h2>تعيين مسؤول التخطيط وتسليم المناوبة</h2>
+            <h2>{t(lang,'am.title','تعيين مسؤول التخطيط وتسليم المناوبة')}</h2>
             <p>
-              {targetType === 'task' ? 'المهمة: ' : 'حزمة العمل: '}
+              {targetType === 'task' ? t(lang,'am.task','المهمة: ') : t(lang,'am.package','حزمة العمل: ')}
               <strong>{targetTitle}</strong>
             </p>
           </div>
@@ -142,7 +145,7 @@ export default function AssignmentModal({
             className="iconbutton"
             disabled={saving}
             onClick={onClose}
-            aria-label="إغلاق"
+            aria-label={t(lang,'am.close','إغلاق')}
           >
             <X />
           </button>
@@ -152,7 +155,7 @@ export default function AssignmentModal({
           <fieldset className="formfieldset" disabled={loading || saving}>
             <div className="formgrid">
               <label>
-                المسؤول الأساسي
+                {t(lang,'am.primary','المسؤول الأساسي')}
                 <select
                   required
                   value={primaryUserId}
@@ -162,7 +165,7 @@ export default function AssignmentModal({
                     if (backupUserId === next) setBackupUserId('');
                   }}
                 >
-                  <option value="">اختر عضوًا مفعلًا…</option>
+                  <option value="">{t(lang,'am.chooseMember','اختر عضوًا مفعلًا…')}</option>
                   {members.map((m) => (
                     <option key={m.userId} value={m.userId}>
                       {m.email} ({roleLabels[m.role] || m.role})
@@ -172,12 +175,12 @@ export default function AssignmentModal({
               </label>
 
               <label>
-                المسؤول البديل — اختياري
+                {t(lang,'am.backup','المسؤول البديل — اختياري')}
                 <select
                   value={backupUserId}
                   onChange={(e) => setBackupUserId(e.target.value)}
                 >
-                  <option value="">بدون مسؤول بديل</option>
+                  <option value="">{t(lang,'am.noBackup','بدون مسؤول بديل')}</option>
                   {members
                     .filter((m) => m.userId !== primaryUserId)
                     .map((m) => (
@@ -189,21 +192,21 @@ export default function AssignmentModal({
               </label>
 
               <label>
-                المناوبة / الفريق
+                {t(lang,'am.shift','المناوبة / الفريق')}
                 <input
                   type="text"
                   maxLength={60}
-                  placeholder="مثال: المناوبة الصباحية A"
+                  placeholder={t(lang,'am.shiftPh','مثال: المناوبة الصباحية A')}
                   value={shiftLabel}
                   onChange={(e) => setShiftLabel(e.target.value)}
                 />
               </label>
 
               <label className="assignment-wide-field">
-                ملاحظة تسليم العمل (Handover Note)
+                {t(lang,'am.handover','ملاحظة تسليم العمل (Handover Note)')}
                 <textarea
                   maxLength={1000}
-                  placeholder="مثال: بانتظار إغلاق بطاقة الفحص أو وصول القطعة قبل موعد التوقف..."
+                  placeholder={t(lang,'am.handoverPh','مثال: بانتظار إغلاق بطاقة الفحص أو وصول القطعة قبل موعد التوقف...')}
                   value={handoverNote}
                   onChange={(e) => setHandoverNote(e.target.value)}
                 />
@@ -220,10 +223,10 @@ export default function AssignmentModal({
           <div className="modalfoot">
             <button type="submit" className="primary" disabled={loading || saving || !primaryUserId}>
               <UserCheck size={16} />
-              {saving ? 'جارٍ الحفظ…' : 'حفظ التعيين وتسليم المناوبة'}
+              {saving ? t(lang,'am.saving','جارٍ الحفظ…') : t(lang,'am.save','حفظ التعيين وتسليم المناوبة')}
             </button>
             <button type="button" className="secondary" disabled={saving} onClick={onClose}>
-              إلغاء
+              {t(lang,'am.cancel','إلغاء')}
             </button>
           </div>
         </form>
