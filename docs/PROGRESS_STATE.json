@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.60.1",
-  "updatedAt": "2026-11-30T08:15:00.000Z",
+  "updatedAt": "2026-12-01T10:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.22.3 / Linux / SQLite",
   "sourceFingerprint": "6476b5b3d3ff923a588c1a2a7539c7cb0ba506dcf90c60afacd4223f7e9993da",
@@ -750,7 +750,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Stage B is verified. Next: Stage C - translate the 95 json_extract call sites to jsonb operators behind the async facade and prove identical results on a fixed dataset against PostgreSQL, then Stage D (pg_dump/restore) and Stage E (RLS). Product-side, P1.3 (signed record proof chain) and P1.4 (import tooling) remain unstarted.",
+  "nextAction": "Stage B is green in CI. Next: Stage C - translate the 95 json_extract call sites to jsonb operators behind the async facade and prove identical results on a fixed dataset against PostgreSQL, then Stage D (pg_dump/restore) and Stage E (RLS). Product-side, P1.3 (signed record proof chain) and P1.4 (import tooling) remain unstarted.",
   "checkpoints": [
     {
       "id": "login-two-step-access-code",
@@ -2378,6 +2378,30 @@
       "delivered": "PostgreSQL Stage B: a deterministic generator translates the 14 SQLite migrations into drizzle/pg/0001_initial.sql (JSON payload columns become jsonb with GIN indexes, json_extract becomes jsonb operators, partial predicates and functions are preserved, SQLite-only syntax never appears), and a live verifier applies the file to a real PostgreSQL database and compares object counts and index names with the source. A database-free 13-check gate runs in the existing suite so CI fails if coverage or translation regresses.",
       "automatedChecks": "13 static schema checks in selfhost/test.mjs run without a database; the live verifier passed on PostgreSQL 18.6 with 24/24 tables, 68 indexes and 15 jsonb columns; tsc, lint ratchet and consistency all green.",
       "limitations": "Only the schema and indexes are verified. No PostgreSQL driver is wired into the runtime, application queries still use json_extract, and backups still copy a SQLite file, so Stages C (query translation), D (pg_dump/restore) and E (row-level security) remain open. Cloudflare paths keep D1; running both dialects is still an explicit decision. The live verifier needs psql and DATABASE_URL and is not run by CI."
+    },
+    {
+      "id": "postgres-stage-b-ci-green-2026-12-01",
+      "status": "software_verified",
+      "at": "2026-12-01T10:45:00.000Z",
+      "evidence": "tests/scheduling.integration.mjs, selfhost/test.mjs, .github/workflows/docker.yml, tests/pg-schema.test.mjs, docs/IMPLEMENTATION_PROGRESS_AR.md (Stage B follow-up), docs/P3_POSTGRES_PLAN_AR.md, CHANGELOG.md",
+      "environment": {
+        "runtime": "Node v24.2.0 / Windows 11 host + node:24-bookworm-slim container for CI reproduction",
+        "note": "CI success on 41e8b82; Docker reproduction needs openssl and ca-certificates"
+      },
+      "commandsExecuted": [
+        "docker run ... node:24-bookworm-slim: npm ci && npm run build:docker && npm run test:coverage -> reproduced AssertionError at tests/scheduling.integration.mjs:53 (0 !== 1)",
+        "node tests/scheduling.integration.mjs -> 150 checks passed after the window fix",
+        "cd /tmp && node <repo>/tests/pg-schema.test.mjs -> 13 checks passed (root-relative paths)",
+        "node tests/pg-schema.test.mjs -> 13 checks passed; node scripts/db-seam.mjs -> 0 direct SQLite sites",
+        "npx tsc --noEmit -> clean; node scripts/lint-baseline.mjs -> 3247/193; npm run check:consistency -> 0.60.1",
+        "GitHub Actions run on 41e8b82 -> success (all steps, including the new Stage B CI step, test:coverage, coverage:gate, docker build, selfhost/http.test.mjs)"
+      ],
+      "result": "The coverage failure was a calendar-dependent scheduling test, not the PostgreSQL schema work: the compliance window was pinned to 2026-11 and completions must be dated the run day. The window now ends at the run date (bounded below the two-year limit), and the Stage B schema gate runs as its own CI step.",
+      "limitations": [
+        "Full npm run test:coverage still cannot run on Windows (audit signing key requires POSIX 0600).",
+        "Container reproduction needs openssl and ca-certificates; without them the run fails for environment reasons.",
+        "No browser or operational acceptance was performed."
+      ]
     }
   ],
   "lastRecovery": {
