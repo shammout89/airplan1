@@ -1852,3 +1852,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Leasing/API: تحميل `attachment_categories` بـ code `lease_contract` مع fallback `list`.
 - التحقق: tsc --noEmit ✅، npm run build ✅.
 - متبقي: ربط رفع المرفقات (UI+API) في النماذج غير lease_contract (البنية/التعريف جاهز).
+
+## 2026-12-01 — ربط رفع المرفقات (aircraft + task)
+
+- `/api/attachments` (GET/POST): رفع/إزالة مرفق لسجل في `records` (kind=aircraft|task|...) — تحقق per-category، cardinality=1 (استبدال)، document_versions + storage، تحديث data.attachments.
+- `AttachmentCategoriesField`: مكوّن قابل لإعادة الاستخدام (modelKey, recordId, value, onChange) — يعرض التصنيفات ويرفع/يُزيل.
+- `app/page.tsx`: modal aircraft/task يعرض الحقل عند وجود recordId؛ save() يحافظ على attachments من DB.
+- متبقي: ربط النماذج الأخرى (technical, units, defects, certificates, documents, materials, inventory, planning, …) — كل منها في جداول/مسارات منفصلة؛ يمكن اعتماد المكوّن + endpoint مع handler صغير per-kind.
