@@ -1,6 +1,8 @@
 'use client';
 
 import { useMemo, useState } from 'react';
+import { useLanguage } from './LanguageProvider';
+import { t } from '../../lib/i18n';
 import { AlertTriangle, ArrowUpLeft, CheckCircle2, ClipboardCheck, Inbox, Send } from 'lucide-react';
 import {
   ActionInboxItem,
@@ -23,30 +25,31 @@ interface ActionInboxProps {
 }
 
 function ActionBadge({ kind }: { kind: ActionInboxItem['actionKind'] }) {
+  const { lang } = useLanguage();
   if (kind === 'execute_overdue') {
     return (
       <span className="badge overdue">
-        <AlertTriangle size={12} /> مستحق / متجاوز
+        <AlertTriangle size={12} /> {t(lang,'ai.overdue','مستحق / متجاوز')}
       </span>
     );
   }
   if (kind === 'approve' || kind === 'execute_approve') {
     return (
       <span className="badge soon">
-        <CheckCircle2 size={12} /> {kind === 'execute_approve' ? 'بانتظار اعتماد التنفيذ' : 'بانتظار الاعتماد'}
+        <CheckCircle2 size={12} /> {kind === 'execute_approve' ? t(lang,'ai.awaitExecApprove','بانتظار اعتماد التنفيذ') : t(lang,'ai.awaitApprove','بانتظار الاعتماد')}
       </span>
     );
   }
   if (kind === 'review' || kind === 'execute_review') {
     return (
       <span className="badge soon">
-        <ClipboardCheck size={12} /> {kind === 'execute_review' ? 'بانتظار مراجعة التنفيذ' : 'بانتظار المراجعة'}
+        <ClipboardCheck size={12} /> {kind === 'execute_review' ? t(lang,'ai.awaitExecReview','بانتظار مراجعة التنفيذ') : t(lang,'ai.awaitReview','بانتظار المراجعة')}
       </span>
     );
   }
   return (
     <span className="badge">
-      <Send size={12} /> {kind === 'execute_submit' ? 'مسودة تنفيذ' : 'مسودة'}
+      <Send size={12} /> {kind === 'execute_submit' ? t(lang,'ai.execDraft','مسودة تنفيذ') : t(lang,'ai.draft','مسودة')}
     </span>
   );
 }
@@ -60,6 +63,7 @@ export default function ActionInbox({
   assignments,
   onAction,
 }: ActionInboxProps) {
+  const { lang } = useLanguage();
   const [onlyMine, setOnlyMine] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
@@ -81,15 +85,15 @@ export default function ActionInbox({
   const displayed = showAll ? visibleItems : visibleItems.slice(0, 6);
 
   return (
-    <section className="panel action-inbox" aria-label="صندوق الإجراءات المعلقة">
+    <section className="panel action-inbox" aria-label={t(lang,'ai.aria','صندوق الإجراءات المعلقة')}>
       <div className="sectionhead">
         <div>
           <div className="action-inbox-title">
             <Inbox size={18} />
-            <h2>صندوق الإجراءات المعلقة</h2>
-            <span className="badge ok">{items.length} إجراء</span>
+            <h2>{t(lang,'ai.title','صندوق الإجراءات المعلقة')}</h2>
+            <span className="badge ok">{items.length} {t(lang,'ai.action','إجراء')}</span>
           </div>
-          <p>يعرض فقط المهام وحزم العمل المتاحة لصلاحياتك مع احترام فصل مهام الإعداد والمراجعة والاعتماد.</p>
+          <p>{t(lang,'ai.onlyAvailable','يعرض فقط المهام وحزم العمل المتاحة لصلاحياتك مع احترام فصل مهام الإعداد والمراجعة والاعتماد.')}</p>
         </div>
         <div className="action-inbox-controls">
           <button
@@ -98,7 +102,7 @@ export default function ActionInbox({
             aria-pressed={onlyMine}
             onClick={() => setOnlyMine((v) => !v)}
           >
-            المعيّن لي ({mineCount})
+            {t(lang,'ai.assignedToMe','المعيّن لي')} ({mineCount})
           </button>
         </div>
       </div>
@@ -110,7 +114,7 @@ export default function ActionInbox({
               <div className="action-inbox-meta">
                 <div className="action-inbox-badges">
                   <ActionBadge kind={item.actionKind} />
-                  {item.assignedToMe && <span className="assignment-badge mine">معيّن لي</span>}
+                  {item.assignedToMe && <span className="assignment-badge mine">{t(lang,'ai.assignedToMe','المعيّن لي')}</span>}
                 </div>
                 <strong>{item.title}</strong>
                 <small>{item.subtitle}</small>
@@ -125,15 +129,15 @@ export default function ActionInbox({
       ) : (
         <div className="empty">
           {onlyMine
-            ? 'لا توجد عناصر معلقة معيّنة لك حاليًا.'
-            : 'لا توجد إجراءات معلقة تتطلب تدخلك وفق صلاحياتك الحالية.'}
+            ? t(lang,'ai.noMine','لا توجد عناصر معلقة معيّنة لك حاليًا.')
+            : t(lang,'ai.none','لا توجد إجراءات معلقة تتطلب تدخلك وفق صلاحياتك الحالية.')}
         </div>
       )}
 
       {visibleItems.length > 6 && (
         <div className="action-inbox-foot">
           <button type="button" className="link" onClick={() => setShowAll((v) => !v)}>
-            {showAll ? 'عرض 6 عناصر فقط' : `عرض جميع الإجراءات (${visibleItems.length})`}
+            {showAll ? t(lang,'ai.show6','عرض 6 عناصر فقط') : `${t(lang,'ai.showAll','عرض جميع الإجراءات')} (${visibleItems.length})`}
           </button>
         </div>
       )}
