@@ -1,15 +1,18 @@
 'use client';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 
 export default function AttachmentCategoriesField({modelKey,recordId,value,onChange}:{modelKey:string;recordId:string|null;value:any[];onChange:(next:any[])=>void}){
+ const {lang}=useLanguage();
  const [categories,setCategories]=useState<AttachmentCategoryItem[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [rowErrors,setRowErrors]=useState<Record<string,string>>({});
  useEffect(()=>{let live=true;(async()=>{try{const r=await apiFetch('/api/settings');const j:any=await r.json();if(!r.ok)throw new Error(j.error);const s=(j.settings||[]).find((x:any)=>x.kind==='attachment_categories'&&(x.code===modelKey||x.code==='list'&&modelKey==='lease_contract'));setCategories(attachmentCategoriesFromSetting(s));}catch(e:any){if(live)setError(e.message)}})();return()=>{live=false}},[modelKey]);
- if(!recordId) return <small className="hint">احفظ السجل أولًا لتمكين رفع المرفقات.</small>;
+ if(!recordId) return <small className="hint">{t(lang,'attach.saveFirst','احفظ السجل أولًا لتمكين رفع المرفقات.')}</small>;
  const activeCats=categories.filter(c=>c.active!==false);
  const existing=(catId:string)=>(value||[]).find((a:any)=>a.categoryId===catId);
  async function upload(cat:AttachmentCategoryItem,file:File,replace:boolean){
@@ -31,11 +34,11 @@ export default function AttachmentCategoriesField({modelKey,recordId,value,onCha
   }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
  return <div className="lease-attachments">
-  <div className="lease-attachments-head"><h4>مرفقات (تصنيفات مُعرّفة)</h4><small className="hint">لكل تصنيف مرفق واحد (اختياري). القيود تُعرّف من «تهيئة النظام ← تصنيفات المرفقات».</small></div>
+  <div className="lease-attachments-head"><h4>{t(lang,'attach.title','مرفقات (تصنيفات مُعرّفة)')}</h4><small className="hint">{t(lang,'attach.hint','لكل تصنيف مرفق واحد (اختياري). القيود تُعرّف من «تهيئة النظام ← تصنيفات المرفقات».')}</small></div>
   {error&&<p className="error" role="alert">{error}</p>}
   {activeCats.length===0&&(
    <div className="lease-attachments-empty" role="status">
-    <span>لا توجد تصنيفات مفعّلة لهذا النموذج. أضفها من «تهيئة النظام ← تصنيفات المرفقات» (اختياري).</span>
+    <span>{t(lang,'attach.none','لا توجد تصنيفات مفعّلة لهذا النموذج. أضفها من «تهيئة النظام ← تصنيفات المرفقات» (اختياري).')}</span>
    </div>
   )}
   <div className="lease-category-grid" role="list">
@@ -45,13 +48,13 @@ export default function AttachmentCategoriesField({modelKey,recordId,value,onCha
      return <div key={cat.id} className={'lease-cat-card lease-cat-'+state} role="listitem">
       <div className="lease-cat-head">
        <strong className="lease-cat-label">{cat.label}</strong>
-       <span className={'lease-cat-badge lease-cat-badge-'+state}>{state==='saved'?'محفوظ':'فارغ'}</span>
+       <span className={'lease-cat-badge lease-cat-badge-'+state}>{state==='saved'?t(lang,'attach.saved','محفوظ'):t(lang,'attach.empty','فارغ')}</span>
       </div>
-      <small className="lease-cat-constraints">{cat.extensions.join(', ')} · حد {cat.maxSizeMB} م.ب.</small>
+      <small className="lease-cat-constraints">{cat.extensions.join(', ')} · {t(lang,'attach.limit','حد')} {cat.maxSizeMB} {t(lang,'attach.mb','م.ب.')}</small>
       {rowErrors[cat.id]&&<small className="lease-cat-error" role="alert">{rowErrors[cat.id]}</small>}
-      {ex&&<div className="lease-cat-saved"><a href={'/api/documents?version='+encodeURIComponent(ex.versionId)} target="_blank" rel="noreferrer">{ex.name}</a><span className="lease-attachment-size">{(Number(ex.size)/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label="إزالة" disabled={busy} onClick={()=>remove(ex.versionId)}><span>×</span></button></div>}
+      {ex&&<div className="lease-cat-saved"><a href={'/api/documents?version='+encodeURIComponent(ex.versionId)} target="_blank" rel="noreferrer">{ex.name}</a><span className="lease-attachment-size">{(Number(ex.size)/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label={t(lang,'attach.remove','إزالة')} disabled={busy} onClick={()=>remove(ex.versionId)}><span>×</span></button></div>}
       <div className="lease-cat-actions">
-       <label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)upload(cat,f,!!ex);e.currentTarget.value=''}} aria-label={ex?'استبدال':'رفع'}/>{ex?'استبدال':'رفع'}</label>
+       <label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)upload(cat,f,!!ex);e.currentTarget.value=''}} aria-label={ex?t(lang,'attach.replace','استبدال'):t(lang,'attach.upload','رفع')}/>{ex?t(lang,'attach.replace','استبدال'):t(lang,'attach.upload','رفع')}</label>
       </div>
      </div>;
    })}
