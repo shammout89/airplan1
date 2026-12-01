@@ -2,6 +2,8 @@
 
 import { Check, Clock, AlertCircle } from 'lucide-react';
 import { TaskWorkflowGuide } from '../../lib/task-workflow-guide';
+import { useLanguage } from './LanguageProvider';
+import { t } from '../../lib/i18n';
 
 interface TaskLifecycleBarProps {
   guide: TaskWorkflowGuide;
@@ -14,18 +16,19 @@ export default function TaskLifecycleBar({
   compact = false,
   showGuidance = false,
 }: TaskLifecycleBarProps) {
+  const { lang } = useLanguage();
   return (
     <section
       className={compact ? 'lifecycle-bar lifecycle-bar-compact' : 'lifecycle-bar'}
-      aria-label="مراحل دورة المهمة"
+      aria-label={t(lang,'tlb.aria','مراحل دورة المهمة')}
     >
       <div className="lifecycle-bar-head">
         <div>
-          <strong>مسار المهمة الحالي</strong>
+          <strong>{t(lang,'tlb.currentPath','مسار المهمة الحالي')}</strong>
           <p>{guide.summary}</p>
         </div>
         <div className="lifecycle-waiting">
-          <small>المطلوب الآن من</small>
+          <small>{t(lang,'tlb.waitingOn','المطلوب الآن من')}</small>
           <strong>{guide.waitingOn}</strong>
         </div>
       </div>
@@ -53,14 +56,14 @@ export default function TaskLifecycleBar({
       </ol>
 
       <div className="lifecycle-next-line">
-        <strong>الخطوة التالية:</strong> <span>{guide.nextStep}</span>
+        <strong>{t(lang,'tlb.nextStep','الخطوة التالية:')}</strong> <span>{guide.nextStep}</span>
       </div>
 
       {showGuidance && guide.executionGuidance && (
         <div className="role-guidance" role="note">
           <AlertCircle size={16} aria-hidden="true" />
           <div>
-            <strong>توضيح ظهور الأزرار لحسابك الحالي</strong>
+            <strong>{t(lang,'tlb.guidance','توضيح ظهور الأزرار لحسابك الحالي')}</strong>
             <p>{guide.executionGuidance}</p>
           </div>
         </div>
