@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useId,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes,taskMode,taskReviewLabel} from '../../lib/task-approval';
@@ -13,6 +15,7 @@ const eventLabels:any={prepared:'إعداد / تعديل',submit:'إرسال',re
 const fieldLabels:any={name:'اسم المهمة (فني)',administrativeNote:'الملاحظة الإدارية',aircraftId:'الطائرة',reference:'المرجع',hours:'حد FH',cycles:'حد FC',date:'حد التاريخ',custom:'الحقول المخصصة',status:'الحالة',programSnapshot:'مرجع البرنامج'};
 
 export default function TaskApprovalDialog({id,initialAction='',session,accomplishment=null,onChanged,onClose}:any){
+ const {lang}=useLanguage();
  const [view,setView]=useState<any>(null),[action,setAction]=useState(initialAction),[checks,setChecks]=useState<any>({}),[note,setNote]=useState(''),[reason,setReason]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [activeTab,setActiveTab]=useState<ApprovalTab>('decision');
  const titleId=useId(),dialog=useRef<HTMLElement>(null),closeRef=useRef(onClose);closeRef.current=onClose;const busyRef=useRef(false);busyRef.current=busy;

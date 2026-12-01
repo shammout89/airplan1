@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import Registers from './Registers';
 import {useEffect,useState} from 'react';
 import {ResponsiveContainer,LineChart,Line,XAxis,YAxis,CartesianGrid,Tooltip} from 'recharts';

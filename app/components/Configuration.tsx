@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {aircraftTextFields,aircraftDateFields} from '../../lib/aircraft';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';

@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';
 const statusNames:any={ok:'آخر نسخة سليمة ضمن الموعد',disabled:'الجدولة غير مفعلة',running:'عملية جارية',overdue:'النسخ متأخر',failed:'فشل يحتاج المعالجة',warning:'نسخة سليمة مع ملاحظة احتفاظ'};
 export function BackupHealth(){const [health,setHealth]=useState<any>(null);useEffect(()=>{const load=()=>apiFetch('/api/local-backups/health').then(r=>r.ok?r.json():null).then(setHealth).catch(()=>{});load();const t=setInterval(load,60000);return()=>clearInterval(t)},[]);if(!health||health.status==='ok')return null;return <div className={'notice '+(['failed','overdue'].includes(health.status)?'critical-notice':'')}>النسخ الكامل: {statusNames[health.status]}{!health.offHostConfirmed?' · الوجهة خارج الجهاز لم تؤكد':''}{health.lastSuccessAt?' · آخر نجاح: '+health.lastSuccessAt:''}</div>}

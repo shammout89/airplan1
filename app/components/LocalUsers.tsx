@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {roleLabels} from '../../lib/permissions';

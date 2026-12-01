@@ -1,9 +1,12 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';
 import OperationalForm,{OpField,WorkflowActions,EvidenceList} from './OperationalForm';import ProgramDefinitionPicker from './ProgramDefinitionPicker';
 import {effectiveUnitExecution} from '../../lib/unit-execution';
 import {controlLabels} from '../../lib/control-types';import {planningStateLabels} from '../../lib/planning';
 export default function UnitTasks({unit,permissions,onChanged}:any){
+ const {lang}=useLanguage();
  const [data,setData]=useState<any>({items:[],programs:[],evidence:[],total:0}),[offset,setOffset]=useState(0),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false),[filter,setFilter]=useState('unit_task');
  async function load(){const r=await apiFetch('/api/control?kind='+filter+'&componentId='+encodeURIComponent(unit.id)+'&offset='+offset),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setError(e.message))},[unit.id,offset,filter]);
  async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}

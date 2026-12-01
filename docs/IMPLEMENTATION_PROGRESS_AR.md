@@ -1882,3 +1882,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `open()` أصبح async ويُعيد تحميل الإعدادات (lessors) قبل فتح النموذج.
 - تحديث `tests/lease-lessor-sync.integration.mjs` (78 فحص) لإزالة نقرة "تحديث" مع الإبقاء على التحقق.
 - التحقق: `npx tsc --noEmit` ✅، `npm run build` ✅، lease-lessor-sync 78 ✅، lease-settlement-ui 41 ✅.
+
+
+## 2026-12-01 — دعم اللغة الإنجليزية (AeroPlan i18n) — تقدم
+
+- **الأساس:** `lib/i18n.ts` (قاموس `ar`/`en` + `t`/`navLabel`/`stateLabel`)، `LanguageProvider` (سياق، حفظ في localStorage، dir/lang)، مغلف في `app/layout.tsx`؛ اختيار اللغة عبر URL `?lang=en` في تسجيل الدخول مع إدخال مخفي `lang`.
+- **الترجمة:** 32 مكونًا مترجمًا بالكامل (`t(lang, key, fallback)` مع fallback عربي) + 46 مكونًا موصولًا بالخطاف (useLanguage) awaiting conversion; `lib/i18n.ts` مصحح (UTF-8).
+- **التحقق:** `tsc --noEmit` نظيف، `npm run build` "Build complete"، lease tests 78/41 (لم تُشغَّل في هذه الجلسة).
+- **ملاحظة:** 46 مكونًا لا تزال strings عربية (fallback) — ترجمة تدريجية.

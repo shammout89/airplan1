@@ -1,6 +1,9 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';import {programToday} from '../../lib/program';import {WorkflowActions,EvidenceList} from './OperationalForm';
 export default function ProgramTransitions({permissions,onChanged}:any){
+ const {lang}=useLanguage();
  const [data,setData]=useState<any>({items:[],programs:[],aircraft:[],components:[],evidence:[]}),[form,setForm]=useState<any>(null),[preview,setPreview]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function load(){const r=await apiFetch('/api/control?kind=program_transition'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function send(url:string,body:any){setBusy(true);setError('');try{const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}

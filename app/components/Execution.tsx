@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import OpeningStatus from './OpeningStatus';
 import ManualExecution from './ManualExecution';
 import AircraftDateInput from './AircraftDateInput';

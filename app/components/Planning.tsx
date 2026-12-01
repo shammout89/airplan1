@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import Registers from './Registers';
 import FuturePlanning from './FuturePlanning';
 import UnitTasks from './UnitTasks';

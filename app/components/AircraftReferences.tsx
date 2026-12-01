@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useState} from 'react';import {apiFetch} from '../client-fetch';import SearchableSelect from './SearchableSelect';import {useAircraftCatalog} from './AircraftCatalogProvider';import {referenceTypes,referenceOrder,type ReferenceType} from '../../lib/aircraft-reference-types';
 export default function AircraftReferences({permissions,onChanged}:{permissions:string[],onChanged:()=>void|Promise<void>}){
  const catalog=useAircraftCatalog(),items=catalog.items,catalogUnavailable=!catalog.ready||!!catalog.error;

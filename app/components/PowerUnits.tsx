@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import UnitTasks from './UnitTasks';
 import UnitForecastProfile from './UnitForecastProfile';
 import {useEffect,useState,useMemo} from 'react';

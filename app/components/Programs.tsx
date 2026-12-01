@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import ProgramTransitions from './ProgramTransitions';
 import ProgramTaskLibrary from './ProgramTaskLibrary';
 import {apiFetch,setDataEpoch} from '../client-fetch';

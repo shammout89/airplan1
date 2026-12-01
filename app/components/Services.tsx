@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 const actionNames:any={'reset-cursor':'إعادة استقبال من البداية',preview:'استقبال للمعاينة',sync:'استقبال وترحيل',commit:'ترحيل الدفعة',refresh:'تحديث المعاينة',evaluate:'تحديث التنبيهات',deliver:'إرسال الدفعة',retry:'إعادة محاولة رسالة','smtp-verify':'فحص SMTP وTLS','smtp-test':'اختبار البريد'};

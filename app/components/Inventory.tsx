@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 const states:any={draft:'مسودة',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'معتمد',fulfilled:'تم الصرف',cancelled:'ملغي',active:'فعال'};

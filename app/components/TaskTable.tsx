@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useState,useEffect,useRef,Fragment} from 'react';
 import {MoreHorizontal,ChevronDown,ChevronLeft,UserCheck,ArrowUpLeft,FileText} from 'lucide-react';
 import {due} from '../../lib/due';
@@ -41,6 +43,7 @@ export default function TaskTable({
  can,onWorkflow,onShowExecution,onOpen,onOpenApproval,onAssign,onInlineEdit,
  compact=false
 }:TaskTableProps){
+ const {lang}=useLanguage();
  const [expandedRows,setExpandedRows]=useState<Record<string,boolean>>({});
  const [openMenuId,setOpenMenuId]=useState<string|null>(null);
  const menuRef=useRef<HTMLDivElement|null>(null);

@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useState} from 'react';
 import {ChevronLeft,ChevronRight,Check,Lock} from 'lucide-react';
 import AircraftDateInput from './AircraftDateInput';
@@ -23,6 +25,7 @@ export default function TaskFormWizard({
  form,setForm,modal,aircraft,programs,fields,layoutOrder,can,
  readOnlyName,readOnlyCounters,onActivateAircraft,saving,formError
 }:any){
+ const {lang}=useLanguage();
  const [step,setStep]=useState(1);
  const total=3;
  const order=(key:string)=>{const o=layoutOrder||[];const i=o.indexOf(key);return i<0?1000:i};

@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {Lock,Upload,Trash2,FileText,Download,Loader2} from 'lucide-react';
 import {apiFetch} from '../client-fetch';

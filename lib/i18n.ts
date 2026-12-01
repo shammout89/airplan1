@@ -365,6 +365,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     'el.correctedExec': 'تنفيذ مصحح — الأصل محفوظ',
     'el.viewRecord': 'عرض السجل ↖',
     'el.openTask': 'افتح «الاستحقاق والتنفيذ» من إحدى المهام لبدء التوثيق.',
+    'acc.title': 'قبول مرتبط بالإصدار والأدلة.',
     'el.noMatch': 'لا توجد سجلات مطابقة للبحث.',
   },
   en: {
@@ -724,6 +725,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     'el.correctedExec': 'Corrected execution — original preserved',
     'el.viewRecord': 'View record ↖',
     'el.openTask': 'Open “Due & Execution” from one of the tasks to start documenting.',
+    'acc.title': 'Acceptance tied to release and evidence.',
     'el.noMatch': 'No records match the search.',
   },
 };

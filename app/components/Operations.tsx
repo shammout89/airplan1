@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {aircraftPlanningReady,aircraftPlanningBlock} from '../../lib/aircraft';
 import {apiFetch,setDataEpoch} from '../client-fetch';
 import {useEffect,useRef,useState} from 'react';

@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes} from '../../lib/task-approval';
@@ -6,6 +8,7 @@ import {roleLabels} from '../../lib/permissions';
 import DocumentReferenceField from './DocumentReferenceField';
 
 export default function TaskApprovalPolicy(){
+ const {lang}=useLanguage();
  const [view,setView]=useState<any>(null),[form,setForm]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[programMode,setProgramMode]=useState<'two_person'|'three_person'>('three_person'),[programPrevId,setProgramPrevId]=useState<string|null>(null),[programBusy,setProgramBusy]=useState(false),[programMessage,setProgramMessage]=useState(''),[programError,setProgramError]=useState('');
  async function load(){setError('');try{const r=await apiFetch('/api/task-approval-policy'),j:any=await r.json();if(!r.ok)throw Error(j.error);setView(j);setForm({...j.current.data,changeReason:j.canEdit?'':j.current.data.changeReason,combinedAcknowledged:j.canEdit?false:j.current.data.combinedAcknowledged});if(j.programPolicy){setProgramMode(j.programPolicy.data?.mode==='two_person'?'two_person':'three_person');setProgramPrevId(j.programPolicy.id||null);}}catch(e:any){setError(e.message)}}
  useEffect(()=>{load()},[]);

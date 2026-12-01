@@ -1,5 +1,8 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 export default function WorkCardEditor({kind,form,setForm,data,busy}:any){
+ const {lang}=useLanguage();
  const options=(rows:any[])=>rows.map((r:any)=><option key={r.id} value={r.id}>{r.data?.reference||r.data?.name||r.code}</option>);
  const update=(key:string,index:number,change:any)=>setForm({...form,[key]:(form[key]||[]).map((r:any,i:number)=>i===index?{...r,...change}:r)});
  const template=data.registers.find((r:any)=>r.kind==='work_template'&&r.id===form.templateId);

@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {referencePermissionLabels} from '../../lib/aircraft-reference-types';
 import {describeAircraftScope} from '../../lib/aircraft-scope';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';
@@ -8,6 +10,7 @@ import {permissionCeiling} from '../../lib/permissions';
 import {controlLabels,controlEditPermissions} from '../../lib/control-types';
 const states:any={draft:'مسودة',submitted:'للمراجعة',reviewed:'للاعتماد',approved:'معتمد داخليًا',superseded:'سابق محفوظ',active:'نشط'};
 export default function Registers({permissions,onChanged,kinds,title}:any){
+ const {lang}=useLanguage();
  const [kind,setKind]=useState(kinds[0]),[data,setData]=useState<any>({items:[],aircraft:[],components:[],tasks:[],registers:[],members:[],resources:[],evidence:[],total:0}),[offset,setOffset]=useState(0),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function load(){const r=await apiFetch('/api/control?kind='+kind+'&offset='+offset),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setError(e.message))},[kind,offset]);
  async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}

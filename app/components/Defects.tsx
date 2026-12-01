@@ -2,11 +2,14 @@
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';
 import OperationalForm,{OpField,WorkflowActions,EvidenceList} from './OperationalForm';
 import {defectLabels} from '../../lib/defects';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 const opts=(o:Record<string,string>)=>Object.entries(o).map(([value,label])=>({value,label}));
 const names:Record<string,string>={defect:'بلاغ عطل',deferral_rule:'قاعدة MEL / CDL',deferral:'طلب تأجيل',defect_extension:'تمديد مصرح',rectification:'إصلاح / إغلاق'};
 const clockDescription=(clock:any)=>{const l=clock.limits;return [l.dateAt?'تاريخ النهاية: '+l.dateAt:null,l.exactAt?'موعد صريح: '+l.exactAt:null,l.hours!=null?'حد الساعات: '+l.hours:null,l.cycles!=null?'حد الدورات: '+l.cycles:null,l.flightDays!=null?'أيام الطيران: '+l.flightDays:null].filter(Boolean).join(' · ')};
 const statusNames:any={...defectLabels,within:'ضمن المهلة المسجلة',soon:'قرب بلوغ حد',overdue:'بلغ / تجاوز الحد',unknown:'تعذر الحساب',needs_review:'تغيرت الهوية — إعادة تقييم'};
 export default function Defects({permissions,onChanged}:{permissions:string[],onChanged:()=>Promise<void>}){
+ const {lang}=useLanguage();
  const [data,setData]=useState<any>({defects:[],items:[],aircraft:[],components:[],completions:[],tasks:[],evidence:[]}),[selected,setSelected]=useState(''),[view,setView]=useState('defects'),[filter,setFilter]=useState('open'),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');const can=permissions.includes('manage_technical'),defect=data.defects.find((d:any)=>d.id===selected),rules=data.items.filter((r:any)=>r.kind==='deferral_rule');
  async function load(){const r=await apiFetch('/api/defects'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/defects',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged();setMessage('سُجل الإجراء مع مرجعه وأدلته. التأجيل والتمديد والإغلاق لا يطبقون قبل الاعتماد المستقل.');return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}

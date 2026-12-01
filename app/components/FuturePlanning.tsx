@@ -1,7 +1,10 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';import {parseCSV} from '../../lib/excel-reader';import {WorkflowActions,EvidenceList} from './OperationalForm';
 const blank=()=>({reference:'',flightNumber:'',from:'',to:'',departure:'',durationMinutes:'',cycles:1,notes:''});
 export default function FuturePlanning({permissions,onChanged}:any){
+ const {lang}=useLanguage();
  const [data,setData]=useState<any>({items:[],aircraft:[],evidence:[],total:0}),[offset,setOffset]=useState(0),[page,setPage]=useState(0),[form,setForm]=useState<any>(null),[report,setReport]=useState<any>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  async function load(){const r=await apiFetch('/api/control?kind=sector_plan&offset='+offset),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setError(e.message))},[offset]);
  async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();setReport(null);return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}

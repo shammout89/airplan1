@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../client-fetch';
 import { COLORS } from '../../lib/design-tokens';

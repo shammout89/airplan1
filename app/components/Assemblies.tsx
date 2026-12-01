@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect,useState,useMemo} from 'react';
 import {Search,Download,ChevronDown,ChevronLeft,Plus,AlertTriangle,Check,X} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -19,6 +21,7 @@ import {csv} from '../../lib/flexibility';
  *   5. Existing event cards and form preserved
  */
 export default function Assemblies({permissions,onChanged}:any){
+ const {lang}=useLanguage();
  const [data,setData]=useState<any>({components:[],items:[],evidence:[],aircraft:[]}),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [query,setQuery]=useState('');
  const [expanded,setExpanded]=useState<Record<string,boolean>>({});

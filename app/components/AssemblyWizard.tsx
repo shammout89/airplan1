@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useState,useMemo} from 'react';
 import {X,ChevronLeft,ChevronRight,Check,AlertTriangle,Lock,FileText} from 'lucide-react';
 import DocumentReferenceField from './DocumentReferenceField';

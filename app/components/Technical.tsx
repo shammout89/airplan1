@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import EffectivityEditor from './EffectivityEditor';
 import Registers from './Registers';
 import {useState} from 'react';

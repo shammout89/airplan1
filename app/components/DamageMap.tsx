@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect, useState, type KeyboardEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, MapPin, Crosshair} from 'lucide-react';

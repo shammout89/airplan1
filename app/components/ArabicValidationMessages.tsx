@@ -1,4 +1,6 @@
 'use client';
+import {useLanguage} from './LanguageProvider';
+import {t} from '../../lib/i18n';
 import {useEffect} from 'react';
 
 type Field = HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
@@ -46,6 +48,7 @@ function arabicMessage(field:Field):string|null{
 }
 
 export default function ArabicValidationMessages(){
+ const {lang}=useLanguage();
   useEffect(()=>{
     function onInvalid(event:Event){
       const target=event.target as unknown as Field|null;
