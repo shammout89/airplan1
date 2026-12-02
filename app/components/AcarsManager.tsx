@@ -48,7 +48,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsManagerProps) {
+export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsManagerProps) {const {lang}=useLanguage();
   const [stream, setStream] = useState<AcarsStreamItem[]>([]);
   const [stats, setStats] = useState<AcarsStats>({ totalMessages: 0, postedCount: 0, rejectedCount: 0 });
   const [loading, setLoading] = useState(true);
@@ -69,12 +69,12 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
   // Manual telegram state
   const [customInput, setCustomInput] = useState('');
 
-  async function loadStream(showSpinner = true) {
+  async function loadStream(showSpinner = true) {const {lang}=useLanguage();
     if (showSpinner) setLoading(true);
     try {
       const res = await apiFetch('/api/acars');
       const data = (await res.json()) as AcarsResponse;
-      if (!res.ok) throw new Error(data.error || 'تعذر تحميل تدفق ACARS');
+      if (!res.ok) throw new Error(data.error || t(lang,"peaa8edd9","تعذر تحميل تدفق ACARS"));
       setStream(data.stream || []);
       setStats(data.stats ?? { totalMessages: 0, postedCount: 0, rejectedCount: 0 });
       setError('');
@@ -92,10 +92,10 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
     return () => window.clearTimeout(timer);
   }, []);
 
-  async function handleSimulate() {
+  async function handleSimulate() {const {lang}=useLanguage();
     const plane = aircraft.find(a => a.id === simPlane);
     if (!plane) {
-      setError('يرجى اختيار طائرة صالحة للمحاكاة');
+      setError(t(lang,"pcc30442b","يرجى اختيار طائرة صالحة للمحاكاة"));
       return;
     }
 
@@ -118,9 +118,9 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
       });
 
       const data = (await res.json()) as AcarsResponse;
-      if (!res.ok) throw new Error(data.error || data.result?.details || 'فشلت معالجة رسالة المحاكاة');
+      if (!res.ok) throw new Error(data.error || data.result?.details || t(lang,"pa947114a","فشلت معالجة رسالة المحاكاة"));
 
-      setToast(`تم إرسال برقية ACARS وترحيل الرحلة ${simFlight} آلياً وتحديث عدادات ${plane.data.name}!`);
+      setToast(t(lang,"p84bba9f5","تم إرسال برقية ACARS وترحيل الرحلة {a} آلياً وتحديث عدادات {b}!",{a:simFlight,b:plane.data.name}));
       await onChanged();
       await loadStream();
       setTab('stream');
@@ -131,9 +131,9 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
     }
   }
 
-  async function handleManualIngest() {
+  async function handleManualIngest() {const {lang}=useLanguage();
     if (!customInput.trim()) {
-      setError('يرجى كتابة أو لصق نص برقية ACARS أو حمولة JSON');
+      setError(t(lang,"pb2b64bd1","يرجى كتابة أو لصق نص برقية ACARS أو حمولة JSON"));
       return;
     }
 
@@ -147,9 +147,9 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
       });
 
       const data = (await res.json()) as AcarsResponse;
-      if (!res.ok) throw new Error(data.error || data.details || 'فشلت معالجة رسالة ACARS');
+      if (!res.ok) throw new Error(data.error || data.details || t(lang,"pc2024a24","فشلت معالجة رسالة ACARS"));
 
-      setToast(`تم استلام البرقية وترحيلها بنجاح: ${data.details}`);
+      setToast(t(lang,"p68009a1c","تم استلام البرقية وترحيلها بنجاح: {a}",{a:String(data.details??"")}));
       setCustomInput('');
       await onChanged();
       await loadStream();
@@ -171,16 +171,16 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
 
   return (
     <div className="overlay" role="presentation" onClick={(e) => { if (e.target === e.currentTarget && !busy) onClose(); }}>
-      <section className="modal acars-modal" role="dialog" aria-modal="true" aria-label="إدارة وتدفق ACARS وحركات الطيران الحية" style={{ maxWidth: '960px', width: '95%' }}>
+      <section className="modal acars-modal" role="dialog" aria-modal="true" aria-label={t(lang,"pfd0724e4","إدارة وتدفق ACARS وحركات الطيران الحية")} style={{ maxWidth: '960px', width: '95%' }}>
         <div className="sectionhead" style={{ borderBottom: '1px solid var(--border)' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Radio size={22} className="text-emerald-500 animate-pulse" />
-              <h2>تدفق ACARS وحركات الطيران الحية (Live Telemetry)</h2>
+              <h2>{t(lang,"p976baf74","تدفق ACARS وحركات الطيران الحية (Live Telemetry)")}</h2>
             </div>
-            <p>أتمتة بنسبة 100% لإدارة الرحلات والعدادات عبر تقارير OOOI المباشرة من قمرة القيادة.</p>
+            <p>{t(lang,"p6fea6b94","أتمتة بنسبة 100% لإدارة الرحلات والعدادات عبر تقارير OOOI المباشرة من قمرة القيادة.")}</p>
           </div>
-          <button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label="إغلاق">
+          <button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang,"p5bf826c5","إغلاق")}>
             <X />
           </button>
         </div>
@@ -189,10 +189,10 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
           <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
             <span className="badge ok" style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px' }}>
               <span style={{ width: '8px', height: '8px', borderRadius: '50%', background: COLORS.liveDot, display: 'inline-block' }}></span>
-              وضع الأتمتة المباشرة: 100% تلقائي (Active)
+              {t(lang,"p94508896","وضع الأتمتة المباشرة: 100% تلقائي (Active)")}
             </span>
             <span style={{ fontSize: '13px', color: 'var(--muted)' }}>
-              إجمالي البرقيات: <strong>{stats.totalMessages}</strong> · مُرحّلة آلياً: <strong>{stats.postedCount}</strong>
+              {t(lang,"p721c511e","إجمالي البرقيات:")} <strong>{stats.totalMessages}</strong> {t(lang,"p460a600b","· مُرحّلة آلياً:")} <strong>{stats.postedCount}</strong>
             </span>
           </div>
 
@@ -203,7 +203,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
               onClick={() => setTab('stream')}
               style={{ fontSize: '13px', padding: '6px 12px' }}
             >
-              السجل الحي (Live Stream)
+              {t(lang,"pfc83e343","السجل الحي (Live Stream)")}
             </button>
             <button
               type="button"
@@ -212,7 +212,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
               style={{ fontSize: '13px', padding: '6px 12px' }}
             >
               <Play size={13} style={{ display: 'inline', marginLeft: '4px' }} />
-              محاكي برقيات ACARS
+              {t(lang,"p63a4e7e4","محاكي برقيات ACARS")}
             </button>
             <button
               type="button"
@@ -221,7 +221,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
               style={{ fontSize: '13px', padding: '6px 12px' }}
             >
               <Terminal size={13} style={{ display: 'inline', marginLeft: '4px' }} />
-              إدخال برقية / JSON
+              {t(lang,"p5e11356a","إدخال برقية / JSON")}
             </button>
           </div>
         </div>
@@ -242,31 +242,31 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
           {tab === 'stream' && (
             <div>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                <h3 style={{ fontSize: '15px', fontWeight: 600 }}>آخر برقيات وتحديثات العدادات اللحظية</h3>
+                <h3 style={{ fontSize: '15px', fontWeight: 600 }}>{t(lang,"pc6a8054f","آخر برقيات وتحديثات العدادات اللحظية")}</h3>
                 <button type="button" className="secondary" onClick={() => void loadStream()} disabled={loading} style={{ fontSize: '12px', padding: '4px 8px' }}>
-                  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> تحديث التدفق
+                  <RefreshCw size={12} className={loading ? 'animate-spin' : ''} /> {t(lang,"p90257355","تحديث التدفق")}
                 </button>
               </div>
 
               {loading ? (
-                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--muted)' }}>جارٍ تحميل برقيات ACARS الحية…</div>
+                <div style={{ textAlign: 'center', padding: '32px', color: 'var(--muted)' }}>{t(lang,"p3ead956a","جارٍ تحميل برقيات ACARS الحية…")}</div>
               ) : stream.length === 0 ? (
                 <div className="empty" style={{ padding: '32px 16px' }}>
                   <Radio size={36} style={{ color: 'var(--muted)', margin: '0 auto 12px' }} />
-                  <h4>بانتظار وصول أول برقية ACARS حية</h4>
-                  <p>يمكنك تجربة الترحيل اللحظي التلقائي فوراً عبر تبويب «محاكي برقيات ACARS» أعلاه.</p>
+                  <h4>{t(lang,"p472b1c98","بانتظار وصول أول برقية ACARS حية")}</h4>
+                  <p>{t(lang,"p1d26d0cf","يمكنك تجربة الترحيل اللحظي التلقائي فوراً عبر تبويب «محاكي برقيات ACARS» أعلاه.")}</p>
                 </div>
               ) : (
                 <div className="tablewrap">
                   <table style={{ width: '100%', fontSize: '13px' }}>
                     <thead>
                       <tr>
-                        <th>رقم الرسالة</th>
-                        <th>الطائرة</th>
-                        <th>الرحلة والمسار</th>
-                        <th>أحداث OOOI (UTC)</th>
-                        <th>الاستخدام المحسوب</th>
-                        <th>حالة الترحيل</th>
+                        <th>{t(lang,"p3296ad7c","رقم الرسالة")}</th>
+                        <th>{t(lang,"pbd1c8c01","الطائرة")}</th>
+                        <th>{t(lang,"pa5707df7","الرحلة والمسار")}</th>
+                        <th>{t(lang,"pc2bc245a","أحداث OOOI (UTC)")}</th>
+                        <th>{t(lang,"pa730e0df","الاستخدام المحسوب")}</th>
+                        <th>{t(lang,"pb17f349f","حالة الترحيل")}</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -301,11 +301,11 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                             <td>
                               {isPosted ? (
                                 <span className="badge ok" style={{ fontSize: '11px' }}>
-                                  <Check size={11} style={{ display: 'inline', marginLeft: '3px' }} /> مُرحّل آلياً
+                                  <Check size={11} style={{ display: 'inline', marginLeft: '3px' }} /> {t(lang,"pca6aff41","مُرحّل آلياً")}
                                 </span>
                               ) : (
                                 <span className="badge alert" style={{ fontSize: '11px' }}>
-                                  {d.status || 'مرفوض'}
+                                  {d.status || t(lang,"p7eb70f32","مرفوض")}
                                 </span>
                               )}
                             </td>
@@ -324,16 +324,16 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
               <div style={{ marginBottom: '16px', background: 'var(--panel-subtle)', padding: '14px', borderRadius: '8px', border: '1px solid var(--border)' }}>
                 <h4 style={{ margin: '0 0 6px 0', fontSize: '14px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   <Play size={15} className="text-emerald-500" />
-                  محاكي التدفق المباشر لرسائل ACARS (Live OOOI Telemetry Dispatcher)
+                  {t(lang,"p392ec4be","محاكي التدفق المباشر لرسائل ACARS (Live OOOI Telemetry Dispatcher)")}
                 </h4>
                 <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted)' }}>
-                  يقوم هذا المحاكي بتوليد برقية OOOI قياسية مطابقة لشبكات SITA/ARINC وإرسالها فوراً إلى محرك الترحيل الآلي لتحديث ساعات ودورات الطائرة والمحركات في السجل العام بنسبة 100% آلياً.
+                  {t(lang,"p0d655cd8","يقوم هذا المحاكي بتوليد برقية OOOI قياسية مطابقة لشبكات SITA/ARINC وإرسالها فوراً إلى محرك الترحيل الآلي لتحديث ساعات ودورات الطائرة والمحركات في السجل العام بنسبة 100% آلياً.")}
                 </p>
               </div>
 
               <div className="formgrid" style={{ gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '16px' }}>
                 <label>
-                  الطائرة المستهدفة *
+                  {t(lang,"pe5867309","الطائرة المستهدفة *")}
                   <select value={simPlane} onChange={(e) => setSimPlane(e.target.value)}>
                     {readyAircraft.map((a) => (
                       <option key={a.id} value={a.id}>{a.data.name} ({a.data.model})</option>
@@ -342,34 +342,34 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                 </label>
 
                 <label>
-                  رقم الرحلة *
+                  {t(lang,"p9159036e","رقم الرحلة *")}
                   <input type="text" value={simFlight} onChange={(e) => setSimFlight(e.target.value)} />
                 </label>
 
                 <label>
-                  مطار الإقلاع (IATA) *
+                  {t(lang,"pd649026c","مطار الإقلاع (IATA) *")}
                   <input type="text" maxLength={4} value={simFrom} onChange={(e) => setSimFrom(e.target.value.toUpperCase())} />
                 </label>
 
                 <label>
-                  مطار الوصول (IATA) *
+                  {t(lang,"p1bf5ca5f","مطار الوصول (IATA) *")}
                   <input type="text" maxLength={4} value={simTo} onChange={(e) => setSimTo(e.target.value.toUpperCase())} />
                 </label>
 
                 <label>
-                  مدة الطيران الفعلية (دقائق) *
+                  {t(lang,"p713bcc53","مدة الطيران الفعلية (دقائق) *")}
                   <input type="number" min={10} max={1200} value={simDuration} onChange={(e) => setSimDuration(e.target.value)} />
                 </label>
 
                 <label>
-                  كمية الوقود المتبقي FOB (كجم)
+                  {t(lang,"p4f7cc2aa","كمية الوقود المتبقي FOB (كجم)")}
                   <input type="number" value={simFob} onChange={(e) => setSimFob(e.target.value)} />
                 </label>
               </div>
 
               <div style={{ marginTop: '20px', display: 'flex', justifyContent: 'flex-end', gap: '12px' }}>
                 <button type="button" className="primary" disabled={busy || !simPlane} onClick={handleSimulate}>
-                  {busy ? 'جارٍ الإرسال والترحيل الآلي…' : 'إرسال برقية ACARS وترحيل العدادات آلياً ✈️'}
+                  {busy ? t(lang,"p63ed6bb9","جارٍ الإرسال والترحيل الآلي…") : t(lang,"pfe9d1f32","إرسال برقية ACARS وترحيل العدادات آلياً ✈️")}
                 </button>
               </div>
             </div>
@@ -378,7 +378,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
           {tab === 'manual' && (
             <div>
               <p style={{ fontSize: '13px', color: 'var(--muted)', marginBottom: '12px' }}>
-                الصق نص برقية ARINC 620 النصية أو حمولة JSON الواردة من مزود خدمة ACARS أو ADS-B ليقوم النظام بتحليلها وترحيل الرحلة وتحديث العدادات آلياً:
+                {t(lang,"p946114c5","الصق نص برقية ARINC 620 النصية أو حمولة JSON الواردة من مزود خدمة ACARS أو ADS-B ليقوم النظام بتحليلها وترحيل الرحلة وتحديث العدادات آلياً:")}
               </p>
 
               <div style={{ marginBottom: '12px' }}>
@@ -397,7 +397,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                   onClick={() => setCustomInput(sampleArinc)}
                   style={{ fontSize: '12px' }}
                 >
-                  استخدام نموذج برقية قياسي
+                  {t(lang,"pfad60d3b","استخدام نموذج برقية قياسي")}
                 </button>
 
                 <button
@@ -406,7 +406,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                   disabled={busy || !customInput.trim()}
                   onClick={handleManualIngest}
                 >
-                  {busy ? 'جارٍ التحليل والترحيل…' : 'تحليل البرقية والترحيل التلقائي'}
+                  {busy ? t(lang,"pf5d1f8a1","جارٍ التحليل والترحيل…") : t(lang,"pba4f5dad","تحليل البرقية والترحيل التلقائي")}
                 </button>
               </div>
             </div>
@@ -415,10 +415,10 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
 
         <div className="modalfoot" style={{ borderTop: '1px solid var(--border)', padding: '16px 24px', display: 'flex', justifyContent: 'space-between' }}>
           <div style={{ fontSize: '12px', color: 'var(--muted)' }}>
-            مسار Webhook الخارجي المباشر: <code className="mono">/api/acars</code>
+            {t(lang,"pc1a3ae34","مسار Webhook الخارجي المباشر:")} <code className="mono">/api/acars</code>
           </div>
           <button type="button" className="secondary" onClick={onClose} disabled={busy}>
-            إغلاق
+            {t(lang,"p5bf826c5","إغلاق")}
           </button>
         </div>
       </section>

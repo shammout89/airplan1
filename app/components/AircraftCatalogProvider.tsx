@@ -10,4 +10,4 @@ export function AircraftCatalogProvider({identity,epoch,children}:{identity:stri
  useEffect(()=>{if(!identity)return;const disconnect=connectAircraftCatalogSync(store);return()=>{disconnect();store.cancel()}},[identity,store]);
  return <CatalogContext.Provider value={store}>{children}</CatalogContext.Provider>;
 }
-export function useAircraftCatalog(){const store=useContext(CatalogContext);if(!store)throw Error('يجب عرض قوائم الطائرات داخل مزود البيانات المشترك');const snapshot=useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);return {...snapshot,refresh:store.refresh,save:store.save}}
+export function useAircraftCatalog(){const {lang}=useLanguage();const store=useContext(CatalogContext);if(!store)throw Error(t(lang,"pd3a5ddfe","يجب عرض قوائم الطائرات داخل مزود البيانات المشترك"));const snapshot=useSyncExternalStore(store.subscribe,store.getSnapshot,store.getSnapshot);return {...snapshot,refresh:store.refresh,save:store.save}}

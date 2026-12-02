@@ -37,8 +37,8 @@ export function draftFromFinding(row: any) {
 }
 
 // Draft → wire payload. Throws a readable error instead of sending an invalid date.
-export function damagePayloadFromDraft(draft: any) {
-  if (!draft.discoveredAt || !Number.isFinite(Date.parse(fromUtcInput(draft.discoveredAt)))) throw Error('تحقق من وقت اكتشاف الضرر (UTC)');
+export function damagePayloadFromDraft(draft: any) {const {lang}=useLanguage();
+  if (!draft.discoveredAt || !Number.isFinite(Date.parse(fromUtcInput(draft.discoveredAt)))) throw Error(t(lang,"p6c7aff56","تحقق من وقت اكتشاف الضرر (UTC)"));
   return {
     zoneCode: String(draft.zoneCode || '').toUpperCase(),
     zoneLabel: draft.zoneLabel || '',

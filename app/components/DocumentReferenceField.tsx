@@ -14,7 +14,7 @@ import {t} from '../../lib/i18n';
  *   [text input....................] [📋 ربط]
  *   └ if linked: 📄 filename.pdf — [عرض] [إزالة]
  *
- * When the user clicks "ربط", a dropdown of published documents appears.
+ * When the user clicks t(lang,"pc91b0e1d","ربط"), a dropdown of published documents appears.
  * Selecting one fills the text field with the document's file name and
  * stores the version ID for the link.
  */

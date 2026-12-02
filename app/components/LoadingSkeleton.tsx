@@ -3,7 +3,7 @@ import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
 
 /**
- * LoadingSkeleton: replaces plain "جارٍ تحميل البيانات…" text with animated
+ * LoadingSkeleton: replaces plain t(lang,"p38b7f99d","جارٍ تحميل البيانات…") text with animated
  * placeholder shapes that match the expected content layout. This gives users
  * a visual cue of what's coming and reduces perceived latency.
  *
