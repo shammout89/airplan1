@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import { useState, useEffect } from 'react';
 import { apiFetch } from '../client-fetch';
 import { COLORS } from '../../lib/design-tokens';
@@ -69,7 +69,7 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
   // Manual telegram state
   const [customInput, setCustomInput] = useState('');
 
-  async function loadStream(showSpinner = true) {const {lang}=useLanguage();
+  async function loadStream(showSpinner = true) {const lang=currentLang();
     if (showSpinner) setLoading(true);
     try {
       const res = await apiFetch('/api/acars');
@@ -92,7 +92,7 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
     return () => window.clearTimeout(timer);
   }, []);
 
-  async function handleSimulate() {const {lang}=useLanguage();
+  async function handleSimulate() {const lang=currentLang();
     const plane = aircraft.find(a => a.id === simPlane);
     if (!plane) {
       setError(t(lang,"pcc30442b","يرجى اختيار طائرة صالحة للمحاكاة"));
@@ -131,7 +131,7 @@ export default function AcarsManager({ aircraft, onChanged, onClose }: AcarsMana
     }
   }
 
-  async function handleManualIngest() {const {lang}=useLanguage();
+  async function handleManualIngest() {const lang=currentLang();
     if (!customInput.trim()) {
       setError(t(lang,"pb2b64bd1","يرجى كتابة أو لصق نص برقية ACARS أو حمولة JSON"));
       return;

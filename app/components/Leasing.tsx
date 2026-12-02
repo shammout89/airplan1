@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
@@ -41,7 +41,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function reload(){await load();await onChanged?.()}
- async function request(body:any){const {lang}=useLanguage();
+ async function request(body:any){const lang=currentLang();
   setBusy(true);setError('');setMessage('');
   try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang,"p6c5e0177","تم حفظ الإجراء وتسجيله في سجل التدقيق."));return j}
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
@@ -62,7 +62,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
  function reserve(index:number,key:string,value:any){setForm({...form,reserves:form.reserves.map((r:any,i:number)=>i===index?{...r,[key]:value}:r)})}
  function condition(code:string,on:boolean){const current:string[]=form.returnConditions||[];setForm({...form,returnConditions:(on?[...current.filter(c=>c!==code),code]:current.filter(c=>c!==code)).sort((a,b)=>conditionOrder(lang,a)-conditionOrder(lang,b))})}
- async function save(e:any){const {lang}=useLanguage();
+ async function save(e:any){const lang=currentLang();
   e.preventDefault();
   if(!form.reserves.length){setError(t(lang,"p32269a6c","أضف بندًا احتياطيًا واحدًا على الأقل"));return}
   const keptAttachments=Array.isArray(form.attachments)?form.attachments:[];

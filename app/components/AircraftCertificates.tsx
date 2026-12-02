@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,Upload,FileText,Trash2,Eye,AlertTriangle,Check,Clock,Pencil,RefreshCw} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -14,7 +14,7 @@ export function certDaysRemaining(expiryDate:string,today:string):number|null{
  if(!Number.isFinite(t)||!Number.isFinite(e))return null;
  return Math.round((e-t)/86400000);
 }
-export function certDaysPhrase(days:number|null):string{const {lang}=useLanguage();
+export function certDaysPhrase(days:number|null):string{const lang=currentLang();
  if(days===null)return'';
  if(days===0)return t(lang,"p4c9ae700","ينتهي اليوم");
  if(days===1)return t(lang,"pe28fa95e","ينتهي غدًا");
@@ -27,7 +27,7 @@ export function certDaysPhrase(days:number|null):string{const {lang}=useLanguage
 export const certStatusClass:any={valid:'ok',expiring_soon:'soon',expired:'overdue',no_expiry:'closed'};
 // Live status preview inside the form: maps remaining days to the same badge
 // language used in the table (boundaries mirror certificateStatus: 30 days).
-export function certFormStatus(days:number|null):{id:string,label:string,cls:string}|null{const {lang}=useLanguage();
+export function certFormStatus(days:number|null):{id:string,label:string,cls:string}|null{const lang=currentLang();
  if(days===null)return null;
  if(days<0)return{id:'expired',label:t(lang,"pa6ed2a71","منتهي"),cls:'overdue'};
  if(days<=30)return{id:'expiring_soon',label:t(lang,"p9d59aa94","قريب الانتهاء"),cls:'soon'};
@@ -36,7 +36,7 @@ export function certFormStatus(days:number|null):{id:string,label:string,cls:str
 // Warns when saving would silently replace an existing certificate for the same
 // aircraft+type pair (the API upserts on that pair). excludeId exempts the
 // edited record itself. Returns '' when there is no conflict.
-export function certDuplicateWarning(certs:any[],aircraftId:string,certificateType:string,excludeId?:string):string{const {lang}=useLanguage();
+export function certDuplicateWarning(certs:any[],aircraftId:string,certificateType:string,excludeId?:string):string{const lang=currentLang();
  if(!aircraftId||!certificateType)return'';
  const dup=(certs||[]).find(c=>c&&c.aircraftId===aircraftId&&c.certificateType===certificateType&&c.id!==excludeId);
  if(!dup)return'';
@@ -114,7 +114,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  useEffect(()=>{load()},[]);
  useEffect(()=>()=>{if(toastTimer.current)clearTimeout(toastTimer.current)},[]);
  function showToast(message:string,ms=3000){if(toastTimer.current)clearTimeout(toastTimer.current);setToast(message);toastTimer.current=setTimeout(()=>setToast(''),ms)}
- function acceptFile(f:File){const {lang}=useLanguage();setError('');try{const allowedTypes=view?.allowedFileTypes||['application/pdf','image/jpeg','image/png'];const maxSize=view?.maxFileSize||10485760;if(!allowedTypes.includes(f.type)){throw Error(t(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"))}if(f.size>maxSize){throw Error(t(lang,"pd053eccd","حجم الملف يتجاوز {a} ميجابايت",{a:String(Math.round(maxSize/1048576))}))}setSelectedFile(f)}catch(err:any){setError(err.message);if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}}
+ function acceptFile(f:File){const lang=currentLang();setError('');try{const allowedTypes=view?.allowedFileTypes||['application/pdf','image/jpeg','image/png'];const maxSize=view?.maxFileSize||10485760;if(!allowedTypes.includes(f.type)){throw Error(t(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"))}if(f.size>maxSize){throw Error(t(lang,"pd053eccd","حجم الملف يتجاوز {a} ميجابايت",{a:String(Math.round(maxSize/1048576))}))}setSelectedFile(f)}catch(err:any){setError(err.message);if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}}
  function onFileChange(e:React.ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];if(f)acceptFile(f)}
  function clearSelectedFile(){if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}
  // يقترح تاريخ الانتهاء تلقائيًا من المدة الافتراضية للنوع (تاريخ الإصدار + N شهرًا
@@ -139,7 +139,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
  },[modal,busy]);
- async function save(e:any){const {lang}=useLanguage();
+ async function save(e:any){const lang=currentLang();
   e.preventDefault();setError('');
   if(modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate){setError(t(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده"));return}
   if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!/\d{4}-\d{2}-\d{2}/.test(modal.expiryDate||'')){setError(EXPIRY_REQUIRED_MESSAGE);return}
@@ -154,7 +154,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    showToast(modal.mode==='renew'?t(lang,"p39edb1bd","تم تجديد الشهادة"):modal.mode==='edit'?t(lang,"p906d864b","تم حفظ تعديلات الشهادة"):t(lang,"p5bdd608b","تم حفظ الشهادة"));
   }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
- async function remove(cert:any){const {lang}=useLanguage();
+ async function remove(cert:any){const lang=currentLang();
   const aircraft=view.aircraft.find((p:any)=>p.id===cert.aircraftId);
   if(!confirm(t(lang,"p0fba5650","حذف شهادة \"{a}\" للطائرة {b}؟ سيُحذف الملف المرفق أيضًا ولا يمكن التراجع.",{a:String(view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType),b:String(aircraft?.name||cert.aircraftId)})))return;
   setBusy(true);

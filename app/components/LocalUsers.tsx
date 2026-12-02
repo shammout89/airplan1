@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {roleLabels} from '../../lib/permissions';
@@ -15,7 +15,7 @@ export default function LocalUsers({permissions,isOwner,onChanged}:{permissions:
  async function reload(){setLoading(true);setError('');try{await load()}catch(e:any){setError(e.message)}finally{setLoading(false)}}
  useEffect(()=>{reload()},[]);
  function begin(user:any){setError('');setMessage('');setActivation('');setReset(null);setForm({...emptyForm(),id:user.id||'',accountId:user.accountId||'',pendingId:user.accountId?'':user.id,name:user.name===user.email?'':user.name,email:user.email,role:user.role,state:user.state});panel.current?.scrollIntoView?.({block:'start',behavior:'smooth'})}
- async function submit(e:any){const {lang}=useLanguage();
+ async function submit(e:any){const lang=currentLang();
   e.preventDefault();if(pending.current)return;
   setError('');setMessage('');setActivation('');
   if(!editing&&!form.invitation&&form.password!==form.confirm){setError(t(lang,"p3c26da10","كلمتا المرور غير متطابقتين"));return}
@@ -28,7 +28,7 @@ export default function LocalUsers({permissions,isOwner,onChanged}:{permissions:
    onChanged();
   }catch(e:any){setError(e.message);setForm(old=>({...old,password:'',confirm:''}))}finally{pending.current=false;setBusy(false)}
  }
- async function resetPassword(){const {lang}=useLanguage();
+ async function resetPassword(){const lang=currentLang();
   if(!reset||pending.current)return;pending.current=true;setBusy(true);setError('');setMessage('');setActivation('');
   try{const response=await apiFetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset',accountId:reset.accountId})}),data:any=await response.json();if(!response.ok)throw Error(data.error);setReset(null);setMessage(data.message);setActivation(data.activationURL);try{await load()}catch{setError(t(lang,"pe98c3632","تم إصدار الرابط، لكن تعذر تحديث القائمة. اضغط تحديث المستخدمين."))}onChanged()}catch(e:any){setError(e.message)}finally{pending.current=false;setBusy(false)}
  }

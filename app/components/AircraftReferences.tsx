@@ -1,13 +1,13 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useState} from 'react';import {apiFetch} from '../client-fetch';import SearchableSelect from './SearchableSelect';import {useAircraftCatalog} from './AircraftCatalogProvider';import {referenceTypes,referenceOrder,type ReferenceType} from '../../lib/aircraft-reference-types';
 export default function AircraftReferences({permissions,onChanged}:{permissions:string[],onChanged:()=>void|Promise<void>}){const {lang}=useLanguage();
  const catalog=useAircraftCatalog(),items=catalog.items,catalogUnavailable=!catalog.ready||!!catalog.error;
  const available=referenceOrder.filter(k=>permissions.includes(referenceTypes[k].permission)),[type,setType]=useState<ReferenceType>(available[0]||'manufacturer'),[query,setQuery]=useState(''),[offset,setOffset]=useState(0),[editing,setEditing]=useState<any>(null),[form,setForm]=useState<any>(null),[history,setHistory]=useState<any>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');
  const def=referenceTypes[type];
  function open(row?:any){setEditing(row||null);setHistory(null);setError('');setForm(row?{...row.data}:{type,name:'',code:'',parentId:'',active:true,notes:''})}
- async function save(data:any,row=editing){const {lang}=useLanguage();setBusy(true);setError('');setMessage('');try{const saved=await catalog.save({action:'save',id:row?.id,etag:row?.etag,data});setForm(null);setEditing(null);setMessage(saved.synchronized?t(lang,"p5808fa03","حُفظ التعريف وتحدثت قوائم نموذج الطائرة."):t(lang,"pcbb0f14b","حُفظ التعريف، لكن تعذرت إعادة قراءة القوائم؛ اضغط تحديث القوائم."));await onChanged();}catch(e:any){setError(e.message)}finally{setBusy(false)}}
+ async function save(data:any,row=editing){const lang=currentLang();setBusy(true);setError('');setMessage('');try{const saved=await catalog.save({action:'save',id:row?.id,etag:row?.etag,data});setForm(null);setEditing(null);setMessage(saved.synchronized?t(lang,"p5808fa03","حُفظ التعريف وتحدثت قوائم نموذج الطائرة."):t(lang,"pcbb0f14b","حُفظ التعريف، لكن تعذرت إعادة قراءة القوائم؛ اضغط تحديث القوائم."));await onChanged();}catch(e:any){setError(e.message)}finally{setBusy(false)}}
  async function showHistory(row:any){setError('');try{const r=await apiFetch('/api/aircraft-references?history='+encodeURIComponent(row.id)),j:any=await r.json();if(!r.ok)throw Error(j.error);setHistory({row,items:j.history})}catch(e:any){setError(e.message)}}
  if(!available.includes(type))return <div className="error" role="alert">{t(lang,"p04a6c0b3","لا توجد صلاحية لإدارة هذه القائمة.")}</div>;
  const rows=items.filter(r=>r.data.type===type&&[r.data.name,r.data.code,items.find(p=>p.id===r.data.parentId)?.data.name||''].join(' ').toLocaleLowerCase().includes(query.toLocaleLowerCase().trim())).sort((a,b)=>a.data.name.localeCompare(b.data.name,'ar')),parents=def.parent?items.filter(r=>r.data.type===def.parent):[];

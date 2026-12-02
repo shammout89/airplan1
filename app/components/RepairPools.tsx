@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,RefreshCw,Handshake,CircleAlert} from 'lucide-react';
@@ -24,7 +24,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
  const [form,setForm]=useState<any>(null);
  const [selected,setSelected]=useState<string|null>(null);
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
- async function load(){const {lang}=useLanguage();
+ async function load(){const lang=currentLang();
   const responses=await Promise.all(['repair_order','component_pool','pool_loan','repair_receipt'].map(kind=>apiFetch('/api/control?kind='+kind)).concat([apiFetch('/api/pools')]));
   const bodies:any[]=await Promise.all(responses.map(r=>r.json()));
   const failed=responses.findIndex(r=>!r.ok);

@@ -1041,6 +1041,11 @@ export const translations: Record<Lang, Record<string, string>> = {
   },
 };
 
+export function currentLang(): Lang {
+  if (typeof document !== 'undefined' && document.documentElement.lang === 'en') return 'en';
+  return DEFAULT_LANG;
+}
+
 export function navLabel(lang: Lang, key: string): string {
   return t(lang, 'nav.' + key, key);
 }

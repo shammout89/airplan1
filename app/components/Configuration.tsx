@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {aircraftTextFields,aircraftDateFields} from '../../lib/aircraft';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
@@ -30,8 +30,8 @@ export default function Configuration({fields,onChanged,initialTopic=null}:{fiel
  function start(t:string,c=''){const selected=config.find(s=>s.kind===t&&s.code===c);setTopic(t);setCode(c);setPreviousId(selected?.id||null);setForm({...defaults(t,c),...(selected?.data||{})});setEditId(null);setImpact(null);setMessage('')}
  function change(key:string,value:any){setForm({...form,[key]:value,...(key==='type'&&value!=='number'?{formula:''}:{})});setImpact(null)}
  async function request(url:string,body:any){const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);return j}
- async function previewField(){const {lang}=useLanguage();setBusy(true);try{const j=await request('/api/settings',{kind:'fieldPreview',id:editId,data:form});setImpact(j.impact);setMessage(t(lang,"p7ad53a79","تم التحقق. راجع الأثر قبل الحفظ."))}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}
- async function save(e:any){const {lang}=useLanguage();e.preventDefault();setBusy(true);try{if(topic==='fields'){await request('/api/data',{kind:'field',id:editId,data:form});setEditId(null);setForm(defaults('fields'));setImpact(null)}else{await request('/api/settings',{kind:topic,code,data:form,previousId});}await onChanged();await load();setMessage(t(lang,"pfadbf523","حُفظ الإعداد بإصدار جديد"));if(topic!=='fields'){const r=await apiFetch('/api/settings'),j:any=await r.json();setPreviousId(j.settings.find((s:any)=>s.kind===topic&&s.code===code)?.id||null)}}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}
+ async function previewField(){const lang=currentLang();setBusy(true);try{const j=await request('/api/settings',{kind:'fieldPreview',id:editId,data:form});setImpact(j.impact);setMessage(t(lang,"p7ad53a79","تم التحقق. راجع الأثر قبل الحفظ."))}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}
+ async function save(e:any){const lang=currentLang();e.preventDefault();setBusy(true);try{if(topic==='fields'){await request('/api/data',{kind:'field',id:editId,data:form});setEditId(null);setForm(defaults('fields'));setImpact(null)}else{await request('/api/settings',{kind:topic,code,data:form,previousId});}await onChanged();await load();setMessage(t(lang,"pfadbf523","حُفظ الإعداد بإصدار جديد"));if(topic!=='fields'){const r=await apiFetch('/api/settings'),j:any=await r.json();setPreviousId(j.settings.find((s:any)=>s.kind===topic&&s.code===code)?.id||null)}}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}
  const text=(key:string,title:string,type='text')=><label>{title}<input type={type} value={form[key]??''} onChange={e=>change(key,type==='number'?Number(e.target.value):e.target.value)}/></label>;
  const columns=[...(reportBase[form.entity]||[]),...defs.filter(f=>f.entity===form.entity&&f.active!==false).map(f=>f.key)];
  const roleChecks=(key:string,roles:string[])=><div className="checksrow">{roles.map(r=><label className="check" key={r}><input type="checkbox" checked={(form[key]||[]).includes(r)} onChange={e=>change(key,e.target.checked?[...(form[key]||[]),r]:(form[key]||[]).filter((x:string)=>x!==r))}/>{roleNames(lang)[r]}</label>)}</div>;

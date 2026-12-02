@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect} from 'react';
 
 type Field = HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
@@ -8,7 +8,7 @@ type Field = HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement;
 const DATE_TYPES=['date','datetime-local','month','week','time'];
 const NUMBER_TYPES=['number','range'];
 
-function arabicMessage(field:Field):string|null{const {lang}=useLanguage();
+function arabicMessage(field:Field):string|null{const lang=currentLang();
   const validity=field.validity;
   if(validity.customError)return null; // رسالة يضبطها النموذج بنفسه بالعربية
   const input=field instanceof HTMLInputElement?field:null;

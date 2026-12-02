@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { UserCheck, X } from 'lucide-react';
 import { apiFetch } from '../client-fetch';
 import { useLanguage } from './LanguageProvider';
-import { t } from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import { roleLabels } from '../../lib/permissions';
 import { ActiveMemberRef } from '../../lib/assignment';
 import { InboxAssignmentRecord } from '../../lib/action-inbox';
@@ -53,7 +53,7 @@ export default function AssignmentModal({
 
   useEffect(() => {
     let cancelled = false;
-    async function load() {const {lang}=useLanguage();
+    async function load() {const lang=currentLang();
       setLoading(true);
       setError('');
       try {
@@ -89,7 +89,7 @@ export default function AssignmentModal({
     };
   }, [targetType, targetId]);
 
-  async function submit(e: React.FormEvent) {const {lang}=useLanguage();
+  async function submit(e: React.FormEvent) {const lang=currentLang();
     e.preventDefault();
     setError('');
     setSaving(true);

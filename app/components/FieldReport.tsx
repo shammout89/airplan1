@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect, useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, RefreshCw, ShieldCheck, ShieldAlert, Wifi, WifiOff, Trash2, Send} from 'lucide-react';
@@ -49,7 +49,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
     syncAll().catch(() => undefined);
   }, [online, device?.deviceId, outbox.length]);
 
-  async function register(event: any) {const {lang}=useLanguage();
+  async function register(event: any) {const lang=currentLang();
     event.preventDefault();
     setBusy(true); setError(''); setMessage('');
     try {
@@ -67,7 +67,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       setMessage(t(lang,"p80915bdf","سُجّل الجهاز وبصمة مفتاحه. أرسل البصمة للمشرف للتحقق، والتوقيع يتم على هذا الجهاز فقط."));
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
-  async function revoke() {const {lang}=useLanguage();
+  async function revoke() {const lang=currentLang();
     if (!device) return;
     setBusy(true); setError('');
     try {
@@ -79,7 +79,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       setMessage(t(lang,"p8d05048f","أُلغي اعتماد هذا الجهاز محليًا وعلى الخادم."));
     } catch (e: any) { setError(e.message); } finally { setBusy(false); }
   }
-  async function capture(event: any) {const {lang}=useLanguage();
+  async function capture(event: any) {const lang=currentLang();
     event.preventDefault();
     setError(''); setMessage('');
     try {
@@ -100,7 +100,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
     for (const byte of bytes) binary += String.fromCharCode(byte);
     return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   }
-  async function syncAll() {const {lang}=useLanguage();
+  async function syncAll() {const lang=currentLang();
     if (!device) return;
     const pending = (await listOutbox()).filter((item) => item.status === 'queued' || item.status === 'failed');
     if (!pending.length) return;

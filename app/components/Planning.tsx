@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import Registers from './Registers';
 import FuturePlanning from './FuturePlanning';
 import UnitTasks from './UnitTasks';
@@ -28,12 +28,12 @@ export default function Planning({mode,planning,records,permissions,onChanged,as
  useEffect(()=>{if(mode==='packages'&&initialPackageDraft?.aircraftId){setError('');setModal({kind:'package'});setForm({code:'',name:'',aircraftId:initialPackageDraft.aircraftId,start:'',end:'',taskIds:initialPackageDraft.taskIds||[],resources:[],plannedManHours:0,station:'',reference:'',riskReference:'',notes:''});onClearPackageDraft?.();}},[mode,initialPackageDraft?.aircraftId,initialPackageDraft?.taskIds?.length]);
  const headings=(lang:any):any=>({forecast:t(lang,"p5174c1a2","توقع مبني على استخدام واضح."),resources:t(lang,"p1f11062f","الموارد المتاحة للتخطيط."),packages:t(lang,"p5c2eb7fb","من الاستحقاق إلى حزمة عمل."),components:t(lang,"p00ec7e9f","كل مكوّن، بعمر وسجل حركة.")});
  function edit(kind:string,row?:any){setError('');setModal({kind,id:row?.id,etag:row?.etag,docFile:row?.docFile||null,docEditable:row?row.state==='draft':true});if(row){const d=structuredClone(row.data);setForm({...d,code:row.code,start:local(d.start),end:local(d.end),availableFrom:local(d.availableFrom),availableTo:local(d.availableTo)});return}const base=kind==='profile'?{aircraftId:aircraft[0]?.id||'',mode:'manual',hoursPerDay:'',cyclesPerDay:'',windowDays:30,reference:'',notes:''}:kind==='resource'?{code:'',name:'',type:'manpower',capacity:1,availableFrom:'',availableTo:'',skills:'',reference:'',notes:''}:kind==='package'?{code:'',name:'',aircraftId:aircraft[0]?.id||'',start:'',end:'',taskIds:[],resources:[],plannedManHours:0,station:'',reference:'',riskReference:'',notes:''}:kind==='component'?{name:'',partNumber:'',serialNumber:'',ata:'',category:'LLP',condition:'quarantine',totalHours:0,totalCycles:0,limitHours:'',limitCycles:'',expiryDate:'',reference:'',location:'',notes:'',releaseDocType:'',releaseDocNumber:'',releaseDocIssuer:'',releaseDocDate:'',btbConfirmed:false,ownershipClass:'',ownershipParty:'',acqSupplier:'',acqDate:'',acqReference:'',directiveRefs:[],svDate:'',svFacility:'',svWorkscope:'',svReference:'',svCount:''}:{};setForm(base)}
- async function request(body:any){const {lang}=useLanguage();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/planning',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(t(lang,"pccf68fb0","تم حفظ الإجراء وتسجيله."));return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
+ async function request(body:any){const lang=currentLang();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/planning',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(t(lang,"pccf68fb0","تم حفظ الإجراء وتسجيله."));return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
  async function save(e:any){e.preventDefault();if(modal.kind==='component'){const guard=componentFormGuards(form,components,modal.id,today);if(guard){setError(guard);return}}if(modal.kind==='cancel'){const j=await request({action:'cancel',id:modal.id,etag:modal.etag,reason:form.reason});if(j)setModal(null);return}const data={...form};if(modal.kind==='package'){data.start=utc(form.start);data.end=utc(form.end)}if(modal.kind==='resource'){data.availableFrom=utc(form.availableFrom);data.availableTo=utc(form.availableTo)}const j=await request({action:'save',kind:modal.kind,id:modal.id,etag:modal.etag,data});if(j){setModal(null);setSelected(j.id)}}
  function movement(c:any,action:string){setError('');setModal({kind:'movement'});setForm({componentId:c.id,action,aircraftId:c.data.installation?.aircraftId||aircraft[0]?.id||'',position:c.data.installation?.position||'',afterCondition:'quarantine',location:'',reference:'',notes:''})}
  // ملف وثيقة الإصدار المرفق (0.31.0): تحقق عميل فوري ثم رفع/حذف مباشر عبر /api/component-documents
  // — المسودة فقط، والاستجابة تحدّث etag والملف محليًا ليبقى الحفظ اللاحق متسقًا دون تعارض.
- async function uploadDocFile(f:File){const {lang}=useLanguage();
+ async function uploadDocFile(f:File){const lang=currentLang();
   setError('');
   try{
    if(!modal?.id)throw Error(t(lang,"pd2ec4a04","احفظ المكوّن أولًا ثم أعد فتحه لإرفاق ملف الوثيقة"));
@@ -49,7 +49,7 @@ export default function Planning({mode,planning,records,permissions,onChanged,as
    await onChanged();
   }catch(e:any){setError(e.message)}finally{setDocBusy(false)}
  }
- async function removeDocFile(){const {lang}=useLanguage();
+ async function removeDocFile(){const lang=currentLang();
   if(!modal?.docFile)return;if(!confirm(t(lang,"p19e3149f","حذف ملف وثيقة الإصدار المرفق؟ سيُحذف الملف من السجل ولا يمكن التراجع.")))return;
   setError('');try{
    setDocBusy(true);

@@ -6,7 +6,7 @@ import {programToday} from '../../lib/program';
 import {computeTaskWorkflowGuide} from '../../lib/task-workflow-guide';
 import TaskLifecycleBar from './TaskLifecycleBar';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 
 const labels=(lang:any):Record<string,string>=>({draft:t(lang,'me.draft','مسودة'),submitted:t(lang,'me.submitted','للمراجعة'),reviewed:t(lang,'me.reviewed','للاعتماد'),approved:t(lang,'me.approved','معتمد')});
 export default function ManualExecution({task,aircraft,entries,permissions,session,onChanged,onClose}:any){
@@ -23,7 +23,7 @@ export default function ManualExecution({task,aircraft,entries,permissions,sessi
   return()=>{for(const {node,value,priority} of previous){if(value)node.style.setProperty('overflow',value,priority);else node.style.removeProperty('overflow')}};
  },[]);
  useEffect(()=>{let live=true;apiFetch('/api/documents').then(async r=>{const j:any=await r.json();if(!r.ok)throw Error(j.error);if(live){setEvidence(j.versions.filter((v:any)=>v.published));setEvidenceState('ready')}}).catch(e=>{if(live){setError(e.message);setEvidenceState('error')}});return()=>{live=false}},[]);
- async function act(action:string){const {lang}=useLanguage();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/execution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,taskId:task.id,etag:entry?.etag,data:form})});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(action==='approve'?t(lang,'me.approvedMsg','اعتمد الإنجاز وأغلقت المهمة مع حفظ الأدلة.'):t(lang,'me.savedMsg','حفظ الإجراء'))}catch(e:any){setError(e.message)}finally{setBusy(false)}}
+ async function act(action:string){const lang=currentLang();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/execution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,taskId:task.id,etag:entry?.etag,data:form})});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(action==='approve'?t(lang,'me.approvedMsg','اعتمد الإنجاز وأغلقت المهمة مع حفظ الأدلة.'):t(lang,'me.savedMsg','حفظ الإجراء'))}catch(e:any){setError(e.message)}finally{setBusy(false)}}
  const field=(key:string,label:string,type='text',required=true)=><label>{label}<input type={type} value={form[key]??''} required={required} min={type==='number'?0:undefined} step={key==='cycles'?1:'0.000001'} max={type==='date'?programToday():undefined} maxLength={key==='notes'?4000:500} onChange={e=>setForm({...form,[key]:e.target.value})}/></label>;
  const closed=task.data.status==='closed',canSave=!closed&&can('record_execution')&&(!entry||entry.state==='draft');
  const guide=computeTaskWorkflowGuide({taskData:task.data,accomplishment:entry,session:session?{...session,permissions}:{permissions}});

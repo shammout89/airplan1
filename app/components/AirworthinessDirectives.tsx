@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,Copy,GitBranch,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -145,9 +145,9 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const can=permissions.includes('manage_technical');
 
  const AD_DOC_TYPES=['application/pdf','image/jpeg','image/png'];
- function acceptAdFile(f:File){const {lang}=useLanguage();setModalError('');try{if(!AD_DOC_TYPES.includes(f.type))throw Error(t(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"));if(f.size<=0)throw Error(t(lang,"p35d9326e","الملف فارغ"));if(f.size>10485760)throw Error(t(lang,"pec47233d","حجم الملف يتجاوز 10 ميجابايت"));setAdFile(f)}catch(err){setModalError(err instanceof Error?err.message:String(err));if(adFileRef.current)adFileRef.current.value='';setAdFile(null)}}
+ function acceptAdFile(f:File){const lang=currentLang();setModalError('');try{if(!AD_DOC_TYPES.includes(f.type))throw Error(t(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"));if(f.size<=0)throw Error(t(lang,"p35d9326e","الملف فارغ"));if(f.size>10485760)throw Error(t(lang,"pec47233d","حجم الملف يتجاوز 10 ميجابايت"));setAdFile(f)}catch(err){setModalError(err instanceof Error?err.message:String(err));if(adFileRef.current)adFileRef.current.value='';setAdFile(null)}}
 
- async function load(){const {lang}=useLanguage();
+ async function load(){const lang=currentLang();
   try{
    const r=await apiFetch('/api/airworthiness-directives/compliance');
    const j=await r.json() as ViewState&{error?:string};
@@ -217,7 +217,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   return 'pending';
  }
 
- async function save(e:FormEvent){const {lang}=useLanguage();
+ async function save(e:FormEvent){const lang=currentLang();
   e.preventDefault();setBusy(true);setModalError('');
   try{
    if(!modal!.id&&!adFile){setModalError(t(lang,"pc9bd60d2","أرفق ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)"));return}
@@ -265,7 +265,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   }catch(e:unknown){setModalError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
 
- async function submitCompliance(payload:{directiveId:string;aircraftId:string;status:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;plannedDate?:string;dueDate?:string;notes?:string;complianceHours?:string;complianceCycles?:string}){const {lang}=useLanguage();
+ async function submitCompliance(payload:{directiveId:string;aircraftId:string;status:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;plannedDate?:string;dueDate?:string;notes?:string;complianceHours?:string;complianceCycles?:string}){const lang=currentLang();
   setBusy(true);setError('');setModalError('');
   try{
    const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
@@ -402,7 +402,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   });
  }
 
- async function restoreDirective(d:{id:string;etag?:string;data:DirectiveData}){const {lang}=useLanguage();
+ async function restoreDirective(d:{id:string;etag?:string;data:DirectiveData}){const lang=currentLang();
   setBusy(true);setError('');
   try{
    const r=await apiFetch('/api/airworthiness-directives',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:d.id,etag:d.etag||'',state:'active',data:d.data})});
@@ -413,7 +413,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   }catch(e:unknown){setError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
 
- function exportCsv(){const {lang}=useLanguage();
+ function exportCsv(){const lang=currentLang();
   const csv=adMatrixCsv(matrix,aircraftList,view?.types||[],adComplianceCategories);
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');

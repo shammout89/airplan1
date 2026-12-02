@@ -2,7 +2,7 @@
 
 import {useLanguage} from './LanguageProvider';
 
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 
 import {useState,useEffect,useRef,Fragment} from 'react';
 
@@ -120,7 +120,7 @@ export default function TaskTable({
 
 
 
- function nextWorkflowAction(t:any):[string,string]|null{const {lang}=useLanguage();
+ function nextWorkflowAction(t:any):[string,string]|null{const lang=currentLang();
 
   const d=status(t);
 

@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState,useMemo} from 'react';
 import {Search,Download,ChevronDown,ChevronLeft,Plus,AlertTriangle,Check,X} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -77,7 +77,7 @@ export default function Assemblies({permissions,onChanged}:any){
  };
 
  // CSV export
- function exportCSV(){const {lang}=useLanguage();
+ function exportCSV(){const lang=currentLang();
   const rows=data.components.map((c:any)=>({
    partNumber:c.data?.partNumber||'',
    serialNumber:c.data?.serialNumber||'',
@@ -103,7 +103,7 @@ export default function Assemblies({permissions,onChanged}:any){
  }
 
  // Recursive tree node renderer
- function TreeNode({node,depth}:{node:any;depth:number}){const {lang}=useLanguage();
+ function TreeNode({node,depth}:{node:any;depth:number}){const lang=currentLang();
   const children=tree.children(node.id);
   const hasChildren=children.length>0;
   const isExpanded=!!expanded[node.id];

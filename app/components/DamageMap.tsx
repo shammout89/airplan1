@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect, useState, type KeyboardEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, MapPin, Crosshair} from 'lucide-react';
@@ -62,7 +62,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
     setPlacing(false);
     onPrefillUsed?.();
   }, [prefill?.id]);
-  async function request(body: any) {const {lang}=useLanguage();
+  async function request(body: any) {const lang=currentLang();
     setBusy(true); setError(''); setMessage('');
     try {
       const response = await apiFetch('/api/control', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});

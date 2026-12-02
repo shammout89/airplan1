@@ -1,7 +1,7 @@
 'use client';
 import {damageTypes, damageViews} from '../../lib/field-protocol';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 
 export const utcInput = (iso: string) => (iso ? String(iso).slice(0, 16) : '');
 export const fromUtcInput = (value: string) => (value ? (value.length === 16 ? value + ':00.000Z' : value) : '');
@@ -37,7 +37,7 @@ export function draftFromFinding(row: any) {
 }
 
 // Draft → wire payload. Throws a readable error instead of sending an invalid date.
-export function damagePayloadFromDraft(draft: any) {const {lang}=useLanguage();
+export function damagePayloadFromDraft(draft: any) {const lang=currentLang();
   if (!draft.discoveredAt || !Number.isFinite(Date.parse(fromUtcInput(draft.discoveredAt)))) throw Error(t(lang,"p6c7aff56","تحقق من وقت اكتشاف الضرر (UTC)"));
   return {
     zoneCode: String(draft.zoneCode || '').toUpperCase(),

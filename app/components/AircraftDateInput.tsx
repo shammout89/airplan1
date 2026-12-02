@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useId,useRef,useState,type InputHTMLAttributes} from 'react';
 import {programToday} from '../../lib/program';
 import {aircraftDateInputError,aircraftDateInputValue} from '../../lib/aircraft-date-input';
@@ -12,8 +12,8 @@ export default function AircraftDateInput({value,onChange,withTime=false,allowFu
  useEffect(()=>{setDraft(formatted);setError('');setInvalid(false);ref.current?.setCustomValidity('')},[formatted]);
  function report(message:string,validationMessage=message){setError(message);setInvalid(!!validationMessage);ref.current?.setCustomValidity(validationMessage)}
  // A rejected candidate does not change the displayed draft; validate that draft rather than leaving a stale error.
- function reject(message:string){const {lang}=useLanguage();report(t(lang,'adi.rejected','لم يُقبل الإدخال: ')+message,aircraftDateInputError(draft,withTime,allowFuture))}
- function accept(raw:string,badInput=false){const {lang}=useLanguage();
+ function reject(message:string){const lang=currentLang();report(t(lang,'adi.rejected','لم يُقبل الإدخال: ')+message,aircraftDateInputError(draft,withTime,allowFuture))}
+ function accept(raw:string,badInput=false){const lang=currentLang();
   if(readOnly||disabled)return;
   // Native date controls permit extended years. Reject the extra digits before changing aircraft data.
   if(/^\d{5,}-/.test(raw)){reject(t(lang,'adi.yearFour','السنة يجب أن تتكوّن من أربعة أرقام.'));return;}

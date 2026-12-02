@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useId,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes,taskMode,taskReviewLabel} from '../../lib/task-approval';
@@ -35,7 +35,7 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
   ...(['submitted','reviewed'].includes(state)&&(can('edit_task')||(can('review')&&eligible('reviewerRoles'))||(can('approve')&&eligible('approverRoles')))?[['return',t(lang,"p3d050c54","إعادة للمسودة")]]:[])
  ]:[];
  const combined=action==='approve'&&mode==='two_person';
- async function perform(){const {lang}=useLanguage();if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,expectedRevision:task._revision,expectedAircraftRevision:view.aircraft?.data._revision,reviewConfirmations:checks,reviewNote:note,reason})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged();setAction('');setChecks({});setNote('');setReason('');setMessage(t(lang,"p8f3c10af","سُجل الإجراء في تاريخ الطلب."));}catch(e:any){setError(e.message)}finally{busyRef.current=false;setBusy(false)}}
+ async function perform(){const lang=currentLang();if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,expectedRevision:task._revision,expectedAircraftRevision:view.aircraft?.data._revision,reviewConfirmations:checks,reviewNote:note,reason})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged();setAction('');setChecks({});setNote('');setReason('');setMessage(t(lang,"p8f3c10af","سُجل الإجراء في تاريخ الطلب."));}catch(e:any){setError(e.message)}finally{busyRef.current=false;setBusy(false)}}
  const person=(uid:string)=>view?.people.find((p:any)=>p.user_id===uid)?.email||uid||t(lang,"p217215b7","غير مسجل");
  const guide=task?computeTaskWorkflowGuide({taskData:task,accomplishment,session}):null;
 

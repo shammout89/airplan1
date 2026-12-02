@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import OpeningStatus from './OpeningStatus';
 import ManualExecution from './ManualExecution';
 import AircraftDateInput from './AircraftDateInput';
@@ -22,7 +22,7 @@ export default function Execution({task,aircraft,entries,records,programs,permis
  const [activeTab,setActiveTab]=useState<'current'|'rules'|'history'>(needsInit?'rules':'current');
  useEffect(()=>{setActiveTab(!t.schedule&&!['closed','withdrawn'].includes(t.status)?'rules':'current')},[task.id,Boolean(t.schedule)]);
  useEffect(()=>{if(entry)setForm(entry.data)},[entry?.etag]);
- async function act(action:string,data?:any){const {lang}=useLanguage();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/execution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,taskId:task.id,taskRevision:t._revision,etag:entry?.etag,data,acknowledgeSuperseded:ack,continuationReference:continuation})});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(action==='approve'?(j.nextTaskId?t(lang,"p8ff89e82","اعتمد التنفيذ وأُغلقت المرة الحالية وأنشئت التالية تلقائيًا."):t(lang,"pf947c940","اعتمد التنفيذ وأُغلقت المهمة غير المتكررة.")):t(lang,"pf172b07c","تم حفظ الإجراء بنجاح"))}catch(e:any){setError(e.message)}finally{setBusy(false)}}
+ async function act(action:string,data?:any){const lang=currentLang();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/execution',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,taskId:task.id,taskRevision:t._revision,etag:entry?.etag,data,acknowledgeSuperseded:ack,continuationReference:continuation})});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(action==='approve'?(j.nextTaskId?t(lang,"p8ff89e82","اعتمد التنفيذ وأُغلقت المرة الحالية وأنشئت التالية تلقائيًا."):t(lang,"pf947c940","اعتمد التنفيذ وأُغلقت المهمة غير المتكررة.")):t(lang,"pf172b07c","تم حفظ الإجراء بنجاح"))}catch(e:any){setError(e.message)}finally{setBusy(false)}}
  let preview:any=null,baselineError='';if(!t.schedule&&aircraft&&program){try{const def=program.data.tasks.find((d:any)=>d.code===t.programTaskCode)||{first:t.programSnapshot.first,repeat:t.programSnapshot.repeat};preview=calculateLimits(def.first,serviceBaseline(aircraft.data))}catch(e:any){baselineError=e.message}}
  const field=(key:string,label:string,type='text')=><label>{label}{type==='date'?<AircraftDateInput aria-label={label} required value={form[key]??''} onChange={value=>setForm({...form,[key]:value})}/>:<input type={type} required={!['notes','exceptionReference'].includes(key)} value={form[key]??''} min={type==='number'?0:undefined} step={key==='cycles'?1:'any'} maxLength={key==='notes'?4000:key==='exceptionReference'?500:200} onChange={e=>setForm({...form,[key]:e.target.value})}/>}</label>;
  let nextPreview:any=null,compliance:any=null,previewError='';if(t.schedule){try{const done=normalizeAccomplishment({...form,reference:form.reference||'preview',performedBy:form.performedBy||'preview'},aircraft.data,t.schedule.baseline);nextPreview=nextOccurrence(t,done);compliance=completionCompliance(t,done)}catch(e:any){previewError=e.message}}

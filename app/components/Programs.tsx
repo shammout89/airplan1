@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import { t, currentLang } from '../../lib/i18n';
 import ProgramTransitions from './ProgramTransitions';
 import ProgramTaskLibrary from './ProgramTaskLibrary';
 import {apiFetch,setDataEpoch} from '../client-fetch';
@@ -18,7 +18,7 @@ export default function Programs({revisions,aircraft,permissions,onChanged}:{rev
  const visible=revisions.filter(r=>(stateFilter==='all'||r.state===stateFilter)&&`${r.code} ${r.revision} ${r.data.name}`.toLowerCase().includes(query.toLowerCase()));
  const aircraftName=(id:string)=>aircraft.find(a=>a.id===id)?.data.name||t(lang,"pf491c69f","طائرة غير متاحة");
  async function edit(p?:any){setDefinitionPage(0);setDefinitionQuery('');setError('');setBusy(true);try{let target=p;if(p?.data.taskStorage==='definitions-v1'){const r=await apiFetch('/api/programs?id='+encodeURIComponent(p.id));const j:any=await r.json();if(!r.ok)throw Error(j.error);target=j.revisions[0];}setModal({mode:'edit',id:target?.id,etag:target?.etag});setForm(target?structuredClone(target.data):blankProgram())}catch(e:any){setError(e.message)}finally{setBusy(false)}}
- async function request(body:any){const {lang}=useLanguage();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/programs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(t(lang,"p2822f677","تم حفظ التغيير في سجل البرنامج"));return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
+ async function request(body:any){const lang=currentLang();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/programs',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();if(!r.ok)throw Error(j.error);await onChanged();setMessage(t(lang,"p2822f677","تم حفظ التغيير في سجل البرنامج"));return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
  async function save(e:any){e.preventDefault();const j=await request(modal.mode==='clone'?{action:'revise',id:modal.id,newRevision:form.revision}:{action:'save',id:modal.id,etag:modal.etag,data:form});if(j){setSelected(j.id);setModal(null)}}
  function changeTask(i:number,key:string,value:any){setForm({...form,tasks:form.tasks.map((t:any,n:number)=>n===i?{...t,[key]:value}:t)})}
  const field=(k:string,label:string,required=false,type='text')=><label>{label}<input required={required} type={type} value={form[k]||''} maxLength={k==='notes'?4000:200} onChange={e=>setForm({...form,[k]:e.target.value})}/></label>;
