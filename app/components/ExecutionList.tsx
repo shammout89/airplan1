@@ -56,20 +56,20 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
   return aircraft.filter((a:any)=>ids.has(a.id));
  },[entries,taskMap,aircraft]);
 
- const summaryItems=[
+ const summaryItems=(lang:any):any=>([
   {label:t(lang,'el.all','الكل'),value:'all',count:counts.total,color:'blue'},
   {label:t(lang,'el.draft','مسودة'),value:'draft',count:counts.draft||0,color:'amber'},
   {label:t(lang,'el.submitted','قيد المراجعة'),value:'submitted',count:counts.submitted||0,color:'amber'},
   {label:t(lang,'el.reviewed','مراجَع'),value:'reviewed',count:counts.reviewed||0,color:'amber'},
   {label:t(lang,'el.approved','معتمد'),value:'approved',count:counts.approved||0,color:'ok'},
- ];
+ ]);
 
  return <section className="panel executionlist">
   <div className="sectionhead"><div><h2>{t(lang,'el.title','سجل التنفيذ والمراجعة والاعتماد')}</h2><p>{t(lang,'el.subtitle','سجلات إنجاز المهام ودورة المراجعة والاعتماد المستقل.')}</p></div></div>
 
   {/* Summary bar */}
   <div className="exec-summary-bar">
-   {summaryItems.map(s=>(
+   {summaryItems(lang).map((s:any)=>(
     <button type="button" key={s.value} className={'exec-summary-chip'+(statusFilter===s.value?' active':'')} onClick={()=>setStatusFilter(s.value)}>
      <span className={'exec-summary-count statdot '+s.color}/>{s.count}<small>{s.label}</small>
     </button>

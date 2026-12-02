@@ -43,12 +43,12 @@ export default function TaskFormWizard({
   {/* Progress indicator */}
   <div className="wizard-progress" role="tablist" aria-label={t(lang,"pc1848d60","خطوات النموذج")}>
    {[1,2,3].map(n=>{
-    const labels=[t(lang,"pa4c4fed3","الهوية"),t(lang,"p64c11d68","الحدود"),t(lang,"pb2959a33","التفاصيل")];
+    const labels=(lang:any):any=>([t(lang,"pa4c4fed3","الهوية"),t(lang,"p64c11d68","الحدود"),t(lang,"pb2959a33","التفاصيل")]);
     const done=n<step;
     const active=n===step;
     return <button key={n} type="button" role="tab" aria-selected={active} className={'wizard-step-dot'+(active?' active':'')+(done?' done':'')} onClick={()=>{if(n<step)setStep(n)}}>
      <span className="wizard-step-num">{done?<Check size={14}/>:n}</span>
-     <span className="wizard-step-label">{labels[n-1]}</span>
+     <span className="wizard-step-label">{labels(lang)[n-1]}</span>
     </button>;
    })}
   </div>
