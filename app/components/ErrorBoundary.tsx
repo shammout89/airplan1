@@ -20,14 +20,15 @@ export default class ErrorBoundary extends Component<Props,State>{
  componentDidCatch(error:Error,info:any){console.error('ErrorBoundary caught:',error,info)}
  reset=()=>{this.setState({hasError:false,message:''});this.props.onReset?.()}
  render(){
+  const lang=(typeof document!=='undefined'&&document.documentElement.lang==='en')?'en':'ar';
   if(this.state.hasError){
    if(this.props.fallback)return this.props.fallback;
    return <div className="error-boundary" role="alert">
-    <h2>حدث خطأ غير متوقع</h2>
+    <h2>{t(lang,"p9a42bd22","حدث خطأ غير متوقع")}</h2>
     <p>{this.state.message}</p>
     <div className="error-boundary-actions">
-     <button type="button" className="primary" onClick={this.reset}>إعادة المحاولة</button>
-     <button type="button" className="secondary" onClick={()=>window.location.reload()}>إعادة تحميل الصفحة</button>
+     <button type="button" className="primary" onClick={this.reset}>{t(lang,"p2e47b5f2","إعادة المحاولة")}</button>
+     <button type="button" className="secondary" onClick={()=>window.location.reload()}>{t(lang,"p3197cd37","إعادة تحميل الصفحة")}</button>
     </div>
    </div>;
   }

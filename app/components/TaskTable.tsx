@@ -18,7 +18,7 @@ import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,Assignment
 
 
 
-const states:any={overdue:'مستحق / متجاوز',soon:'قريب الاستحقاق',ok:'ضمن الحدود',closed:'مغلق',withdrawn:'مسحوب بخطة انتقال',unknown:'غير محدد'};
+const states=(lang:any):any=>({overdue:t(lang,"p8ee5c12c","مستحق / متجاوز"),soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p0a281cda","ضمن الحدود"),closed:t(lang,"pd59687ba","مغلق"),withdrawn:t(lang,"p55c4928e","مسحوب بخطة انتقال"),unknown:t(lang,"pb2c702e7","غير محدد")});
 
 const stateOf=(lang:any):any=>({overdue:t(lang,'tt.overdue','مستحق / متجاوز'),soon:t(lang,'tt.soon','قريب الاستحقاق'),ok:t(lang,'tt.ok','ضمن الحدود'),closed:t(lang,'tt.closed','مغلق'),withdrawn:t(lang,'tt.withdrawn','مسحوب بخطة انتقال'),unknown:t(lang,'tt.unknown','غير محدد')});
 
