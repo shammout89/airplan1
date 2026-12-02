@@ -36,7 +36,7 @@ function Airframe({view}: {view: string}) {
   </svg>;
 }
 
-export default function DamageMap({permissions, onChanged, prefill, onPrefillUsed}: {permissions: string[]; onChanged?: () => Promise<void>; prefill?: any; onPrefillUsed?: () => void}) {
+export default function DamageMap({permissions, onChanged, prefill, onPrefillUsed}: {permissions: string[]; onChanged?: () => Promise<void>; prefill?: any; onPrefillUsed?: () => void}) {const {lang}=useLanguage();
   const can = (p: string) => permissions.includes(p);
   const [data, setData] = useState<any>({items: [], aircraft: [], evidence: [], total: 0});
   const [selected, setSelected] = useState<string | null>(null);
@@ -62,14 +62,14 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
     setPlacing(false);
     onPrefillUsed?.();
   }, [prefill?.id]);
-  async function request(body: any) {
+  async function request(body: any) {const {lang}=useLanguage();
     setBusy(true); setError(''); setMessage('');
     try {
       const response = await apiFetch('/api/control', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
       const json: any = await response.json();
       if (!response.ok) throw Error(json.error);
       await load(); await onChanged?.();
-      setMessage('تم حفظ بلاغ الضرر وتسجيله.');
+      setMessage(t(lang,"p38e8fdde","تم حفظ بلاغ الضرر وتسجيله."));
       return json;
     } catch (e: any) { setError(e.message); return null; } finally { setBusy(false); }
   }
@@ -116,56 +116,56 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
   const aircraftName = (id: string) => data.aircraft.find((a: any) => a.id === id)?.data?.name || '—';
   return <section className="panel modulepanel damagepanel">
     <div className="sectionhead">
-      <div><h2>خريطة الأضرار والتقييم مقابل SRM</h2><p>سجّل الضرر على مخطط الطائرة، وقارن أبعاده بالحد المسموح في مرجع SRM المعتمد قبل الاعتماد الهندسي.</p></div>
+      <div><h2>{t(lang,"p4548422b","خريطة الأضرار والتقييم مقابل SRM")}</h2><p>{t(lang,"p9de97494","سجّل الضرر على مخطط الطائرة، وقارن أبعاده بالحد المسموح في مرجع SRM المعتمد قبل الاعتماد الهندسي.")}</p></div>
       <div className="programactions">
-        <select aria-label="منظور الخريطة" value={view} onChange={(e) => setView(e.target.value)}>{Object.entries(damageViews).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
-        {can('manage_technical') && <button type="button" className="primary" disabled={busy || !data.aircraft.length} onClick={openNew}><Plus size={16}/> بلاغ ضرر</button>}
+        <select aria-label={t(lang,"p8fcf1d5c","منظور الخريطة")} value={view} onChange={(e) => setView(e.target.value)}>{Object.entries(damageViews).map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select>
+        {can('manage_technical') && <button type="button" className="primary" disabled={busy || !data.aircraft.length} onClick={openNew}><Plus size={16}/> {t(lang,"pd1e4543c","بلاغ ضرر")}</button>}
       </div>
     </div>
     {message && <div className="notice" role="status">{message}</div>}
     {error && !form && <div className="error" role="alert">{error}</div>}
-    {!data.aircraft.length && <div className="empty">أضف طائرة متحققًا منها أولًا؛ لا يمكن تقييم ضرر بلا بطاقة طائرة.</div>}
-    <div className={placing ? 'damage-canvas placing' : 'damage-canvas'} onClick={placing ? place : undefined} onKeyDown={placeByKeyboard} tabIndex={placing ? 0 : undefined} role={placing ? 'button' : 'img'} aria-label={placing ? 'تحديد موضع الضرر: انقر على المخطط، أو حرّك المؤشر بأسهم لوحة المفاتيح ثم Enter' : 'مخطط الطائرة مع مواضع الأضرار'}>
+    {!data.aircraft.length && <div className="empty">{t(lang,"p378a2f82","أضف طائرة متحققًا منها أولًا؛ لا يمكن تقييم ضرر بلا بطاقة طائرة.")}</div>}
+    <div className={placing ? 'damage-canvas placing' : 'damage-canvas'} onClick={placing ? place : undefined} onKeyDown={placeByKeyboard} tabIndex={placing ? 0 : undefined} role={placing ? 'button' : 'img'} aria-label={placing ? t(lang,"pe57a90db","تحديد موضع الضرر: انقر على المخطط، أو حرّك المؤشر بأسهم لوحة المفاتيح ثم Enter") : t(lang,"p1228037a","مخطط الطائرة مع مواضع الأضرار")}>
       <Airframe view={view}/>
-      {markers.map((row) => <button key={row.id} type="button" className={'damage-marker ' + (selected === row.id ? 'active' : '') + ' ' + assessmentBadge(row.data.assessment?.status)} style={{left: row.data.x * 100 + '%', top: row.data.y * 100 + '%'}} title={row.data.zoneCode + ' — ' + (damageTypes[row.data.damageType] || row.data.damageType)} aria-label={'ضرر ' + row.data.zoneCode} onClick={(e) => { e.stopPropagation(); setSelected(row.id); }}><MapPin size={16}/></button>)}
-      {placing && <div className="damage-hint"><Crosshair size={16}/> انقر على المخطط لتحديد موضع الضرر</div>}
+      {markers.map((row) => <button key={row.id} type="button" className={'damage-marker ' + (selected === row.id ? 'active' : '') + ' ' + assessmentBadge(row.data.assessment?.status)} style={{left: row.data.x * 100 + '%', top: row.data.y * 100 + '%'}} title={row.data.zoneCode + ' — ' + (damageTypes[row.data.damageType] || row.data.damageType)} aria-label={t(lang,"pfee3836e","ضرر ") + row.data.zoneCode} onClick={(e) => { e.stopPropagation(); setSelected(row.id); }}><MapPin size={16}/></button>)}
+      {placing && <div className="damage-hint"><Crosshair size={16}/> {t(lang,"pcdece33e","انقر على المخطط لتحديد موضع الضرر")}</div>}
     </div>
-    {items.length > 0 && <div className="tablewrap"><table><thead><tr><th>المنطقة / الطائرة</th><th>النوع والأبعاد</th><th>SRM والتقييم</th><th>الحالة</th></tr></thead><tbody>
+    {items.length > 0 && <div className="tablewrap"><table><thead><tr><th>{t(lang,"p499c67ba","المنطقة / الطائرة")}</th><th>{t(lang,"p15c2a78e","النوع والأبعاد")}</th><th>{t(lang,"p3ecd8aef","SRM والتقييم")}</th><th>{t(lang,"pd6370401","الحالة")}</th></tr></thead><tbody>
       {items.map((row) => <tr key={row.id}>
         <td><strong className="mono">{row.data.zoneCode}</strong><small>{aircraftName(row.data.aircraftId)}</small><small>{damageViews[row.data.view] || row.data.view}</small></td>
         <td>{damageTypes[row.data.damageType] || row.data.damageType}<small>{number(row.data.dimensions?.length)} × {number(row.data.dimensions?.width)}{row.data.dimensions?.depth ? ' × ' + number(row.data.dimensions.depth) : ''} mm</small></td>
         <td><small dir="ltr">{row.data.srm?.reference} {row.data.srm?.revision ? '/ ' + row.data.srm.revision : ''}</small><span className={'badge ' + assessmentBadge(row.data.assessment?.status)}>{damageAssessmentLabels[row.data.assessment?.status] || row.data.assessment?.status}</span>{row.data.assessment?.exceededBy ? <small>تجاوز {number(row.data.assessment.exceededBy)} mm</small> : null}</td>
-        <td><span className={'badge ' + (row.state === 'approved' ? 'ok' : row.state === 'draft' ? 'unknown' : 'soon')}>{planningStateLabels[row.state] || row.state}</span>{row.data.sourceReportId && <small className="mono">من تقرير ميداني</small>}</td>
+        <td><span className={'badge ' + (row.state === 'approved' ? 'ok' : row.state === 'draft' ? 'unknown' : 'soon')}>{planningStateLabels[row.state] || row.state}</span>{row.data.sourceReportId && <small className="mono">{t(lang,"p16e7b939","من تقرير ميداني")}</small>}</td>
       </tr>)}
     </tbody></table></div>}
     {active && <section className="panel planningdetail">
-      <div className="sectionhead"><div><h2>{active.data.zoneCode} — {damageTypes[active.data.damageType]}</h2><p>{aircraftName(active.data.aircraftId)} · {damageViews[active.data.view]} · {active.data.zoneLabel || 'بلا وصف منطقة'}</p></div><span className={'badge ' + assessmentBadge(active.data.assessment?.status)}>{damageAssessmentLabels[active.data.assessment?.status]}</span></div>
+      <div className="sectionhead"><div><h2>{active.data.zoneCode} — {damageTypes[active.data.damageType]}</h2><p>{aircraftName(active.data.aircraftId)} · {damageViews[active.data.view]} · {active.data.zoneLabel || t(lang,"p66fb8a11","بلا وصف منطقة")}</p></div><span className={'badge ' + assessmentBadge(active.data.assessment?.status)}>{damageAssessmentLabels[active.data.assessment?.status]}</span></div>
       <div className="programmeta">
-        <div><small>الأبعاد (mm)</small><strong>{number(active.data.dimensions?.length)} × {number(active.data.dimensions?.width)}{active.data.dimensions?.depth ? ' × ' + number(active.data.dimensions.depth) : ''}</strong><small>البُعد الحاكم {number(active.data.assessment?.governing)} mm</small></div>
-        <div><small>مرجع SRM</small><strong dir="ltr">{active.data.srm?.reference}</strong><small>إصدار {active.data.srm?.revision || '—'} · حد {active.data.srm?.allowable === null ? 'غير مسجل' : number(active.data.srm?.allowable) + ' mm'}</small></div>
-        <div><small>الاكتشاف</small><strong>{active.data.discoveredAt?.slice(0, 16).replace('T', ' ')} UTC</strong><small>{active.data.description}</small></div>
-        <div><small>التقييم</small><strong>{damageAssessmentLabels[active.data.assessment?.status]}</strong><small>{active.data.assessment?.status === 'undetermined' ? 'سجّل حد SRM أو أحل البلاغ للهندسة' : active.data.assessment?.exceededBy ? 'يتجاوز الحد بـ ' + number(active.data.assessment.exceededBy) + ' mm' : 'ضمن الحد المسموح'}</small></div>
+        <div><small>{t(lang,"p4045650d","الأبعاد (mm)")}</small><strong>{number(active.data.dimensions?.length)} × {number(active.data.dimensions?.width)}{active.data.dimensions?.depth ? ' × ' + number(active.data.dimensions.depth) : ''}</strong><small>البُعد الحاكم {number(active.data.assessment?.governing)} mm</small></div>
+        <div><small>{t(lang,"pcb411f72","مرجع SRM")}</small><strong dir="ltr">{active.data.srm?.reference}</strong><small>إصدار {active.data.srm?.revision || '—'} · حد {active.data.srm?.allowable === null ? t(lang,"p217215b7","غير مسجل") : number(active.data.srm?.allowable) + ' mm'}</small></div>
+        <div><small>{t(lang,"p78dc9166","الاكتشاف")}</small><strong>{active.data.discoveredAt?.slice(0, 16).replace('T', ' ')} UTC</strong><small>{active.data.description}</small></div>
+        <div><small>{t(lang,"p1e5bdf64","التقييم")}</small><strong>{damageAssessmentLabels[active.data.assessment?.status]}</strong><small>{active.data.assessment?.status === 'undetermined' ? t(lang,"p57234625","سجّل حد SRM أو أحل البلاغ للهندسة") : active.data.assessment?.exceededBy ? t(lang,"p40a57e63","يتجاوز الحد بـ ") + number(active.data.assessment.exceededBy) + ' mm' : t(lang,"p32151988","ضمن الحد المسموح")}</small></div>
       </div>
       <div className="programactions">
-        {active.state === 'draft' && can('manage_technical') && <button type="button" className="secondary" disabled={busy} onClick={() => setForm(draftFromFinding(active))}>تعديل المسودة</button>}
-        {[['submit', 'draft', 'إرسال للمراجعة'], ['review', 'submitted', 'تأكيد المراجعة'], ['approve', 'reviewed', 'اعتماد هندسي']].filter(([permission, state]) => can(permission) && active.state === state).map(([permission, , label]) => <button key={permission} type="button" className="primary" disabled={busy} onClick={() => request({action: permission, id: active.id, etag: active.etag})}>{label}</button>)}
-        {can('manage_technical') && ['submitted', 'reviewed'].includes(active.state) && <button type="button" className="secondary" disabled={busy} onClick={() => request({action: 'return', id: active.id, etag: active.etag})}>إعادة للمسودة</button>}
+        {active.state === 'draft' && can('manage_technical') && <button type="button" className="secondary" disabled={busy} onClick={() => setForm(draftFromFinding(active))}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
+        {[['submit', 'draft', t(lang,"pedf29691","إرسال للمراجعة")], ['review', 'submitted', t(lang,"p3b31078d","تأكيد المراجعة")], ['approve', 'reviewed', t(lang,"p63c79e83","اعتماد هندسي")]].filter(([permission, state]) => can(permission) && active.state === state).map(([permission, , label]) => <button key={permission} type="button" className="primary" disabled={busy} onClick={() => request({action: permission, id: active.id, etag: active.etag})}>{label}</button>)}
+        {can('manage_technical') && ['submitted', 'reviewed'].includes(active.state) && <button type="button" className="secondary" disabled={busy} onClick={() => request({action: 'return', id: active.id, etag: active.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
       </div>
       <EvidenceList rows={active.data.evidenceSnapshot || []}/>
     </section>}
-    {form && <div className="overlay"><section className="modal programmodal" role="dialog" aria-modal="true" aria-label="بلاغ ضرر">
-      <div className="sectionhead"><h2>{form.id ? 'تعديل بلاغ الضرر' : 'بلاغ ضرر جديد'}</h2><button type="button" className="iconbutton" disabled={busy} onClick={() => setForm(null)} aria-label="إغلاق"><X/></button></div>
+    {form && <div className="overlay"><section className="modal programmodal" role="dialog" aria-modal="true" aria-label={t(lang,"pd1e4543c","بلاغ ضرر")}>
+      <div className="sectionhead"><h2>{form.id ? t(lang,"pc698560b","تعديل بلاغ الضرر") : t(lang,"p772c54e2","بلاغ ضرر جديد")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={() => setForm(null)} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
       <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="formgrid">
-          <label>الطائرة<select required value={form.aircraftId} disabled={!!form.id} onChange={(e) => setForm({...form, aircraftId: e.target.value})}><option value="">اختر…</option>{data.aircraft.map((a: any) => <option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
+          <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId} disabled={!!form.id} onChange={(e) => setForm({...form, aircraftId: e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a: any) => <option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
           <DamageFormFields value={form} onChange={setForm}/>
-          <label>مستندات البلاغ المنشورة — مطلوبة للاعتماد<select multiple value={form.evidenceVersionIds || []} onChange={(e) => setForm({...form, evidenceVersionIds: Array.from(e.target.selectedOptions).map((o) => o.value)})}>{(data.evidence || []).map((v: any) => <option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>
-          <label className="cert-notes">ملاحظات<textarea rows={2} maxLength={2000} value={form.notes || ''} onChange={(e) => setForm({...form, notes: e.target.value})}/></label>
+          <label>{t(lang,"p799514be","مستندات البلاغ المنشورة — مطلوبة للاعتماد")}<select multiple value={form.evidenceVersionIds || []} onChange={(e) => setForm({...form, evidenceVersionIds: Array.from(e.target.selectedOptions).map((o) => o.value)})}>{(data.evidence || []).map((v: any) => <option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>
+          <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={2} maxLength={2000} value={form.notes || ''} onChange={(e) => setForm({...form, notes: e.target.value})}/></label>
         </div>
-        {form.sourceReportId && <p className="hint">مرتبط بتقرير ميداني موقّع: <span className="mono">{form.sourceReportId}</span></p>}
+        {form.sourceReportId && <p className="hint">{t(lang,"p327d7990","مرتبط بتقرير ميداني موقّع:")} <span className="mono">{form.sourceReportId}</span></p>}
       </fieldset>
-      <div className="modalfoot"><button type="submit" className="primary" disabled={busy || !can('manage_technical')}>{busy ? 'جارٍ الحفظ…' : 'حفظ المسودة'}</button><button type="button" className="secondary" disabled={busy} onClick={() => setForm(null)}>إلغاء</button></div>
+      <div className="modalfoot"><button type="submit" className="primary" disabled={busy || !can('manage_technical')}>{busy ? t(lang,"p97f917e1","جارٍ الحفظ…") : t(lang,"p76bbdf87","حفظ المسودة")}</button><button type="button" className="secondary" disabled={busy} onClick={() => setForm(null)}>{t(lang,"pe776b020","إلغاء")}</button></div>
       </form>
     </section></div>}
   </section>;
