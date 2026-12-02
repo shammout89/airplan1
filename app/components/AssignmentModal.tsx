@@ -53,7 +53,7 @@ export default function AssignmentModal({
 
   useEffect(() => {
     let cancelled = false;
-    async function load() {
+    async function load() {const {lang}=useLanguage();
       setLoading(true);
       setError('');
       try {
@@ -89,7 +89,7 @@ export default function AssignmentModal({
     };
   }, [targetType, targetId]);
 
-  async function submit(e: React.FormEvent) {
+  async function submit(e: React.FormEvent) {const {lang}=useLanguage();
     e.preventDefault();
     setError('');
     setSaving(true);

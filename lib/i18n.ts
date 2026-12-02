@@ -1,3 +1,5 @@
+import { phraseEn } from './i18n-phrases';
+
 export type Lang = 'ar' | 'en';
 
 export const DEFAULT_LANG: Lang = 'ar';
@@ -1047,6 +1049,10 @@ export function stateLabel(lang: Lang, key: string): string {
   return t(lang, 'state.' + key, key);
 }
 
-export function t(lang: Lang, key: string, fallback?: string): string {
-  return translations[lang]?.[key] ?? translations.ar?.[key] ?? fallback ?? key;
+export function t(lang: Lang, key: string, fallback?: string, vars?: Record<string, string | number>): string {
+  let text = translations[lang]?.[key] ?? (lang === 'en' ? phraseEn[key] : undefined) ?? translations.ar?.[key] ?? fallback ?? key;
+  if (vars) {
+    for (const name of Object.keys(vars)) text = text.split('{' + name + '}').join(String(vars[name]));
+  }
+  return text;
 }

@@ -29,7 +29,7 @@ export default function Assemblies({permissions,onChanged}:any){
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/assemblies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
  function open(row?:any){setModal(row||{});setForm(row?.data||{operation:'attach',componentId:'',parentId:'',position:'',at:'',recordType:'movement',reference:'',afterCondition:'quarantine',location:'',notes:'',evidenceVersionIds:[]})}
- const fields:OpField[]=[{key:'operation',label:'الإجراء',type:'select',required:true,readOnly:!!modal?.id,options:[{value:'attach',label:'تركيب داخل تجميعة'},{value:'detach',label:'فك من تجميعة'}]},{key:'componentId',label:'المكوّن الفرعي PN / SN',type:'select',required:true,readOnly:!!modal?.id,options:data.components.map((r:any)=>({value:r.id,label:r.code}))},{key:'parentId',label:'التجميعة الأم',type:'select',required:form.operation==='attach',show:form.operation==='attach',options:data.components.filter((r:any)=>r.id!==form.componentId).map((r:any)=>({value:r.id,label:r.code}))},{key:'position',label:'الموضع داخل التجميعة',required:form.operation==='attach',show:form.operation==='attach'},{key:'at',label:'وقت مرجع العدّادات UTC',type:'datetime',required:true},{key:'recordType',label:'نوع سجل التكوين',type:'select',required:true,options:[{value:'opening',label:'تكوين افتتاحي موثق'},{value:'movement',label:'حركة تركيب / فك'}]},{key:'reference',label:'مرجع شهادة التكوين',required:true,readOnly:!!modal?.id},{key:'afterCondition',label:'الحالة بعد الفك',type:'select',show:form.operation==='detach',required:form.operation==='detach',options:[{value:'quarantine',label:'حجر'},{value:'serviceable',label:'صالح حسب الشهادة'},{value:'scrapped',label:'مستبعد'}]},{key:'location',label:'الموقع بعد الفك',show:form.operation==='detach',required:form.operation==='detach'},{key:'evidenceVersionIds',label:'شهادات وسجلات منشورة',type:'multi',options:data.evidence.map((v:any)=>({value:v.id,label:v.file_name+' / '+v.revision}))},{key:'notes',label:'ملاحظات',type:'textarea'}];
+ const fields:OpField[]=[{key:'operation',label:t(lang,"p3b0975be","الإجراء"),type:'select',required:true,readOnly:!!modal?.id,options:[{value:'attach',label:t(lang,"pf427b876","تركيب داخل تجميعة")},{value:'detach',label:t(lang,"pf1c92c33","فك من تجميعة")}]},{key:'componentId',label:t(lang,"p236cec6f","المكوّن الفرعي PN / SN"),type:'select',required:true,readOnly:!!modal?.id,options:data.components.map((r:any)=>({value:r.id,label:r.code}))},{key:'parentId',label:t(lang,"p0baad304","التجميعة الأم"),type:'select',required:form.operation==='attach',show:form.operation==='attach',options:data.components.filter((r:any)=>r.id!==form.componentId).map((r:any)=>({value:r.id,label:r.code}))},{key:'position',label:t(lang,"pb0b05555","الموضع داخل التجميعة"),required:form.operation==='attach',show:form.operation==='attach'},{key:'at',label:t(lang,"p16a34fcb","وقت مرجع العدّادات UTC"),type:'datetime',required:true},{key:'recordType',label:t(lang,"pe99168a8","نوع سجل التكوين"),type:'select',required:true,options:[{value:'opening',label:t(lang,"p399dc41d","تكوين افتتاحي موثق")},{value:'movement',label:t(lang,"p10d7f1c8","حركة تركيب / فك")}]},{key:'reference',label:t(lang,"p3e2c706c","مرجع شهادة التكوين"),required:true,readOnly:!!modal?.id},{key:'afterCondition',label:t(lang,"p5cd94829","الحالة بعد الفك"),type:'select',show:form.operation==='detach',required:form.operation==='detach',options:[{value:'quarantine',label:t(lang,"pb40dd208","حجر")},{value:'serviceable',label:t(lang,"p3ce7ff24","صالح حسب الشهادة")},{value:'scrapped',label:t(lang,"pd76f6b15","مستبعد")}]},{key:'location',label:t(lang,"pd42ebfaf","الموقع بعد الفك"),show:form.operation==='detach',required:form.operation==='detach'},{key:'evidenceVersionIds',label:t(lang,"p40f03abb","شهادات وسجلات منشورة"),type:'multi',options:data.evidence.map((v:any)=>({value:v.id,label:v.file_name+' / '+v.revision}))},{key:'notes',label:t(lang,"p48065634","ملاحظات"),type:'textarea'}];
 
  // Build tree structure: roots are components without assembly parent
  const tree=useMemo(()=>{
@@ -77,7 +77,7 @@ export default function Assemblies({permissions,onChanged}:any){
  };
 
  // CSV export
- function exportCSV(){
+ function exportCSV(){const {lang}=useLanguage();
   const rows=data.components.map((c:any)=>({
    partNumber:c.data?.partNumber||'',
    serialNumber:c.data?.serialNumber||'',
@@ -85,7 +85,7 @@ export default function Assemblies({permissions,onChanged}:any){
    ata:c.data?.ata||'',
    category:c.data?.category||'',
    condition:c.data?.condition||'',
-   parent:c.data.assembly?data.components.find((p:any)=>p.id===c.data.assembly.parentId)?.code||'':'مخزن',
+   parent:c.data.assembly?data.components.find((p:any)=>p.id===c.data.assembly.parentId)?.code||'':t(lang,"pe0c5992c","مخزن"),
    position:c.data.assembly?.position||c.data.installation?.position||'',
    aircraft:data.aircraft.find((p:any)=>p.id===c.aircraftId)?.data.name||'',
    tsnHours:c.life?.hours||'',
@@ -103,7 +103,7 @@ export default function Assemblies({permissions,onChanged}:any){
  }
 
  // Recursive tree node renderer
- function TreeNode({node,depth}:{node:any;depth:number}){
+ function TreeNode({node,depth}:{node:any;depth:number}){const {lang}=useLanguage();
   const children=tree.children(node.id);
   const hasChildren=children.length>0;
   const isExpanded=!!expanded[node.id];
@@ -114,14 +114,14 @@ export default function Assemblies({permissions,onChanged}:any){
   return <>
    <tr className={'assembly-row depth-'+depth+' '+colorClass}>
     <td style={{paddingInlineStart:depth*24+12}}>
-     {hasChildren&&<button type="button" className="tree-toggle" aria-expanded={isExpanded} aria-label={isExpanded?'طي المكوّن':'توسيع المكوّن'} onClick={()=>setExpanded(prev=>({...prev,[node.id]:!prev[node.id]}))}>{isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}</button>}
+     {hasChildren&&<button type="button" className="tree-toggle" aria-expanded={isExpanded} aria-label={isExpanded?t(lang,"p035c0640","طي المكوّن"):t(lang,"p9a7f3896","توسيع المكوّن")} onClick={()=>setExpanded(prev=>({...prev,[node.id]:!prev[node.id]}))}>{isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}</button>}
      <strong className="mono">{node.code}</strong>
      {node.data.category==='LLP'&&<span className="llp-badge">LLP</span>}
-     {node.data.condition==='quarantine'&&<span className="badge soon">حجر</span>}
-     {node.data.condition==='scrapped'&&<span className="badge overdue">مستبعد</span>}
+     {node.data.condition==='quarantine'&&<span className="badge soon">{t(lang,"pb40dd208","حجر")}</span>}
+     {node.data.condition==='scrapped'&&<span className="badge overdue">{t(lang,"pd76f6b15","مستبعد")}</span>}
      <small>{node.data.partNumber} / {node.data.serialNumber}</small>
     </td>
-    <td>{node.data.assembly?node.data.assembly.position:node.data.installation?.position||'مخزن'}</td>
+    <td>{node.data.assembly?node.data.assembly.position:node.data.installation?.position||t(lang,"pe0c5992c","مخزن")}</td>
     <td>{plane?.data.name||'—'}</td>
     <td>
      {node.error?<span className="error-text" role="alert">{node.error}</span>:<>
@@ -129,7 +129,7 @@ export default function Assemblies({permissions,onChanged}:any){
       {node.life?.limitsKnown&&<small className={colorClass}>
         {node.life.leftHours!==null&&` ← ${node.life.leftHours} FH`}
         {node.life.leftCycles!==null&&` ← ${node.life.leftCycles} FC`}
-        {node.life.status==='expired'&&<span className="error-text" role="alert"> ⚠ منتهي</span>}
+        {node.life.status==='expired'&&<span className="error-text" role="alert"> {t(lang,"p77d039c3","⚠ منتهي")}</span>}
       </small>}
      </>}
     </td>
@@ -139,26 +139,26 @@ export default function Assemblies({permissions,onChanged}:any){
  }
 
  return <section className="panel modulepanel">
-  <div className="sectionhead"><div><h2>شجرة التكوين والتجميعات</h2><p>عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).</p></div>
+  <div className="sectionhead"><div><h2>{t(lang,"pcc53e7ec","شجرة التكوين والتجميعات")}</h2><p>{t(lang,"pda6c0951","عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).")}</p></div>
    <div className="opactions" style={{gap:8}}>
-    <button type="button" className="secondary" onClick={exportCSV}><Download size={14}/> تصدير التكوين</button>
-    {permissions.includes('edit_planning')&&<button type="button" className="secondary" onClick={()=>open()}><Plus size={14}/> إجراء تجميعة</button>}
+    <button type="button" className="secondary" onClick={exportCSV}><Download size={14}/> {t(lang,"p5de1a201","تصدير التكوين")}</button>
+    {permissions.includes('edit_planning')&&<button type="button" className="secondary" onClick={()=>open()}><Plus size={14}/> {t(lang,"pdca116fd","إجراء تجميعة")}</button>}
    </div>
   </div>
   {error&&!modal&&<p className="error" role="alert">{error}</p>}
   {/* Search toolbar */}
-  <div className="toolbar"><Search size={16}/><input placeholder="بحث برقم القطعة أو التسلسل أو ATA أو الموضع…" value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length} مكوّن</span></div>
+  <div className="toolbar"><Search size={16}/><input placeholder={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length} مكوّن</span></div>
   {/* Hierarchical tree table */}
   <div className="tablewrap"><table className="assembly-tree-table">
-   <thead><tr><th>المكوّن / التكوين</th><th>الموضع</th><th>الطائرة</th><th>العمر / المتبقي</th></tr></thead>
+   <thead><tr><th>{t(lang,"p3088db38","المكوّن / التكوين")}</th><th>{t(lang,"p47f22546","الموضع")}</th><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p075eafa4","العمر / المتبقي")}</th></tr></thead>
    <tbody>
     {tree.roots.length?tree.roots.map((root:any)=><TreeNode key={root.id} node={root} depth={0}/>)
-    :<tr><td colSpan={4}><div className="empty">لا توجد مكوّنات معتمدة بعد.</div></td></tr>}
+    :<tr><td colSpan={4}><div className="empty">{t(lang,"pd797964d","لا توجد مكوّنات معتمدة بعد.")}</div></td></tr>}
    </tbody>
   </table></div>
   {/* Event cards — preserved from original */}
-  {data.items.length>0&&<h3 style={{padding:'16px 24px 8px'}}>سجل حركات التكوين</h3>}
-  {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?'تركيب':'فك'} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {planningStateLabels[r.state]}</p><p>مرجع عدّادات الأم: {r.data.parentCounters.hours} / {r.data.parentCounters.cycles}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
+  {data.items.length>0&&<h3 style={{padding:'16px 24px 8px'}}>{t(lang,"p0c073a7d","سجل حركات التكوين")}</h3>}
+  {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?t(lang,"p264cb44f","تركيب"):t(lang,"pbd676d89","فك")} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {planningStateLabels[r.state]}</p><p>مرجع عدّادات الأم: {r.data.parentCounters.hours} / {r.data.parentCounters.cycles}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
   {/* Form modal — preserved from original */}
   {modal&&<AssemblyWizard data={data} form={form} setForm={setForm} modal={modal} onSave={async e=>{e.preventDefault();if(await request({action:'save',id:modal.id,etag:modal.etag,data:form}))setModal(null)}} onClose={()=>setModal(null)} busy={busy} error={error}/>}
  </section>;
