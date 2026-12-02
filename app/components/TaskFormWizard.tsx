@@ -9,7 +9,7 @@ import CustomFields from './CustomFields';
 import {aircraftPlanningReady} from '../../lib/aircraft';
 import {describeLimit} from '../../lib/program';
 
-const states:any={open:'مفتوح',closed:'مغلق — تسجيل تجريبي'};
+const states=(lang:any):any=>({open:t(lang,"p85e181e2","مفتوح"),closed:t(lang,"pa75eb986","مغلق — تسجيل تجريبي")});
 
 /**
  * TaskFormWizard (Recommendation 6): splits the long single-form task modal into 3 steps.
@@ -41,9 +41,9 @@ export default function TaskFormWizard({
 
  return <div className="task-wizard">
   {/* Progress indicator */}
-  <div className="wizard-progress" role="tablist" aria-label="خطوات النموذج">
+  <div className="wizard-progress" role="tablist" aria-label={t(lang,"pc1848d60","خطوات النموذج")}>
    {[1,2,3].map(n=>{
-    const labels=['الهوية','الحدود','التفاصيل'];
+    const labels=[t(lang,"pa4c4fed3","الهوية"),t(lang,"p64c11d68","الحدود"),t(lang,"pb2959a33","التفاصيل")];
     const done=n<step;
     const active=n===step;
     return <button key={n} type="button" role="tab" aria-selected={active} className={'wizard-step-dot'+(active?' active':'')+(done?' done':'')} onClick={()=>{if(n<step)setStep(n)}}>
@@ -58,46 +58,46 @@ export default function TaskFormWizard({
    {step===1&&<div className="wizard-step-content">
     <div className="programlinkfield">
      <div className="formgrid">
-      <label>الطائرة<select required value={form.aircraftId||''} onChange={e=>setForm({...form,aircraftId:e.target.value,programRevisionId:'',programTaskCode:'',programSnapshot:undefined})}><option value="">اختر الطائرة</option>{aircraft.filter((a:any)=>aircraftPlanningReady(a.data)||a.id===form.aircraftId).map((a:any)=><option key={a.id} value={a.id} disabled={!aircraftPlanningReady(a.data)}>{a.data.name}{aircraftPlanningReady(a.data)?'':' — تحتاج تحقق'}</option>)}</select></label>
-      <label>إصدار برنامج الصيانة<select value={form.programRevisionId||''} onChange={e=>setForm({...form,programRevisionId:e.target.value,programTaskCode:'',programSnapshot:undefined})}><option value="">{form.aircraftId?'مهمة مستقلة — دون ربط برنامج':'مهمة مستقلة — اختر الطائرة أولًا'}</option>{programs.filter((p:any)=>(p.state==='approved'||p.id===form.programRevisionId)&&p.data.aircraftIds.includes(form.aircraftId)).map((p:any)=><option key={p.id} value={p.id}>{p.code} / Rev {p.revision}{p.state==='superseded'?' — سابق':''}</option>)}</select></label>
+      <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId||''} onChange={e=>setForm({...form,aircraftId:e.target.value,programRevisionId:'',programTaskCode:'',programSnapshot:undefined})}><option value="">{t(lang,"p8f90a9f0","اختر الطائرة")}</option>{aircraft.filter((a:any)=>aircraftPlanningReady(a.data)||a.id===form.aircraftId).map((a:any)=><option key={a.id} value={a.id} disabled={!aircraftPlanningReady(a.data)}>{a.data.name}{aircraftPlanningReady(a.data)?'':t(lang,"p587fc7d4"," — تحتاج تحقق")}</option>)}</select></label>
+      <label>{t(lang,"p2fdbf4e1","إصدار برنامج الصيانة")}<select value={form.programRevisionId||''} onChange={e=>setForm({...form,programRevisionId:e.target.value,programTaskCode:'',programSnapshot:undefined})}><option value="">{form.aircraftId?t(lang,"p885b7b1b","مهمة مستقلة — دون ربط برنامج"):t(lang,"p7977b821","مهمة مستقلة — اختر الطائرة أولًا")}</option>{programs.filter((p:any)=>(p.state==='approved'||p.id===form.programRevisionId)&&p.data.aircraftIds.includes(form.aircraftId)).map((p:any)=><option key={p.id} value={p.id}>{p.code} / Rev {p.revision}{p.state==='superseded'?t(lang,"p355eb0f3"," — سابق"):''}</option>)}</select></label>
       {form.programRevisionId&&<div className="task-picker-full"><ProgramDefinitionPicker programId={form.programRevisionId} aircraftId={form.aircraftId} value={form.programTaskCode} onChange={(t:any)=>setForm({...form,programTaskCode:t?.code||'',name:t?.title||form.name,reference:t?.reference||form.reference})}/></div>}
      </div>
-     <p className="hint">اختر الطائرة أولًا؛ تظهر الإصدارات المعتمدة المنطبقة عليها أعلاه. تُحفظ نسخة مرجعية مع المهمة، وتُدخل تفاصيل المهمة وحدود استحقاقها في الخطوة التالية.</p>
+     <p className="hint">{t(lang,"p675ec3ba","اختر الطائرة أولًا؛ تظهر الإصدارات المعتمدة المنطبقة عليها أعلاه. تُحفظ نسخة مرجعية مع المهمة، وتُدخل تفاصيل المهمة وحدود استحقاقها في الخطوة التالية.")}</p>
      {(()=>{const p=programs.find((p:any)=>p.id===form.programRevisionId);const t=p?.data.tasks.find((t:any)=>t.code===form.programTaskCode);return t?<p className="hint">الفحص الأول: {describeLimit(t.first)} · التكرار: {describeLimit(t.repeat)}</p>:null})()}
     </div>
     <div className="formgrid">
-     {input('name','اسم المهمة','text',true)}
-     {input('reference','مرجع المهمة / MPD','text',false,{readOnly:readOnlyName})}
+     {input('name',t(lang,"p2879b042","اسم المهمة"),'text',true)}
+     {input('reference',t(lang,"p5f2856ca","مرجع المهمة / MPD"),'text',false,{readOnly:readOnlyName})}
     </div>
-    {!step1Valid&&<p className="hint error-text" role="alert">اختر طائرة للمتابعة.</p>}
+    {!step1Valid&&<p className="hint error-text" role="alert">{t(lang,"p37315ef9","اختر طائرة للمتابعة.")}</p>}
    </div>}
 
    {step===2&&<div className="wizard-step-content">
-     {form.schedule&&<div className="notice" role="status">هذه مهمة آلية محفوظة. استخدم «الاستحقاق والتنفيذ»؛ الحدود لا تقبل التعديل المباشر.</div>}
+     {form.schedule&&<div className="notice" role="status">{t(lang,"p05b3e3df","هذه مهمة آلية محفوظة. استخدم «الاستحقاق والتنفيذ»؛ الحدود لا تقبل التعديل المباشر.")}</div>}
      <div className="formgrid">
-      {input('date','حد الاستحقاق بالتاريخ','date',false)}
-      {input('hours','حد إجمالي الساعات FH','number',false,{readOnly:readOnlyCounters})}
-      {input('cycles','حد إجمالي الدورات FC','number',false,{readOnly:readOnlyCounters})}
-      <label style={{order:order('status')}}>الحالة<select value={form.status||'open'} onChange={e=>change('status',e.target.value)}><option value="open">مفتوح</option><option disabled value="closed">مغلق — تسجيل تجريبي</option></select></label>
+      {input('date',t(lang,"p928b6aa9","حد الاستحقاق بالتاريخ"),'date',false)}
+      {input('hours',t(lang,"p9f59691e","حد إجمالي الساعات FH"),'number',false,{readOnly:readOnlyCounters})}
+      {input('cycles',t(lang,"p18fc4c14","حد إجمالي الدورات FC"),'number',false,{readOnly:readOnlyCounters})}
+      <label style={{order:order('status')}}>{t(lang,"pd6370401","الحالة")}<select value={form.status||'open'} onChange={e=>change('status',e.target.value)}><option value="open">{t(lang,"p85e181e2","مفتوح")}</option><option disabled value="closed">{t(lang,"pa75eb986","مغلق — تسجيل تجريبي")}</option></select></label>
      </div>
-     <p className="hint">هذه حدود يدوية مطلقة. لتفعيل التكرار افتح «الاستحقاق والتنفيذ» وهيئ الحساب الآلي.</p>
-     {readOnlyCounters&&<p className="hint"><Lock size={11} style={{display:'inline',verticalAlign:'-1px'}}/> الحدود مقفلة لأن المهمة آلية أو مرتبطة برصيد محفوظ.</p>}
+     <p className="hint">{t(lang,"p8b26c8cf","هذه حدود يدوية مطلقة. لتفعيل التكرار افتح «الاستحقاق والتنفيذ» وهيئ الحساب الآلي.")}</p>
+     {readOnlyCounters&&<p className="hint"><Lock size={11} style={{display:'inline',verticalAlign:'-1px'}}/> {t(lang,"p23cb3ad1","الحدود مقفلة لأن المهمة آلية أو مرتبطة برصيد محفوظ.")}</p>}
    </div>}
 
    {step===3&&<div className="wizard-step-content">
-    <label className="task-form-full" style={{order:1001}}>ملاحظة إدارية اختيارية<textarea maxLength={2000} value={form.administrativeNote||''} onChange={e=>change('administrativeNote',e.target.value)}/></label>
+    <label className="task-form-full" style={{order:1001}}>{t(lang,"p437d2a5a","ملاحظة إدارية اختيارية")}<textarea maxLength={2000} value={form.administrativeNote||''} onChange={e=>change('administrativeNote',e.target.value)}/></label>
     <CustomFields allowIncomplete={false} fields={fields} entity="task" data={form} onChange={setForm} order={layoutOrder} previous={undefined}/>
-    {formError&&<div className="aircraft-save-error" role="alert"><strong>تعذّر حفظ المهمة</strong><p>{formError}</p></div>}
+    {formError&&<div className="aircraft-save-error" role="alert"><strong>{t(lang,"p13adc6aa","تعذّر حفظ المهمة")}</strong><p>{formError}</p></div>}
    </div>}
   </div>
 
   {/* Navigation */}
   <div className="wizard-nav">
-   {step>1&&<button type="button" className="secondary" onClick={()=>setStep(step-1)}><ChevronRight size={14}/> السابق</button>}
+   {step>1&&<button type="button" className="secondary" onClick={()=>setStep(step-1)}><ChevronRight size={14}/> {t(lang,"pf533ebab","السابق")}</button>}
    <span className="wizard-step-counter">خطوة {step} من {total}</span>
    {step<total?(
-     <button type="button" className="primary" disabled={!canProceed} onClick={()=>setStep(step+1)}>التالي <ChevronLeft size={14}/></button>
-   ):(<button type="submit" className="primary" disabled={saving}>{saving?'جارٍ الحفظ…':'حفظ البيانات'}</button>)}
+     <button type="button" className="primary" disabled={!canProceed} onClick={()=>setStep(step+1)}>{t(lang,"p2fa61978","التالي")} <ChevronLeft size={14}/></button>
+   ):(<button type="submit" className="primary" disabled={saving}>{saving?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p15e3b1e5","حفظ البيانات")}</button>)}
   </div>
  </div>;
  }
