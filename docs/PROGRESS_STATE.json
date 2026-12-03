@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T00:00:00.000Z",
+ "updatedAt": "2026-12-04T00:10:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2815,6 +2815,17 @@
     "SW itself not executed in tests (IndexedDB); parity maintained by manual mirror."
    ],
    "nextAction": "Continue with user-directed work or deeper Tier 1 items."
+  },
+  {
+   "id": "offline-sync-sw-jsdom-2026-12-04",
+   "status": "passed",
+   "at": "2026-12-04T00:10:00.000Z",
+   "evidence": "tests/offline-sync-sw.integration.mjs 10 checks passed (jsdom + fake-indexeddb + real public/sw.js); tests/offline-sync.test.mjs 14 checks passed",
+   "delivered": "Added tests/offline-sync-sw.integration.mjs exercising the real service worker end-to-end via jsdom (runScripts dangerously) + fake-indexeddb: enqueue+GET_QUEUE, dedup, DRAIN success, 409-duplicate removal, 409 conflict, network retry, 4xx failed, 5xx retry, REMOVE, RETRY_ALL reset+drain. Dependencies: fake-indexeddb (dev).",
+   "notPerformed": [
+    "Background Sync API not available in jsdom; manual DRAIN covers drain path."
+   ],
+   "nextAction": "Continue with user-directed work."
   }
  ],
  "lastRecovery": {
