@@ -63,7 +63,7 @@ export default function TaskFormWizard({
       {form.programRevisionId&&<div className="task-picker-full"><ProgramDefinitionPicker programId={form.programRevisionId} aircraftId={form.aircraftId} value={form.programTaskCode} onChange={(t:any)=>setForm({...form,programTaskCode:t?.code||'',name:t?.title||form.name,reference:t?.reference||form.reference})}/></div>}
      </div>
      <p className="hint">{t(lang,"p675ec3ba","اختر الطائرة أولًا؛ تظهر الإصدارات المعتمدة المنطبقة عليها أعلاه. تُحفظ نسخة مرجعية مع المهمة، وتُدخل تفاصيل المهمة وحدود استحقاقها في الخطوة التالية.")}</p>
-     {(()=>{const p=programs.find((p:any)=>p.id===form.programRevisionId);const t=p?.data.tasks.find((t:any)=>t.code===form.programTaskCode);return t?<p className="hint">الفحص الأول: {describeLimit(t.first)} · التكرار: {describeLimit(t.repeat)}</p>:null})()}
+     {(()=>{const p=programs.find((p:any)=>p.id===form.programRevisionId);const t=p?.data.tasks.find((t:any)=>t.code===form.programTaskCode);return t?<p className="hint">{t(lang,"p25af91ec","الفحص الأول: {a} · التكرار: {b}",{a:describeLimit(t.first),b:describeLimit(t.repeat)})}</p>:null})()}
     </div>
     <div className="formgrid">
      {input('name',t(lang,"p2879b042","اسم المهمة"),'text',true)}
@@ -94,7 +94,7 @@ export default function TaskFormWizard({
   {/* Navigation */}
   <div className="wizard-nav">
    {step>1&&<button type="button" className="secondary" onClick={()=>setStep(step-1)}><ChevronRight size={14}/> {t(lang,"pf533ebab","السابق")}</button>}
-   <span className="wizard-step-counter">خطوة {step} من {total}</span>
+   <span className="wizard-step-counter">{t(lang,"p05f5311c","خطوة {a} من {b}",{a:step,b:total})}</span>
    {step<total?(
      <button type="button" className="primary" disabled={!canProceed} onClick={()=>setStep(step+1)}>{t(lang,"p2fa61978","التالي")} <ChevronLeft size={14}/></button>
    ):(<button type="submit" className="primary" disabled={saving}>{saving?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p15e3b1e5","حفظ البيانات")}</button>)}

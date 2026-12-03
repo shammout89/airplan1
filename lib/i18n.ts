@@ -1,4 +1,4 @@
-import { phraseEn } from './i18n-phrases';
+import { phraseEn, phraseBySource } from './i18n-phrases';
 
 export type Lang = 'ar' | 'en';
 
@@ -12,6 +12,30 @@ export const LANGUAGES: { code: Lang; label: string }[] = [
 export const translations: Record<Lang, Record<string, string>> = {
   ar: {
     'lang.label': 'اللغة',
+    'section.dashboard': 'لوحة القيادة',
+    'section.fleet': 'الأسطول',
+    'section.plan': 'خطة الصيانة',
+    'section.execution': 'التنفيذ والجودة',
+    'section.resources': 'الموارد والوثائق',
+    'section.reports': 'التقارير والمتابعة',
+    'section.integrations': 'التكاملات',
+    'section.settings': 'الإعدادات',
+    'set.company.title': 'بيانات الشركة وبدء الاستخدام',
+    'set.company.desc': 'تعريف الشركة وخطوات تجهيز الفريق والأسطول وبرامج الصيانة والتحقق من التشغيل.',
+    'set.policy.title': 'سياسة الاعتماد',
+    'set.policy.desc': 'مسارا اعتماد التخطيط حسب نوع التغيير، مع حفظ سياسة كل طلب وسجل القرارات.',
+    'set.catalog.title': 'البيانات الأساسية للطائرات',
+    'set.catalog.desc': 'الشركات المصنّعة وعائلات الطراز والطرازات الدقيقة وبلدان التسجيل والجهات الرقابية.',
+    'set.ingest.title': 'استقبال OOOI',
+    'set.ingest.desc': 'رموز استقبال آمنة من بوابات ACARS وقمرة القيادة، ونطاق الرسائل المقبولة.',
+    'set.field.title': 'تهيئة النظام',
+    'set.field.desc': 'الحقول والنماذج وسياسات المراجعة والتنبيهات والتقارير والمطارات والجهات المصدرة للتوجيهات.',
+    'set.team.title': 'المستخدمون والصلاحيات',
+    'set.team.desc': 'إنشاء المستخدمين وإدارة حساباتهم وأدوارهم وحالة وصولهم والتفويضات.',
+    'set.audit.title': 'سجل التغييرات',
+    'set.audit.desc': 'مراجعة الإضافات والتعديلات والجهة التي نفذتها.',
+    'set.recovery.title': 'النسخ والاستعادة',
+    'set.recovery.desc': 'النسخ والتحقق والتعافي وإدارة نافذة الصيانة.',
     'nav.dashboard': 'نظرة عامة',
     'nav.aircraft': 'الأسطول',
     'nav.task': 'خطة الصيانة',
@@ -681,6 +705,30 @@ export const translations: Record<Lang, Record<string, string>> = {
     'sv.cancelReason': "Cancellation reason",
     'sv.confirmCancel': "Confirm cancellation",
     'lang.label': 'Language',
+    'section.dashboard': 'Dashboard',
+    'section.fleet': 'Fleet',
+    'section.plan': 'Maintenance Plan',
+    'section.execution': 'Execution & Quality',
+    'section.resources': 'Resources & Documents',
+    'section.reports': 'Reports & Follow-up',
+    'section.integrations': 'Integrations',
+    'section.settings': 'Settings',
+    'set.company.title': 'Company details & onboarding',
+    'set.company.desc': 'Define the company and the steps that prepare the team, the fleet, the maintenance programs and operating readiness.',
+    'set.policy.title': 'Approval policy',
+    'set.policy.desc': 'The two planning approval paths by change type, saving each request policy and the decision log.',
+    'set.catalog.title': 'Aircraft master data',
+    'set.catalog.desc': 'Manufacturers, model families, exact models, registration countries and regulators.',
+    'set.ingest.title': 'OOOI ingest',
+    'set.ingest.desc': 'Secure ingest tokens from ACARS and cockpit gateways, and the accepted message range.',
+    'set.field.title': 'System setup',
+    'set.field.desc': 'Fields and forms, review and alert policies, reports, airports and directive source authorities.',
+    'set.team.title': 'Users & permissions',
+    'set.team.desc': 'Create users and manage their accounts, roles, access state and delegations.',
+    'set.audit.title': 'Change log',
+    'set.audit.desc': 'Review additions and edits and who made them.',
+    'set.recovery.title': 'Backup & restore',
+    'set.recovery.desc': 'Backups, verification, recovery and the maintenance window.',
     'nav.dashboard': 'Overview',
     'nav.aircraft': 'Fleet',
     'nav.task': 'Maintenance Plan',
@@ -1054,10 +1102,38 @@ export function stateLabel(lang: Lang, key: string): string {
   return t(lang, 'state.' + key, key);
 }
 
-export function t(lang: Lang, key: string, fallback?: string, vars?: Record<string, string | number>): string {
-  let text = translations[lang]?.[key] ?? (lang === 'en' ? phraseEn[key] : undefined) ?? translations.ar?.[key] ?? fallback ?? key;
+export function sectionLabel(lang: Lang, id: string): string {
+  return t(lang, 'section.' + id, id);
+}
+
+export function settingsTitle(lang: Lang, id: string): string {
+  return t(lang, 'set.' + id + '.title', id);
+}
+
+export function settingsDescription(lang: Lang, id: string): string {
+  return t(lang, 'set.' + id + '.desc', '');
+}
+
+// Translates a sentence produced outside the components (lib/ domain labels and
+// validation messages) using the same source table as the wrapped call sites.
+export function tr(lang: Lang, text: string): string {
+  if (lang !== 'en' || !text) return text;
+  return phraseBySource[text] ?? text;
+}
+
+// JSX rendered null/undefined/booleans as nothing; keep that when a value is
+// interpolated into a sentence.
+function textOf(value: unknown): string {
+  return value === null || value === undefined || typeof value === 'boolean' ? '' : String(value);
+}
+
+export function t(lang: Lang, key: string, fallback?: string, vars?: Record<string, unknown>): string {
+  const english = lang === 'en'
+    ? phraseEn[key] ?? (fallback ? phraseBySource[fallback] : undefined) ?? (key in phraseBySource ? phraseBySource[key] : undefined)
+    : undefined;
+  let text = translations[lang]?.[key] ?? english ?? translations.ar?.[key] ?? fallback ?? key;
   if (vars) {
-    for (const name of Object.keys(vars)) text = text.split('{' + name + '}').join(String(vars[name]));
+    for (const name of Object.keys(vars)) text = text.split('{' + name + '}').join(textOf(vars[name]));
   }
   return text;
 }

@@ -84,7 +84,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
     <option value="all">{t(lang,'el.allAircraft','كل الطائرات')}</option>
     {aircraftWithExec.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}
    </select>}
-   <span>{filtered.length} من {entries.length}</span>
+   <span>{filtered.length}  {t(lang,"p84d28ac9","من {a}",{a:entries.length})}</span>
   </div>
 
   {/* Table */}
@@ -96,7 +96,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
      return <tr key={e.id}>
       <td><strong>{task?.data?.name||'—'}</strong><small>{plane?.data?.name||'—'}</small></td>
       <td>{e.data.date}<small>FH {e.data.hours} · FC {e.data.cycles}</small></td>
-      <td>{e.data.reference}<small>{e.data.performedBy}</small>{e.correctionId&&<span className="autotag">تنفيذ مصحح — {t(lang,'el.originalPreserved','الأصل محفوظ')}</span>}</td>
+      <td>{e.data.reference}<small>{e.data.performedBy}</small>{e.correctionId&&<span className="autotag">{t(lang,"pbfd44a3d","تنفيذ مصحح — {a}",{a:t(lang,'el.originalPreserved','الأصل محفوظ')})}</span>}</td>
       <td><span className={'badge '+(e.state==='approved'?'ok':'soon')}>{executionStates[e.state]}</span></td>
       <td><button type="button" className="link" onClick={()=>onShowExecution(e.task_id)}>{t(lang,'el.viewRecord','عرض السجل ↖')}</button></td>
      </tr>;

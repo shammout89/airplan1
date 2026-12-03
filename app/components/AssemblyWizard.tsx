@@ -80,7 +80,7 @@ export default function AssemblyWizard({
  const stepLabels=(lang:any):any=>([t(lang,"pc1e06592","العملية والمكوّن"),t(lang,"p97e4b19c","الهدف والموضع"),t(lang,"p82bdc655","المرجع والتأكيد")]);
 
  return <div className="overlay"><section className="modal assembly-wizard" role="dialog" aria-modal="true" aria-label={t(lang,"p8d7e3775","تكوين تجميعة")}>
-  <div className="sectionhead"><h2>{isEdit?t(lang,"pb4f76c3a","تعديل"):t(lang,"p4394417c","تكوين")} تجميعة</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
+  <div className="sectionhead"><h2>{isEdit?t(lang,"pb4f76c3a","تعديل"):t(lang,"p4394417c","تكوين")}  {t(lang,"pf9d06b19","تجميعة")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
 
   {/* Progress indicator */}
   <div className="wizard-progress">
@@ -119,9 +119,9 @@ export default function AssemblyWizard({
      </div>
      {selectedComponent.life&&!selectedComponent.error&&<div className="assembly-status-life">
       <span>TSN: {selectedComponent.life.hours} FH / {selectedComponent.life.cycles} FC</span>
-      {selectedComponent.life.leftHours!==null&&<span>متبقي: {selectedComponent.life.leftHours} FH</span>}
-      {selectedComponent.life.leftCycles!==null&&<span>متبقي: {selectedComponent.life.leftCycles} FC</span>}
-      {selectedComponent.data.assembly&&<small className="hint">⚠ مركّب حالياً في: {data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code} / {selectedComponent.data.assembly.position}</small>}
+      {selectedComponent.life.leftHours!==null&&<span>{t(lang,"pe60fb0b5","متبقي: {a} FH",{a:selectedComponent.life.leftHours})}</span>}
+      {selectedComponent.life.leftCycles!==null&&<span>{t(lang,"pa2c0929a","متبقي: {a} FC",{a:selectedComponent.life.leftCycles})}</span>}
+      {selectedComponent.data.assembly&&<small className="hint">{t(lang,"p4f7b36aa","⚠ مركّب حالياً في: {a} / {b}",{a:data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code,b:selectedComponent.data.assembly.position})}</small>}
       {!selectedComponent.data.assembly&&!selectedComponent.data.installation&&<small className="hint">📍 {selectedComponent.data.location||t(lang,"pe0c5992c","مخزن")}</small>}
      </div>}
      {llpWarning&&<div className="assembly-llp-warning"><AlertTriangle size={14}/> {t(lang,"pfc29d8d3","تحذير: هذا المكوّن منتهي العمر — لا يمكن تركيبه. حدّد حالة «حجر» أو «مستبعد» بدلاً من التركيب.")}</div>}
@@ -153,7 +153,7 @@ export default function AssemblyWizard({
      {selectedParent&&parentCounters&&<div className="assembly-parent-counters">
       <strong>{t(lang,"p260b8b18","عدّادات التجميعة الأم:")}</strong>
       <span>FH {parentCounters.hours} / FC {parentCounters.cycles}</span>
-      {selectedParent.data.installation&&<small>على الطائرة: {data.aircraft.find((a:any)=>a.id===selectedParent.data.installation.aircraftId)?.data.name||'—'}</small>}
+      {selectedParent.data.installation&&<small>{t(lang,"p3297c67b","على الطائرة: {a}",{a:data.aircraft.find((a:any)=>a.id===selectedParent.data.installation.aircraftId)?.data.name||'—'})}</small>}
      </div>}
 
      {/* Custom position input */}
@@ -161,7 +161,7 @@ export default function AssemblyWizard({
 
      {/* Occupied positions list */}
      {selectedParent&&<div className="assembly-positions-list">
-      <small className="hint">المواضع المشغولة في {selectedParent.code}:</small>
+      <small className="hint">{t(lang,"peb1ea002","المواضع المشغولة في {a}:",{a:selectedParent.code})}</small>
       {[...occupiedPositions].map((pos:string)=><span key={pos} className="position-chip occupied">{pos}</span>)}
       {!occupiedPositions.size&&<small className="hint">{t(lang,"pe80874c3","لا توجد مواضع مشغولة — التجميعة فارغة.")}</small>}
      </div>}
@@ -180,7 +180,7 @@ export default function AssemblyWizard({
      {selectedComponent?.data.assembly&&<div className="assembly-current-info">
       <strong>{t(lang,"p806021dd","الموضع الحالي:")}</strong>
       <span>{selectedComponent.data.assembly.position}</span>
-      <small>في: {data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code}</small>
+      <small>{t(lang,"pfae6cd86","في: {a}",{a:data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code})}</small>
      </div>}
     </>}
 
@@ -230,7 +230,7 @@ export default function AssemblyWizard({
    {/* Navigation */}
    <div className="wizard-nav">
     {step>1&&<button type="button" className="secondary" onClick={prev}><ChevronRight size={14}/> {t(lang,"pf533ebab","السابق")}</button>}
-    <span className="wizard-step-counter">خطوة {step} من {total}</span>
+    <span className="wizard-step-counter">{t(lang,"p05f5311c","خطوة {a} من {b}",{a:step,b:total})}</span>
     {step<total?(
      <button type="button" className="primary" disabled={busy||(step===1&&!step1Valid)||(step===2&&!step2Valid)} onClick={next}>{t(lang,"p2fa61978","التالي")} <ChevronLeft size={14}/></button>
     ):(

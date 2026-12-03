@@ -16,6 +16,7 @@
     "check:consistency": "node scripts/check-consistency.mjs",
     "check:tokens": "node scripts/design-tokens.mjs",
     "check:a11y": "node scripts/a11y-audit.mjs",
+    "test:i18n": "node tests/i18n-english.test.mjs",
     "api:spec": "node scripts/api-spec.mjs --write",
     "check:api-spec": "node scripts/api-spec.mjs",
     "sbom": "node scripts/sbom.mjs --write",

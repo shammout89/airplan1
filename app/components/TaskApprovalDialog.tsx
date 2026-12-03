@@ -68,15 +68,15 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
    <h3>{task.name}</h3>
    <p>{taskReviewLabel(task)} · {approvalModes[mode as keyof typeof approvalModes]}</p>
    {guide&&<TaskLifecycleBar guide={guide} compact/>}
-   <p>نوع التغيير: {w?.risk==='routine'?t(lang,"pa21c4db4","إداري"):t(lang,"p47f1d423","إنشاء / تعديل فني")} · إصدار السياسة: <code>{w?.settingId||t(lang,"p79bb02a2","سياسة تاريخية محفوظة")}</code></p>
-   {w&&<p>مرجع الإجراء: {w.policy.procedureReference||t(lang,"pa127fcd2","السياسة الافتراضية")} · معرف الطلب: <code>{w.requestId}</code></p>}
-   {task.planningApprovalOrigin&&<p className="notice" role="status">اعتماد ناتج عن إجراء مستقل موثق: {task.planningApprovalOrigin.type==='opening_status'?t(lang,"p05a9e00f","حالة افتتاحية"):t(lang,"p93f02e4e","إنجاز معتمد وإعادة حساب آلية")} · <code>{task.planningApprovalOrigin.id}</code></p>}
+   <p>{t(lang,"p111ae14a","نوع التغيير: {a} · إصدار السياسة:",{a:w?.risk==='routine'?t(lang,"pa21c4db4","إداري"):t(lang,"p47f1d423","إنشاء / تعديل فني")})} <code>{w?.settingId||t(lang,"p79bb02a2","سياسة تاريخية محفوظة")}</code></p>
+   {w&&<p>{t(lang,"p4629e322","مرجع الإجراء: {a} · معرف الطلب:",{a:w.policy.procedureReference||t(lang,"pa127fcd2","السياسة الافتراضية")})} <code>{w.requestId}</code></p>}
+   {task.planningApprovalOrigin&&<p className="notice" role="status">{t(lang,"pb88a96d5","اعتماد ناتج عن إجراء مستقل موثق: {a} ·",{a:task.planningApprovalOrigin.type==='opening_status'?t(lang,"p05a9e00f","حالة افتتاحية"):t(lang,"p93f02e4e","إنجاز معتمد وإعادة حساب آلية")})} <code>{task.planningApprovalOrigin.id}</code></p>}
    {view.legacy&&!task.planningApprovalOrigin&&<p className="notice" role="status">{t(lang,"pba7d1377","سجل سابق للتحديث؛ يحتفظ بمسار المراجعة والاعتماد المستقلين.")}</p>}
 
    <dl className="task-approval-facts"><dt>{t(lang,"pbd1c8c01","الطائرة")}</dt><dd>{view.aircraft?.data.name||task.aircraftId}</dd><dt>{t(lang,"p240a43ff","رصيد الطائرة الحالي")}</dt><dd>FH {view.aircraft?.data.hours??t(lang,"p217215b7","غير مسجل")} · FC {view.aircraft?.data.cycles??t(lang,"p217215b7","غير مسجل")}</dd><dt>{t(lang,"pb06373d8","مصدر الرصيد")}</dt><dd>{view.aircraft?.data.counterSource||t(lang,"p217215b7","غير مسجل")} · {view.aircraft?.data.counterAsOf||''}</dd><dt>{t(lang,"pd437068d","مرجع المهمة")}</dt><dd>{task.reference}</dd><dt>{t(lang,"p508d1244","حد FH")}</dt><dd>{task.hours===''?t(lang,"pb2c702e7","غير محدد"):task.hours}</dd><dt>{t(lang,"p0f0e1679","حد FC")}</dt><dd>{task.cycles===''?t(lang,"pb2c702e7","غير محدد"):task.cycles}</dd><dt>{t(lang,"pa9ff9f62","حد التاريخ")}</dt><dd>{task.date||t(lang,"pb2c702e7","غير محدد")}</dd><dt>{t(lang,"p5843c8aa","المعدّون / المرسل")}</dt><dd>{[...new Set([...(w?.contributors||[]),task.modifiedBy,task.submittedBy].filter(Boolean))].map((u:any)=>person(u)).join(t(lang,"p8715d7bc","، "))}</dd></dl>
 
-   {task.administrativeNote&&<p>ملاحظة إدارية: {task.administrativeNote}</p>}
-   {w?.decision?.combined&&<p className="notice" role="status">مراجعة واعتماد بواسطة معتمد مستقل واحد: {person(w.decision.actorId)}. نتيجة المراجعة: {w.decision.note}</p>}
+   {task.administrativeNote&&<p>{t(lang,"p35dee716","ملاحظة إدارية: {a}",{a:task.administrativeNote})}</p>}
+   {w?.decision?.combined&&<p className="notice" role="status">{t(lang,"p2d9b3ea7","مراجعة واعتماد بواسطة معتمد مستقل واحد: {a}. نتيجة المراجعة: {b}",{a:person(w.decision.actorId),b:w.decision.note})}</p>}
    {isContributor&&['submitted','reviewed'].includes(state)&&<p className="hint">{t(lang,"p49e4c966","ساهمت في إعداد هذا الطلب أو إرساله؛ يلزم مراجع ومعتمد مستقلان عنك بحسب مساره.")}</p>}
 
    {actions.length>0&&<div className="actions">{actions.map(([value,label]:any)=><button type="button" className={action===value?'primary':'secondary'} key={value} disabled={busy} onClick={()=>{setAction(value);setError('');setMessage('')}}>{label}</button>)}</div>}
@@ -100,23 +100,23 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
   {/* ---------- Evidence tab ---------- */}
   {activeTab==='evidence'&&(<>
    <h3>{t(lang,"pf41aa674","المستندات المنشورة المرتبطة")}</h3>
-   {view.evidence?.length?view.evidence.map((e:any)=><p key={e.versionId}><a href={'/api/documents?version='+encodeURIComponent(e.versionId)} target="_blank" rel="noreferrer">{e.fileName} · الإصدار {e.revision}</a> · <code>{e.digest}</code></p>):<p>{t(lang,"p02596d89","لا توجد مستندات منشورة مرتبطة بالمهمة.")}</p>}
+   {view.evidence?.length?view.evidence.map((e:any)=><p key={e.versionId}><a href={'/api/documents?version='+encodeURIComponent(e.versionId)} target="_blank" rel="noreferrer">{e.fileName}  {t(lang,"p940ccf47","· الإصدار {a}",{a:e.revision})}</a> · <code>{e.digest}</code></p>):<p>{t(lang,"p02596d89","لا توجد مستندات منشورة مرتبطة بالمهمة.")}</p>}
 
    <h3>{t(lang,"p2e19a09f","تفاصيل التعريف ومصدر الحدود")}</h3>
    <details><summary>{t(lang,"p3cc15bdc","عرض تفاصيل البرنامج والمرجع والحقول المخصصة")}</summary>
-    <p>البرنامج: {task.programSnapshot?task.programSnapshot.programCode+' / '+task.programSnapshot.revision+' / '+task.programSnapshot.taskCode:t(lang,"p25867a49","تعريف يدوي")}</p>
-    <p>مرجع المصدر: {task.programSnapshot?.sourceReference||task.reference} · الإصدار: {task.programSnapshot?.sourceRevision||t(lang,"pb2c702e7","غير محدد")}</p>
+    <p>{t(lang,"pc62d441a","البرنامج: {a}",{a:task.programSnapshot?task.programSnapshot.programCode+' / '+task.programSnapshot.revision+' / '+task.programSnapshot.taskCode:t(lang,"p25867a49","تعريف يدوي")})}</p>
+    <p>{t(lang,"p02c4212d","مرجع المصدر: {a} · الإصدار: {b}",{a:task.programSnapshot?.sourceReference||task.reference,b:task.programSnapshot?.sourceRevision||t(lang,"pb2c702e7","غير محدد")})}</p>
     {Object.keys(task.custom||{}).length>0&&<pre>{JSON.stringify(task.custom,null,2)}</pre>}
     <p>{t(lang,"p0ad0941d","مرجع الرصيد والمراجع المنشورة: راجع بطاقة الطائرة ومكتبة الوثائق المرتبطة قبل القرار.")}</p>
    </details>
-   {task.administrativeNote&&<p>ملاحظة إدارية: {task.administrativeNote}</p>}
+   {task.administrativeNote&&<p>{t(lang,"p35dee716","ملاحظة إدارية: {a}",{a:task.administrativeNote})}</p>}
   </>)}
 
   {/* ---------- Log tab ---------- */}
   {activeTab==='log'&&(<>
    <h3>{t(lang,"pa28aa5de","تاريخ الطلبات والقرارات")}</h3>
-   <p className="hint">آخر {view.events?.length||0} من {(view.totalEvents??view.events?.length??0)||0} حدث. الأدوار المسجلة هي الأدوار وقت القرار.</p>
-   {view.events?.map((event:any)=>{const ev=event.taskEvent;return <details key={event.id}><summary>{ev?'#'+ev.sequence+' · '+(eventLabels(lang)[ev.event]||ev.event):t(lang,"p3006be3d","سياسة إرسال تاريخية")} · {new Date(event.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</summary>{ev?<><p>{person(ev.actorId)} · {roleLabels[ev.actorRole]||ev.actorRole} · {approvalModes[ev.mode as keyof typeof approvalModes]}</p><p>{t(lang,"pa7d26d5f","معرف الطلب:")} <code>{ev.requestId}</code> {t(lang,"pc1e45878","· بصمة المحتوى:")} <code>{ev.contentHash||t(lang,"p46a54865","تاريخي")}</code></p><p>{ev.snapshot?.reference} · FH {ev.snapshot?.hours??'—'} · FC {ev.snapshot?.cycles??'—'} · {ev.snapshot?.date||t(lang,"p4d73525a","دون حد تاريخ")}</p>{ev.snapshot?.taskApproval?.decision?.combined&&<p>مراجعة واعتماد مدمجان: {ev.snapshot.taskApproval.decision.note}</p>}{ev.reason&&<p>سبب الإعادة: {ev.reason}</p>}{ev.previousApproval&&<p>اعتماد سابق محفوظ: {person(ev.previousApproval.approvedBy)} · المراجع {person(ev.previousApproval.reviewedBy)} · المرجع {ev.previousApproval.reference}</p>}</>:<p>{t(lang,"pa9f9165c","الإصدار:")} <code>{event.settingId||t(lang,"p950962ab","الافتراضي")}</code></p>}</details>})||<p>{t(lang,"p5dfb61f5","لا يوجد سجل قرارات بعد.")}</p>}
+   <p className="hint">{t(lang,"p4a608e5b","آخر {a} من {b} حدث. الأدوار المسجلة هي الأدوار وقت القرار.",{a:view.events?.length||0,b:(view.totalEvents??view.events?.length??0)||0})}</p>
+   {view.events?.map((event:any)=>{const ev=event.taskEvent;return <details key={event.id}><summary>{ev?'#'+ev.sequence+' · '+(eventLabels(lang)[ev.event]||ev.event):t(lang,"p3006be3d","سياسة إرسال تاريخية")} · {new Date(event.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</summary>{ev?<><p>{person(ev.actorId)} · {roleLabels[ev.actorRole]||ev.actorRole} · {approvalModes[ev.mode as keyof typeof approvalModes]}</p><p>{t(lang,"pa7d26d5f","معرف الطلب:")} <code>{ev.requestId}</code> {t(lang,"pc1e45878","· بصمة المحتوى:")} <code>{ev.contentHash||t(lang,"p46a54865","تاريخي")}</code></p><p>{ev.snapshot?.reference} · FH {ev.snapshot?.hours??'—'} · FC {ev.snapshot?.cycles??'—'} · {ev.snapshot?.date||t(lang,"p4d73525a","دون حد تاريخ")}</p>{ev.snapshot?.taskApproval?.decision?.combined&&<p>{t(lang,"pea036948","مراجعة واعتماد مدمجان: {a}",{a:ev.snapshot.taskApproval.decision.note})}</p>}{ev.reason&&<p>{t(lang,"p3bb0d115","سبب الإعادة: {a}",{a:ev.reason})}</p>}{ev.previousApproval&&<p>{t(lang,"p474985ff","اعتماد سابق محفوظ: {a} · المراجع {b} · المرجع {c}",{a:person(ev.previousApproval.approvedBy),b:person(ev.previousApproval.reviewedBy),c:ev.previousApproval.reference})}</p>}</>:<p>{t(lang,"pa9f9165c","الإصدار:")} <code>{event.settingId||t(lang,"p950962ab","الافتراضي")}</code></p>}</details>})||<p>{t(lang,"p5dfb61f5","لا يوجد سجل قرارات بعد.")}</p>}
   </>)}
 
  </>}

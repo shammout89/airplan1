@@ -68,8 +68,8 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       <h3>{t(lang,"p8eb4581e","توقعات كل طائرة")}</h3>
       <div className="tablewrap"><table><thead><tr><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p8ce9ab61","الاستخدام")}</th><th>{t(lang,"p6c9a8c84","أحداث / ثقيل / مكونات")}</th><th>{t(lang,"p0be90459","ساعات العمل")}</th><th>{t(lang,"p4a66944f","أول فحص ثقيل")}</th><th>{t(lang,"p64f0bc05","أعلى شهر")}</th><th>{t(lang,"pbec5afa3","متأخرات")}</th></tr></thead><tbody>
         {sim.aircraft.map((row: any) => <tr key={row.aircraftId}>
-          <td><strong>{row.registration}</strong>{row.warnings.length ? <small><AlertTriangle size={12}/> {row.warnings.length} ملاحظة بيانات</small> : null}</td>
-          <td><small>{num(row.rates.hoursPerMonth, 1)} FH / {num(row.rates.cyclesPerMonth, 1)} FC شهريًا</small><small>{row.rates.source === 'flights' ? row.rates.sectors + t(lang,"p5dd94e5a"," قطاعًا مسجلًا") : t(lang,"p6dea9942","معدل سيناريو — لا سجل رحلات")}</small></td>
+          <td><strong>{row.registration}</strong>{row.warnings.length ? <small><AlertTriangle size={12}/> {row.warnings.length}  {t(lang,"p5733848a","ملاحظة بيانات")}</small> : null}</td>
+          <td><small>{num(row.rates.hoursPerMonth, 1)} FH / {num(row.rates.cyclesPerMonth, 1)}  {t(lang,"p118e77a3","FC شهريًا")}</small><small>{row.rates.source === 'flights' ? row.rates.sectors + t(lang,"p5dd94e5a"," قطاعًا مسجلًا") : t(lang,"p6dea9942","معدل سيناريو — لا سجل رحلات")}</small></td>
           <td>{num(row.events)} / {num(row.heavy)} / {num(row.components)}</td>
           <td><strong>{num(row.manHours)}</strong></td>
           <td className="mono">{row.firstHeavy || '—'}</td>
@@ -78,10 +78,10 @@ export default function FleetPlanning() {const {lang}=useLanguage();
         </tr>)}
       </tbody></table></div>
       {!sim.aircraft.length && <div className="empty">{t(lang,"p4e075990","لا طائرات ضمن النطاق.")}</div>}
-      {sim.warnings.length > 0 && <details className="simdefinitions"><summary>ملاحظات البيانات ({sim.warnings.length})</summary><ul className="simwarnings">{sim.warnings.map((warning: any, index: number) => <li key={index}>{warning.message}</li>)}</ul></details>}
+      {sim.warnings.length > 0 && <details className="simdefinitions"><summary>{t(lang,"p9212be77","ملاحظات البيانات ({a})",{a:sim.warnings.length})}</summary><ul className="simwarnings">{sim.warnings.map((warning: any, index: number) => <li key={index}>{warning.message}</li>)}</ul></details>}
     </>}
     {health && <>
-      <div className="sectionhead"><div><h2>الصحة التنبؤية — آخر {health.window.months} شهرًا</h2><p>{t(lang,"p24da9023","الدرجة من 0 إلى 100 تقيس ضغط الأعطال والاتجاه والاستهلاك والمهام المتأخرة؛ ليست بديلًا عن برنامج الاعتمادية المعتمد.")}</p></div><span className={'badge ' + (health.summary.belowThreshold ? 'soon' : 'ok')}><Activity size={13}/> {health.summary.belowThreshold} تحت حد {health.threshold}</span></div>
+      <div className="sectionhead"><div><h2>{t(lang,"p1490dff5","الصحة التنبؤية — آخر {a} شهرًا",{a:health.window.months})}</h2><p>{t(lang,"p24da9023","الدرجة من 0 إلى 100 تقيس ضغط الأعطال والاتجاه والاستهلاك والمهام المتأخرة؛ ليست بديلًا عن برنامج الاعتمادية المعتمد.")}</p></div><span className={'badge ' + (health.summary.belowThreshold ? 'soon' : 'ok')}><Activity size={13}/> {health.summary.belowThreshold}  {t(lang,"p7888839c","تحت حد {a}",{a:health.threshold})}</span></div>
       <div className="programmetrics">
         <div>{t(lang,"p9997700b","متوسط الدرجة")}<b>{num(health.summary.averageScore, 1)}</b></div>
         <div>{t(lang,"pa3cebb95","مستقرة")}<b>{num(health.summary.healthy)}</b></div>
@@ -91,17 +91,17 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       </div>
       <div className="tablewrap"><table><thead><tr><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p47e44452","الدرجة")}</th><th>{t(lang,"p4be9909d","معدل الأعطال")}</th><th>{t(lang,"p63db0822","الاتجاه")}</th><th>{t(lang,"pa036c9df","مفتوحة")}</th><th>{t(lang,"pa3b067fd","المكونات")}</th><th>{t(lang,"p385634c1","المهام")}</th><th>{t(lang,"p716242f8","التنبؤ")}</th></tr></thead><tbody>
         {health.aircraft.map((row: any) => <tr key={row.aircraftId}>
-          <td><strong>{row.registration}</strong><small>{num(row.hours)} FH · {num(row.sectors)} قطاعًا</small></td>
+          <td><strong>{row.registration}</strong><small>{num(row.hours)} FH · {num(row.sectors)}  {t(lang,"p8de521ca","قطاعًا")}</small></td>
           <td><span className={'badge ' + row.bandClass}>{row.score}</span><small>{row.bandLabel}</small></td>
           <td>{row.rate === null ? '—' : num(row.rate, 2) + ' / 1000 FH'}</td>
-          <td>{directionLabels(lang)[row.direction]}{row.rateSlope !== null ? <small>{row.rateSlope > 0 ? '+' : ''}{num(row.rateSlope, 2)} شهريًا</small> : null}</td>
+          <td>{directionLabels(lang)[row.direction]}{row.rateSlope !== null ? <small>{row.rateSlope > 0 ? '+' : ''}{num(row.rateSlope, 2)}  {t(lang,"p497e7eb7","شهريًا")}</small> : null}</td>
           <td>{num(row.openDefects)}</td>
           <td>{row.componentExposure === null ? '—' : num(row.componentExposure, 1) + '%'}</td>
-          <td>{row.overdueTasks ? <span className="badge overdue">{row.overdueTasks} متأخرة</span> : row.soonTasks ? <span className="badge soon">{row.soonTasks} قريبة</span> : '—'}</td>
-          <td>{row.projectedMonthsToThreshold ? <small>دون الحد خلال {row.projectedMonthsToThreshold} شهرًا</small> : row.score < health.threshold ? <small>{t(lang,"p548e44c5","تحت الحد الآن")}</small> : '—'}{row.drivers.length ? <small>أكبر عامل: {row.drivers[0].label}</small> : null}</td>
+          <td>{row.overdueTasks ? <span className="badge overdue">{row.overdueTasks}  {t(lang,"p80ec5732","متأخرة")}</span> : row.soonTasks ? <span className="badge soon">{row.soonTasks}  {t(lang,"pb18e26f3","قريبة")}</span> : '—'}</td>
+          <td>{row.projectedMonthsToThreshold ? <small>{t(lang,"p331f88bd","دون الحد خلال {a} شهرًا",{a:row.projectedMonthsToThreshold})}</small> : row.score < health.threshold ? <small>{t(lang,"p548e44c5","تحت الحد الآن")}</small> : '—'}{row.drivers.length ? <small>{t(lang,"pebf27a0a","أكبر عامل: {a}",{a:row.drivers[0].label})}</small> : null}</td>
         </tr>)}
       </tbody></table></div>
-      {health.dataQuality.length > 0 && <details className="simdefinitions"><summary>جودة البيانات ({health.dataQuality.length})</summary><ul className="simwarnings">{health.dataQuality.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></details>}
+      {health.dataQuality.length > 0 && <details className="simdefinitions"><summary>{t(lang,"p4bcb2083","جودة البيانات ({a})",{a:health.dataQuality.length})}</summary><ul className="simwarnings">{health.dataQuality.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></details>}
     </>}
     <details className="simdefinitions"><summary>{t(lang,"p9752629a","الافتراضات والتعريفات")}</summary><ul>
       <li>{sim?.definitions?.heavy || t(lang,"p07cbd51b","الفحص الثقيل: مهمة متكررة بفاصل 12 شهرًا أو 1000 FH/FC على الأقل.")}</li>

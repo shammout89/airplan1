@@ -2575,6 +2575,50 @@
       "delivered": "P1.2 D and E: the PostgreSQL schema now has a dump/restore drill (pg_dump --format=custom into a scratch database, pg_restore into a second database, per-table row count and content-digest comparison, and a corrupted dump that must fail) and row-level security (scope_isolation on all 24 workspace-scoped tables, FORCE ROW LEVEL SECURITY, a NOSUPERUSER NOBYPASSRLS application role, WITH CHECK on writes, and a session with no app.scope reading nothing).",
       "automatedChecks": "Both drills exit 0 against a real PostgreSQL 18.6 cluster and exit non-zero on mismatch; RLS assertions run as the application role, not as the owner.",
       "limitations": "Stage C (translating json_extract queries) remains open and is blocked by the documented decision that SQLite/D1 is the runtime: translating application SQL would break the shipped SQLite path, so it needs a dialect strategy first. The drills are not yet wired into CI (the workflow has no PostgreSQL service), and the temporary cluster runs with autovacuum disabled because this host kills background workers."
+    },
+    {
+      "id": "ui-english-navigation-and-phrase-table-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T14:30:00.000Z",
+      "evidence": "lib/i18n.ts, lib/i18n-phrases.ts, app/page.tsx, app/components/SettingsHub.tsx, tests/i18n-english.test.mjs, tools/extract_i18n_sources.py, tools/merge_phrases.py, tools/arabic_audit.py",
+      "environment": {
+        "runtime": "Next.js/Vinext build on Windows (Git Bash), Node 24",
+        "note": "no browser was opened; every claim below is a command result"
+      },
+      "commandsExecuted": [
+        "npx tsc --noEmit -> exit 0",
+        "npm run build -> Build complete",
+        "node tests/i18n-english.test.mjs -> 3518 wrapped strings resolve, navigation and settings resolve, 0 failures",
+        "python tools/merge_phrases.py -> todo: 2932 translated: 2932 missing: 0",
+        "python tools/arabic_audit.py -> files=43 hits=405 (remaining inline JSX sentences, not translated)"
+      ],
+      "delivered": "The reported defect is fixed at its cause: sidebar section titles, the header breadcrumb, the settings hub cards/breadcrumb and the settings descriptions no longer read Arabic constants from lib/sections-navigation.ts and lib/settings-navigation.ts; they resolve through section.<id>, set.<id>.title and set.<id>.desc in lib/i18n.ts. The English phrase table was the second cause: it held only 115 entries for ~2,900 wrapped call sites, so English mode fell back to Arabic. lib/i18n-phrases.ts now carries phraseBySource (2,932 Arabic source strings mapped to English) and t() consults it for both the key and the Arabic fallback; tr(lang,text) exposes the same table for text produced outside components. The nine Arabic fragments that bypassed translation in app/page.tsx (sidebar version label, restricted-scope notice, incomplete-aircraft notice, custom-field count, assigned-to-me toggle, bulk selection count, create-work-package button, pagination line, footer) are wrapped and translated.",
+      "automatedChecks": "tests/i18n-english.test.mjs bundles lib/i18n.ts with esbuild and asserts that every t(lang,key,'Arabic fallback') call site across app/, lib/ and components/ returns a string with no Arabic characters in English mode, that Arabic mode still returns Arabic (and p-keys keep their Arabic fallback), and that sectionLabel/settingsTitle/settingsDescription resolve in English and Arabic for all 8 sections and 8 settings screens.",
+      "limitations": "Not verified visually: no screen was opened in English, so longer English labels, overflow and RTL/LTR switching are unchecked. Arabic still appears in English mode in three places: (1) 405 inline JSX sentences with interpolated values across 43 components (measured by tools/arabic_audit.py; largest: AirworthinessDirectives 53, Planning 40, Leasing 38, Operations 21, TaskApprovalDialog 21, Reliability 19); the surrounding text in those components is translated, these fragments are not; (2) strings produced by lib/ domain helpers and API error messages, which take no language argument (tr() is ready for them, the sources are not yet in the table); (3) app/layout.tsx metadata stays bilingual by design.",
+      "nextStep": "Close the 405 inline JSX sentences screen by screen with tools/arabic_audit.py as the worklist, then add the lib/ and API message sources to phraseBySource and wrap their render points with tr(lang,...); afterwards open each screen in English in a browser to check layout before calling the English UI closed."
+    },
+    {
+      "id": "ui-english-inline-jsx-sentences-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T15:40:00.000Z",
+      "evidence": "app/**/*.tsx (43 components), lib/i18n.ts, lib/i18n-phrases.ts, tests/i18n-english.test.mjs, tools/wrap-jsx-arabic.mjs, tools/unwrap_string_vars.mjs, tools/list_missing_phrases.py, tools/merge_phrases.py, tools/arabic_audit.py",
+      "environment": {
+        "runtime": "Next.js/Vinext build on Windows (Git Bash), Node 24",
+        "note": "no browser was opened; every claim below is a command result"
+      },
+      "commandsExecuted": [
+        "node tools/wrap-jsx-arabic.mjs (all app/**/*.tsx) -> 262 replacements, 0 skipped",
+        "python tools/list_missing_phrases.py -> existing: 2932 sources: 3609 missing: 237",
+        "python tools/merge_phrases.py -> todo: 237 translated now: 237 table: 3169 missing: 0",
+        "npx tsc --noEmit -> exit 0",
+        "npm run build -> Build complete",
+        "node tests/i18n-english.test.mjs -> 3755 wrapped strings resolve, 0 failures, 0 placeholder mismatches",
+        "python tools/arabic_audit.py -> files=0 hits=0"
+      ],
+      "delivered": "The 405 inline Arabic JSX sentences are wrapped and translated. tools/wrap-jsx-arabic.mjs walks the TypeScript AST, groups each JSX text run with its adjacent {expressions}, and rewrites it to t(lang,\"p<hash>\",\"Arabic {a} {b}\",{a:expr,b:expr}); it stops at nested JSX, HTML entities and comments, so only rendered text is touched. 262 runs were rewritten across 43 components (the 405 raw hits were fragments of these runs). 237 new Arabic sources were translated and merged additively into phraseBySource (3,169 entries). t() now takes unknown vars and formats them like JSX did (null/undefined/boolean render as nothing instead of \"undefined\"/\"false\"), and tools/unwrap_string_vars.mjs removed the String() wrappers inside existing call sites, skipping nested edits that would shift offsets. The i18n test also fails when a translation drops or invents a {a} placeholder. tools/arabic_audit.py now ignores // and /* */ comments, which is why its remaining hits are gone.",
+      "automatedChecks": "tests/i18n-english.test.mjs resolves 3,755 distinct wrapped call sites in English mode with no Arabic characters, checks Arabic mode still returns the Arabic fallback, and compares placeholder sets between each Arabic source and its English translation. tools/arabic_audit.py reports 0 Arabic text nodes outside t() in app/**/*.tsx. tsc and the production build pass.",
+      "limitations": "Not verified visually: no screen was opened in English, so longer English sentences, overflow and RTL/LTR switching remain unchecked. The translations were authored from source strings without screen context, so wording in context may need review. Arabic code comments inside JSX remain (they are not rendered; tools/arabic_audit.py skips comments). Still untranslated in English mode: strings produced by lib/ domain helpers and API error messages, which take no language argument (tr() is ready for them), and app/layout.tsx metadata, which is bilingual by design.",
+      "nextStep": "Add the lib/ and API message sources to phraseBySource and wrap their render points with tr(lang,...), then open each screen in English in a browser to check layout and wording before calling the English UI closed."
     }
   ],
   "lastRecovery": {

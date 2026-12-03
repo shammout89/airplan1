@@ -292,7 +292,7 @@ AN ${readyAircraft[0]?.data.name || 'JY-AYC'}
                               </div>
                             </td>
                             <td>
-                              <strong>{d.durationMinutes} دقيقة</strong>
+                              <strong>{d.durationMinutes}  {t(lang,"pb030187c","دقيقة")}</strong>
                               <small className="mono" style={{ display: 'block' }}>
                                 {(Number(d.durationMinutes) / 60).toFixed(2)} FH · {d.cycles || 1} FC
                               </small>

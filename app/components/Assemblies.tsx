@@ -147,7 +147,7 @@ export default function Assemblies({permissions,onChanged}:any){
   </div>
   {error&&!modal&&<p className="error" role="alert">{error}</p>}
   {/* Search toolbar */}
-  <div className="toolbar"><Search size={16}/><input placeholder={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length} مكوّن</span></div>
+  <div className="toolbar"><Search size={16}/><input placeholder={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length}  {t(lang,"pc3adcb0d","مكوّن")}</span></div>
   {/* Hierarchical tree table */}
   <div className="tablewrap"><table className="assembly-tree-table">
    <thead><tr><th>{t(lang,"p3088db38","المكوّن / التكوين")}</th><th>{t(lang,"p47f22546","الموضع")}</th><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p075eafa4","العمر / المتبقي")}</th></tr></thead>
@@ -158,7 +158,7 @@ export default function Assemblies({permissions,onChanged}:any){
   </table></div>
   {/* Event cards — preserved from original */}
   {data.items.length>0&&<h3 style={{padding:'16px 24px 8px'}}>{t(lang,"p0c073a7d","سجل حركات التكوين")}</h3>}
-  {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?t(lang,"p264cb44f","تركيب"):t(lang,"pbd676d89","فك")} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {planningStateLabels[r.state]}</p><p>مرجع عدّادات الأم: {r.data.parentCounters.hours} / {r.data.parentCounters.cycles}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
+  {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?t(lang,"p264cb44f","تركيب"):t(lang,"pbd676d89","فك")} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {planningStateLabels[r.state]}</p><p>{t(lang,"p9e0dd9a3","مرجع عدّادات الأم: {a} / {b}",{a:r.data.parentCounters.hours,b:r.data.parentCounters.cycles})}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
   {/* Form modal — preserved from original */}
   {modal&&<AssemblyWizard data={data} form={form} setForm={setForm} modal={modal} onSave={async e=>{e.preventDefault();if(await request({action:'save',id:modal.id,etag:modal.etag,data:form}))setModal(null)}} onClose={()=>setModal(null)} busy={busy} error={error}/>}
  </section>;

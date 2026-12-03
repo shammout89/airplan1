@@ -1,0 +1,237 @@
+1	/ capacity {a}
+2	FC per month
+3	FC — {a} FC remaining{b}
+4	FH remaining
+5	FH — {a} FH remaining{b}
+6	FH/day · {a} FC/day
+7	· Last success: {a} · Last restore test: {b}
+8	· Revision {a}
+9	· Limits: {a} to {b} {c}
+10	· Occurrence {a} · {b} · {c}
+11	· Limit {a} MB
+12	· cycles
+13	· hours
+14	· In force {a} · {b} decisions / {c} new due items
+15	· Reference {a}
+16	· Claim {a} · Credit {b}
+17	· Key ID: {a}
+18	· Active: {a} · Server errors: {b}
+19	The last {a} of {b} events. The recorded roles are the roles at decision time.
+20	Last verification: {a} — {b}
+21	Last run: {a}
+22	Last verified reference balance: {a} FH / {b} FC — {c} — {d}
+23	Last synchronisation: {a}
+24	Published evidence {a}
+25	Largest factor: {a}
+26	approved orders
+27	Administrative: {a}
+28	Send {a}
+29	Return notice {a} days before
+30	Revision {a} · limit {b}
+31	linked revision
+32	Add {a}
+33	Reset password for {a}
+34	to {a} {b} {c}
+35	to {a} · {b} minutes · {c} resources at a matching station · {d} tasks within the recorded limits until the end of the stop
+36	Due {a}{b}
+37	Receipt {a}
+38	Previous approval preserved: {a} · reviewer {b} · reference {c}
+39	Approval resulting from a documented independent action: {a} ·
+40	Original: {a} minutes / {b} cycles
+41	Revision {a} · {b} tasks · {c} aircraft
+42	Retention: {a}
+43	Opening: FH {a} / FC {b}
+44	Previous expiry: {a}{b}
+45	Applicability: {a}
+46	Program {a} / {b} — {c}
+47	Program: {a}
+48	Governing dimension {a} mm
+49	Order: {a}{b}
+50	State after: {a}
+51	Limits: {a} / {b} TSN / {c} CSN
+52	Step {a}: {b}
+53	Flights ({a})
+54	Flights: {a} minutes / {b} cycles
+55	Current balance: FH {a} / FC {b}. It must be the balance before this flight, so it is not counted twice.
+56	Log and sequence ({a})
+57	Records {a}–{b}
+58	In force {a}
+59	In force: {a}
+60	Declared capacity: {a}
+61	Predictive health — last {a} months
+62	Row {a}: {b}
+63	Current counter: {a} FH / {b} FC · calculation time {c}
+64	Overhaul: {a}% consumed
+65	Period shown: {a} — {b}
+66	First check: {a} · Interval: {b}
+67	Filters: {a}
+68	Original values before correction: {a} minutes / {b} cycles
+69	Original values: {a} · FH {b} · FC {c}
+70	Actual value after correction: {a} / {b} TSN / {c} CSN — the original is preserved above
+71	Original reference: {a} · performer: {b}
+72	Reference: {a}
+73	Reference: {a} / {b}
+74	Reference: {a} · FH {b} · FC {c}
+75	Backup owner: {a}
+76	Source: Settings → Aircraft master data · last synchronisation: {a}
+77	Equivalent in Amman time: {a} ← {b}
+78	Comparison: {a} new / {b} cancelled / {c} changed.
+79	Shift: {a}
+80	Positions occupied in {a}:
+81	Position: {a}
+82	Full backups: {a}{b}{c}
+83	Server version: {a}…
+84	Directive compliance {a}
+85	After {a}
+86	After applying: {a}{b}{c}
+87	After the overhaul reference: {a} hours / {b} cycles
+88	Reports with an undecided classification: {a}
+89	reports in the report; highest recurrence in the window: {a}
+90	Similar reports within 30 days: {a}
+91	Maintenance reserve items — up to {a} items
+92	Delayed {a} day
+93	Delayed {a} days
+94	Compliance date {a}
+95	Sheet date: {a}
+96	Exceeds by {a} mm
+97	assembly
+98	Below limit {a}
+99	Authorised tolerance up to {a} · {b}
+100	Maintenance reserve settlements — cycle {a}
+101	Counter corrections: FH {a} / FC {b}
+102	Applies to: {a}
+103	Could not calculate life: {a}
+104	Could not synchronise the lists: {a}
+105	Could not synchronise the lists: {a}. Press “Update lists” to try again.
+106	Task definitions ({a})
+107	definitions
+108	Flight details {a}
+109	Report received from trusted devices.
+110	Recurring {a}
+111	Recorded execution: {a} · {b} · {c}
+112	Corrected execution — {a}
+113	Scenario forecast {a}
+114	Recorded after the period ends, and the lessor claim is matched against the due calculated from the flight log (tolerance {a}% or one unit). Approved claims {b} · open credit {c} · unmatched differences {d}.
+115	The comparison reports the difference on approval (tolerance {a}% or one unit).
+116	The window opens {a}{b}
+117	In progress: {a} · {b}
+118	Data quality ({a})
+119	Completion state: {a} · planning state: {b}
+120	Expected authorised limit: {a} · {b}
+121	Extension limits: {a}
+122	Recorded life limits
+123	Recorded limits: {a}
+124	Removal movements ({a})
+125	Save {a}
+126	Out of scope: {a}
+127	Exit {a}
+128	Step {a} of {b}
+129	minutes / {a} cycles
+130	minutes · {a} FC
+131	minutes · {a} FH
+132	delay minutes
+133	cycles
+134	Aircraft cycles at compliance
+135	below the limit within {a} months
+136	Process memory: {a} MB · database: {b} MB
+137	flights within {a} days, including days without flights
+138	flights · {a} days · {b} complete months for monthly accrual
+139	Reference balance: {a} TSN / {b} CSN{c}
+140	The directive number is already recorded ({a}) — use “Copy as a new revision” or link “Replaces directive” before saving.
+141	Links to records
+142	95th percentile of the last {a} requests:
+143	Aircraft hours at compliance
+144	hours / {a} cycles in the period
+145	hours · MTBF: {a} hours
+146	man-hour
+147	Return reason: {a}
+148	record
+149	Record {a}
+150	records have a value in this field. Required applies on the next save. Archiving preserves previous values.
+151	Revision chain {a}
+152	per month
+153	months
+154	Server health since {a}
+155	row
+156	Page {a}
+157	Page {a} / {b}
+158	Within original: {a} · within tolerance: {b} · late: {c} · undecided: {d}
+159	aircraft · {a} subordinate definitions
+160	aircraft without a recorded MSN — applicability still needs manual verification.
+161	Proof method: {a}
+162	requests
+163	Current aircraft counters: {a}{b}{c} — the next reading = last reading + directive interval.
+164	On the aircraft: {a}
+165	Amman: {a} → {b}
+166	return within 7 days
+167	Technical: {a}
+168	In: {a}
+169	soon
+170	sectors · {a}
+171	sectors need matching against actual usage; the forecast is partial.
+172	sectors
+173	Rules {a}: {b}
+174	KB
+175	Lessor statement — {a}
+176	KB
+177	per 1000 FH: {a} · unclassified: {b}
+178	overdue
+179	overdue {a}
+180	late return
+181	Remaining: {a} FC
+182	Remaining: {a} FH
+183	Remaining: {a} FH / {b} FC · {c}
+184	{a} remaining
+185	Remaining activation requirements ({a})
+186	Expected: {a}{b}
+187	engine · {a} APU
+188	Applicability review: {a} of {b} aircraft in scope.
+189	Reviewed and approved by one independent approver: {a}. Review result: {b}
+190	Combined review and approval: {a}
+191	Previous revision continuation reference: {a}
+192	Action reference: {a} · request ID:
+193	Execution reference: {a} · performer: {b}
+194	Life reference: {a} · ATA {b} · {c}
+195	Source reference: {a} · revision: {b}
+196	Result reference: {a}
+197	Parent counters reference: {a} / {b}
+198	attachments · {a} accounts
+199	Synchronisation ({a})
+200	Package owner: {a}
+201	users
+202	Approval level: {a} · {b}
+203	open {a}
+204	Component: {a}
+205	Data notes ({a})
+206	Administrative note: {a}
+207	Handover note: {a}
+208	Data note
+209	file
+210	files · {a} accounts · {b}
+211	of {a}
+212	of {a} records
+213	of {a} filtered records
+214	of {a} sectors
+215	of {a} periods · {b} recorded{c}
+216	From: {a} · to: {b}
+217	since {a} · reminder every {b} hours · escalation after {c} hours
+218	tasks
+219	{a} tasks linked to the unit counter
+220	Calculation result: {a} · {b}
+221	Effectivity result: {a} — exposure {b} — events {c}
+222	Preview result: {a} new · {b} updated · {c} skipped — {d} valid of {e}
+223	Aircraft scope: {a}
+224	Change type: {a} · policy revision:
+225	New duty / follow-up gap: {a} · {b}
+226	Document: {a}
+227	A unit returned unserviceable or scrapped; review its effect on aircraft airworthiness.
+228	day
+229	day{a}{b}
+230	days since submission
+231	— Record and actions
+232	— measurement {a} — {b}
+233	— outside the current fleet
+234	— saved value outside the list
+235	— {a} day remaining
+236	— {a} day remaining{b}
+237	⚠ Currently installed in: {a} / {b}

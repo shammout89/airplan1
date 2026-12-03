@@ -52,7 +52,7 @@ export default function AttachmentCategoriesField({modelKey,recordId,value,onCha
       </div>
       <small className="lease-cat-constraints">{cat.extensions.join(', ')} · {t(lang,'attach.limit','حد')} {cat.maxSizeMB} {t(lang,'attach.mb','م.ب.')}</small>
       {rowErrors[cat.id]&&<small className="lease-cat-error" role="alert">{rowErrors[cat.id]}</small>}
-      {ex&&<div className="lease-cat-saved"><a href={'/api/documents?version='+encodeURIComponent(ex.versionId)} target="_blank" rel="noreferrer">{ex.name}</a><span className="lease-attachment-size">{(Number(ex.size)/1024).toFixed(1)} ك.ب.</span><button type="button" className="iconbutton" aria-label={t(lang,'attach.remove','إزالة')} disabled={busy} onClick={()=>remove(ex.versionId)}><span>×</span></button></div>}
+      {ex&&<div className="lease-cat-saved"><a href={'/api/documents?version='+encodeURIComponent(ex.versionId)} target="_blank" rel="noreferrer">{ex.name}</a><span className="lease-attachment-size">{(Number(ex.size)/1024).toFixed(1)}  {t(lang,"pb82f53db","ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang,'attach.remove','إزالة')} disabled={busy} onClick={()=>remove(ex.versionId)}><span>×</span></button></div>}
       <div className="lease-cat-actions">
        <label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} disabled={busy} onChange={e=>{const f=e.target.files?.[0];if(f)upload(cat,f,!!ex);e.currentTarget.value=''}} aria-label={ex?t(lang,'attach.replace','استبدال'):t(lang,'attach.upload','رفع')}/>{ex?t(lang,'attach.replace','استبدال'):t(lang,'attach.upload','رفع')}</label>
       </div>

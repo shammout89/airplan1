@@ -129,7 +129,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       <div><h2>{t(lang,"p9105fc85","الالتقاط الميداني دون اتصال")}</h2><p>{t(lang,"p554debf2","تقارير موقّعة بمفتاح الجهاز تُحفظ في طابور محلي دائم وتُزامن عند عودة الاتصال؛ لا يُستبدل أي سجل على الخادم تلقائيًا.")}</p></div>
       <div className="programactions">
         <span className={'badge ' + (online ? 'ok' : 'soon')}>{online ? <><Wifi size={13}/> {t(lang,"pebd4b515","متصل")}</> : <><WifiOff size={13}/> {t(lang,"pbd7682a2","دون اتصال")}</>}</span>
-        <button type="button" className="secondary" disabled={busy || !device} onClick={() => syncAll()}><RefreshCw size={15}/> مزامنة ({outbox.filter((i) => i.status === 'queued' || i.status === 'failed').length})</button>
+        <button type="button" className="secondary" disabled={busy || !device} onClick={() => syncAll()}><RefreshCw size={15}/>  {t(lang,"p083a898b","مزامنة ({a})",{a:outbox.filter((i) => i.status === 'queued' || i.status === 'failed').length})}</button>
         {device && can('record_execution') && <button type="button" className="primary" disabled={busy || !aircraft.length} onClick={() => setForm(newDamageDraft(aircraft[0]?.id || ''))}><Plus size={16}/> {t(lang,"pe84026f4","التقاط ضرر")}</button>}
       </div>
     </div>
@@ -153,12 +153,12 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
         <td><button type="button" className="iconbutton" aria-label={t(lang,"p56a00da2","حذف من الطابور")} onClick={async () => { await deleteOutbox(item.clientId); setOutbox(await listOutbox()); }}><Trash2 size={15}/></button></td>
       </tr>)}
     </tbody></table></div>}
-    <div className="sectionhead"><div><h2>{t(lang,"pef362079","صندوق التقارير الميدانية")}</h2><p>{inbox.length} تقرير مستلم من الأجهزة الموثوقة.</p></div></div>
+    <div className="sectionhead"><div><h2>{t(lang,"pef362079","صندوق التقارير الميدانية")}</h2><p>{inbox.length}  {t(lang,"pe8805202","تقرير مستلم من الأجهزة الموثوقة.")}</p></div></div>
     <div className="tablewrap"><table><thead><tr><th>{t(lang,"pa25392db","التقرير")}</th><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"pb7b55d49","التوقيع والحالة")}</th><th></th></tr></thead><tbody>
       {inbox.map((report) => <tr key={report.id}>
         <td><strong>{fieldReportTypes[report.type] || report.type}</strong><small className="mono">{report.code}</small><small>{report.receivedAt?.slice(0, 16).replace('T', ' ')} UTC</small></td>
         <td>{aircraftName(report.aircraftId)}<small className="mono">{report.payload?.zoneCode || '—'}</small></td>
-        <td><span className={'badge ' + statusBadge(report.state === 'conflict' ? 'conflict' : 'received')}>{fieldReportStates[report.state] || report.state}</span><small><ShieldCheck size={12}/> {report.signature?.algorithm} · {report.deviceLabel}</small>{report.conflict && <small>النسخة على الخادم: {report.conflict.etag?.slice(0, 8)}…</small>}</td>
+        <td><span className={'badge ' + statusBadge(report.state === 'conflict' ? 'conflict' : 'received')}>{fieldReportStates[report.state] || report.state}</span><small><ShieldCheck size={12}/> {report.signature?.algorithm} · {report.deviceLabel}</small>{report.conflict && <small>{t(lang,"p8715d0d6","النسخة على الخادم: {a}…",{a:report.conflict.etag?.slice(0, 8)})}</small>}</td>
         <td>{report.type === 'damage' && can('manage_technical') && report.state !== 'converted' && <button type="button" className="link" onClick={() => onConvert?.(report)}>{t(lang,"p747966fb","تسجيل بلاغ ضرر ↖")}</button>}</td>
       </tr>)}
     </tbody></table>
