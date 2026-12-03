@@ -41,7 +41,6 @@ export async function POST(req:Request){
     }
     if(b.action==='submit'||b.action==='review'||b.action==='approve'){
       if(!old)throw new Error('السجل غير موجود');
-      requirePermission(a,'manage_technical');
       valid=normalizeEtlEntry(old.data,old);
       if(valid.data.aircraftId) await requireAircraftIdInScope(a,valid.data.aircraftId);
       pending=await policyGate(db,a,etlKind,old,b.action);

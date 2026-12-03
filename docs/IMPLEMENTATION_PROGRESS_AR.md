@@ -2088,3 +2088,8 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - approve signs RTS with AUDIT_SEAL_KEY via signRts (signature + keyId); hash-only when key absent.
 - verifyRts checks signature presence + HMAC against key.
 - tests/etl.test.mjs: 14 checks. tsc 0, build 0.
+
+## Tier 2 — P2.1 eTL integration — 2026-12-04
+- tests/etl.integration.mjs: 10 checks (workflow + HMAC + hash-only + permission + list).
+- etl route: submit/review/approve use approval policy roles (not manage_technical).
+- tsc 0, build 0.
