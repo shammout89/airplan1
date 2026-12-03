@@ -33,6 +33,10 @@ jobs:
       # Ratchet: the JavaScript required before the first paint may not grow.
       - run: node scripts/bundle-size.mjs
       - run: npm run test:coverage
+      # P1.5: automated restore drill — capture, verify, restore and compare in one run.
+      - run: npm run drill:restore
+      # P1.4: import diff preview contract.
+      - run: node tests/import-diff.integration.mjs
       - run: npm run coverage:gate
       - run: docker build --tag aeroplan:test .
       - run: node selfhost/http.test.mjs
