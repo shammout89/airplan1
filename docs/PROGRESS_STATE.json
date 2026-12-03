@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T00:10:00.000Z",
+ "updatedAt": "2026-12-04T00:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2826,6 +2826,17 @@
     "Background Sync API not available in jsdom; manual DRAIN covers drain path."
    ],
    "nextAction": "Continue with user-directed work."
+  },
+  {
+   "id": "tier2-p2-1-etl-slice-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T00:30:00.000Z",
+   "evidence": "tests/etl.test.mjs 11 checks passed; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "Tier 2 / P2.1 first slice: Electronic Technical Log (eTL). lib/etl.ts (normalize, status, RTS HMAC-SHA256 sign/verify), app/api/etl/route.ts (GET/POST save/submit/review/approve with RTS signing on approve), app/components/ElectronicTechnicalLog.tsx (list + create/edit + workflow actions), wired as etl tab under execution section (settings-navigation, sections-navigation, page.tsx, shared-constants).",
+   "notPerformed": [
+    "No integration test for /api/etl (domain context/workflow not exercised); no browser/visual check; digital signature uses installation key metadata only (HMAC requires runtime key); deferral/defect linking is metadata (ids stored) without validation against records."
+   ],
+   "nextAction": "Deepen P2.1: add integration test for /api/etl, validate defect/deferral ids, wire real AUDIT_SEAL_KEY HMAC signing, add offline sync for eTL postings. Then P2.2/P2.3/P2.4."
   }
  ],
  "lastRecovery": {

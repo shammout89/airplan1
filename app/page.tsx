@@ -7,6 +7,7 @@ import {currentRelease} from '../lib/release';
 import {BackupHealth} from './components/FullBackups';
 const PowerUnits = dynamic(() => import('./components/PowerUnits'));
 const Defects = dynamic(() => import('./components/Defects'));
+const ElectronicTechnicalLog = dynamic(() => import('./components/ElectronicTechnicalLog'));
 import Services,{Notifications} from './components/Services';
 // Reliability carries the only charting library in the product (recharts).
 // Loading it as its own chunk keeps that weight out of the first paint; the
@@ -230,6 +231,7 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  {session?.writeMode&&session.writeMode!=='open'&&<div className="notice" role="status">{t(lang,"p2cba072e","الكتابة متوقفة للصيانة. يمكن عرض البيانات ومراجعة نتائج الاستعادة.")}</div>}
  {tab==='powerunits'&&<PowerUnits permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
  {tab==='defects'&&<Defects permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
+{tab==='etl'&&<ElectronicTechnicalLog permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
 
  {tab==='acceptance'&&<Acceptance permissions={session?.permissions||[]}/>}
  {tab==='execution'&&<ExecutionList entries={entries} tasks={tasks} aircraft={aircraft} onShowExecution={showExecution}/>}

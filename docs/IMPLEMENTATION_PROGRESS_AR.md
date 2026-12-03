@@ -2077,3 +2077,9 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Operations.tsx: عند offline، flight posting -> queue + toast.
 - OfflineSyncStatus.tsx: عرض pending/conflict/failed + retry/drain/remove + auto-drain on online.
 - tsc exit 0، build exit 0، flight-posting-modal 22 pass.
+
+## Tier 2 — P2.1 eTL (slice) — 2026-12-04
+- lib/etl.ts: normalize + RTS HMAC-SHA256 sign/verify.
+- app/api/etl/route.ts: GET/POST save/submit/review/approve.
+- app/components/ElectronicTechnicalLog.tsx + nav wiring.
+- tests/etl.test.mjs: 11 checks. tsc 0, build 0.
