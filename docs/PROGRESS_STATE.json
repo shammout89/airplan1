@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T21:15:00.000Z",
+ "updatedAt": "2026-12-03T21:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2694,6 +2694,22 @@
     "browser visual not re-captured for these four forms"
    ],
    "nextAction": "Continue pending operational acceptance list."
+  },
+  {
+   "id": "http-test-cert-expiry-unblock-2026-12-03",
+   "status": "software_verified",
+   "at": "2026-12-03T21:30:00.000Z",
+   "evidence": "selfhost/http.test.mjs (expiryDate 2027-01-01 -> 2028-06-01)",
+   "environment": "Node process mode, disposable data dir",
+   "commandsExecuted": [
+    "node selfhost/http.test.mjs -> exit 0, 313 production HTTP checks passed"
+   ],
+   "delivered": "Unblocked selfhost/http.test.mjs: changed the synthetic aircraft certificate expiryDate from 2027-01-01 (within 30 days of system date 2026-12-03, causing 'expiring_soon' instead of 'valid') to 2028-06-01, preserving the 'valid' status assertion intent. Full suite now runs: 313 production HTTP checks passed (Node process).",
+   "notPerformed": [
+    "Docker/container mode not exercised (AEROPLAN_HTTP_DOCKER not set)",
+    "browser-pixel/Windows operational acceptance still pending"
+   ],
+   "nextAction": "Continue remaining operational acceptance items."
   }
  ],
  "lastRecovery": {

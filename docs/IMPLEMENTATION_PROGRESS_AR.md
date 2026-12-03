@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-03 — إلغاء انسداد http.test.mjs (cert expiry)
+
+- **المشكلة:** expiryDate '2027-01-01' يقع ضمن 30 يومًا من تاريخ النظام 2026-12-03، فتصبح الحالة 'expiring_soon' بدل 'valid' والاختبار يفشل.
+- **الإصلاح:** تغيير expiryDate إلى '2028-06-01' (كلا occurrence) — يحفظ قصد الاختبار (حالة valid) ويتجنب حافة النافذة الزمنية.
+- **الأدلة:** `node selfhost/http.test.mjs` → exit 0، 313 production HTTP checks passed (Node process).
+- **محدودية:** Docker/container mode لم يُجرَّب (AEROPLAN_HTTP_DOCKER غير مضبوط).
+
+---
+
 ## 2026-12-03 — توحيد إصلاح علامة «*» في نماذج إضافية
 
 - **المشكلة:** نفس خلل required-mark (النجمة في سطر مستقل) existed in AircraftCertificates, AircraftReferences, AirworthinessDirectives (compliance hours/cycles), CustomFields — بسبب `.formgrid label { display:flex; flex-direction:column }`.
