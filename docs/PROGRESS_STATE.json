@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T20:30:00.000Z",
+ "updatedAt": "2026-12-03T21:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2662,6 +2662,22 @@
     "Non-admin roles and populated tables not exercised"
    ],
    "nextAction": "Continue pending operational acceptance list (browser/Windows/Docker, real company inputs, external connections, independent signoff, QR phone enrollment, settings catalogues, aircraft date/form layout, local-account/unified-users/manual-execution-dialog, customer-setup, leasing-ui-visual, fieldwork-ui-visual, fleetplan endpoints/visual, SSO/SCIM real IdP, SAML/SLO, P1.2 stage C PostgreSQL CI, roadmap items) and known defects (ESLint legacy, miniflare scripts, airports delete aria-label)."
+  },
+  {
+   "id": "component-form-required-mark-2026-12-03",
+   "status": "software_verified",
+   "at": "2026-12-03T21:00:00.000Z",
+   "evidence": "app/components/Planning.tsx (compInput), browser visual modal 'Component record'",
+   "environment": "Vinext dev server on 127.0.0.1:5173, Freebuff local browser",
+   "commandsExecuted": [
+    "npx tsc --noEmit -> exit 0"
+   ],
+   "delivered": "Fixed the required-mark (*) in the 'Component record' modal (Planning.tsx compInput): the '*' was rendering on its own line under each field because .formgrid label is display:flex;flex-direction:column, making the required-mark span a separate flex item. Wrapped label text + '*' in a single span so the star stays inline with the label. Verified visually: stars now inline (Component name *, Part number PN *, etc.).",
+   "notPerformed": [
+    "component-fleet-dom.integration.mjs still fails pre-existing (counter shows all rows initially — environment/data, unrelated)",
+    "Windows/Docker operational acceptance remains pending"
+   ],
+   "nextAction": "Continue pending operational acceptance list."
   }
  ],
  "lastRecovery": {

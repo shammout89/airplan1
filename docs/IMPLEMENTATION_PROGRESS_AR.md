@@ -1,5 +1,15 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-03 — إصلاح علامة «*» في نموذج «سجل المكوّن» (Components & Life)
+
+- **المشكلة:** في نموذج «سجل المكوّن» (Planning.tsx, `compInput`)، علامة «*» (required-mark) كانت تُعرض في سطر مستقل تحت كل حقل بسبب `.formgrid label { display:flex; flex-direction:column }` — الـ span الخاص بالعلامة صار عنصر flex مستقلاً.
+- **الإصلاح:** لفّ نص التسمية + علامة «*» في `<span>` واحد (`<label><span>{label}{!optional&&<span className="required-mark"> *</span>}</span><input.../></label>`) لتبقى العلامة على نفس سطر التسمية.
+- **الأدلة:** browser visual (modal «Component record») — النجمة الآن على نفس سطر التسمية (Component name *، Part number PN *، إلخ)؛ `npx tsc --noEmit` exit 0.
+- **محدودية:** اختبار `component-fleet-dom.integration.mjs` يفشل قبل/بعد هذا التغيير («counter shows all rows initially» — بيئة/بيانات، غير مرتبط). فحوصات browser-pixel/Windows/Docker ما زالت pending.
+- **الخطوة التالية:** متابعة pending operational acceptance list.
+
+---
+
 ## 2026-12-03 — إعادة تصميم شاشة تسجيل الدخول (self-host) — commit `8bd0b3d`
 
 - إعادة تصميم شاشتي الدخول `loginPage` و`loginCodePage` في `selfhost/server.mjs`: تخطيط لوحتين (لوحة branding خضراء gradient + بطاقة نموذج بيضاء) مع CSS جديد (`auth-page`/`auth-side`/`auth-card`/`auth-form`/`auth-link`/`auth-note`) وقمع chrome genérico (`bare=true`).
