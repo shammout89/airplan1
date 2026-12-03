@@ -985,11 +985,17 @@ Windows/Docker، وترحيل PostgreSQL أو قياسه، وربط الأوام
 النسخ الاحتياطي والاستعادة، محاكاة الأسطول بقيم غير صفرية، العمل الميداني (تسجيل
 جهاز/توقيع)، توثيق نتائج اختبارات القبول الـ62، تغيير سياسة الاعتماد أو استعادة
 إصدار، استيراد OOOI/CSV صالح، صلاحيات كل دور على كل إجراء، الفحص البصري المتجاوب،
-اختبارات الحمل. كما بقي فاشلًا: التشغيل الأصلي على Windows
-(`Error: مفتاح توقيع التدقيق غير متاح` من `selfhost/audit-integrity.mjs:6`)، و`/healthz`
-على 8080 يعيد `{"error":"عنوان الخادم لا يطابق PUBLIC_URL"}`. ولم تُلتقط فقاعة
-المتصفح الأصلية بصريًا (قُرئ النص من `validationMessage`)، ومسار `tooShort` لم
-يُستَنتج برمجيًا.
+اختبارات الحمل. التشغيل الأصلي على Windows أُصلح (commit f449dd4): إزالة `flush:true`
+غير المدعومة من كتابة مفتاح التدقيق، وقبول متغيرات Host لوباك (127.0.0.1/localhost)
+في `/healthz`. تحقق: تثبيت جديد يبدأ و`/healthz` يعيد `initialization_required`،
+و`127.0.0.1:PORT/healthz` يعيد 200 عندما PUBLIC_URL يستخدم localhost.
+ملاحظة: فقاعة المتصفح الأصلية (قُرئ النص من `validationMessage`)، ومسار `tooShort`
+لم يُستَنتج برمجيًا.
+
+**ملاحظة 2026-12-03:** native Windows start و`/healthz` Host mismatch أُصلحا (commit f449dd4)؛
+الأدلة: `node --check selfhost/server.mjs`، تثبيت جديد يبدأ (`/healthz` → `initialization_required`)،
+و`127.0.0.1:PORT/healthz` → 200 (loopback Host). القيود: لم يُنفَّذ فحص Windows/Docker كامل
+أو قبول company؛ القيود السابقة (ESLint، miniflare، browser pixels، airports delete) باقية.
 
 **الأدلة:** `FULL_SYSTEM_QA_REPORT.md`، `app/page.tsx`،
 `app/components/ArabicValidationMessages.tsx`، `app/layout.tsx`، وسجلات الحاوية
