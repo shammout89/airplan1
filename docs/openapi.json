@@ -45,6 +45,9 @@
       "name": "assignments"
     },
     {
+      "name": "attachments"
+    },
+    {
       "name": "backup-service"
     },
     {
@@ -67,6 +70,9 @@
     },
     {
       "name": "documents"
+    },
+    {
+      "name": "evidence"
     },
     {
       "name": "exchange"
@@ -1601,6 +1607,127 @@
         }
       }
     },
+    "/api/attachments": {
+      "get": {
+        "operationId": "getattachments",
+        "summary": "GET /api/attachments",
+        "description": "Generated from app/api/attachments/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "attachments"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postattachments",
+        "summary": "POST /api/attachments",
+        "description": "Generated from app/api/attachments/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "attachments"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
     "/api/backup-service": {
       "post": {
         "operationId": "postbackup_service",
@@ -2580,6 +2707,62 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/evidence": {
+      "get": {
+        "operationId": "getevidence",
+        "summary": "GET /api/evidence",
+        "description": "Generated from app/api/evidence/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "evidence"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",

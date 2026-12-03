@@ -31,7 +31,10 @@
     "benchmark:recovery": "node tests/recovery-load.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
     "drill:restore": "node scripts/restore-drill.mjs",
-    "package:release": "node scripts/package-docker-release.mjs"
+    "package:release": "node scripts/package-docker-release.mjs",
+    "drill:pg": "node scripts/pg-backup-restore.mjs",
+    "drill:pg-rls": "node scripts/pg-rls-test.mjs",
+    "verify:evidence": "node scripts/verify-evidence.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",

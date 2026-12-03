@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.62.0",
-  "updatedAt": "2026-12-02T07:55:00.000Z",
+  "updatedAt": "2026-12-03T11:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "English UI translation is complete (0 untranslated strings); verified tsc, production build and 78/41 lease suites. Next: browser/Windows acceptance of the English UI.",
+  "nextAction": "Phase 1 is complete except P1.2 stage C: wire scripts/pg-backup-restore.mjs and scripts/pg-rls-test.mjs into CI with a PostgreSQL service, then decide the runtime dialect (SQLite/D1 versus PostgreSQL) before translating json_extract queries; also rehearse install/upgrade/rollback on a Docker target and run the new HTTP paths (/api/evidence, /api/imports) once through a browser or driver.",
   "checkpoints": [
     {
       "id": "release-0.61.0-lease-settlement",
@@ -2501,6 +2501,80 @@
       "delivered": "Removed the untracked Exa integration entirely (module, dependency, lockfile entries, env example, ignore exception) so the committed tree matches its lockfile. Finished the P1.6 AD scope across the remaining aspects: the regulator CSV now states each cell effectivity verdict with its reason, the toolbar can focus on in-scope/out-of-scope/unregistered-MSN work, the compliance card announces effectivity when manual verification is needed, and the release was bumped to 0.60.0 with consistent package/release/compose/openapi metadata and a CHANGELOG entry.",
       "automatedChecks": "AD integration and modal suites, strict TypeScript, ESLint ratchet, consistency and API-spec gates, db-seam/tenant-scope gate, production Docker build and the 313-check production HTTP suite all passed in this run.",
       "limitations": "No browser/visual acceptance and no Windows/Docker target run in this environment; Exa removal has no runtime test because nothing imported it."
+    },
+    {
+      "id": "competitive-roadmap-p1-4-import-diff-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T10:20:00.000Z",
+      "evidence": "lib/importing.ts, app/api/imports/route.ts, app/components/Imports.tsx, lib/i18n-phrases.ts, tests/import-diff.integration.mjs",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "the diff engine and validators were exercised directly; the HTTP import route was type-checked and built, not driven through a browser"
+      },
+      "commandsExecuted": [
+        "node tests/import-diff.integration.mjs -> import diff checks: 22",
+        "npx tsc --noEmit -> clean",
+        "npm run build -> Build complete",
+        "node --test tests/lease-lessor-sync.integration.mjs -> pass 1, fail 0"
+      ],
+      "delivered": "P1.4: CSV import now covers aircraft, tasks, stock, components and airworthiness directives with a preview-then-commit flow. The preview classifies every row as create/update/skip with field-level differences and a reason, the fingerprint covers the new component and directive sources, components commit to planning_items (edit_planning) and directives to extension_items kind ad_directive (manage_technical) with importBatchId and a revision token, and duplicates skip with an explicit reason instead of erroring.",
+      "automatedChecks": "22 import-diff checks passed (no-change skip, update with diffs, identity and reference duplicates, component create/skip/category error, directive create/skip/missing source, report shape); strict TypeScript and the production build are clean; the lease suite still passes.",
+      "limitations": "Tasks keep the existing planning gate: an aircraft that is not planning-ready refuses the row, so the test asserts that refusal rather than a task create. The import HTTP endpoint was not exercised end to end (no browser/driver in this session), and the pre-existing ESLint debt (3397 vs baseline 3247) predates this change; the new files add no lint findings."
+    },
+    {
+      "id": "competitive-roadmap-p1-5-restore-drill-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T10:30:00.000Z",
+      "evidence": "scripts/restore-drill.mjs, package.json (drill:restore), .github/workflows/docker.yml, docs/INSTALL_UPGRADE_ROLLBACK_AR.md",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows / SQLite (node:sqlite)",
+        "note": "the drill runs on synthetic data in a temp directory; Docker build/compose and a real install were not executed here"
+      },
+      "commandsExecuted": [
+        "node scripts/restore-drill.mjs -> {\"ok\": true} (capture, verify, restore, compare, objects)",
+        "node scripts/restore-drill.mjs (second run) -> exit 0",
+        "npm run check:consistency -> release 0.62.0 consistent across package.json, release.json and compose.yaml"
+      ],
+      "delivered": "P1.5: one-command restore drill (npm run drill:restore) that seeds a disposable installation, captures an encrypted full backup, verifies it, restores into an empty target and asserts accounts, workspaces, records, revoked sessions, the maintenance write gate and file objects. It is wired into CI as its own step, and docs/INSTALL_UPGRADE_ROLLBACK_AR.md documents clean install, upgrade with UPDATE_MANIFEST verification and two-step rollback (code then data).",
+      "automatedChecks": "The drill exits 0 with a JSON receipt (archive digest, 33 tables, one file object compared) and exits 1 on any mismatch; the CI workflow runs it after coverage together with the import and evidence suites.",
+      "limitations": "Install/upgrade/rollback were documented from the shipped compose/release tooling but not rehearsed on a Docker target in this session (npm run build:docker and docker compose up were not run). The restore drill covers the self-hosted SQLite installation, not the PostgreSQL path."
+    },
+    {
+      "id": "competitive-roadmap-p1-3-evidence-bundles-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T10:55:00.000Z",
+      "evidence": "lib/evidence.ts, app/api/evidence/route.ts, scripts/verify-evidence.mjs, tests/evidence.test.mjs, docs/openapi.json",
+      "environment": {
+        "runtime": "node v24.2.0 / Windows",
+        "note": "library, CLI and export path verified; the HTTP endpoint itself was not exercised"
+      },
+      "commandsExecuted": [
+        "node tests/evidence.test.mjs -> evidence checks: 21",
+        "node scripts/verify-evidence.mjs evidence.json --key-file seal.key -> valid",
+        "node scripts/verify-evidence.mjs tampered.json --key-file seal.key -> exit 1",
+        "npx tsc --noEmit -> clean",
+        "npm run check:api-spec -> API spec OK: 100 operations across 55 paths"
+      ],
+      "delivered": "P1.3: every record revision can be exported as an AeroPlan-evidence-v1 bundle that carries its own snapshot, the prepared/reviewed/approved identities, a SHA-256 digest over the canonical revision and, when AUDIT_SEAL_KEY is configured, an HMAC-SHA256 seal. /api/evidence returns the bundle scoped to the caller's workspace, and scripts/verify-evidence.mjs re-verifies it offline, flagging edited bundles and records that changed after issue. Frozen reports already verify their payload digest and approval chain, so the report path is unchanged.",
+      "automatedChecks": "21 evidence checks (digest stability, roles, seal, wrong key, edited bundle, changed record, missing seal, CLI verified/unverified/tampered exit codes); TypeScript, ESLint on the new files and the API spec are clean.",
+      "limitations": "The seal is symmetric and installation-held (not a public-key signature), and when AUDIT_SEAL_KEY is unset the bundle is hash-only and says so. The evidence endpoint was not called over HTTP, and the PDF work-package export still relies on the frozen-report digest rather than embedding an evidence bundle."
+    },
+    {
+      "id": "competitive-roadmap-p1-2-pg-dump-rls-2026-12-03",
+      "status": "software_verified",
+      "at": "2026-12-03T11:00:00.000Z",
+      "evidence": "scripts/pg-backup-restore.mjs, scripts/pg-rls.mjs, scripts/pg-rls-test.mjs, drizzle/pg/0001_initial.sql",
+      "environment": {
+        "runtime": "PostgreSQL 18.6 on 127.0.0.1:55432 (temporary cluster, autovacuum off) / Windows",
+        "note": "local temporary cluster; the PostgreSQL service on 5432 exists but its credentials are not available to this session"
+      },
+      "commandsExecuted": [
+        "node scripts/pg-backup-restore.mjs -> ok: true (24 tables, 37 rows, dump 40943 bytes, restore matches, truncated dump rejected)",
+        "node scripts/pg-rls-test.mjs -> ok: true, 24 scope policies, A/B isolation, no-scope reads nothing, superuser sees all"
+      ],
+      "delivered": "P1.2 D and E: the PostgreSQL schema now has a dump/restore drill (pg_dump --format=custom into a scratch database, pg_restore into a second database, per-table row count and content-digest comparison, and a corrupted dump that must fail) and row-level security (scope_isolation on all 24 workspace-scoped tables, FORCE ROW LEVEL SECURITY, a NOSUPERUSER NOBYPASSRLS application role, WITH CHECK on writes, and a session with no app.scope reading nothing).",
+      "automatedChecks": "Both drills exit 0 against a real PostgreSQL 18.6 cluster and exit non-zero on mismatch; RLS assertions run as the application role, not as the owner.",
+      "limitations": "Stage C (translating json_extract queries) remains open and is blocked by the documented decision that SQLite/D1 is the runtime: translating application SQL would break the shipped SQLite path, so it needs a dialect strategy first. The drills are not yet wired into CI (the workflow has no PostgreSQL service), and the temporary cluster runs with autovacuum disabled because this host kills background workers."
     }
   ],
   "lastRecovery": {

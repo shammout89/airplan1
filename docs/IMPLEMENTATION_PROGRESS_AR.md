@@ -1908,3 +1908,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **مجموعة التكامل الكاملة:** `node --test tests/*.integration.mjs` → 38/44 نجحت. الخمس الفاشلة (acars، aircraft-dates-dom، certificates، customer-setup-ui، users-management) تفشل أيضًا على 58a0e1c قبل هذا العمل (صلاحيات ملف مفتاح التدقيق، توقعات نص عربي في الاختبار، افتراضات اختبار) ولم تُصلح هنا؛ `oooi-ingest` فشل مرة تحت التحميل المتوازي ونجح منفردًا.
 - تحسّنت مجموعتان كانتا فاشلتين قبل هذا العمل: `aircraft-form-save` و`program-approval-policy` (كانتا تفشلان بسبب استدعاء خطاف داخل معالجات حدث في `app/page.tsx` — أُصلح بـ `currentLang()`).
 - **حدود:** لم يُجرَ فحص بصري في متصفح للشاشات المترجمة بالإنجليزية؛ التحقق آلي (TypeScript + بناء + مجموعتا الاختبار) فقط.
+
+## الجولة ٢٤ — إكمال المرحلة الأولى (2026-12-03)
+
+| البند | الحالة | الدليل |
+| --- | --- | --- |
+| P1.4 استيراد بمعاينة فروق | منفَّذ | `node tests/import-diff.integration.mjs` → 22 فحصًا؛ `lib/importing.ts`، `app/api/imports/route.ts`، `app/components/Imports.tsx` |
+| P1.5 تمرين استعادة آلي | منفَّذ | `node scripts/restore-drill.mjs` → `ok: true`؛ خطوة `npm run drill:restore` في `.github/workflows/docker.yml`؛ `docs/INSTALL_UPGRADE_ROLLBACK_AR.md` |
+| P1.3 حزمة إثبات موقّعة | منفَّذ | `node tests/evidence.test.mjs` → 21 فحصًا؛ `lib/evidence.ts`، `/api/evidence`، `scripts/verify-evidence.mjs` |
+| P1.2/D نسخ واستعادة PostgreSQL | منفَّذ | `node scripts/pg-backup-restore.mjs` → 24 جدولًا و37 صفًا واستعادة مطابقة ورفض نسخة مقطوعة على PostgreSQL 18.6 |
+| P1.2/E عزل RLS | منفَّذ | `node scripts/pg-rls-test.mjs` → 24 سياسة، A لا يرى B ولا يعدّله ولا يُدرج فيه، وجلسة بلا نطاق تقرأ صفرًا |
+| P1.2/C ترجمة الاستعلامات | مفتوح (محجوب) | قرار اللهجة: SQLite/D1 هو وقت التشغيل (`docs/POSTGRES_DECISION_AR.md`)، فترجمة SQL التطبيق إلى PG تكسر المسار المشحون |
+
+**حدود صريحة لهذه الجولة:** لم يُشغَّل بناء صورة Docker ولا `docker compose up`، ولم تُجرَّب مسارات `/api/evidence` و`/api/imports` عبر HTTP أو متصفح. تمرين الاستعادة يعمل على تثبيت SQLite المُستضاف لا على PostgreSQL. بوابة ESLint كانت متجاوزة قبل هذه الجولة (3397 خطأ مقابل خط أساس 3247) والملفات الجديدة لا تضيف أي خطأ. عنقود PostgreSQL كان مؤقتًا على المنفذ 55432 مع تعطيل autovacuum لأن هذا المضيف يُسقط العمليات الخلفية.

@@ -37,6 +37,8 @@ jobs:
       - run: npm run drill:restore
       # P1.4: import diff preview contract.
       - run: node tests/import-diff.integration.mjs
+      # P1.3: sealed evidence bundles verify offline and reject tampering.
+      - run: node tests/evidence.test.mjs
       - run: npm run coverage:gate
       - run: docker build --tag aeroplan:test .
       - run: node selfhost/http.test.mjs
