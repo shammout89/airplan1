@@ -2057,3 +2057,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - لم تُجرَّب المسارات المحمية بأدوار أخرى (مراجع/معتمد/مشاهد) بصريًا.
 
 **الخطوة التالية:** تمرير اللغة إلى رسائل التحقق في `lib/` وتنسيق التواريخ، ثم فحص النماذج المتقدمة ببيانات تجريبية، ثم الالتزام.
+
+## Tier 1 — الميزة 3: تنبؤ الاستحقاق (due-in-N) — 2026-12-03
+- **المنفّذ:** lib/forecast.ts (utilizationTrend, predictTask, predictTaskWithTrend, fleetForecast) + app/components/ForecastPanel.tsx (لوحة على dashboard).
+- **الاختبارات:** tests/forecast.test.mjs → 7 فحوصات pass. tsc exit 0، npm run build exit 0. flight-posting-modal.integration.mjs → 22 pass (regression).
+- **المتبقي من المستوى 1:** item 1 (PWA/offline + sync)، item 2 (حزم الأدلة)، item 4 (استيعاب OOOI تلقائي).
+
+## Tier 1 — اكتمال (شريحة) — 2026-12-03
+- M3 تنبؤ الاستحقاق: lib/forecast.ts + ForecastPanel + 7 tests.
+- M2 حزم الأدلة: lib/airworthiness-bundle.ts + /api/evidence-bundle + 4 tests.
+- M4 ACARS/OOOI auto-ingest: موجود مسبقًا (lib/acars.ts, /api/acars, AcarsManager).
+- M1 PWA shell أدنى: manifest.webmanifest, sw.js, PwaRegister, manifest في metadata.
+- tsc exit 0، build exit 0. flight-posting-modal 22 pass (regression).
+- ملاحظات: M1 sync queue placeholder؛ M2 JSON+digeest (لا PDF server-side؛ no PDF lib).

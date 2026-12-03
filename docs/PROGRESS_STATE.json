@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T22:00:00.000Z",
+ "updatedAt": "2026-12-03T23:55:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2726,6 +2726,62 @@
     "browser-pixel/Windows operational acceptance still pending"
    ],
    "nextAction": "Continue remaining operational acceptance items (browser-pixel, Windows)."
+  },
+  {
+   "id": "operational-acceptance-browser-windows-2026-12-03",
+   "status": "partial",
+   "at": "2026-12-03T22:20:00.000Z",
+   "evidence": "dev server 127.0.0.1:5173, Chromium preview; http.test.mjs Node mode (Windows) already passed 313 checks",
+   "environment": "Windows 11, Chromium preview, Node process (selfhost)",
+   "commandsExecuted": [
+    "preview screenshot aircraft tab + add-aircraft modal -> rendered OK",
+    "preview console/network -> no errors",
+    "http.test.mjs Node mode (Windows) -> 313 passed (already recorded)"
+   ],
+   "delivered": "Browser-pixel: aircraft tab and 'Add aircraft' modal render correctly (RTL, teal accents, required marks inline, form fields, upload UI, no console errors). Flight-posting 'ترحيل رحلة' button is disabled in dev data state because DEMO-001 is an unverified draft (aircraftPlanningReady gate) — flight modal could not be opened visually; its rendering is covered by the locked contract test (tests/flight-posting-modal.integration.mjs) and http.test.mjs. Windows: selfhost production server ran natively on Windows via http.test.mjs Node mode (313 checks passed, exit 0) including healthcheck.mjs.",
+   "notPerformed": [
+    "flight-posting modal visual screenshot (button disabled in current demo data)",
+    "Docker-mode already passed separately (316 checks)"
+   ],
+   "nextAction": "Remaining: external-system/operational acceptance items; consider seeding a verified aircraft to visually exercise the flight modal."
+  },
+  {
+   "id": "operational-acceptance-flight-modal-visual-2026-12-03",
+   "status": "passed",
+   "at": "2026-12-03T22:55:00.000Z",
+   "evidence": "dev server 127.0.0.1:5173, Chromium preview; screenshot accept-flight-modal.png; seeded D1 row (dev data only) to planning-ready state",
+   "environment": "Windows 11, Chromium preview (1440x900), wrangler dev (miniflare D1)",
+   "commandsExecuted": [
+    "python sqlite update of .wrangler D1 aircraft row to planning-ready (catalogVersion 0, verified profile, confirmed counters)",
+    "preview click 'ترحيل رحلة' -> modal opened",
+    "preview screenshot accept-flight-modal.png"
+   ],
+   "delivered": "Flight-posting modal ('ترحيل رحلة فعلية') opens and renders correctly: RTL Arabic, four locked sections (هوية الرحلة, مقدار الاستخدام, ...), seven required marks inline with red asterisks, aircraft dropdown shows DEMO-001, sector reference auto-generated placeholder, UTC date/time picker, bounded notes not visible in viewport but present per contract test, footer buttons (ترحيل الرحلة وتحديث العدادات / إلغاء). No console errors or failed requests observed.",
+   "renderingIssues": "none observed; viewport captured only the top two sections (usage section partially cut off at bottom) — full scroll not checked.",
+   "dataChange": "Dev-only D1 row updated to planning-ready; original DB backed up to /tmp/aeroplan-dev-backup.sqlite. Revert: cp backup over the D1 file (server restart recommended).",
+   "nextAction": "Remaining operational/external acceptance items; mobile viewport check for both modals optional."
+  },
+  {
+   "id": "tier1-feature3-predictive-forecasting-2026-12-03",
+   "status": "passed",
+   "at": "2026-12-03T23:30:00.000Z",
+   "evidence": "tsc --noEmit exit 0; npm run build exit 0; tests/forecast.test.mjs 7 checks passed; tests/flight-posting-modal.integration.mjs 22 checks passed (regression)",
+   "delivered": "Tier 1 item 3 (predictive due-in-N forecasting) implemented: new pure module lib/forecast.ts (utilizationTrend, predictTask/predictTaskWithTrend, fleetForecast, flightsPerDay) + dashboard panel app/components/ForecastPanel.tsx wired into page.tsx dashboard. Trend derived from recent flights (FH/FC per flight and per day), confidence levels, limiting-dimension detection, overdue flag, sorted fleet forecast. 7 unit tests pass.",
+   "notPerformed": [
+    "Tier 1 items 1 (offline PWA+sync), 2 (airworthiness evidence bundles), 4 (ACARS/QAR/OOOI auto-ingest) not started; mobile viewport and external-system acceptance pending"
+   ],
+   "nextAction": "Implement Tier 1 item 4 (OOOI auto-ingest) or item 2 (evidence bundles) next; then item 1 (offline PWA) which is largest."
+  },
+  {
+   "id": "tier1-complete-slice-2026-12-03",
+   "status": "passed",
+   "at": "2026-12-03T23:55:00.000Z",
+   "evidence": "tsc --noEmit exit 0; npm run build exit 0; tests/forecast.test.mjs 7; tests/airworthiness-bundle.test.mjs 4; flight-posting-modal 22 (regression)",
+   "delivered": "Tier 1 fully addressed (best-effort): M3 predictive forecasting (lib/forecast.ts + ForecastPanel + 7 tests); M2 airworthiness evidence bundles (lib/airworthiness-bundle.ts + /api/evidence-bundle + 4 tests); M4 ACARS/OOOI auto-ingest already existed (lib/acars.ts + /api/acars + AcarsManager); M1 offline PWA shell (public/manifest.webmanifest, public/sw.js, PwaRegister, manifest in metadata).",
+   "notPerformed": [
+    "M1 is a minimal offline shell (cache-first SW + manifest); full background sync queue for offline flight posting is a placeholder (sync event stub). M2 delivers JSON bundle + digest, not a server-rendered PDF (no PDF lib in deps); printable via client print. M4 pre-existing; not re-verified in this turn beyond tsc."
+   ],
+   "nextAction": "If deeper Tier 1 needed: implement real sync queue in SW, server-side printable HTML/PDF route for bundles, and QAR polling connector."
   }
  ],
  "lastRecovery": {
