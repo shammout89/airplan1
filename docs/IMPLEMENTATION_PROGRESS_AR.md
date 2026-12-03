@@ -1,5 +1,17 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-03 — إعادة تصميم شاشة تسجيل الدخول (self-host) — commit `8bd0b3d`
+
+- إعادة تصميم شاشتي الدخول `loginPage` و`loginCodePage` في `selfhost/server.mjs`: تخطيط لوحتين (لوحة branding خضراء gradient + بطاقة نموذج بيضاء) مع CSS جديد (`auth-page`/`auth-side`/`auth-card`/`auth-form`/`auth-link`/`auth-note`) وقمع chrome genérico (`bare=true`).
+- **اللغات/RTL/LTR:** Arabic (افتراضية) وEnglish (lang=en) عبر مُنتقي language selector؛ dir يُطبق حسب lang (RTL للعربية، LTR للإنجليزية).
+- **الحقول:** username (email) + password (show/hide toggle) على الخطوة الأولى؛ OTP على `/auth/login/code` (الخطوة الثانية). aria-label/aria-controls/aria-pressed/sr-only label for language selector.
+- **الاستجابة:** branding side panel يُخفى при ≤900px، تبقى карточка centered.
+- **الأدلة (browser visual):** desktop 1280px Arabic/English (two-panel)؛ mobile 390px Arabic/English (card only)؛ second-step `/auth/login/code` (two-panel, RTL). node --check exit 0.
+- **محدودية:** فحوصات browser-pixel/Windows/Docker acceptance ما زالت pending (operational list)؛ http.test.mjs يفشل فقط بسبب cert expiry 'expiring_soon' vs 'valid' (تاريخ النظام 2026-12-03، انتهاء 2027-01-01، unrelated/environment).
+- **الخطوة التالية:** متابعة pending operational acceptance list (browser/Windows/Docker, real company inputs, external connections, independent signoff, etc.).
+
+---
+
 ## 2026-12-01 — إصدار 0.62.0: مرفقات عقود الإيجار متعدّدة (multi-file) داخل نموذج Leasing
 
 - نمط مرفقات متعدّدة على سجل عقد الإيجار (Option A pattern): `fileVersionId` + metadata على السجل، نشر عند الاعتماد، باتباع نمط التوجيهات الإلزامية/الشهادات/التصحيحات. `evidenceVersionIds` بقي لربط مستندات المكتبة (AMP/MPD/إجراءات)، وأُضيف قسم «مرفقات» منفصل.

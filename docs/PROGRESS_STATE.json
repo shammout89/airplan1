@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T20:00:00.000Z",
+ "updatedAt": "2026-12-03T20:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2644,6 +2644,24 @@
     "Non-admin roles were not visually exercised."
    ],
    "nextAction": "Thread the selected language through lib-level validation messages and date/time formatting, then exercise the advanced forms with sample data."
+  },
+  {
+   "id": "selfhost-login-redesign-2026-12-03",
+   "status": "software_verified",
+   "at": "2026-12-03T20:30:00.000Z",
+   "evidence": "selfhost/server.mjs (loginPage/loginCodePage redesign, commit 8bd0b3d); docs/IMPLEMENTATION_PROGRESS_AR.md (2026-12-03 login redesign entry)",
+   "environment": "Vinext dev server on 127.0.0.1:8125, Freebuff local browser at 1280x800 / 390x844, Arabic and English UI",
+   "commandsExecuted": [
+    "node --check selfhost/server.mjs -> exit 0",
+    "curl POST /auth/login -> 200 loginCodePage (second step rendered)"
+   ],
+   "delivered": "Self-host login screen redesigned as two-panel layout (green gradient branding panel + white form card) with new CSS (auth-page/auth-side/auth-card/auth-form/auth-link/auth-note) and bare chrome suppressed for auth pages. Arabic (RTL) and English (LTR) supported via language selector with sr-only label, aria-label/aria-controls/aria-pressed on password show/hide, responsive (side panel hidden <=900px). Second step /auth/login/code rendered with same layout. Verified visually: desktop 1280px Arabic/English, mobile 390px Arabic/English, second-step Arabic.",
+   "notPerformed": [
+    "Windows/Docker operational acceptance (native start, lease checks, approvals) remains pending",
+    "http.test.mjs full suite still blocked by pre-existing cert expiry 'expiring_soon' vs 'valid' (system date 2026-12-03 within 30 days of 2027-01-01 expiry), unrelated to this change",
+    "Non-admin roles and populated tables not exercised"
+   ],
+   "nextAction": "Continue pending operational acceptance list (browser/Windows/Docker, real company inputs, external connections, independent signoff, QR phone enrollment, settings catalogues, aircraft date/form layout, local-account/unified-users/manual-execution-dialog, customer-setup, leasing-ui-visual, fieldwork-ui-visual, fleetplan endpoints/visual, SSO/SCIM real IdP, SAML/SLO, P1.2 stage C PostgreSQL CI, roadmap items) and known defects (ESLint legacy, miniflare scripts, airports delete aria-label)."
   }
  ],
  "lastRecovery": {
