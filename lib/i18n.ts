@@ -1,4 +1,5 @@
 import { phraseEn, phraseBySource } from './i18n-phrases';
+import { roleLabels } from './permissions';
 
 export type Lang = 'ar' | 'en';
 
@@ -1100,6 +1101,19 @@ export function navLabel(lang: Lang, key: string): string {
 
 export function stateLabel(lang: Lang, key: string): string {
   return t(lang, 'state.' + key, key);
+}
+
+const roleEn: Record<string, string> = {
+  admin: 'Administrator',
+  planner: 'Planner',
+  reviewer: 'Reviewer',
+  approver: 'Approver',
+  viewer: 'Viewer',
+};
+
+// Roles come from lib/permissions.ts as an Arabic map; display them per language.
+export function roleLabel(lang: Lang, key: string): string {
+  return lang === 'en' ? roleEn[key] ?? key : roleLabels[key] ?? key;
 }
 
 export function sectionLabel(lang: Lang, id: string): string {

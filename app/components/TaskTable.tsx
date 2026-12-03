@@ -244,7 +244,7 @@ export default function TaskTable({
 
         <span className={'badge '+d.status}>{stateOf(lang)[d.status]}</span>
 
-        <small>{taskReviewLabel(t.data)}</small>
+        <small>{t(lang,taskReviewLabel(t.data))}</small>
 
        </td>
 

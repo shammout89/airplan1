@@ -105,13 +105,13 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     <td><small>{t(lang,"pf6f000aa","إرسال {a}",{a:row.data.sentDate})}</small><small>{row.data.expectedReturnDate?t(lang,"p3dbf71fd","عودة متوقعة ")+row.data.expectedReturnDate:t(lang,"p62fc9ffb","بلا تاريخ عودة")}</small></td>
     <td>{fmt(row.data.costEstimate?.amount)}<small>{row.data.costEstimate?.currency||''}</small></td>
     <td><span className={'badge '+badge(row.state==='approved'?s?.state||'unknown':'pending')}>{row.state==='approved'?repairOrderStateLabels[s?.state||'unknown']:repairOrderStateLabels.pending}</span>{s?.daysLate>0&&<small className="error-text">{t(lang,"pb04b5c31","تأخر {a} يوم",{a:fmt(s.daysLate)})}</small>}{s?.receipt&&<small>{t(lang,"p15f76bb4","استلام {a}",{a:s.receipt.receivedDate})}</small>}</td>
-    <td><span className={'badge '+approval(row.state)}>{planningStateLabels[row.state]||row.state}</span></td>
+    <td><span className={'badge '+approval(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span></td>
    </tr>})}
   </tbody></table>
   {!orders.length&&<div className="empty">{t(lang,"pf0de19be","لا توجد أوامر إصلاح. أنشئ أمرًا لورشة خارجية بعد اعتماد الطائرة أو المكون.")}</div>}
   </div>
   {activeOrder&&<section className="panel planningdetail pool-detail">
-   <div className="sectionhead"><div><h2>{activeOrder.data.orderNumber} — {activeOrder.data.vendor}</h2><p>{repairOrderReasons[activeOrder.data.reason]} · {activeOrder.data.scope.slice(0,160)}</p></div><span className={'badge '+approval(activeOrder.state)}>{planningStateLabels[activeOrder.state]||activeOrder.state}</span></div>
+   <div className="sectionhead"><div><h2>{activeOrder.data.orderNumber} — {activeOrder.data.vendor}</h2><p>{repairOrderReasons[activeOrder.data.reason]} · {activeOrder.data.scope.slice(0,160)}</p></div><span className={'badge '+approval(activeOrder.state)}>{t(lang,planningStateLabels[activeOrder.state])||activeOrder.state}</span></div>
    {actions(activeOrder)}
    {detail?<>
     <div className="programmeta">
@@ -140,7 +140,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     <td>{fmt(row.data.feePerDay)}<small>{row.data.currency}</small></td>
     <td>{fmt(row.data.maxLoanDays)}<small>{t(lang,"p8faf56ac","يومًا")}</small></td>
     <td><small>{t(lang,"p639f4bc4","مفتوحة {a}",{a:fmt(s?.openLoans??0)})}</small><small className={s?.overdueLoans?'error-text':''}>{t(lang,"pe449c424","متأخرة {a}",{a:fmt(s?.overdueLoans??0)})}</small></td>
-    <td><span className={'badge '+approval(row.state)}>{planningStateLabels[row.state]||poolStateLabels[row.state]||row.state}</span></td>
+    <td><span className={'badge '+approval(row.state)}>{t(lang,planningStateLabels[row.state])||poolStateLabels[row.state]||row.state}</span></td>
     <td>{row.state==='approved'&&canInventory?<button type="button" className="secondary" disabled={busy} onClick={()=>openLoan(row.id)}><Handshake size={14}/> {t(lang,"p8cdf25c0","إعارة")}</button>:null}</td>
    </tr>})}
   </tbody></table>

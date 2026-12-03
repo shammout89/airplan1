@@ -5,6 +5,7 @@ import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes} from '../../lib/task-approval';
 import {roleLabels} from '../../lib/permissions';
+import {roleLabel} from '../../lib/i18n';
 import DocumentReferenceField from './DocumentReferenceField';
 
 export default function TaskApprovalPolicy(){
@@ -15,7 +16,7 @@ export default function TaskApprovalPolicy(){
  const change=(key:string,value:any)=>{setForm((old:any)=>({...old,[key]:value}));setMessage('')};
  async function save(e:React.FormEvent){const lang=currentLang();e.preventDefault();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/task-approval-policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({previousId:view.current.id,data:form})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();setMessage(t(lang,"pcbac8ec0","حُفظ إصدار جديد. الطلبات المحفوظة والجارية تحتفظ بسياستها السابقة."));}catch(e:any){setError(e.message)}finally{setBusy(false)}}
  async function saveProgramPolicy(e:React.FormEvent){const lang=currentLang();e.preventDefault();setProgramBusy(true);setProgramError('');setProgramMessage('');try{const r=await apiFetch('/api/task-approval-policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'program',previousId:programPrevId,data:{mode:programMode}})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();setProgramMessage(t(lang,"pc119403e","حُفظ مسار اعتماد برامج الصيانة. الإصدارات المرسلة سابقًا تحتفظ بمسارها."));}catch(e:any){setProgramError(e.message)}finally{setProgramBusy(false)}}
- const roles=(key:string,choices:string[])=><div className="checksrow">{choices.map(role=><label className="check" key={role}><input type="checkbox" disabled={!view.canEdit} checked={form[key].includes(role)} onChange={e=>change(key,e.target.checked?[...form[key],role]:form[key].filter((r:string)=>r!==role))}/>{roleLabels[role]}</label>)}</div>;
+ const roles=(key:string,choices:string[])=><div className="checksrow">{choices.map(role=><label className="check" key={role}><input type="checkbox" disabled={!view.canEdit} checked={form[key].includes(role)} onChange={e=>change(key,e.target.checked?[...form[key],role]:form[key].filter((r:string)=>r!==role))}/>{roleLabel(lang,role)}</label>)}</div>;
  return <div className="modulegrid task-policy-settings"><section className="panel modulepanel"><h2>{t(lang,"pb6765ae8","سياسة اعتماد خطة الصيانة")}</h2><p>{t(lang,"pd97a1125","المالك يحدد المسار، والخادم يطبّقه على كل طلب. تغيير السياسة لا يعيد كتابة الطلبات الجارية أو الموافقات السابقة.")}</p>
  {error&&<p className="error" role="alert">{error} <button type="button" className="secondary" disabled={busy} onClick={load}>{t(lang,"p0c8df88d","إعادة تحميل السياسة")}</button></p>}{message&&<p className="notice" role="status">{message}</p>}
  {!form?<p role="status">{t(lang,"peac8daa8","جارٍ تحميل السياسة…")}</p>:<><p>{t(lang,"pa259afef","الإصدار الحالي:")} <code>{view.current.id}</code>{view.current.created&&<> · {new Date(view.current.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</>}</p>{!view.canEdit&&<p className="notice" role="status">{t(lang,"pb837f109","عرض فقط. تعديل السياسة متاح لمالك النظام.")}</p>}

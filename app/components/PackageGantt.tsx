@@ -116,7 +116,7 @@ export default function PackageGantt({
                   >
                     <span className="gantt-bar-code">{bar.code}</span>
                     <span className="gantt-bar-meta">
-                      {bar.station} · {bar.plannedManHours}h · {planningStateLabels[bar.state] || bar.state}
+                      {bar.station} · {bar.plannedManHours}h · {t(lang,planningStateLabels[bar.state]) || bar.state}
                       {assignee?.primaryEmail ? ` · ${assignee.primaryEmail.split('@')[0]}` : ''}
                     </span>
                   </button>

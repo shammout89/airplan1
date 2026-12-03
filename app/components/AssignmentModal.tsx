@@ -6,6 +6,7 @@ import { apiFetch } from '../client-fetch';
 import { useLanguage } from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
 import { roleLabels } from '../../lib/permissions';
+import { roleLabel } from '../../lib/i18n';
 import { ActiveMemberRef } from '../../lib/assignment';
 import { InboxAssignmentRecord } from '../../lib/action-inbox';
 
@@ -168,7 +169,7 @@ export default function AssignmentModal({
                   <option value="">{t(lang,'am.chooseMember','اختر عضوًا مفعلًا…')}</option>
                   {members.map((m) => (
                     <option key={m.userId} value={m.userId}>
-                      {m.email} ({roleLabels[m.role] || m.role})
+                      {m.email} ({roleLabel(lang,m.role)})
                     </option>
                   ))}
                 </select>
@@ -185,7 +186,7 @@ export default function AssignmentModal({
                     .filter((m) => m.userId !== primaryUserId)
                     .map((m) => (
                       <option key={m.userId} value={m.userId}>
-                        {m.email} ({roleLabels[m.role] || m.role})
+                        {m.email} ({roleLabel(lang,m.role)})
                       </option>
                     ))}
                 </select>

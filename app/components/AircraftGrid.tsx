@@ -23,7 +23,7 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
     <div className="sectionhead"><span className="planeicon"><Plane/></span><span className={'badge '+(aircraftPlanningReady(a.data)?'ok':'unknown')}>{aircraftPlanningReady(a.data)?t(lang,'ag.verified','متحقق منها للحسابات'):t(lang,'ag.needsCompletion','تحتاج استكمالًا / تحققًا')}</span></div>
     <h2 className="mono">{a.data.name}</h2>
     <p>{a.data.manufacturer} · {a.data.model||t(lang,'ag.modelUnregistered','الطراز غير مسجل')}{a.data.icaoType&&<span className="mono" style={{opacity:.7}}> · {a.data.icaoType}</span>}</p>
-    <small>MSN: {a.data.msn||t(lang,'ag.unregistered','غير مسجل')} · {fleetStates[a.data.fleetStatus]||t(lang,'ag.fleetStatusUndefined','حالة الأسطول غير محددة')}</small>
+    <small>MSN: {a.data.msn||t(lang,'ag.unregistered','غير مسجل')} · {t(lang,fleetStates[a.data.fleetStatus]||t(lang,'ag.fleetStatusUndefined','حالة الأسطول غير محددة'))}</small>
     {(a.data.engineModel||a.data.apuModel)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {a.data.engineModel||'—'} · APU: {a.data.apuModel||'—'}</small>}
     {a.data.mtow&&<small style={{display:'block'}}>MTOW: {Number(a.data.mtow).toLocaleString('en-US')} {t(lang,'ag.kg','كجم')}</small>}
     {arc&&<p style={{color:arc.color,fontWeight:600,fontSize:11,margin:'4px 0'}}><AlertTriangle size={11} style={{display:'inline',verticalAlign:'-1px'}}/> {arc.label}</p>}

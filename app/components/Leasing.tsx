@@ -148,14 +148,14 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
     <td>{s?<><strong>{fmt(s.totals.accrued)}</strong><small>{s.totals.remainingToCap===null?t(lang,"p02f4b482","بلا سقوف"):t(lang,"p4c646b44","متبقٍ حتى السقف ")+fmt(s.totals.remainingToCap)}</small></>:<span className="badge unknown">{t(lang,"pe1dff3b0","غير معتمد")}</span>}</td>
     <td>{s?<><small>{leaseReturnLabels[s.projection.returnLimits.hours.state]}  {t(lang,"pc4ee7ae5","· ساعات")}</small><small>{leaseReturnLabels[s.projection.returnLimits.cycles.state]}  {t(lang,"pb362e58d","· دورات")}</small></>: '—'}</td>
     <td>{s?<><small className={'badge '+(s.notice.state==='open'?'soon':'unknown')}>{leaseNoticeStates[s.notice.state]}</small><small>{s.settlement.overdue?t(lang,"p39f5513e","{a} فترة تسوية متأخرة",{a:String(s.settlement.overdue)}):t(lang,"p6f16db4e","{a} من {b} فترة مسجلة",{a:String(s.settlement.recorded),b:String(s.settlement.periods)})}</small>{s.settlement.disputed>0&&<small className="badge soon">{s.settlement.disputed}  {t(lang,"p8015232e","مطالبة غير مطابقة")}</small>}</>: '—'}</td>
-    <td><span className={'badge '+badgeFor(row.state)}>{planningStateLabels[row.state]||row.state}</span>{s&&<small>{leaseStateLabels[s.state]||s.state}</small>}</td>
+    <td><span className={'badge '+badgeFor(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span>{s&&<small>{leaseStateLabels[s.state]||s.state}</small>}</td>
    </tr>})}
   </tbody></table>
   {!contracts.length&&<div className="empty">{t(lang,"p5610e517","لا توجد عقود إيجار مسجلة. ابدأ بعقد جديد لطائرة متحقق من بطاقتها.")}</div>}
   {!!contracts.length&&!visibleContracts.length&&<div className="empty">{t(lang,"p6fc8a439","لا عقود في هذا التركيز الآن؛ أعد الاختيار إلى «كل العقود».")}</div>}
   </div>
   {active&&<section className="panel planningdetail lease-detail">
-   <div className="sectionhead"><div><h2>{active.code} — {active.data.lessor}</h2><p>{leaseTypes[active.data.leaseType]}  {t(lang,"p56394d65","· مرجع {a}",{a:active.data.reference})}</p></div><span className={'badge '+badgeFor(active.state)}>{planningStateLabels[active.state]||active.state}</span></div>
+   <div className="sectionhead"><div><h2>{active.code} — {active.data.lessor}</h2><p>{leaseTypes[active.data.leaseType]}  {t(lang,"p56394d65","· مرجع {a}",{a:active.data.reference})}</p></div><span className={'badge '+badgeFor(active.state)}>{t(lang,planningStateLabels[active.state])||active.state}</span></div>
    {actions(active)}
    {detail?<>
     <div className="programmeta">

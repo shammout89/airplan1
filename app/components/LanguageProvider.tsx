@@ -7,10 +7,9 @@ type Ctx = { lang: Lang; setLang: (l: Lang) => void };
 const LanguageContext = createContext<Ctx>({ lang: DEFAULT_LANG, setLang: () => {} });
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [lang, setLangState] = useState<Lang>(() => {
-    try { const saved = typeof window !== 'undefined' ? window.localStorage.getItem('aeroplan.lang') : null; if (saved === 'ar' || saved === 'en') return saved; } catch {}
-    return DEFAULT_LANG;
-  });
+  // Start from the server-rendered default so hydration matches; the saved
+  // choice is applied in the effect below.
+  const [lang, setLangState] = useState<Lang>(DEFAULT_LANG);
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem('aeroplan.lang');

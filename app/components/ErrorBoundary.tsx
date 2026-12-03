@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t,tr} from '../../lib/i18n';
 import {Component,ReactNode} from 'react';
 
 /**
@@ -25,7 +25,7 @@ export default class ErrorBoundary extends Component<Props,State>{
    if(this.props.fallback)return this.props.fallback;
    return <div className="error-boundary" role="alert">
     <h2>{t(lang,"p9a42bd22","حدث خطأ غير متوقع")}</h2>
-    <p>{this.state.message}</p>
+    <p>{tr(lang,this.state.message)}</p>
     <div className="error-boundary-actions">
      <button type="button" className="primary" onClick={this.reset}>{t(lang,"p2e47b5f2","إعادة المحاولة")}</button>
      <button type="button" className="secondary" onClick={()=>window.location.reload()}>{t(lang,"p3197cd37","إعادة تحميل الصفحة")}</button>

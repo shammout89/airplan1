@@ -135,7 +135,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
         <td><strong className="mono">{row.data.zoneCode}</strong><small>{aircraftName(row.data.aircraftId)}</small><small>{damageViews[row.data.view] || row.data.view}</small></td>
         <td>{damageTypes[row.data.damageType] || row.data.damageType}<small>{number(row.data.dimensions?.length)} × {number(row.data.dimensions?.width)}{row.data.dimensions?.depth ? ' × ' + number(row.data.dimensions.depth) : ''} mm</small></td>
         <td><small dir="ltr">{row.data.srm?.reference} {row.data.srm?.revision ? '/ ' + row.data.srm.revision : ''}</small><span className={'badge ' + assessmentBadge(row.data.assessment?.status)}>{damageAssessmentLabels[row.data.assessment?.status] || row.data.assessment?.status}</span>{row.data.assessment?.exceededBy ? <small>{t(lang,"p222fd0d3","تجاوز {a} mm",{a:number(row.data.assessment.exceededBy)})}</small> : null}</td>
-        <td><span className={'badge ' + (row.state === 'approved' ? 'ok' : row.state === 'draft' ? 'unknown' : 'soon')}>{planningStateLabels[row.state] || row.state}</span>{row.data.sourceReportId && <small className="mono">{t(lang,"p16e7b939","من تقرير ميداني")}</small>}</td>
+        <td><span className={'badge ' + (row.state === 'approved' ? 'ok' : row.state === 'draft' ? 'unknown' : 'soon')}>{t(lang,planningStateLabels[row.state]) || row.state}</span>{row.data.sourceReportId && <small className="mono">{t(lang,"p16e7b939","من تقرير ميداني")}</small>}</td>
       </tr>)}
     </tbody></table></div>}
     {active && <section className="panel planningdetail">
