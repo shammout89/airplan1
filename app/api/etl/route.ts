@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftInScope,requ
 import {AccessError,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
-import {normalizeEtlEntry,etlKind} from '../../../lib/etl';
+import {normalizeEtlEntry,etlKind,signRts} from '../../../lib/etl';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -49,12 +49,21 @@ export async function POST(req:Request){
       state=next.reviewState;actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
       const extra:any[]=[];
       if(state==='approved'){
-        // sign RTS on approval using installation key if available
-        const keyRaw = (env as any).AUDIT_SEAL_KEY;
-        // signing is recorded as metadata only here; full HMAC requires 32-byte key at runtime
-        valid.data.rts = valid.data.rts || { statement: b.rtsStatement||'Release to service per approved ETL', signer: a.userId, signedAt: new Date().toISOString() };
-        valid.data.rts.signer = valid.data.rts.signer || a.userId;
-        valid.data.rts.signedAt = valid.data.rts.signedAt || new Date().toISOString();
+        const statement = (typeof b.rtsStatement==='string' && b.rtsStatement.trim()) ? b.rtsStatement.trim() : (valid.data.rts?.statement || 'Release to service per approved ETL');
+        const signer = a.userId;
+        const raw = (env as unknown as Record<string, string | undefined>).AUDIT_SEAL_KEY;
+        let key: Uint8Array | null = null;
+        if (raw) {
+          const bytes = Uint8Array.from(atob(String(raw).trim()), (c) => c.charCodeAt(0));
+          if (bytes.length !== 32) throw new Error('مفتاح الختم يجب أن يكون 32 بايت Base64');
+          key = bytes;
+        }
+        const base: any = { statement, signer, signedAt: new Date().toISOString() };
+        if (key) {
+          valid.data = await signRts({ ...valid.data, rts: base }, signer, statement, key);
+        } else {
+          valid.data.rts = base;
+        }
       }
       const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,valid.checks,w=>extra,`etl ${b.action}: ${valid.data.flightReference}`);
       return Response.json(out);

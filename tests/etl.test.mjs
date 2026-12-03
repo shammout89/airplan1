@@ -53,6 +53,36 @@ let checks = 0;
   assert.equal(v.valid, true);
   checks++;
 }
+// sign+verify: keyId recorded when key provided
+{
+  const key = new Uint8Array(32).fill(9);
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-K', flightDate: '2026-12-04' });
+  const signed = await M.signRts(n.data, 'user1', 'Release to service', key);
+  assert.ok(signed.rts.keyId);
+  const v = await M.verifyRts(signed, key);
+  assert.equal(v.valid, true);
+  checks++;
+}
+// verify: wrong key fails
+{
+  const key = new Uint8Array(32).fill(9);
+  const other = new Uint8Array(32).fill(1);
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-W', flightDate: '2026-12-04' });
+  const signed = await M.signRts(n.data, 'user1', 'Release to service', key);
+  const v = await M.verifyRts(signed, other);
+  assert.equal(v.valid, false);
+  checks++;
+}
+// runtime-style: base64 key round-trip
+{
+  const raw = btoa(String.fromCharCode(...new Uint8Array(32).fill(5)));
+  const key = Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-B64', flightDate: '2026-12-04' });
+  const signed = await M.signRts(n.data, 'user1', 'Release to service', key);
+  const v = await M.verifyRts(signed, key);
+  assert.equal(v.valid, true);
+  checks++;
+}
 // verify: tampered data fails
 {
   const key = new Uint8Array(32).fill(7);

@@ -73,7 +73,8 @@ export async function signRts(entry: EtlEntry, signer: string, statement: string
   const withRts = { ...entry, rts };
   const signature = await hmac(key, rtsMaterial(withRts));
   rts.signature = signature;
-  rts.keyId = undefined;
+  const keyHash = await sha256(base64(key));
+  rts.keyId = keyHash.slice(0, 16);
   return { ...entry, rts };
 }
 

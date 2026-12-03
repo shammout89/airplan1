@@ -2083,3 +2083,8 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - app/api/etl/route.ts: GET/POST save/submit/review/approve.
 - app/components/ElectronicTechnicalLog.tsx + nav wiring.
 - tests/etl.test.mjs: 11 checks. tsc 0, build 0.
+
+## Tier 2 — P2.1 eTL HMAC binding — 2026-12-04
+- approve signs RTS with AUDIT_SEAL_KEY via signRts (signature + keyId); hash-only when key absent.
+- verifyRts checks signature presence + HMAC against key.
+- tests/etl.test.mjs: 14 checks. tsc 0, build 0.
