@@ -2,10 +2,17 @@ import {referenceSnapshotIssues} from './aircraft-reference-types';
 import {validDate,programToday} from './program';
 import {counter} from './recurrence';
 import {AccessError} from './permissions';
+import {type Lang} from './i18n';
 export const aircraftProfileVersion='aircraft-card-v1';
 export const fleetStates:Record<string,string>={in_service:'ضمن الأسطول',maintenance:'تحت الصيانة',stored:'مخزنة',retired:'خارج الأسطول'};
 export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات',icaoType:'رمز ICAO',engineModel:'طراز المحرك',apuModel:'طراز APU'};
 export const aircraftDateFields:Record<string,string>={manufactureDate:'تاريخ التصنيع',deliveryDate:'تاريخ التسليم الأول',operatorEntryDate:'تاريخ الانضمام للمشغّل',serviceDate:'تاريخ بدء الخدمة — مرجع الحساب الآلي'};
+// English counterparts used by the aircraft form when the UI language is English.
+const textFieldsEn:Record<string,string>={name:'Aircraft registration',manufacturer:'Manufacturer',family:'Model family',model:'Exact model / Variant',msn:'Airframe serial number (MSN)',fleetNumber:'Internal fleet number',registrationCountry:'Registration country',authority:'Regulatory oversight authority',operator:'Operator',owner:'Owner',maintenanceBase:'Maintenance base',counterSource:'Counter source reference',notes:'Notes',icaoType:'ICAO type code',engineModel:'Engine model',apuModel:'APU model'};
+const dateFieldsEn:Record<string,string>={manufactureDate:'manufacture date',deliveryDate:'first delivery date',operatorEntryDate:'operator entry date',serviceDate:'service entry date'};
+const counterFieldsEn:Record<string,string>={hours:'airframe hours (FH)',cycles:'airframe cycles (FC)'};
+const fieldLabel=(lang:Lang,key:string)=>lang==='en'?(textFieldsEn[key]||key):aircraftTextFields[key];
+const dateLabel=(lang:Lang,key:string)=>lang==='en'?(dateFieldsEn[key]||key):aircraftDateFields[key];
 // 0.39.0 — aircraftCardFields now includes all form fields so they persist to
 // the records.data JSON. Previously icaoType, engineModel, apuModel, mtow,
 // nextAirworthinessReview and counterEvidenceFileIds were silently dropped by
@@ -28,20 +35,24 @@ export function aircraftIdentityKey(data:any){return ['manufacturer','model','ms
 export function aircraftIdentity(data:any){return Object.fromEntries(aircraftIdentityFields.map(k=>[k,data?.[k]??'']))}
 export function aircraftCriticalChanged(previous:any,next:any){return criticalFields.some(k=>JSON.stringify(previous?.[k]??null)!==JSON.stringify(next?.[k]??null))}
 function optionalCounter(v:any,label:string,integer=false){return blank(v)?null:counter(v,label,integer)}
-export function aircraftIssues(data:any){
- const issues:string[]=referenceSnapshotIssues(data);for(const key of (data?.catalogVersion===1?['name','msn','counterSource']:['name','manufacturer','model','msn','registrationCountry','counterSource']))if(blank(data?.[key]))issues.push('أكمل '+aircraftTextFields[key]);
- for(const [key,label,integer] of [['hours','ساعات الهيكل FH',false],['cycles','دورات الهيكل FC',true]] as const){try{counter(data?.[key],label,integer)}catch{issues.push('أكمل '+label+' برصيد مؤكد')}}
- const asOf=data?.counterAsOf;if(typeof asOf!=='string'||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString()!==asOf||Date.parse(asOf)>Date.now())issues.push('أكمل تاريخ ووقت مرجع العدادات الصحيح بتوقيت UTC');
- if(data?.counterConfirmed!==true)issues.push('أكد مراجعة بيانات الهوية والرصيد مع مصدرها');if(!Object.hasOwn(fleetStates,data?.fleetStatus||''))issues.push('اختر حالة الطائرة في إدارة الأسطول');
- for(const [key,label] of Object.entries(aircraftDateFields))if(data?.[key]&&(!validDate(data[key])||data[key]>programToday()))issues.push('تحقق من '+label);
- for(const key of ['deliveryDate','operatorEntryDate','serviceDate'])if(data?.manufactureDate&&data?.[key]&&data[key]<data.manufactureDate)issues.push('لا يسبق '+aircraftDateFields[key]+' تاريخ التصنيع');
- if(data?.counterAsOf&&[data.manufactureDate,data.serviceDate].some(v=>v&&data.counterAsOf.slice(0,10)<v))issues.push('مرجع العدادات لا يسبق التصنيع أو بدء الخدمة');
- if(['serviceDate','serviceHours','serviceCycles'].some(k=>!blank(data?.[k]))){if(!validDate(data.serviceDate||'')||data.serviceDate>programToday())issues.push('أكمل تاريخ بدء الخدمة الصحيح');for(const key of ['serviceHours','serviceCycles']){try{const n=counter(data?.[key],key,key==='serviceCycles');if(!blank(data?.[key==='serviceHours'?'hours':'cycles'])&&n>Number(data[key==='serviceHours'?'hours':'cycles']))issues.push('عدادات بدء الخدمة تتجاوز العدادات الحالية')}catch{issues.push('أكمل عدادات مرجع بدء الخدمة')}}}
+// lang is optional so server callers keep the Arabic wording; the aircraft form
+// passes the UI language to render its remaining-requirements list in English.
+export function aircraftIssues(data:any,lang:Lang='ar'){
+ const en=lang==='en';
+ const issues:string[]=referenceSnapshotIssues(data,lang);
+ for(const key of (data?.catalogVersion===1?['name','msn','counterSource']:['name','manufacturer','model','msn','registrationCountry','counterSource']))if(blank(data?.[key]))issues.push((en?'Complete ':'أكمل ')+(en?fieldLabel(lang,key):aircraftTextFields[key]));
+ for(const [key,label,integer] of [['hours','ساعات الهيكل FH',false],['cycles','دورات الهيكل FC',true]] as const){try{counter(data?.[key],label,integer)}catch{issues.push(en?'Complete '+(counterFieldsEn[key]||key)+' with a confirmed balance':'أكمل '+label+' برصيد مؤكد')}}
+ const asOf=data?.counterAsOf;if(typeof asOf!=='string'||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString()!==asOf||Date.parse(asOf)>Date.now())issues.push(en?'Enter a valid counter reference date and time in UTC':'أكمل تاريخ ووقت مرجع العدادات الصحيح بتوقيت UTC');
+ if(data?.counterConfirmed!==true)issues.push(en?'Confirm the identity and balance data against its source':'أكد مراجعة بيانات الهوية والرصيد مع مصدرها');if(!Object.hasOwn(fleetStates,data?.fleetStatus||''))issues.push(en?'Choose the aircraft status in fleet management':'اختر حالة الطائرة في إدارة الأسطول');
+ for(const key of Object.keys(aircraftDateFields))if(data?.[key]&&(!validDate(data[key])||data[key]>programToday()))issues.push((en?'Check ':'تحقق من ')+dateLabel(lang,key));
+ for(const key of ['deliveryDate','operatorEntryDate','serviceDate'])if(data?.manufactureDate&&data?.[key]&&data[key]<data.manufactureDate)issues.push(en?fieldLabel(lang,key)+' cannot predate the manufacture date':'لا يسبق '+aircraftDateFields[key]+' تاريخ التصنيع');
+ if(data?.counterAsOf&&[data.manufactureDate,data.serviceDate].some(v=>v&&data.counterAsOf.slice(0,10)<v))issues.push(en?'The counter reference cannot predate manufacture or service entry':'مرجع العدادات لا يسبق التصنيع أو بدء الخدمة');
+ if(['serviceDate','serviceHours','serviceCycles'].some(k=>!blank(data?.[k]))){if(!validDate(data.serviceDate||'')||data.serviceDate>programToday())issues.push(en?'Enter a valid service entry date':'أكمل تاريخ بدء الخدمة الصحيح');for(const key of ['serviceHours','serviceCycles']){try{const n=counter(data?.[key],key,key==='serviceCycles');if(!blank(data?.[key==='serviceHours'?'hours':'cycles'])&&n>Number(data[key==='serviceHours'?'hours':'cycles']))issues.push(en?'Service entry counters exceed the current counters':'عدادات بدء الخدمة تتجاوز العدادات الحالية')}catch{issues.push(en?'Complete the service entry reference counters':'أكمل عدادات مرجع بدء الخدمة')}}}
  return [...new Set(issues)];
 }
 export function aircraftVerificationValid(data:any){const snap=data?.counterSnapshot;try{counter(snap?.hours,'FH مرجعي');counter(snap?.cycles,'FC مرجعي',true)}catch{return false}return !!data?.profileVerifiedBy&&!!data?.profileVerifiedEmail&&Number.isFinite(Date.parse(data?.profileVerifiedAt||''))&&Date.parse(data.profileVerifiedAt)<=Date.now()&&snap.asOf===data.counterAsOf&&snap.reference===data.counterSource}
-export function aircraftPlanningBlock(data:any){if(!data||data.profileVersion!==aircraftProfileVersion||data.profileStatus!=='verified')return 'بطاقة الطائرة مسودة أو سجل قديم يحتاج الاستكمال والتحقق';if(!aircraftVerificationValid(data))return 'بطاقة الطائرة تحتاج تحققًا مسجلًا من مستخدم مخوّل';const issues=aircraftIssues(data);if(issues.length)return issues[0];if(data.fleetStatus==='retired')return 'الطائرة خارج الأسطول؛ التخطيط الجديد متوقف';return null}
-export function aircraftPlanningReady(data:any){return !aircraftPlanningBlock(data)}
+export function aircraftPlanningBlock(data:any,lang:Lang='ar'){const en=lang==='en';if(!data||data.profileVersion!==aircraftProfileVersion||data.profileStatus!=='verified')return en?'The aircraft card is a draft or an old record that still needs completion and verification':'بطاقة الطائرة مسودة أو سجل قديم يحتاج الاستكمال والتحقق';if(!aircraftVerificationValid(data))return en?'The aircraft card needs verification recorded by an authorised user':'بطاقة الطائرة تحتاج تحققًا مسجلًا من مستخدم مخوّل';const issues=aircraftIssues(data,lang);if(issues.length)return issues[0];if(data.fleetStatus==='retired')return en?'The aircraft is outside the fleet; new planning is stopped':'الطائرة خارج الأسطول؛ التخطيط الجديد متوقف';return null}
+export function aircraftPlanningReady(data:any,lang:Lang='ar'){return !aircraftPlanningBlock(data,lang)}
 export function requireAircraftReady(data:any){const why=aircraftPlanningBlock(data);if(why)throw new AccessError(why,409)}
 export function normalizeAircraft(raw:any,previous:any=null,options:{activate?:boolean,userId?:string,email?:string,reason?:string,catalog?:{version:number,refs:any,snapshot:any}|null}={}){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('بيانات الطائرة غير صالحة');const data:any={...previous,...Object.fromEntries([...aircraftCardFields,'custom','_revision'].filter(k=>Object.hasOwn(raw,k)).map(k=>[k,raw[k]]))};

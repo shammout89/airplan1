@@ -27,7 +27,7 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
     {(a.data.engineModel||a.data.apuModel)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {a.data.engineModel||'—'} · APU: {a.data.apuModel||'—'}</small>}
     {a.data.mtow&&<small style={{display:'block'}}>MTOW: {Number(a.data.mtow).toLocaleString('en-US')} {t(lang,'ag.kg','كجم')}</small>}
     {arc&&<p style={{color:arc.color,fontWeight:600,fontSize:11,margin:'4px 0'}}><AlertTriangle size={11} style={{display:'inline',verticalAlign:'-1px'}}/> {arc.label}</p>}
-    {aircraftPlanningBlock(a.data)&&<p className="hint">{aircraftPlanningBlock(a.data)}</p>}
+    {aircraftPlanningBlock(a.data,lang)&&<p className="hint">{aircraftPlanningBlock(a.data,lang)}</p>}
     <div className="airnumbers">
      <div><strong>{a.data.hours==null||a.data.hours===''?t(lang,'ag.unregistered','غير مسجل'):Number(a.data.hours).toLocaleString('en-US')}</strong><small>{t(lang,'ag.hours','ساعات')} FH</small></div>
      <div><strong>{a.data.cycles==null||a.data.cycles===''?t(lang,'ag.unregistered','غير مسجل'):Number(a.data.cycles).toLocaleString('en-US')}</strong><small>{t(lang,'ag.cycles','دورات')} FC</small></div>
