@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-03 — توحيد إصلاح علامة «*» في نماذج إضافية
+
+- **المشكلة:** نفس خلل required-mark (النجمة في سطر مستقل) existed in AircraftCertificates, AircraftReferences, AirworthinessDirectives (compliance hours/cycles), CustomFields — بسبب `.formgrid label { display:flex; flex-direction:column }`.
+- **الإصلاح:** لفّ نص التسمية + «*» في `<span>` واحد في كل الأماكن المذكورة (مطابق لإصلاح Planning.tsx).
+- **الأدلة:** `npx tsc --noEmit` exit 0.
+- **محدودية:** لم يُؤخذ screenshot لهذه النماذج (تصور من نفس السبب/الإصلاح).
+
+---
+
 ## 2026-12-03 — إصلاح علامة «*» في نموذج «سجل المكوّن» (Components & Life)
 
 - **المشكلة:** في نموذج «سجل المكوّن» (Planning.tsx, `compInput`)، علامة «*» (required-mark) كانت تُعرض في سطر مستقل تحت كل حقل بسبب `.formgrid label { display:flex; flex-direction:column }` — الـ span الخاص بالعلامة صار عنصر flex مستقلاً.

@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T21:00:00.000Z",
+ "updatedAt": "2026-12-03T21:15:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2676,6 +2676,22 @@
    "notPerformed": [
     "component-fleet-dom.integration.mjs still fails pre-existing (counter shows all rows initially — environment/data, unrelated)",
     "Windows/Docker operational acceptance remains pending"
+   ],
+   "nextAction": "Continue pending operational acceptance list."
+  },
+  {
+   "id": "required-mark-consistency-2026-12-03",
+   "status": "software_verified",
+   "at": "2026-12-03T21:15:00.000Z",
+   "evidence": "app/components/AircraftCertificates.tsx, AircraftReferences.tsx, AirworthinessDirectives.tsx, CustomFields.tsx",
+   "environment": "local tsc",
+   "commandsExecuted": [
+    "npx tsc --noEmit -> exit 0"
+   ],
+   "delivered": "Applied the same required-mark (*) span-wrapping fix (label text + '*' in a single span) to AircraftCertificates, AircraftReferences, AirworthinessDirectives (compliance hours/cycles), and CustomFields, matching the Planning.tsx compInput fix, so the star stays inline with the label instead of becoming a separate flex row under flex-column labels.",
+   "notPerformed": [
+    "component-fleet-dom.integration.mjs pre-existing failure unchanged",
+    "browser visual not re-captured for these four forms"
    ],
    "nextAction": "Continue pending operational acceptance list."
   }
