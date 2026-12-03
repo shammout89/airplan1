@@ -2070,3 +2070,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - M1 PWA shell أدنى: manifest.webmanifest, sw.js, PwaRegister, manifest في metadata.
 - tsc exit 0، build exit 0. flight-posting-modal 22 pass (regression).
 - ملاحظات: M1 sync queue placeholder؛ M2 JSON+digeest (لا PDF server-side؛ no PDF lib).
+
+## Offline sync queue — 2026-12-03
+- public/sw.js: طابور IndexedDB (flightQueue) + background sync drain + إعادة محاولة بـ backoff + dedup بـ idempotencyKey + معالجة conflicts (409/412/4xx) + message API.
+- lib/offline-flight-queue.ts: helper client (enqueue/getQueue/retryAll/drain/remove/subscribe).
+- Operations.tsx: عند offline، flight posting -> queue + toast.
+- OfflineSyncStatus.tsx: عرض pending/conflict/failed + retry/drain/remove + auto-drain on online.
+- tsc exit 0، build exit 0، flight-posting-modal 22 pass.

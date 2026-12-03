@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T23:55:00.000Z",
+ "updatedAt": "2026-12-03T23:58:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2782,6 +2782,17 @@
     "M1 is a minimal offline shell (cache-first SW + manifest); full background sync queue for offline flight posting is a placeholder (sync event stub). M2 delivers JSON bundle + digest, not a server-rendered PDF (no PDF lib in deps); printable via client print. M4 pre-existing; not re-verified in this turn beyond tsc."
    ],
    "nextAction": "If deeper Tier 1 needed: implement real sync queue in SW, server-side printable HTML/PDF route for bundles, and QAR polling connector."
+  },
+  {
+   "id": "offline-sync-queue-2026-12-03",
+   "status": "passed",
+   "at": "2026-12-03T23:58:00.000Z",
+   "evidence": "tsc --noEmit exit 0; npm run build exit 0; flight-posting-modal.integration.mjs 22 pass (regression)",
+   "delivered": "Real offline sync queue for flight postings: public/sw.js now uses IndexedDB-backed queue with background sync drain, retry with exponential backoff, dedup by idempotency key, conflict handling (409/412/4xx), message API (ENQUEUE/GET/RETRY/DRAIN/REMOVE). lib/offline-flight-queue.ts client helper + Operations.tsx integration (offline detection -> queue + toast) + OfflineSyncStatus UI (pending/conflict/failed counts, retry/drain, remove, auto-drain on reconnect).",
+   "notPerformed": [
+    "No browser-pixel verification of OfflineSyncStatus UI; background sync API not available in all browsers (fallback via online event + manual retry). No automated test for the queue yet (SW IndexedDB not exercised in jsdom)."
+   ],
+   "nextAction": "Add a node-based test for queue logic if desired; otherwise next Tier 1 deepening (server-side printable bundle / QAR connector)."
   }
  ],
  "lastRecovery": {

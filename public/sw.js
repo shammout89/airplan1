@@ -1,5 +1,146 @@
 const CACHE = 'aeroplan-shell-v1';
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest'];
+const DB_NAME = 'aeroplan-offline';
+const STORE = 'flightQueue';
+const MAX_ATTEMPTS = 8;
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(DB_NAME, 1);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(STORE)) {
+        const s = db.createObjectStore(STORE, { keyPath: 'id' });
+        s.createIndex('status', 'status', { unique: false });
+        s.createIndex('createdAt', 'createdAt', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+function tx(mode) {
+  return openDb().then((db) => db.transaction(STORE, mode).objectStore(STORE));
+}
+
+function getAll() {
+  return tx('readonly').then((s) => new Promise((res, rej) => {
+    const r = s.getAll();
+    r.onsuccess = () => res(r.result || []);
+    r.onerror = () => rej(r.error);
+  }));
+}
+
+function put(entry) {
+  return tx('readwrite').then((s) => new Promise((res, rej) => {
+    const r = s.put(entry);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  }));
+}
+
+function remove(id) {
+  return tx('readwrite').then((s) => new Promise((res, rej) => {
+    const r = s.delete(id);
+    r.onsuccess = () => res();
+    r.onerror = () => rej(r.error);
+  }));
+}
+
+function notifyClients(msg) {
+  self.clients.matchAll({ includeUncontrolled: true }).then((clients) => {
+    for (const c of clients) c.postMessage(msg);
+  });
+}
+
+async function enqueue(entry) {
+  const existing = await getAll();
+  // dedup by idempotency key
+  const dup = existing.find((e) => e.idempotencyKey && e.idempotencyKey === entry.idempotencyKey);
+  if (dup) {
+    notifyClients({ type: 'QUEUE_CHANGED', queue: await getAll() });
+    return dup.id;
+  }
+  await put(entry);
+  notifyClients({ type: 'QUEUE_CHANGED', queue: await getAll() });
+  try { await self.registration.sync.register('aeroplan-sync'); } catch (e) { /* sync may be unsupported */ }
+  return entry.id;
+}
+
+function backoffMs(attempts) {
+  return Math.min(30000, 1000 * Math.pow(2, Math.max(0, attempts - 1)));
+}
+
+async function drainOne(entry) {
+  if (entry.status === 'conflict' || entry.status === 'failed') return entry;
+  const now = Date.now();
+  if (entry.nextRetry && entry.nextRetry > now) return entry;
+
+  let res;
+  try {
+    res = await fetch('/api/operations', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(entry.body),
+      credentials: 'same-origin',
+    });
+  } catch (e) {
+    // network error → retry
+    entry.attempts = (entry.attempts || 0) + 1;
+    entry.lastError = 'network';
+    if (entry.attempts >= MAX_ATTEMPTS) entry.status = 'failed';
+    else entry.nextRetry = Date.now() + backoffMs(entry.attempts);
+    await put(entry);
+    return entry;
+  }
+
+  if (res.ok) {
+    await remove(entry.id);
+    notifyClients({ type: 'FLIGHT_POSTED', id: entry.id, result: await res.json().catch(() => ({})) });
+    return null;
+  }
+
+  const text = await res.text().catch(() => '');
+  let parsed = {};
+  try { parsed = JSON.parse(text); } catch {}
+  const err = parsed.error || text || ('HTTP ' + res.status);
+
+  if (res.status === 409 || res.status === 412) {
+    // conflict (duplicate flight, counter changed, revision mismatch)
+    entry.status = 'conflict';
+    entry.lastError = err;
+    await put(entry);
+    notifyClients({ type: 'FLIGHT_CONFLICT', id: entry.id, error: err });
+    return entry;
+  }
+
+  if (res.status >= 400 && res.status < 500) {
+    // client error (validation/auth) → don't retry
+    entry.status = 'failed';
+    entry.lastError = err;
+    await put(entry);
+    notifyClients({ type: 'FLIGHT_FAILED', id: entry.id, error: err });
+    return entry;
+  }
+
+  // 5xx → retry
+  entry.attempts = (entry.attempts || 0) + 1;
+  entry.lastError = err;
+  if (entry.attempts >= MAX_ATTEMPTS) entry.status = 'failed';
+  else entry.nextRetry = Date.now() + backoffMs(entry.attempts);
+  await put(entry);
+  return entry;
+}
+
+async function drain() {
+  const entries = (await getAll()).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+  for (const e of entries) {
+    if (e.status === 'conflict' || e.status === 'failed') continue;
+    await drainOne(e);
+  }
+  notifyClients({ type: 'QUEUE_CHANGED', queue: await getAll() });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -22,7 +163,6 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  // Network-first for API; cache-first for shell/static
   if (url.pathname.startsWith('/api/')) {
     event.respondWith(
       fetch(req).catch(() => caches.match(req).then((r) => r || Response.error()))
@@ -43,9 +183,63 @@ self.addEventListener('fetch', (event) => {
   );
 });
 
-// Background sync placeholder: queue flight postings when offline
 self.addEventListener('sync', (event) => {
   if (event.tag === 'aeroplan-sync') {
-    event.waitUntil(Promise.resolve());
+    event.waitUntil(drain());
   }
+});
+
+self.addEventListener('message', (event) => {
+  const data = event.data || {};
+  const reply = (msg) => { if (event.source) event.source.postMessage(msg); };
+  (async () => {
+    switch (data.type) {
+      case 'ENQUEUE_FLIGHT': {
+        const id = data.entry.id;
+        await enqueue({ ...data.entry, status: 'pending', attempts: 0, createdAt: Date.now() });
+        reply({ type: 'ENQUEUED', id });
+        break;
+      }
+      case 'GET_QUEUE': {
+        reply({ type: 'QUEUE', queue: await getAll() });
+        break;
+      }
+      case 'RETRY_ALL': {
+        const all = await getAll();
+        for (const e of all) {
+          if (e.status === 'conflict' || e.status === 'failed') {
+            e.status = 'pending';
+            e.attempts = 0;
+            e.nextRetry = 0;
+            await put(e);
+          }
+        }
+        await drain();
+        reply({ type: 'QUEUE', queue: await getAll() });
+        break;
+      }
+      case 'REMOVE': {
+        await remove(data.id);
+        notifyClients({ type: 'QUEUE_CHANGED', queue: await getAll() });
+        reply({ type: 'REMOVED', id: data.id });
+        break;
+      }
+      case 'CLEAR_DONE': {
+        const all = await getAll();
+        for (const e of all) {
+          if (e.status === 'conflict' || e.status === 'failed') await remove(e.id);
+        }
+        notifyClients({ type: 'QUEUE_CHANGED', queue: await getAll() });
+        reply({ type: 'CLEARED' });
+        break;
+      }
+      case 'DRAIN': {
+        await drain();
+        reply({ type: 'DRAINED', queue: await getAll() });
+        break;
+      }
+      default:
+        break;
+    }
+  })();
 });
