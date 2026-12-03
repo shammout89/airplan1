@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.62.0",
-  "updatedAt": "2026-12-01T15:00:00.000Z",
+  "updatedAt": "2026-12-02T07:55:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -634,6 +634,29 @@
       "at": "2026-12-01T13:10:00.000Z",
       "limitations": "No browser/visual pixel check; no Windows/Docker target run. Refresh button removed; editing a contract now reloads settings before opening.",
       "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 40,
+      "id": "english-ui-completion",
+      "title": "إكمال الترجمة الإنجليزية لكل شاشات التطبيق",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Leasing, Operations, AirworthinessDirectives, Configuration, Registers, Planning and app/page.tsx converted to t(lang,key,arabic,vars) with English in lib/i18n-phrases.ts; lib/i18n.ts gains currentLang() for nested handlers (a hook inside an event handler previously threw Invalid hook call); app/layout.tsx metadata made bilingual; translation scanner reports 0 untranslated Arabic strings in app/**/*.tsx",
+      "testFiles": [
+        "tests/lease-lessor-sync.integration.mjs",
+        "tests/lease-settlement-ui.integration.mjs"
+      ],
+      "results": {
+        "typescript": "passed (npx tsc --noEmit)",
+        "productionBuild": "passed (npm run build)",
+        "leaseLessorSyncChecks": 78,
+        "leaseSettlementUiChecks": 41,
+        "untranslatedStringsRemaining": 0,
+        "integrationSuites": "38 of 44 tests/*.integration.mjs suites pass; the 5 failures (acars, aircraft-dates-dom, certificates, customer-setup-ui, users-management) also fail at 58a0e1c before this work, and oooi-ingest is a parallel-run flake that passes standalone"
+      },
+      "at": "2026-12-02T07:55:00.000Z",
+      "limitations": "No browser or visual acceptance of any screen in English; verification is TypeScript, production build, the full integration suite and the two lease suites. Five integration suites fail for reasons present before this work (audit-key file permissions, Arabic label assertions, test-side assumptions) and were not fixed here. Server-rendered metadata stays bilingual because it cannot read the session language.",
+      "finalOperationalAcceptance": "pending"
     }
   ],
   "pending": [
@@ -838,7 +861,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Leasing header now shows focus selector + 'عقد إيجار جديد' only; contract edit reloads lessors. Verified tsc + build + 78/41. Next: browser/Windows acceptance or per-model upload UI.",
+  "nextAction": "English UI translation is complete (0 untranslated strings); verified tsc, production build and 78/41 lease suites. Next: browser/Windows acceptance of the English UI.",
   "checkpoints": [
     {
       "id": "release-0.61.0-lease-settlement",

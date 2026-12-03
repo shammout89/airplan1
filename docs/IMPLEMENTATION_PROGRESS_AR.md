@@ -1898,3 +1898,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** `tsc --noEmit` نظيف؛ `npm run build` "Build complete".
 - **متبقٍ:** 43 مكوّنًا لا تزال نصوصه عربية (fallback) — الترجمة تحتاج جلسات متعددة؛ الملفات أحادية السطر الكبيرة تتجاوز حد القراءة الآمن للتحرير الكامل.
 
+## 2026-12-02 — إكمال ترجمة الشاشات المتبقية (43 مكوّنًا) بالإنجليزية
+
+- تُرجمت الشاشات المتبقية كاملةً: Leasing، Operations، AirworthinessDirectives، Configuration، Registers، Planning، و`app/page.tsx` (لوحة العمل)، مع بذرة عربية تبقى fallback.
+- النمط: `t(lang,key,عربي,vars)` مع مفاتيح `p+sha1(عربي)[:8]` وإنجليزية في `lib/i18n-phrases.ts`؛ لا تغيير على `lib/i18n.ts` سوى إضافة `currentLang()`.
+- أدوات آلية جديدة تحت `tools/`: `i18n_tool.py` (dump/apply)، `fixmap.py` (قوائم/خرائط صارت دوال lang)، `fixlang.py`، `fixattr.py` (لفّ `attr=t(lang,...)` بأقواس JSX)، `fixhooks.py` (تحويل `useLanguage()` داخل الدوال المتداخلة إلى `currentLang()` — خطاف داخل معالج حدث كان يرمي Invalid hook call).
+- `app/layout.tsx`: عنوان/وصف مزدوج اللغة (عربي + إنجليزي) لأن metadata في مكوّن خادم ولا تصلها لغة الجلسة.
+- **التحقق:** `npx tsc --noEmit` نظيف؛ `npm run build` → Build complete؛ `tests/lease-lessor-sync.integration.mjs` 78 ✅؛ `tests/lease-settlement-ui.integration.mjs` 41 ✅؛ مسح الترجمة يعيد 0 نص عربي غير مترجم في `app/**/*.tsx` ما عدا metadata المزدوجة في layout.
+- **مجموعة التكامل الكاملة:** `node --test tests/*.integration.mjs` → 38/44 نجحت. الخمس الفاشلة (acars، aircraft-dates-dom، certificates، customer-setup-ui، users-management) تفشل أيضًا على 58a0e1c قبل هذا العمل (صلاحيات ملف مفتاح التدقيق، توقعات نص عربي في الاختبار، افتراضات اختبار) ولم تُصلح هنا؛ `oooi-ingest` فشل مرة تحت التحميل المتوازي ونجح منفردًا.
+- تحسّنت مجموعتان كانتا فاشلتين قبل هذا العمل: `aircraft-form-save` و`program-approval-policy` (كانتا تفشلان بسبب استدعاء خطاف داخل معالجات حدث في `app/page.tsx` — أُصلح بـ `currentLang()`).
+- **حدود:** لم يُجرَ فحص بصري في متصفح للشاشات المترجمة بالإنجليزية؛ التحقق آلي (TypeScript + بناء + مجموعتا الاختبار) فقط.
