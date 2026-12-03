@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T21:30:00.000Z",
+ "updatedAt": "2026-12-03T22:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2710,6 +2710,22 @@
     "browser-pixel/Windows operational acceptance still pending"
    ],
    "nextAction": "Continue remaining operational acceptance items."
+  },
+  {
+   "id": "http-test-docker-mode-2026-12-03",
+   "status": "software_verified",
+   "at": "2026-12-03T22:00:00.000Z",
+   "evidence": "Docker image aeroplan:test, AEROPLAN_HTTP_DOCKER=1",
+   "environment": "Docker container mode (read-only, cap-drop ALL, no-new-privileges)",
+   "commandsExecuted": [
+    "docker build -t aeroplan:test . -> success",
+    "AEROPLAN_HTTP_DOCKER=1 node selfhost/http.test.mjs -> exit 0, 316 production HTTP checks passed"
+   ],
+   "delivered": "Built aeroplan:test image and ran selfhost/http.test.mjs in container mode. All 316 production HTTP checks passed (Docker image): local auth, spoof/CSRF denial, SSR/assets, four roles, independent approval, file integrity, backup/drill, disabled membership, session revocation, restart persistence.",
+   "notPerformed": [
+    "browser-pixel/Windows operational acceptance still pending"
+   ],
+   "nextAction": "Continue remaining operational acceptance items (browser-pixel, Windows)."
   }
  ],
  "lastRecovery": {

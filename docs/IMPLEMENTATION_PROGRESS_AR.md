@@ -1,5 +1,13 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-03 — http.test.mjs في وضع Docker (container mode)
+
+- **الإصلاح:** بناء صورة `aeroplan:test` (`docker build -t aeroplan:test .`) وتشغيل `AEROPLAN_HTTP_DOCKER=1 node selfhost/http.test.mjs`.
+- **الأدلة:** exit 0، **316 production HTTP checks passed** (Docker image): auth, spoof/CSRF, SSR/assets, 4 roles, independent approval, file integrity, backup/drill, disabled membership, session revocation, restart persistence.
+- **محدودية:** browser-pixel/Windows operational acceptance ما زالت pending.
+
+---
+
 ## 2026-12-03 — إلغاء انسداد http.test.mjs (cert expiry)
 
 - **المشكلة:** expiryDate '2027-01-01' يقع ضمن 30 يومًا من تاريخ النظام 2026-12-03، فتصبح الحالة 'expiring_soon' بدل 'valid' والاختبار يفشل.
