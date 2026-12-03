@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T23:58:00.000Z",
+ "updatedAt": "2026-12-03T23:59:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2793,6 +2793,17 @@
     "No browser-pixel verification of OfflineSyncStatus UI; background sync API not available in all browsers (fallback via online event + manual retry). No automated test for the queue yet (SW IndexedDB not exercised in jsdom)."
    ],
    "nextAction": "Add a node-based test for queue logic if desired; otherwise next Tier 1 deepening (server-side printable bundle / QAR connector)."
+  },
+  {
+   "id": "offline-sync-duplicate-409-2026-12-03",
+   "status": "passed",
+   "at": "2026-12-03T23:59:00.000Z",
+   "evidence": "npm run build exit 0",
+   "delivered": "Offline sync queue: on 409 indicating duplicate flight (مُرحّل بالفعل), the entry is removed from the queue instead of left in conflict, since the desired outcome already occurred. Other 409s remain conflicts.",
+   "notPerformed": [
+    "No automated test for SW queue (IndexedDB not exercised)."
+   ],
+   "nextAction": "Continue with remaining Tier 1 deepening or user-directed work."
   }
  ],
  "lastRecovery": {

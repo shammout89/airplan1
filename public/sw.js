@@ -107,7 +107,14 @@ async function drainOne(entry) {
   const err = parsed.error || text || ('HTTP ' + res.status);
 
   if (res.status === 409 || res.status === 412) {
-    // conflict (duplicate flight, counter changed, revision mismatch)
+    // If the flight was already posted (duplicate reference/departure), the desired
+    // outcome already happened — drop the queue entry instead of leaving a conflict.
+    if (err.indexOf('مُرحّل بالفعل') !== -1 || /already/i.test(err)) {
+      await remove(entry.id);
+      notifyClients({ type: 'FLIGHT_POSTED', id: entry.id, result: { duplicate: true, error: err } });
+      return null;
+    }
+    // otherwise conflict (counter changed, revision mismatch, defect warnings, ...)
     entry.status = 'conflict';
     entry.lastError = err;
     await put(entry);
