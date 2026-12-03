@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-03T23:59:00.000Z",
+ "updatedAt": "2026-12-04T00:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2804,6 +2804,17 @@
     "No automated test for SW queue (IndexedDB not exercised)."
    ],
    "nextAction": "Continue with remaining Tier 1 deepening or user-directed work."
+  },
+  {
+   "id": "offline-sync-tests-2026-12-04",
+   "status": "passed",
+   "at": "2026-12-04T00:00:00.000Z",
+   "evidence": "tests/offline-sync.test.mjs 14 checks passed; tsc exit 0",
+   "delivered": "Extracted offline sync queue logic into lib/offline-sync-core.ts (pure, injected store/fetch/now) and added tests/offline-sync.test.mjs (14 checks: enqueue dedup, drain success, 409-duplicate removal, 409 conflict, 4xx failed, 5xx retry, network error, max attempts, nextRetry skip, skip conflict/failed, ordering, backoff, retryEntry, English duplicate). public/sw.js mirrors this logic.",
+   "notPerformed": [
+    "SW itself not executed in tests (IndexedDB); parity maintained by manual mirror."
+   ],
+   "nextAction": "Continue with user-directed work or deeper Tier 1 items."
   }
  ],
  "lastRecovery": {
