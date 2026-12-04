@@ -2247,3 +2247,8 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - ملاحظات: synthetic aircraft cards show "تحتاج استكمالًا/تحققًا" (missing profileVersion) — synthetic data limitation, not a bug. CSP violations (inline handlers/scripts blocked by script-src 'self') pre-existing minor.
 - فحوصات غير منفّذة: Leasing/Field Work/FleetPlan/customer-setup with seeded data; QR phone enrollment; SSO/SCIM real IdP; external connections; independent sign-off; miniflare integration scripts (3) (miniflare removed).
 - `finalClosure` remains false.
+
+## Tier 2 — مواصلة تقييم متصفح (Leasing / FieldWork / FleetPlan) — 2026-12-04
+- شاشات مفتوحة بدون ErrorBoundary (NO ERROR): Leasing (0 contracts)، Field Work (device enrollment pending, damage map renders)، FleetPlan (simulation ran successfully with 2 synthetic aircraft — 0 events / 0 hours in horizon, health score 85).
+- FleetPlan تفاعل: «تشغيل المحاكاة» executed without crash; console 0 errors.
+- ملاحظات: Field Work requires QR device enrollment (operational acceptance, pending). Leasing needs contract data (none seeded). FleetPlan uses default scenario rate 300 FH/120 FC monthly (no flight records).
