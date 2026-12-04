@@ -2238,3 +2238,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `app/globals.css`: إزالة 41 قيمة hex احتياطية من `var(--color-…, #hex)` (fallbacks) وتعيين 5 رموز غير معرّفة (--color-neutral-0/primary-0/primary-5/success-0/success-2) إلى رموز موجودة (--color-neutral-1/--color-teal-3/--color-teal-5/--color-green-3/--color-green-2).
 - الأدلة: `npm run check:a11y` → OK (148 TSX files, 8 validation messages, 59/59 conditional notices announced)؛ `npm run check:tokens` → OK (0 undefined tokens)؛ `npx tsc --noEmit` exit 0؛ `npm run build` → Build complete.
 - محدودية: فحص static source rules فقط (لا متصفح/قارئ شاشة)؛ التحقق البصري على target host ما زال معلّقًا.
+
+## Tier 2 — تقييم متصفح مع بيانات وهمية (browser visual) — 2026-12-04
+- بيئة: native Windows server `AEROPLAN_DATA_DIR=data PORT=8095 PUBLIC_URL=http://localhost:8095 HOST=127.0.0.1`، build fingerprint `380cc7…` (بعد build:docker)، owner `admin@aeroplan.test` / `AeroPlan-Reset-2026!`.
+- بيانات: seed (2 طائرات SYN-B737-800/SYN-A320-200، 3 مهام، 2 شهادات) — already seeded.
+- شاشات مفتوحة بدون ErrorBoundary (NO ERROR): لوحة القيادة (dashboard + TaskTable + ActionInbox + ForecastPanel)، الأسطول (2 بطاقات "تحتاج استكمالًا/تحققًا")، عقود الإيجار واحتياطي الصيانة (0 contracts)، الموارد والوثائق (المخزون/المتطلبات الفنية)، خطة الصيانة (0 برامج)، شهادات الطائرة (0)، التنفيذ والجودة (ExecutionList).
+- إصلاح applied+pushed `5ddb2ae`: shadowing `t` (i18n) في TaskTable/Programs/AircraftCertificates/Technical → "e is not a function" (crash مع seeded data). tsc clean، build:docker OK.
+- ملاحظات: synthetic aircraft cards show "تحتاج استكمالًا/تحققًا" (missing profileVersion) — synthetic data limitation, not a bug. CSP violations (inline handlers/scripts blocked by script-src 'self') pre-existing minor.
+- فحوصات غير منفّذة: Leasing/Field Work/FleetPlan/customer-setup with seeded data; QR phone enrollment; SSO/SCIM real IdP; external connections; independent sign-off; miniflare integration scripts (3) (miniflare removed).
+- `finalClosure` remains false.
