@@ -30,7 +30,30 @@ export type Trend = {
   fcPerFlight: number | null;
   fhPerDay: number | null;
   fcPerDay: number | null;
+  // Standard errors of the means above, used for the 95% sampling interval.
+  // Null when fewer than two flights carry the counter (no spread to estimate).
+  fhPerFlightSe: number | null;
+  fcPerFlightSe: number | null;
+  fhPerDaySe: number | null;
+  fcPerDaySe: number | null;
+  flightCountSe: number | null;
   confidence: 'none' | 'low' | 'medium' | 'high';
+};
+
+export type Interval = { low: number | null; high: number | null; level: number };
+
+// Machine-readable explanation attached to every prediction. The UI renders
+// these fields; no hidden model is involved.
+export type PredictionExplanation = {
+  method: 'rate-sample' | 'flight-count';
+  dimension: 'hours' | 'cycles' | 'date';
+  sampleSize: number;
+  windowDays: number;
+  spanDays: number;
+  ratePerDay: number | null;      // FH/day, FC/day or flights/day actually used
+  relativeError: number | null;   // standard error / mean of that rate
+  confidenceLevel: number;
+  assumptions: string[];          // stable codes rendered as text by the UI
 };
 
 export type Prediction = {
@@ -47,6 +70,9 @@ export type Prediction = {
   limitingDimension: 'hours' | 'cycles' | 'date' | 'none';
   confidence: Trend['confidence'];
   overdue: boolean;
+  estimatedFlightsInterval: Interval | null; // 95% sampling interval on flights
+  estimatedDueDateInterval: { earliest: string; latest: string | null } | null;
+  explanation: PredictionExplanation | null;
 };
 
 const DAY_MS = 86400000;
@@ -61,6 +87,25 @@ function parseDate(s: any): number | null {
   if (typeof s !== 'string' || !s) return null;
   const t = Date.parse(s);
   return Number.isFinite(t) ? t : null;
+}
+
+const Z_95 = 1.96;
+
+// Interval for remaining/rate where rate has standard error se. A higher rate
+// means fewer remaining days/flights, so bounds are inverted deliberately.
+// A bound that would require a non-positive rate is reported as null (unbounded)
+// rather than silently clamped.
+function ratioInterval(remaining: number | null, rate: number | null, se: number | null): Interval | null {
+  if (remaining === null || rate === null || rate <= 0) return null;
+  if (se === null || !Number.isFinite(se) || se < 0) return { low: null, high: null, level: 0.95 };
+  if (se === 0) return { low: remaining / rate, high: remaining / rate, level: 0.95 };
+  const lowRate = Math.max(0, rate - Z_95 * se);
+  const highRate = rate + Z_95 * se;
+  return {
+    low: highRate > 0 ? remaining / highRate : null,
+    high: lowRate > 0 ? remaining / lowRate : null,
+    level: 0.95,
+  };
 }
 
 export function aircraftCounters(plane: AircraftRow): { hours: number | null; cycles: number | null; asOf: number | null } {
@@ -95,6 +140,26 @@ export function utilizationTrend(
   const fhPerDay = spanDays > 0 ? totalFH / spanDays : (n > 0 ? totalFH / Math.max(1, windowDays) : null);
   const fcPerDay = spanDays > 0 ? totalFC / spanDays : (n > 0 ? totalFC / Math.max(1, windowDays) : null);
 
+  // Sampling spread of per-flight counters. The interval derived from it reflects
+  // variation between flights only; it is not a demand forecast and does not model
+  // seasonality, so the result is labelled as a sampling interval.
+  const fhValues = relevant.map(f => num(f?.data?.durationMinutes)).filter((v): v is number => v !== null).map(v => v / 60);
+  const fcValues = relevant.map(f => num(f?.data?.cycles)).filter((v): v is number => v !== null);
+  const meanSe = (values: number[], mean: number | null) => {
+    if (mean === null || mean <= 0 || values.length < 2) return null;
+    const variance = values.reduce((s, v) => s + (v - mean) ** 2, 0) / (values.length - 1);
+    const se = Math.sqrt(variance) / Math.sqrt(values.length);
+    return Number.isFinite(se) ? se : null;
+  };
+  const fhPerFlightSe = meanSe(fhValues, fhPerFlight);
+  const fcPerFlightSe = meanSe(fcValues, fcPerFlight);
+  const relativeSe = (se: number | null, mean: number | null) => (se !== null && mean !== null && mean > 0 ? se / mean : null);
+  const fhRelative = relativeSe(fhPerFlightSe, fhPerFlight);
+  const fcRelative = relativeSe(fcPerFlightSe, fcPerFlight);
+  const fhPerDaySe = fhPerDay !== null && fhRelative !== null ? fhPerDay * fhRelative : null;
+  const fcPerDaySe = fcPerDay !== null && fcRelative !== null ? fcPerDay * fcRelative : null;
+  const flightCountSe = n > 0 ? 1 / Math.sqrt(n) : null;
+
   let confidence: Trend['confidence'] = 'none';
   if (n === 0) confidence = 'none';
   else if (n < 3) confidence = 'low';
@@ -105,7 +170,9 @@ export function utilizationTrend(
 
   return {
     aircraftId, windowDays, sampleSize: n, totalFH, totalFC, spanDays,
-    fhPerFlight, fcPerFlight, fhPerDay, fcPerDay, confidence,
+    fhPerFlight, fcPerFlight, fhPerDay, fcPerDay,
+    fhPerFlightSe, fcPerFlightSe, fhPerDaySe, fcPerDaySe, flightCountSe,
+    confidence,
   };
 }
 
@@ -145,21 +212,53 @@ export function predictTask(
     limitingDimension = dayEstimates[0].dim;
   }
 
-  // Estimated flights until due
+  // Estimated flights until due, with the 95% sampling interval of the same rate.
   let estimatedFlights: number | null = null;
+  let estimatedFlightsInterval: Interval | null = null;
   if (limitingDimension === 'hours' && remainingFH !== null && trend.fhPerFlight && trend.fhPerFlight > 0) {
     estimatedFlights = Math.ceil(remainingFH / trend.fhPerFlight);
+    estimatedFlightsInterval = ratioInterval(remainingFH, trend.fhPerFlight, trend.fhPerFlightSe);
   } else if (limitingDimension === 'cycles' && remainingFC !== null && trend.fcPerFlight && trend.fcPerFlight > 0) {
     estimatedFlights = Math.ceil(remainingFC / trend.fcPerFlight);
-  } // flights-per-day estimate is applied by predictTaskWithTrend
-  // flights per day estimate (not stored in Trend; compute lazily)
-  // (handled below by attaching)
+    estimatedFlightsInterval = ratioInterval(remainingFC, trend.fcPerFlight, trend.fcPerFlightSe);
+  } else if (limitingDimension === 'date' && remainingDays !== null) {
+    const fpd = flightsPerDay(trend);
+    if (fpd && fpd > 0) {
+      estimatedFlights = Math.ceil(remainingDays * fpd);
+      estimatedFlightsInterval = ratioInterval(remainingDays, fpd, trend.flightCountSe !== null ? fpd * trend.flightCountSe : null);
+    }
+  }
 
-  // Estimated due date from trend if no calendar date
+  // Rate behind the projected date: FH/day, FC/day or flights/day.
+  const daysRate = limitingDimension === 'hours' ? trend.fhPerDay
+    : limitingDimension === 'cycles' ? trend.fcPerDay
+    : limitingDimension === 'date' ? flightsPerDay(trend)
+    : null;
+  const daysRateSe = limitingDimension === 'hours' ? trend.fhPerDaySe
+    : limitingDimension === 'cycles' ? trend.fcPerDaySe
+    : limitingDimension === 'date' && trend.flightCountSe !== null && daysRate !== null ? daysRate * trend.flightCountSe
+    : null;
+
+  const toDate = (days: number | null) => days === null ? null : new Date(today + days * DAY_MS).toISOString().slice(0, 10);
+
+  // Estimated due date from trend if no calendar date, plus its 95% interval.
   let estimatedDueDate: string | null = td.date;
+  let estimatedDueDateInterval: Prediction['estimatedDueDateInterval'] = null;
   if (!estimatedDueDate && limitingDimension !== 'none' && dayEstimates.length > 0) {
     const days = dayEstimates[0].days;
-    estimatedDueDate = new Date(today + days * DAY_MS).toISOString().slice(0, 10);
+    estimatedDueDate = toDate(days);
+    if (estimatedDueDate && (limitingDimension === 'hours' || limitingDimension === 'cycles')) {
+      const daysInterval = ratioInterval(
+        limitingDimension === 'hours' ? remainingFH : remainingFC,
+        daysRate, daysRateSe,
+      );
+      if (daysInterval) {
+        estimatedDueDateInterval = {
+          earliest: toDate(daysInterval.low) || estimatedDueDate,
+          latest: toDate(daysInterval.high),
+        };
+      }
+    }
   }
 
   const overdue = (remainingFH !== null && remainingFH < 0) ||
@@ -167,6 +266,23 @@ export function predictTask(
     (remainingDays !== null && remainingDays < 0);
 
   const confidence = trend.confidence;
+  const relativeError = daysRate !== null && daysRate > 0 && daysRateSe !== null ? daysRateSe / daysRate : null;
+  const explanation: PredictionExplanation | null = trend.sampleSize > 0 && limitingDimension !== 'none' ? {
+    method: limitingDimension === 'date' ? 'flight-count' : 'rate-sample',
+    dimension: limitingDimension,
+    sampleSize: trend.sampleSize,
+    windowDays: trend.windowDays,
+    spanDays: Math.round(trend.spanDays * 10) / 10,
+    ratePerDay: daysRate === null ? null : Math.round(daysRate * 1000) / 1000,
+    relativeError: relativeError === null ? null : Math.round(relativeError * 10000) / 10000,
+    confidenceLevel: 0.95,
+    assumptions: [
+      'constant-utilization',
+      'sampling-variation-only',
+      'no-seasonality',
+      ...(trend.spanDays > 0 && trend.spanDays < trend.windowDays / 2 ? ['short-span'] : []),
+    ],
+  } : null;
 
   return {
     taskId: task.id,
@@ -182,6 +298,9 @@ export function predictTask(
     limitingDimension,
     confidence,
     overdue,
+    estimatedFlightsInterval,
+    estimatedDueDateInterval,
+    explanation,
   };
 }
 
@@ -193,8 +312,9 @@ export function flightsPerDay(trend: Trend): number | null {
   return trend.sampleSize; // all in one day
 }
 
-// Re-run predictTask with flightsPerDay considered by patching trend usage above.
-// Convenience wrapper that computes trend internally.
+// Convenience wrapper that computes the utilization trend internally.
+// predictTask already applies flightsPerDay for date-limited tasks, so the
+// result is returned unchanged.
 export function predictTaskWithTrend(
   task: TaskRow,
   plane: AircraftRow,
@@ -203,17 +323,7 @@ export function predictTaskWithTrend(
   today: number = Date.now(),
 ): Prediction | null {
   const trend = utilizationTrend(plane.id, flights, windowDays, today);
-  // inject flightsPerDay into trend by mutating a copy's confidence? no.
-  // Instead compute estimatedFlights here using flightsPerDay.
-  const base = predictTask(task, plane, trend, today);
-  if (!base) return null;
-  if (base.limitingDimension === 'date' && base.remainingDays !== null) {
-    const fpd = flightsPerDay(trend);
-    if (fpd && fpd > 0) {
-      base.estimatedFlights = Math.ceil(base.remainingDays * fpd);
-    }
-  }
-  return base;
+  return predictTask(task, plane, trend, today);
 }
 
 export function fleetForecast(

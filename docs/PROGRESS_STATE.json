@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T14:10:00.000Z",
+ "updatedAt": "2026-12-04T16:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P1 software gaps: evidence PDF and Docker run are closed. Remaining: reference-host perf budget, PostgreSQL phase C decision, browser/visual pass, and real operator acceptance.",
+ "nextAction": "P2.4 explainable intelligence is software_verified. Remaining P2 software gap: offline eTL posting for workshop devices (P2.1 requirement). Then external acceptance (P2.2 lessor package, P2.3 runbook) and P3.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -3035,6 +3035,19 @@
     "No real operator accepted the system with its own data; external acceptance remains outstanding."
    ],
    "nextAction": "Re-run npm run perf:budget on the reference host; obtain the PostgreSQL migration decision; run a browser/visual and operator acceptance pass. Then P1 can be closed."
+  },
+  {
+   "id": "p2.4-explainable-intelligence-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T16:30:00.000Z",
+   "evidence": "node tests/forecast.test.mjs 13 checks; node tests/reliability-statistics.test.mjs 20 checks; npx tsc --noEmit exit 0; npm run build exit 0 (Build complete).",
+   "delivered": "P2.4 explainable operational intelligence. lib/forecast.ts now carries the standard error of per-flight FH/FC, a 95% sampling interval on estimated flights and on projected due dates (a bound that would need a non-positive rate is reported as null/unbounded instead of being clamped, so a single flight yields no invented spread), and a structured PredictionExplanation (method, dimension, sample size, window, span, rate per day, relative error, assumption codes) for every prediction; ForecastPanel shows the 95% range and the explanation per row. lib/reliability-statistics.ts attaches method, confidence level and exposure plus a per-metric explanation to every Poisson rate (defects, unscheduled removals, confirmed failures, per model and per ATA), and adds 95% MTBUR/MTBF intervals with an explanation to unit exposure; the Reliability screen shows the method/exposure line and both unit intervals.",
+   "notPerformed": [
+    "The 95% forecast range is a sampling interval on recorded utilization; it does not model seasonality, schedule changes or demand, and the UI labels it as a sampling interval rather than a full prediction interval.",
+    "No browser/visual check was performed; the panel and screen changes are covered by strict TypeScript, the production build and the pure-module checks only.",
+    "Reliability intervals are exact Poisson on the recorded exposure and do not correct missing or clustered reporting; the screen states this assumption."
+   ],
+   "nextAction": "P2.4 is software_verified. Remaining P2 software gap: offline eTL posting for workshop devices (P2.1 requirement); then external acceptance (P2.2 lessor package, P2.3 runbook) and P3."
   }
  ],
  "lastRecovery": {
@@ -3094,7 +3107,7 @@
     "remaining": [
      "resource and cost constrained simulation rather than load projection alone",
      "saved scenarios with historical comparison",
-     "statistical confidence intervals on rates and projections",
+     "statistical confidence intervals on fleet-simulation projections (forecast and reliability intervals delivered in P2.4)",
      "fleet health data sources beyond recorded defects and consumption"
     ],
     "delivered": "5-10 year fleet simulation of recurring heavy/line tasks, backlog, component life and expiry with observed utilisation, capacity overload and yearly/monthly load; predictive health with monthly defect rates, trend slope, open/task/component penalties, score drivers and months to threshold."

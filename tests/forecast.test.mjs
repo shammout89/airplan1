@@ -72,4 +72,44 @@ assert.equal(c.hours, 100);
 assert.equal(c.cycles, 40);
 checks++;
 
-console.log(`${checks} forecast checks passed: trend, confidence, prediction, overdue, closed-skip, fleet sort, counters.`);
+// explainable forecast: standard error, 95% interval, structured explanation
+assert.ok(trend.fhPerFlightSe > 0.5 && trend.fhPerFlightSe < 0.65);
+checks++;
+assert.equal(pred.explanation.method, 'rate-sample');
+assert.equal(pred.explanation.dimension, 'cycles'); // 5 FC left at 1 FC/day runs out before 10 FH at 1 FH/day
+assert.equal(pred.explanation.sampleSize, 3);
+assert.equal(pred.explanation.windowDays, 90);
+assert.equal(pred.explanation.confidenceLevel, 0.95);
+assert.ok(pred.explanation.assumptions.includes('constant-utilization'));
+assert.ok(pred.explanation.relativeError > 0.28 && pred.explanation.relativeError < 0.29);
+checks++;
+assert.ok(pred.estimatedFlightsInterval.low < pred.estimatedFlights);
+assert.ok(pred.estimatedFlightsInterval.high > pred.estimatedFlights);
+assert.equal(pred.estimatedFlightsInterval.level, 0.95);
+checks++;
+
+// hour-limited task with no calendar date -> projected date and its 95% range
+const noDate = { id: 't4', data: { name: 'ND', aircraftId: 'P1', status: 'open', hours: 120 } };
+const nd = F.predictTaskWithTrend(noDate, plane, flights, 90, Date.parse('2026-01-10T00:00:00.000Z'));
+assert.ok(nd.estimatedDueDate);
+assert.ok(nd.estimatedDueDateInterval);
+assert.ok(nd.estimatedDueDateInterval.earliest <= nd.estimatedDueDate);
+assert.ok(nd.estimatedDueDateInterval.latest === null || nd.estimatedDueDateInterval.latest >= nd.estimatedDueDate);
+checks++;
+
+// calendar-limited task explains the flight count from the sample count
+const dateTask = { id: 't5', data: { name: 'DT', aircraftId: 'P1', status: 'open', date: '2026-03-01' } };
+const dt = F.predictTaskWithTrend(dateTask, plane, flights, 90, Date.parse('2026-01-10T00:00:00.000Z'));
+assert.equal(dt.limitingDimension, 'date');
+assert.equal(dt.explanation.method, 'flight-count');
+assert.ok(dt.estimatedFlightsInterval);
+checks++;
+
+// a single flight cannot produce a spread: bounds stay unbounded, not invented
+const single = F.predictTaskWithTrend(noDate, plane, [flights[0]], 90, Date.parse('2026-01-10T00:00:00.000Z'));
+assert.equal(single.estimatedFlightsInterval.low, null);
+assert.equal(single.estimatedFlightsInterval.high, null);
+assert.equal(single.explanation.relativeError, null);
+checks++;
+
+console.log(`${checks} forecast checks passed: trend, confidence, prediction, overdue, closed-skip, fleet sort, counters, 95% interval and explanation.`);
