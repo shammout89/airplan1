@@ -9,7 +9,7 @@ export const dynamic='force-dynamic';
 export async function GET(){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope,{flights:'none'});
  const directives=c.items.filter((r:any)=>r.kind==='ad_directive').map((r:any)=>({id:r.id,code:r.code,state:r.state,data:r.data,etag:r.etag,modifiedBy:r.modified_by,created:r.created,updated:r.updated}));
- const aircraft=c.records.filter((r:any)=>r.kind==='aircraft').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
+ const aircraft=c.records.filter((r:any)=>r.kind==='aircraft').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model,msn:r.data.msn||''}));
  return Response.json({directives,aircraft,types:adDirectiveTypes,states:adDirectiveStates,categories:adComplianceCategories});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{

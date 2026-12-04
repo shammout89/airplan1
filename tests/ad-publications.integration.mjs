@@ -1,0 +1,108 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { LocalDatabase } from '../selfhost/storage.mjs';
+import { migrate } from '../selfhost/migrate.mjs';
+
+await mkdir('.sites-runtime', { recursive: true });
+const plugin = [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })) } }];
+await build({ stdin: { contents: `export {POST} from './app/api/airworthiness-directives/publications/route';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: '.sites-runtime/ad-publications-route.mjs', bundle: true, platform: 'node', format: 'esm', plugins: plugin });
+
+const dir = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-adpub-'));
+const db = new LocalDatabase(path.join(dir, 'test.sqlite'));
+try {
+  await migrate(db);
+  const at = '2026-12-04T00:00:00.000Z';
+  const ws = 'maintenance-department';
+  await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(ws, 'SYNTHETIC', 'owner', at).run();
+  await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('admin', ws, 'admin@example.test', 'admin', 'admin', 'active', at, at).run();
+  await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('reviewer', ws, 'reviewer@example.test', 'reviewer', 'reviewer', 'active', at, at).run();
+  for (const [id, name, model, msn] of [['p1', 'SYN-A320-1', 'A320', '1500'], ['p2', 'SYN-A321-1', 'A321', '2500'], ['p3', 'SYN-A320-3', 'A320', '']]) {
+    await db.prepare('INSERT INTO records VALUES(?,?,?,?,?)').bind(id, ws, 'aircraft', JSON.stringify({ name, model, msn, hours: 0, cycles: 0 }), at).run();
+  }
+
+  globalThis.__env = { DB: db };
+  const route = await import('../.sites-runtime/ad-publications-route.mjs');
+
+  function as(user) {
+    globalThis.__headers = new Headers({ 'oai-authenticated-user-id': user, 'oai-authenticated-user-email': user + '@example.test' });
+  }
+  async function post(body, status = 200) {
+    const res = await route.POST(new Request('https://test.local/api/airworthiness-directives/publications', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+    const j = await res.json();
+    assert.equal(res.status, status, 'publications POST: ' + JSON.stringify(j));
+    return j;
+  }
+  const publication = {
+    authority: 'EASA', sourceReference: 'EASA AD 2026-014', publishedAt: '2026-11-21',
+    directiveNumber: 'AD-2026-014', directiveType: 'ad', issueDate: '2026-11-20',
+    subject: 'Wing spar inspection for the A320 family', applicableModels: ['A320'],
+    msnFrom: 1000, msnTo: 2000, revision: 'R1',
+    complianceMethod: 'Detailed visual inspection of the wing spar according to the published procedure',
+  };
+  as('admin');
+  let checks = 0;
+
+  // 1. preview matches the fleet without writing anything
+  const preview = await post({ action: 'preview', publication });
+  assert.deepEqual(preview.match.counts, { total: 3, applicable: 1, notApplicable: 1, unverified: 1 });
+  assert.equal(preview.match.applicable[0].id, 'p1');
+  assert.match(preview.match.notApplicable[0].reason, /الطراز/);
+  assert.equal(preview.match.unverified[0].id, 'p3');
+  assert.equal(preview.duplicate, null);
+  const rows = await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE kind='ad_directive'").first();
+  assert.equal(Number(rows.n), 0);
+  checks++;
+
+  // 2. import persists the directive with its source scope
+  const imported = await post({ action: 'import', publication });
+  assert.ok(imported.id);
+  assert.deepEqual(imported.match.counts, preview.match.counts);
+  const stored = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(imported.id).first();
+  const data = JSON.parse(String(stored.data));
+  assert.equal(stored.kind, 'ad_directive');
+  assert.equal(stored.state, 'active');
+  assert.equal(data.directiveNumber, 'AD-2026-014');
+  assert.equal(data.authority, 'EASA');
+  assert.equal(data.msnFrom, 1000);
+  assert.deepEqual(data.applicableModels, ['A320']);
+  checks++;
+
+  // 3. the imported publication is reported as a duplicate on the next preview
+  const again = await post({ action: 'preview', publication });
+  assert.equal(again.duplicate.id, imported.id);
+  checks++;
+
+  // 4. a second import of the same number is refused instead of overwriting
+  await post({ action: 'import', publication }, 409);
+  checks++;
+
+  // 5. managing publications needs manage_technical
+  as('reviewer');
+  await post({ action: 'import', publication: { ...publication, directiveNumber: 'AD-2026-015' } }, 403);
+  checks++;
+  as('admin');
+
+  // 6. a whole-fleet publication applies to every tail
+  const whole = await post({ action: 'import', publication: { ...publication, directiveNumber: 'AD-2026-016', applicableModels: [], msnFrom: undefined, msnTo: undefined } });
+  assert.deepEqual(whole.match.counts, { total: 3, applicable: 3, notApplicable: 0, unverified: 0 });
+  checks++;
+
+  // 7. an invalid publication is refused before any write
+  await post({ action: 'import', publication: { ...publication, directiveNumber: 'AD-2026-017', authority: '' } }, 400);
+  const count = await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE kind='ad_directive'").first();
+  assert.equal(Number(count.n), 2);
+  checks++;
+
+  // 8. the same publication from another origin is refused
+  const res = await route.POST(new Request('https://test.local/api/airworthiness-directives/publications', { method: 'POST', headers: { origin: 'https://evil.example', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'preview', publication }) }));
+  assert.notEqual(res.status, 200);
+  checks++;
+
+  console.log(`${checks} AD publication integration checks passed.`);
+} finally {
+  db.close();
+  await rm(dir, { recursive: true, force: true });
+}

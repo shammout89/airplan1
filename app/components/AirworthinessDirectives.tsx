@@ -135,6 +135,10 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
  const [chainModal,setChainModal]=useState<{id:string}|null>(null);
+ const [importOpen,setImportOpen]=useState(false);
+ const [importText,setImportText]=useState('');
+ const [importPreview,setImportPreview]=useState<any>(null);
+ const [importError,setImportError]=useState('');
  // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
  const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
  async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j=await r.json() as {authorities?:{id:string;data?:{name?:string}}[]};if(r.ok)setAuthorities((j.authorities||[]).map((x)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
@@ -424,6 +428,20 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   setToast(t(lang,"p6a7550d7","تم تصدير مصفوفة الامتثال"));setTimeout(()=>setToast(''),2000);
  }
 
+ async function importPublication(action:string){const lang=currentLang();
+  setBusy(true);setImportError('');
+  try{
+   const payload=JSON.parse(importText||'{}');
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,publication:payload})});
+   const j=await r.json() as any;
+   if(!r.ok)throw Error(j.error||t(lang,"adImport.failed","تعذر استيراد منشور AD"));
+   if(action==='preview'){setImportPreview(j);return}
+   setImportOpen(false);setImportPreview(null);setImportText('');
+   await load();await onChanged();
+   setToast(t(lang,"adImport.done","أُدرج منشور AD وطابقت انطباق الأسطول"));setTimeout(()=>setToast(''),2500);
+  }catch(e:unknown){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+ }
+
  const types=view?.types||[];
  const states=view?.states||[];
  const directiveStates=adDirectiveStates;
@@ -461,6 +479,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
   <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title={t(lang,"p79e8bfac","تصدير مصفوفة الامتثال للسلطة التنظيمية")}><Download size={15}/> {t(lang,"p3987a128","تصدير CSV")}</button>
   {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?t(lang,"p1336d641","إخفاء الأرشيف"):t(lang,"pefe785ad","الأرشيف (")+archived.length+')'}</button>}
+  {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setImportError('')}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
   {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setAdFile(null);setAdDrag(false);setModal(emptyDirective());void loadAuthorities()}}><Plus size={16}/> {t(lang,"p9e4af59c","إضافة توجيه")}</button>}
  </div></div>
  {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
@@ -561,6 +580,18 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  <DocumentReferenceField label={t(lang,"p3c1b4f2f","مرجع الامتثال")} required={complianceModal.status==='compliant'} disabled={busy||!can} value={complianceModal.complianceReference||''} documentVersionId={complianceModal.evidenceVersionId||''} onChange={(text:string,docVersionId:string)=>setComplianceModal({...complianceModal,complianceReference:text,evidenceVersionId:docVersionId})}/>
  <label>{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  </fieldset><div className="modalfoot">{can&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p646e2248","حفظ حالة الامتثال")}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?t(lang,"pe776b020","إلغاء"):t(lang,"p5bf826c5","إغلاق")}</button></div></form></section></div>}
+ {importOpen&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy)setImportOpen(false)}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"adImport.open","استيراد منشور AD")}>
+  <div className="sectionhead"><div><h2>{t(lang,"adImport.open","استيراد منشور AD")}</h2><p className="hint">{t(lang,"adImport.hint","ألصق منشور الجهة (JSON)؛ يُتحقق من العقد ثم يُطابق تلقائيًا مع الطراز وMSN لكل طائرة قبل الإدراج.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>setImportOpen(false)}><X/></button></div>
+  {importError&&<p className="error" role="alert">{importError}</p>}
+  <label>{t(lang,"adImport.payload","بيانات المنشور (JSON)")}<textarea className="mono" style={{minHeight:180}} value={importText} onChange={e=>{setImportText(e.target.value);setImportPreview(null)}} placeholder={'{"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…","sourceReference":"EASA AD 2026-014","publishedAt":"2026-11-21"}'}/></label>
+  {importPreview&&<div role="status" aria-live="polite">
+   <div className="stats ad-summary"><div className="stat"><div>{t(lang,"adImport.applicable","منطبق")}<span className="statdot green"/></div><strong>{String(importPreview.match.counts.applicable).padStart(2,'0')}</strong></div><div className="stat"><div>{t(lang,"adImport.notApplicable","غير منطبق")}<span className="statdot gray"/></div><strong>{String(importPreview.match.counts.notApplicable).padStart(2,'0')}</strong></div><div className="stat"><div>{t(lang,"adImport.unverified","MSN غير مسجل")}<span className="statdot amber"/></div><strong>{String(importPreview.match.counts.unverified).padStart(2,'0')}</strong></div></div>
+   {importPreview.duplicate&&<p className="notice">{t(lang,"adImport.duplicate","سبق استيراد هذا الرقم ({a})؛ أضف الإصدار من شاشة التوجيهات ليربط السابق.",{a:importPreview.duplicate.revision||'—'})}</p>}
+   {!importPreview.match.counts.total&&<p className="notice">{t(lang,"adImport.noFleet","لا طائرات في الأسطول العامل؛ لا يمكن إثبات الانطباق تلقائيًا.")}</p>}
+   {!!importPreview.match.counts.total&&<div className="tablewrap"><table><thead><tr><th>{t(lang,"adImport.tail","الطائرة")}</th><th>{t(lang,"adImport.model","الطراز")}</th><th>MSN</th><th>{t(lang,"adImport.verdict","الانطباق")}</th></tr></thead><tbody>{[...importPreview.match.unverified,...importPreview.match.applicable,...importPreview.match.notApplicable].map((tail:any)=><tr key={tail.id}><td>{tail.name}</td><td className="mono">{tail.model||'—'}</td><td className="mono">{tail.msn||'—'}</td><td>{tail.unverified?<span className="badge soon">{t(lang,"adImport.unverified","MSN غير مسجل")} — {tail.reason}</span>:tail.applicable?<span className="badge ok">{t(lang,"adImport.applicable","منطبق")}</span>:<span className="badge overdue">{t(lang,"adImport.notApplicable","غير منطبق")} — {tail.reason}</span>}</td></tr>)}</tbody></table></div>}
+  </div>}
+  <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!importText.trim()} onClick={()=>importPublication('preview')}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"adImport.preview","مراجعة الانطباق")}</button><button type="button" className="primary" disabled={busy||!importPreview||!!importPreview.duplicate} onClick={()=>importPublication('import')}>{t(lang,"adImport.confirm","إدراج المنشور")}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setImportOpen(false)}>{t(lang,"pe776b020","إلغاء")}</button></div>
+ </section></div>}
  {chainModal&&(()=>{const chain=buildChain(chainModal.id);const seed=allDirectives.find(d=>d.id===chainModal.id);return <div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setChainModal(null)}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"pf627fd92","سلسلة إصدارات التوجيه")}><div className="sectionhead"><div><h2>{t(lang,"pa5f4131d","سلسلة إصدارات {a}",{a:seed?.data?.directiveNumber})}</h2><p className="hint">{chain.length}  {t(lang,"pa538cee6","إصدار مرتبط")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>setChainModal(null)}><X/></button></div>
  <div className="tablewrap"><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p6dd03402","تاريخ الإصدار")}</th><th>{t(lang,"pdf2827d7","يحل محل")}</th></tr></thead><tbody>{chain.map(d=>{const isCurrent=d.id===chainModal.id;return <tr key={d.id} style={isCurrent?{background:'var(--color-info-surface,rgba(59,130,246,.08))'}:{}}><td><strong className="mono">{d.data?.directiveNumber}</strong>{isCurrent&&<span className="badge" style={{marginInlineStart:6}}>{t(lang,"p327aae31","الحالي")}</span>}</td><td className="mono">{d.data?.revision||'—'}</td><td style={{fontSize:11}}>{d.data?.authority||'—'}</td><td><span className="badge">{stateLabels(lang)[d.state]||d.state}</span></td><td className="mono">{d.data?.issueDate||'—'}</td><td className="mono" style={{fontSize:10}}>{d.data?.supersedesNumber||'—'}</td></tr>})}</tbody></table></div>
  <div className="modalfoot"><button type="button" className="secondary" onClick={()=>setChainModal(null)}>{t(lang,"p5bf826c5","إغلاق")}</button></div></section></div>})()}

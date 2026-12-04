@@ -2146,3 +2146,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - المجدول: خادم selfhost ينفّذ كل 30 ثانية إجراء `dispatch-webhooks` عبر مسار الخدمة الداخلي الموثّق برمز `SYSTEM_SERVICE_TOKEN`، فيُرسل المعلّق والمستحق دون طلب مستخدم. أُضيف `WEBHOOK_SIGNING_KEY`/`AUDIT_SEAL_KEY` إلى بيئة selfhost.
 - الأدلة: `node tests/webhooks.test.mjs` (13)، `node tests/webhooks.integration.mjs` (14: فشل 503 ثم نجاح بعد انقضاء التأخير، مع التحقق أن الإرسال المبكر لا يُعاد، وبصمة الطلب الناجح متحققة، ونقطة جدولة الخدمة الداخلية)، `node selfhost/http.test.mjs` (313)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - محدودية: لا Cron Trigger على Cloudflare Workers (المجدول جزء من selfhost)؛ لا زر إعادة إرسال يدوي للحزم المستنفدة؛ لا فحص بصري للعمود الجديد.
+
+## Tier 2 — P2.3: استيراد منشورات AD بمطابقة انطباق تلقائية — 2026-12-04
+- `lib/ad-publications.ts`: تطبيع منشور الجهة بعقد التوجيه القائم (الجهة، مرجع المصدر، الإصدار، تاريخ النشر، الطرازات، مجال MSN، طريقة الامتثال)، ثم مطابقة تلقائية لكل طائرة بقاعدة `adEffectivity` المعتمدة: منطبق / غير منطبق (طراز أو MSN خارج النطاق) / MSN غير مسجل (تحقق يدوي)، مع سبب كل حكم.
+- `POST /api/airworthiness-directives/publications`: إجراء `preview` بلا كتابة (ويكشف التكرار)، وإجراء `import` بصلاحية `manage_technical` وفحص الأصل وقفل الكتابة وسجل `ad_directive` واحد ذري. رقم توجيه مسجل يُرفض 409 مع توجيه لإضافة إصدار يربط السابق.
+- شاشة AD: زر «استيراد منشور AD» ونافذة لصق JSON مع معاينة الانطباق (عدّادات وجدول لكل طائرة) ثم الإدراج. أُضيف MSN إلى قائمة الطائرات في واجهة القراءة لتصحيح معاينة الانطباق داخل النموذج.
+- الأدلة: `node tests/ad-publications.test.mjs` (10)، `node tests/ad-publications.integration.mjs` (8: منطبق/غير منطبق/غير مسجل، معاينة بلا كتابة، إدراج، تكرار 409، صلاحية 403، كل الأسطول، رفض الأصل)، `node tests/airworthiness-directives.integration.mjs` ناجح، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: لا سحب تلقائي من موقع الجهة (الحمولة تُلصق أو تُرسل يدويًا)؛ لا إنشاء صفوف امتثال تلقائية من المطابقة؛ لا فحص بصري للنافذة. اختبار DOM القديم `tests/airworthiness-directives-modal.integration.mjs` يفشل عند «attachment size shown» على الأساس أيضًا (تم التحقق باستعادة HEAD) ولم يُعدّل.

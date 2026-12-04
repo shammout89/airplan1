@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T07:10:00.000Z",
+ "updatedAt": "2026-12-04T08:20:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.3 signed webhooks now retry automatically with backoff in selfhost; remaining P2.3 items are AD publication import with automatic effectivity matching and a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
+ "nextAction": "P2.3 AD publication import with automatic model/MSN effectivity matching is software_verified; remaining P2.3 item is a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2964,6 +2964,21 @@
     "Exhausted deliveries stay as failed rows; there is no manual replay button."
    ],
    "nextAction": "P2.3 remaining: AD publication import with automatic effectivity matching and a real ACARS/OOOI connection; then P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-ad-publication-import-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T08:20:00.000Z",
+   "evidence": "tests/ad-publications.test.mjs 10 checks; tests/ad-publications.integration.mjs 8 checks (real SQLite, model/MSN verdicts, permissions, duplicate, whole fleet, foreign origin); tests/airworthiness-directives.integration.mjs passes; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "P2.3 AD publication import slice. lib/ad-publications.ts normalizes a publication through the existing directive contract (authority, source reference, revision, publish date, models, MSN window, compliance method) and matches it automatically against the operating fleet via the shipped adEffectivity rule: applicable, not applicable (model family or MSN outside scope) and unverified (in-scope model with no recorded MSN), returned per tail with the reason. POST /api/airworthiness-directives/publications supports preview (no write, reports duplicates) and import (manage_technical, origin check, write lease, one atomic controlled ad_directive row); duplicate directive numbers are refused with guidance to add a revision from the directives screen. The AD screen gains an Import publication dialog with a JSON payload, effectivity preview table and import action; the directives read model now includes MSN so the existing in-form preview is accurate.",
+   "notPerformed": [
+    "No real authority feed (FAA/EASA/GACA) was connected: the payload is pasted or posted by an operator, not fetched automatically.",
+    "No automatic creation of per-tail compliance rows from the match; the verdict is shown/returned and the existing matrix continues to derive compliance.",
+    "Publication metadata beyond authority/source reference/revision is not stored separately.",
+    "The pre-existing DOM test tests/airworthiness-directives-modal.integration.mjs fails at \"attachment size shown\" on the baseline too (verified by restoring HEAD); it is not caused by this slice and was left unchanged.",
+    "No browser/visual check of the new import dialog."
+   ],
+   "nextAction": "P2.3 remaining: a real ACARS/OOOI connection (inbound ingest tokens exist); then P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {
