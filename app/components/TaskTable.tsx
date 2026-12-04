@@ -2,7 +2,7 @@
 
 import {useLanguage} from './LanguageProvider';
 
-import { t, currentLang } from '../../lib/i18n';
+import { t as tr, currentLang } from '../../lib/i18n';
 
 import {useState,useEffect,useRef,Fragment} from 'react';
 
@@ -18,9 +18,9 @@ import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,Assignment
 
 
 
-const states=(lang:any):any=>({overdue:t(lang,"p8ee5c12c","مستحق / متجاوز"),soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p0a281cda","ضمن الحدود"),closed:t(lang,"pd59687ba","مغلق"),withdrawn:t(lang,"p55c4928e","مسحوب بخطة انتقال"),unknown:t(lang,"pb2c702e7","غير محدد")});
+const states=(lang:any):any=>({overdue:tr(lang,"p8ee5c12c","مستحق / متجاوز"),soon:tr(lang,"pd101e4a1","قريب الاستحقاق"),ok:tr(lang,"p0a281cda","ضمن الحدود"),closed:tr(lang,"pd59687ba","مغلق"),withdrawn:tr(lang,"p55c4928e","مسحوب بخطة انتقال"),unknown:tr(lang,"pb2c702e7","غير محدد")});
 
-const stateOf=(lang:any):any=>({overdue:t(lang,'tt.overdue','مستحق / متجاوز'),soon:t(lang,'tt.soon','قريب الاستحقاق'),ok:t(lang,'tt.ok','ضمن الحدود'),closed:t(lang,'tt.closed','مغلق'),withdrawn:t(lang,'tt.withdrawn','مسحوب بخطة انتقال'),unknown:t(lang,'tt.unknown','غير محدد')});
+const stateOf=(lang:any):any=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),unknown:tr(lang,'tt.unknown','غير محدد')});
 
 
 
@@ -134,11 +134,11 @@ export default function TaskTable({
 
   const eligible=(key:string)=>!t.data.taskApproval||t.data.taskApproval.policy[key].includes(session?.role);
 
-  if(st==='draft'&&can('submit'))return ['submit',t(lang,'tt.submit','إرسال للمراجعة')];
+  if(st==='draft'&&can('submit'))return ['submit',tr(lang,'tt.submit','إرسال للمراجعة')];
 
-  if(st==='submitted'&&mode==='three_person'&&can('review')&&eligible('reviewerRoles')&&!isContributor)return ['review',t(lang,'tt.review','مراجعة')];
+  if(st==='submitted'&&mode==='three_person'&&can('review')&&eligible('reviewerRoles')&&!isContributor)return ['review',tr(lang,'tt.review','مراجعة')];
 
-  if(((st==='reviewed'&&mode==='three_person'&&t.data.reviewedBy!==session?.userId)||(st==='submitted'&&mode==='two_person'))&&can('approve')&&eligible('approverRoles')&&!isContributor)return ['approve',mode==='two_person'?t(lang,'tt.reviewApprove','مراجعة واعتماد'):t(lang,'tt.approve','اعتماد')];
+  if(((st==='reviewed'&&mode==='three_person'&&t.data.reviewedBy!==session?.userId)||(st==='submitted'&&mode==='two_person'))&&can('approve')&&eligible('approverRoles')&&!isContributor)return ['approve',mode==='two_person'?tr(lang,'tt.reviewApprove','مراجعة واعتماد'):tr(lang,'tt.approve','اعتماد')];
 
   return null;
 
@@ -164,15 +164,15 @@ export default function TaskTable({
 
    <thead><tr>
 
-    {selectable&&<th style={{width:32}}>{t(lang,'tt.select','تحديد')}</th>}
+    {selectable&&<th style={{width:32}}>{tr(lang,'tt.select','تحديد')}</th>}
 
-    <th>{t(lang,'tt.taskRef','المهمة / المرجع')}</th>
+    <th>{tr(lang,'tt.taskRef','المهمة / المرجع')}</th>
 
-    <th style={{width:'18%'}}>{t(lang,'tt.aircraft','الطائرة')}</th>
+    <th style={{width:'18%'}}>{tr(lang,'tt.aircraft','الطائرة')}</th>
 
-    <th style={{width:'22%'}}>{t(lang,'tt.statusReview','الحالة / المراجعة')}</th>
+    <th style={{width:'22%'}}>{tr(lang,'tt.statusReview','الحالة / المراجعة')}</th>
 
-    <th style={{width:'28%'}}>{t(lang,'tt.action','الإجراء')}</th>
+    <th style={{width:'28%'}}>{tr(lang,'tt.action','الإجراء')}</th>
 
    </tr></thead>
 
@@ -206,13 +206,13 @@ export default function TaskTable({
 
       <tr>
 
-       {selectable&&<td>{eligibleForPkg?<input type="checkbox" aria-label={`${t(lang,'tt.select','تحديد')} ${t.data.name}`} checked={checked} onChange={e=>onToggleSelect?.(t.id,e.target.checked)}/>:<span aria-hidden>—</span>}</td>}
+       {selectable&&<td>{eligibleForPkg?<input type="checkbox" aria-label={`${tr(lang,'tt.select','تحديد')} ${t.data.name}`} checked={checked} onChange={e=>onToggleSelect?.(t.id,e.target.checked)}/>:<span aria-hidden>—</span>}</td>}
 
        <td>
 
         <div className="task-cell-title">
 
-         <button type="button" className="task-expand-toggle" aria-expanded={isExpanded} aria-label={isExpanded?t(lang,'tt.collapseDetails','طي التفاصيل'):t(lang,'tt.expandDetails','توسيع التفاصيل')} onClick={()=>setExpandedRows(prev=>({...prev,[t.id]:!prev[t.id]}))}>
+         <button type="button" className="task-expand-toggle" aria-expanded={isExpanded} aria-label={isExpanded?tr(lang,'tt.collapseDetails','طي التفاصيل'):tr(lang,'tt.expandDetails','توسيع التفاصيل')} onClick={()=>setExpandedRows(prev=>({...prev,[t.id]:!prev[t.id]}))}>
 
           {isExpanded?<ChevronDown size={14}/>:<ChevronLeft size={14}/>}
 
@@ -226,11 +226,11 @@ export default function TaskTable({
 
           ):(
 
-           <strong className={canInlineEdit(t)?'task-inline-editable':''} title={canInlineEdit(t)?t(lang,'tt.doubleClickEdit','انقر مرتين للتحرير'):undefined} onDoubleClick={canInlineEdit(t)?()=>startEdit(t.id,'name',t.data.name):undefined}>{t.data.name}</strong>
+           <strong className={canInlineEdit(t)?'task-inline-editable':''} title={canInlineEdit(t)?tr(lang,'tt.doubleClickEdit','انقر مرتين للتحرير'):undefined} onDoubleClick={canInlineEdit(t)?()=>startEdit(t.id,'name',t.data.name):undefined}>{t.data.name}</strong>
 
           )}
 
-          <small>{t.data.reference||t(lang,'tt.noReference','بدون مرجع')}</small>
+          <small>{t.data.reference||tr(lang,'tt.noReference','بدون مرجع')}</small>
 
          </div>
 
@@ -244,7 +244,7 @@ export default function TaskTable({
 
         <span className={'badge '+d.status}>{stateOf(lang)[d.status]}</span>
 
-        <small>{t(lang,taskReviewLabel(t.data))}</small>
+        <small>{tr(lang,taskReviewLabel(t.data))}</small>
 
        </td>
 
@@ -260,7 +260,7 @@ export default function TaskTable({
 
           ):(isExecutionFocus?(
 
-           <button type="button" className="secondary enginebutton" onClick={()=>onShowExecution(t.id)}>{t(lang,'tt.dueExecution','الاستحقاق والتنفيذ ↖')}</button>
+           <button type="button" className="secondary enginebutton" onClick={()=>onShowExecution(t.id)}>{tr(lang,'tt.dueExecution','الاستحقاق والتنفيذ ↖')}</button>
 
           ):(['closed','withdrawn'].includes(t.data.status)?(
 
@@ -268,15 +268,15 @@ export default function TaskTable({
 
            ):(
 
-            <span className="task-no-action hint">{t(lang,'tt.noAction','لا يوجد إجراء متاح لك')}</span>
+            <span className="task-no-action hint">{tr(lang,'tt.noAction','لا يوجد إجراء متاح لك')}</span>
 
            )))}
 
           <div className="task-actions-menu" ref={openMenuId===t.id?menuRef:undefined}>
 
-           <button type="button" className="link task-actions-trigger" aria-haspopup="menu" aria-expanded={openMenuId===t.id} aria-label={t(lang,'tt.moreActions','المزيد من الإجراءات')} onClick={()=>setOpenMenuId(prev=>prev===t.id?null:t.id)}>
+           <button type="button" className="link task-actions-trigger" aria-haspopup="menu" aria-expanded={openMenuId===t.id} aria-label={tr(lang,'tt.moreActions','المزيد من الإجراءات')} onClick={()=>setOpenMenuId(prev=>prev===t.id?null:t.id)}>
 
-            <MoreHorizontal size={16}/> {t(lang,'tt.actions','إجراءات')}
+            <MoreHorizontal size={16}/> {tr(lang,'tt.actions','إجراءات')}
 
            </button>
 
@@ -286,25 +286,25 @@ export default function TaskTable({
 
              <button type="button" role="menuitem" className="task-actions-item" onClick={()=>{setOpenMenuId(null);onShowExecution(t.id)}}>
 
-              <ArrowUpLeft size={14}/> {t(lang,'tt.dueExecution','الاستحقاق والتنفيذ')}
+              <ArrowUpLeft size={14}/> {tr(lang,'tt.dueExecution','الاستحقاق والتنفيذ')}
 
              </button>
 
              <button type="button" role="menuitem" className="task-actions-item" onClick={()=>{setOpenMenuId(null);onOpen('task',t)}}>
 
-              <FileText size={14}/> {can('edit_task')?t(lang,'tt.viewEdit','عرض وتعديل'):t(lang,'tt.viewDetails','عرض التفاصيل')}
+              <FileText size={14}/> {can('edit_task')?tr(lang,'tt.viewEdit','عرض وتعديل'):tr(lang,'tt.viewDetails','عرض التفاصيل')}
 
              </button>
 
              <button type="button" role="menuitem" className="task-actions-item" onClick={()=>{setOpenMenuId(null);onOpenApproval(t.id)}}>
 
-              <FileText size={14}/> {t(lang,'tt.approvalPath','مسار الاعتماد وسجله')}
+              <FileText size={14}/> {tr(lang,'tt.approvalPath','مسار الاعتماد وسجله')}
 
              </button>
 
              {can('edit_task')&&<button type="button" role="menuitem" className="task-actions-item" onClick={()=>{setOpenMenuId(null);onAssign({targetType:'task',targetId:t.id,targetTitle:t.data.name,existing:assigned})}}>
 
-              <UserCheck size={14}/> {t(lang,'tt.assignOwner','تعيين مسؤول')}
+              <UserCheck size={14}/> {tr(lang,'tt.assignOwner','تعيين مسؤول')}
 
              </button>}
 
@@ -334,37 +334,37 @@ export default function TaskTable({
 
           <div className="task-detail-col">
 
-           <h4>{t(lang,'tt.dueLimits','الاستحقاق والحدود')}</h4>
+           <h4>{tr(lang,'tt.dueLimits','الاستحقاق والحدود')}</h4>
 
            {d.reason&&<small className="error-text">{d.reason}</small>}
 
-           {d.limits.length?d.limits.map((l:any)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {l.unit}</small>):<small className="hint">{t(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
+           {d.limits.length?d.limits.map((l:any)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {l.unit}</small>):<small className="hint">{tr(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
 
-           {d.variationStatus&&<small className="variation-label">{d.variationStatus==='within'?t(lang,'tt.withinVariation','تسامح معتمد — راجع الحدود'):t(lang,'tt.reachedVariation','بلغ حد التسامح المعتمد')}</small>}
-
-          </div>
-
-          <div className="task-detail-col">
-
-           <h4>{t(lang,'tt.programApproval','البرنامج والاعتماد')}</h4>
-
-           {t.data.schedule&&<small className="autotag">{t(lang,'tt.autoDue','استحقاق آلي')} · {t(lang,'tt.occurrence','المرة')} {t.data.schedule.sequence}</small>}
-
-           {t.data.programSnapshot&&<small className={programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?'programold':'programtag'}>{t.data.programSnapshot.programCode} / Rev {t.data.programSnapshot.revision} · {t.data.programSnapshot.taskCode}{programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?' — '+t(lang,'tt.priorRevision','مرتبط بإصدار سابق'):''}</small>}
-
-           {isExecutionFocus&&<small className="lifecycle-subhint">{taskGuide.executionBadgeLabel} · {t(lang,'tt.required','المطلوب:')} {taskGuide.waitingOn}</small>}
+           {d.variationStatus&&<small className="variation-label">{d.variationStatus==='within'?tr(lang,'tt.withinVariation','تسامح معتمد — راجع الحدود'):tr(lang,'tt.reachedVariation','بلغ حد التسامح المعتمد')}</small>}
 
           </div>
 
           <div className="task-detail-col">
 
-           <h4>{t(lang,'tt.assignment','الإسناد')}</h4>
+           <h4>{tr(lang,'tt.programApproval','البرنامج والاعتماد')}</h4>
+
+           {t.data.schedule&&<small className="autotag">{tr(lang,'tt.autoDue','استحقاق آلي')} · {tr(lang,'tt.occurrence','المرة')} {t.data.schedule.sequence}</small>}
+
+           {t.data.programSnapshot&&<small className={programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?'programold':'programtag'}>{t.data.programSnapshot.programCode} / Rev {t.data.programSnapshot.revision} · {t.data.programSnapshot.taskCode}{programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?' — '+tr(lang,'tt.priorRevision','مرتبط بإصدار سابق'):''}</small>}
+
+           {isExecutionFocus&&<small className="lifecycle-subhint">{taskGuide.executionBadgeLabel} · {tr(lang,'tt.required','المطلوب:')} {taskGuide.waitingOn}</small>}
+
+          </div>
+
+          <div className="task-detail-col">
+
+           <h4>{tr(lang,'tt.assignment','الإسناد')}</h4>
 
            {assigned?.data?(
 
-            <small className={'assignment-badge'+(isAssignedToMe('task',t.id)?' mine':'')}>{t(lang,'tt.assignee','المسؤول:')} {(assigned.data.primaryEmail||t(lang,'tt.notSpecified','غير محدد')).split('@')[0]}{assigned.data.shiftLabel?` · ${assigned.data.shiftLabel}`:''}</small>
+            <small className={'assignment-badge'+(isAssignedToMe('task',t.id)?' mine':'')}>{tr(lang,'tt.assignee','المسؤول:')} {(assigned.data.primaryEmail||tr(lang,'tt.notSpecified','غير محدد')).split('@')[0]}{assigned.data.shiftLabel?` · ${assigned.data.shiftLabel}`:''}</small>
 
-           ):<small className="hint">{t(lang,'tt.notAssigned','لم يُعَيّن مسؤول.')}</small>}
+           ):<small className="hint">{tr(lang,'tt.notAssigned','لم يُعَيّن مسؤول.')}</small>}
 
           </div>
 
@@ -374,15 +374,15 @@ export default function TaskTable({
 
           <div className="task-inline-note-row">
 
-           <span className="task-inline-note-label">{t(lang,'tt.adminNote','ملاحظة إدارية')}</span>
+           <span className="task-inline-note-label">{tr(lang,'tt.adminNote','ملاحظة إدارية')}</span>
 
            {isEditing(t.id,'administrativeNote')?(
 
-            <textarea className="task-inline-edit task-inline-note" aria-label={t(lang,'tt.adminNote','ملاحظة إدارية')} autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')} maxLength={2000} placeholder={t(lang,'tt.addNote','أدخل ملاحظة ثم Ctrl+Enter للحفظ…')}/>
+            <textarea className="task-inline-edit task-inline-note" aria-label={tr(lang,'tt.adminNote','ملاحظة إدارية')} autoFocus value={editingValue} onChange={e=>setEditingValue(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}else if(e.key==='Escape'){e.preventDefault();cancelEdit()}}} onBlur={()=>commitEdit(t.id,'administrativeNote',t.data.administrativeNote||'')} maxLength={2000} placeholder={tr(lang,'tt.addNote','أدخل ملاحظة ثم Ctrl+Enter للحفظ…')}/>
 
            ):(
 
-            <div className={'task-inline-note-display'+(t.data.administrativeNote?'':' task-inline-note-empty')} title={t(lang,'tt.doubleClickEdit','انقر مرتين للتحرير')} onDoubleClick={()=>startEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}>{t.data.administrativeNote||t(lang,'tt.noNote','— انقر مرتين لإضافة ملاحظة —')}</div>
+            <div className={'task-inline-note-display'+(t.data.administrativeNote?'':' task-inline-note-empty')} title={tr(lang,'tt.doubleClickEdit','انقر مرتين للتحرير')} onDoubleClick={()=>startEdit(t.id,'administrativeNote',t.data.administrativeNote||'')}>{t.data.administrativeNote||tr(lang,'tt.noNote','— انقر مرتين لإضافة ملاحظة —')}</div>
 
            )}
 
@@ -404,7 +404,7 @@ export default function TaskTable({
 
   </table>
 
-  {!tasks.length&&<div className="empty">{t(lang,'tt.noTasks','لا توجد مهام مطابقة. أضف مهمة للبدء.')}</div>}
+  {!tasks.length&&<div className="empty">{tr(lang,'tt.noTasks','لا توجد مهام مطابقة. أضف مهمة للبدء.')}</div>}
 
  </div>;
 
