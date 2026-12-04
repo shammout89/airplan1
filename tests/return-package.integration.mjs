@@ -155,6 +155,15 @@ try {
   assert.equal(viaOf('parent.pdf'), 'assembly');
   checks++;
 
+  // 3d. exported evidence items carry human-readable chain labels
+  const labelOf = (name) => evidenceItems.find(i => i.summary.includes(name))?.viaLabel;
+  assert.ok(evidenceItems.every(i => typeof i.viaLabel === 'string' && i.viaLabel.length > 0), JSON.stringify(evidenceItems.map(i => [i.summary, i.viaLabel])));
+  assert.equal(labelOf('release.pdf'), 'رابط مباشر');
+  assert.equal(labelOf('task.pdf'), 'مهمة');
+  assert.equal(labelOf('program.pdf'), 'إصدار برنامج');
+  assert.equal(labelOf('assembly.pdf'), 'تجميعة');
+  checks++;
+
   // 4. reserve accrual present from the approved contract
   assert.equal(g.package.sections.find(s => s.kind === 'maintenance_reserve').count, 1);
   assert.ok(g.package.totals.reserveAccrued != null);

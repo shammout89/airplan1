@@ -2123,3 +2123,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - الشاشة تعرض السلسلة كشارة مع تسميات عربية وإنجليزية (`returnpkg.via.*`).
 - الأدلة: `node tests/return-package.test.mjs` (28 فحصًا)، `node tests/return-package.integration.mjs` (13 فحصًا)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - محدودية: تُسجَّل أول سلسلة مطابقة فقط عند تعدد الروابط، ولا فحص بصري/Windows أو قبول مؤجّر فعلي.
+
+## Tier 2 — P2.2 تسمية السلسلة داخل ملف الحزمة — 2026-12-04
+- كل شاهد في JSON المُصدَّر/الموقَّع يحمل الآن `via` و`viaLabel` (تسمية مقروءة) معًا، فيرى متلقي الملف سبب احتساب كل مستند دون الحاجة للشاشة.
+- `evidenceChainLabels` تحدد التسميات: رابط مباشر / مهمة / سجل تنفيذ / بطاقة عمل / حزمة عمل / إصدار برنامج / تجميعة / تأجيل وإصلاح / استشهاد امتثال AD.
+- التسمية داخل الحمولة المُبصَّمة، وتغييرها يُبطل `verifyReturnPackage`.
+- الأدلة: `node tests/return-package.test.mjs` (30 فحصًا)، `node tests/return-package.integration.mjs` (14 فحصًا)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: التسمية عربية لتوافق تسميات أقسام الحزمة، والواجهة الإنجليزية تعتمد على مفتاح `via`؛ ولا فحص بصري/Windows أو قبول مؤجّر فعلي.

@@ -225,4 +225,21 @@ checks++;
 assert.equal(pkg.sections.find(s => s.kind === 'evidence').items[0].via, 'direct');
 checks++;
 
+// 29. every evidence item carries a human-readable chain label in the package data
+const evidenceWithLabels = pkg2.sections.find(s => s.kind === 'evidence').items;
+assert.ok(evidenceWithLabels.every(i => typeof i.viaLabel === 'string' && i.viaLabel.length > 0), JSON.stringify(evidenceWithLabels.map(i => [i.id, i.viaLabel])));
+assert.equal(evidenceWithLabels.find(i => i.id === 'vTask').viaLabel, 'مهمة');
+assert.equal(evidenceWithLabels.find(i => i.id === 'vWork').viaLabel, 'بطاقة عمل');
+assert.equal(evidenceWithLabels.find(i => i.id === 'vProgram').viaLabel, 'إصدار برنامج');
+assert.equal(evidenceWithLabels.find(i => i.id === 'vAsm').viaLabel, 'تجميعة');
+assert.equal(evidenceWithLabels.find(i => i.id === 'vCited').viaLabel, 'استشهاد امتثال AD');
+checks++;
+
+// 30. the labels are part of the hashed payload (changing one breaks the digest)
+const relabeled = JSON.parse(JSON.stringify(pkg2));
+relabeled.sections.find(s => s.kind === 'evidence').items.find(i => i.id === 'vTask').viaLabel = 'مختلف';
+const relabeledCheck = await M.verifyReturnPackage(relabeled);
+assert.equal(relabeledCheck.valid, false);
+checks++;
+
 console.log(`${checks} return-package checks passed.`);

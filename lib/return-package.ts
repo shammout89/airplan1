@@ -10,7 +10,20 @@ import { leaseAccrual } from './lease';
 // workspace; nothing here writes counters, flights or contracts.
 export const returnPackageFormat = 'AeroPlan-return-package-v1' as const;
 
-export type ReturnPackageItem = { id: string; state: string; summary: string; via?: string };
+export type ReturnPackageItem = { id: string; state: string; summary: string; via?: string; viaLabel?: string };
+
+// Human-readable chain labels stored in the exported file (section labels are Arabic too).
+export const evidenceChainLabels: Record<string, string> = {
+  direct: 'رابط مباشر',
+  task: 'مهمة',
+  execution: 'سجل تنفيذ',
+  work_card: 'بطاقة عمل',
+  package: 'حزمة عمل',
+  program: 'إصدار برنامج',
+  assembly: 'تجميعة',
+  deferral: 'تأجيل / إصلاح',
+  ad_citation: 'استشهاد امتثال AD',
+};
 export type ReturnPackageSection = { kind: string; label: string; count: number; items: ReturnPackageItem[] };
 
 export type ReturnPackageTotals = {
@@ -236,6 +249,7 @@ export async function buildReturnPackage(input: {
       id,
       state: 'published',
       via,
+      viaLabel: evidenceChainLabels[via] || via,
       summary: `${str(version.file_name ?? version.fileName)} · إصدار ${str(version.revision)} · SHA-256 ${str(version.digest).slice(0, 12)}`,
     });
   }
