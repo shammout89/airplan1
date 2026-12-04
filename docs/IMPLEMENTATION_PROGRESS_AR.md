@@ -1,5 +1,16 @@
 # سجل تقدم AeroPlan 0.62.0 — مرفقات عقود الإيجار (متعدّد)
 
+## 2026-12-04 — إزالة «تصدير CSV» و«استيراد منشور AD» من شاشة التوجيهات الإلزامية
+
+- **السبب:** تنظيف واجهة شاشة AD (قرار المستخدم).
+- **التغيير:** حذف زري «تصدير CSV» و«استيراد منشور AD» ودالة `exportCsv` و`importPublication` وحالة `importOpen/importText/importPreview/importError` ونافذة لصق JSON وحذف الاستيرادات غير المستخدمة (`Download`, `adMatrixCsv`) من `app/components/AirworthinessDirectives.tsx`.
+- **الأثر:** «تصدير CSV» organizational (من `adMatrixCsv`) لم يعد متاحًا من الواجهة (المنطق يبقى مُختبرًا في `tests/airworthiness-directives.integration.mjs`); «استيراد منشور AD» متاح عبر API `/api/airworthiness-directives/publications` (preview/import) فقط — `tests/ad-publications.integration.mjs` (10) و`tests/ad-publications.test.mjs` (8).
+- **لا تغيير في DB:** الجدول `ad_directive` (موجود) يبقى. لا ترحيل.
+- **الاختبارات:** `npx tsc --noEmit` ناجح؛ `npm run build` ناجح؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `tests/airworthiness-directives-modal.integration.mjs` فشل مسبق («attachment size shown») غير مرتبط بهذا التغيير (أُثبت بـ git stash).
+- **التوثيق:** README.md و docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md حُدّثا.
+
+---
+
 ## 2026-12-03 — http.test.mjs في وضع Docker (container mode)
 
 - **الإصلاح:** بناء صورة `aeroplan:test` (`docker build -t aeroplan:test .`) وتشغيل `AEROPLAN_HTTP_DOCKER=1 node selfhost/http.test.mjs`.
