@@ -19,6 +19,40 @@ ACARS للجهة المشغّلة. هذه الشريحة تربط **مصدر ACA
 - يُخزَّن SHA-256 فقط، والرمز يُعرض مرة واحدة، والإلغاء فوري ومسجّل في التدقيق.
 - لا جلسة متصفح ولا فحص Origin في هذا المسار؛ الرمز هو المصادقة الوحيدة.
 
+## توقيع الطلب (API موقّع)
+
+الظرف `acars.v1` **يجب** أن يكون موقّعًا، إضافة إلى رمز الاستقبال:
+
+| الترويسة | القيمة |
+|---|---|
+| `Authorization` | `Bearer aero_…` |
+| `X-AeroPlan-Timestamp` | ثواني Unix UTC |
+| `X-AeroPlan-Signature` | `v1=<Base64(HMAC-SHA256(token, "<timestamp>.<body>"))>` |
+
+- `<body>` هو **البايتات المرسلة حرفيًا** كما هي في الطلب، وليس JSON معاد ترميزه.
+- المفتاح هو رمز الاستقبال نفسه؛ إلغاء الرمز يوقف التوقيع فورًا، والتدوير = إصدار رمز جديد.
+- نافذة السماحية 300 ثانية؛ الطابع القديم أو التوقيع المغلوط أو المعدّل يرد 401 ولا يكتب شيئًا.
+- عقد OOOI الكنسي المباشر (بلا `format`) يبقى على رمز Bearer فقط للبوابات القائمة.
+
+مثال Node:
+
+```js
+const raw = JSON.stringify(envelope);
+const ts = String(Math.floor(Date.now()/1000));
+const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(token), {name:'HMAC',hash:'SHA-256'}, false, ['sign']);
+const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(ts + '.' + raw)));
+const signature = 'v1=' + Buffer.from(mac).toString('base64');
+await fetch(base + '/api/ingest/oooi', {method:'POST', headers:{'Content-Type':'application/json', authorization:'Bearer '+token, 'X-AeroPlan-Timestamp':ts, 'X-AeroPlan-Signature':signature}, body:raw});
+```
+
+مثال OpenSSL:
+
+```bash
+TS=$(date +%s)
+SIG="v1=$(printf '%s.%s' "$TS" "$(cat envelope.json)" | openssl dgst -sha256 -hmac "$TOKEN" -binary | base64 -w0)"
+curl -sS -X POST "$BASE/api/ingest/oooi"   -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json"   -H "X-AeroPlan-Timestamp: $TS" -H "X-AeroPlan-Signature: $SIG"   --data-binary @envelope.json
+```
+
 ## العقد
 
 `POST /api/ingest/oooi` مع `Content-Type: application/json`، أقصى 512 KiB و1–200 رسالة.
@@ -116,10 +150,11 @@ AN SYN-A
 
 ## التحقق المُنفَّذ
 
-`node tests/acars-oooi-connection.integration.mjs` → 26 فحصًا على SQLite حقيقي عبر مسار
-الرمز نفسه: رفض بلا رمز، برقية SITA خام تُرحّل رحلة وتحرّك العدادات، إعادة إرسال
+`node tests/acars-oooi-connection.integration.mjs` → 27 فحصًا على SQLite حقيقي عبر مسار
+الرمز نفسه: رفض بلا رمز، برقية SITA خام موقّعة تُرحّل رحلة وتحرّك العدادات، إعادة إرسال
 `duplicate` بلا رحلة ثانية، رسالة ARINC JSON بمعرّفها، عبور منتصف الليل (45 دقيقة)،
-ورفض البرقية الجزئية وظرف غير مدعوم/مزوّد مفقود/تاريخ خاطئ/رسالة ناقصة دون أي كتابة.
+ورفض البرقية الجزئية وظرف غير مدعوم/مزوّد مفقود/تاريخ خاطئ/رسالة ناقصة دون أي كتابة،
+ورفض التوقيع المفقود/المغلوط/الطابع القديم/الحمولة المعدّلة (401).
 
 ## حدود لم تُختبر
 

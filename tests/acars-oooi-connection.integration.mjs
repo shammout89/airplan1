@@ -3,7 +3,16 @@ import { fixture } from './controlled-fixture.mjs';
 
 const f = await fixture();
 const { api, db, call, eq } = f;
-const send = (token, body) => api.oooi(new Request('https://test.local/api/ingest/oooi', { method: 'POST', headers: { 'Content-Type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) }, body: JSON.stringify(body) }));
+async function send(token, body, opts = {}) {
+  const raw = opts.raw ?? JSON.stringify(body);
+  const headers = { 'Content-Type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) };
+  if (token && body && body.format === 'acars.v1' && opts.sign !== false) {
+    const timestamp = String(opts.timestamp ?? Math.floor(Date.now() / 1000));
+    headers['x-aeroplan-timestamp'] = timestamp;
+    headers['x-aeroplan-signature'] = opts.signature ?? await api.signIngestBody(token, timestamp, raw);
+  }
+  return api.oooi(new Request('https://test.local/api/ingest/oooi', { method: 'POST', headers, body: raw }));
+}
 const json = async (r) => ({ status: r.status, body: await r.json() });
 const flights = async () => Number((await db.prepare('SELECT count(*) AS n FROM flights').first()).n);
 const plane = async () => JSON.parse((await db.prepare("SELECT data FROM records WHERE kind='aircraft'").first()).data);
@@ -93,7 +102,21 @@ try {
   eq((await json(await send(created.token, { format: 'acars.v1', messages: [telegram('1015', '1025', '1205', '1215')] }))).status, 400);
   eq((await json(await send(created.token, { format: 'acars.v1', provider: 'ARINC', date: '08/11/2026', messages: [telegram('1015', '1025', '1205', '1215')] }))).status, 400);
   eq((await json(await send(created.token, { format: 'acars.v1', provider: 'ARINC', messages: [{ registration: 'SYN-A' }] }))).status, 400);
-  checks += 4;
+
+  // 8. the external ACARS source must sign the exact body with its ingest token
+  const acarsBody = { format: 'acars.v1', provider: 'SITA', date: '2026-11-08', messages: [telegram('1015', '1025', '1205', '1215', { flight: 'SV904' })] };
+  const unsigned = await json(await send(created.token, acarsBody, { sign: false }));
+  eq(unsigned.status, 401);
+  eq(unsigned.body.error.includes('التوقيع') || unsigned.body.error.includes('X-AeroPlan'), true);
+  const forgedSignature = await api.signIngestBody('aero_' + 'x'.repeat(43), Math.floor(Date.now() / 1000), JSON.stringify(acarsBody));
+  const wrong = await json(await send(created.token, acarsBody, { signature: forgedSignature }));
+  eq(wrong.status, 401);
+  const stale = await json(await send(created.token, acarsBody, { timestamp: Math.floor(Date.now() / 1000) - 1000 }));
+  eq(stale.status, 401);
+  const tampered = await json(await send(created.token, acarsBody, { signature: await api.signIngestBody(created.token, Math.floor(Date.now() / 1000), JSON.stringify({ ...acarsBody, provider: 'ARINC' })) }));
+  eq(tampered.status, 401);
+  eq(await flights(), 3);
+  checks += 5;
 
   console.log(`${checks} ACARS connection checks passed: token endpoint, raw ARINC 620 telegram, provider JSON, idempotent resend, midnight rollover and refused partial/envelope cases.`);
 } finally {

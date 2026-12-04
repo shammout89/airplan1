@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T11:05:00.000Z",
+ "updatedAt": "2026-12-04T12:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.3 complete at software_verified; webhook signing is per-subscription with sealed secrets. Next is P2.4 explainable intelligence.",
+ "nextAction": "Run docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md against real ACARS/AD/webhook counterparts to close P2.3; then P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -3007,6 +3007,20 @@
     "No automatic secret expiry or two-key overlap window during rotation; the receiver must switch to the new secret immediately."
    ],
    "nextAction": "P2.3 is software_verified across webhooks (per-subscription secrets with retry), AD publication import and the ACARS/OOOI connection. Next: P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-signed-inbound-acars-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T12:30:00.000Z",
+   "evidence": "tests/acars-oooi-connection.integration.mjs 27 checks (signed + refused signatures); tests/oooi.test.mjs 47; tests/oooi-ingest.integration.mjs 56; webhooks 16+17; AD publications 10+8; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "Signed inbound API for the external ACARS path. The acars.v1 envelope now requires X-AeroPlan-Timestamp and X-AeroPlan-Signature = v1=Base64(HMAC-SHA256(ingest token, \"<timestamp>.<exact body>\")) with a 300-second replay window, verified before parsing; the canonical OOOI contract keeps bearer-only for existing gateways. lib/ingest-auth exposes signIngestBody/verifyIngestSignature; the route reads the raw bytes once so the signature covers exactly what was sent. docs/ACARS_OOOI_CONNECTION_0_63_0_AR.md documents the scheme with Node and OpenSSL examples, and docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md records the external acceptance steps, evidence table and explicit non-covered items.",
+   "notPerformed": [
+    "External acceptance is still outstanding: no live ACARS/SITA/ARINC gateway, no real AD publication feed and no real third-party webhook receiver were contacted. The runbook defines the steps and evidence table for that acceptance.",
+    "No provider certificate/OAuth signature for ACARS; HMAC with the ingest token remains the mechanism.",
+    "Browser/visual checks, Windows/Docker target and hosted-cloud deployment were not performed in this environment.",
+    "The pre-existing DOM test tests/airworthiness-directives-modal.integration.mjs still fails at \"attachment size shown\" on the baseline."
+   ],
+   "nextAction": "P2.3 is software_verified including signed inbound ACARS; closure now depends on executing docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md with real external systems. Software work continues with P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

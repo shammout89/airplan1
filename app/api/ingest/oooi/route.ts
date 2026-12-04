@@ -1,11 +1,11 @@
 import {env} from 'cloudflare:workers';
 import {AccessError} from '../../../../lib/permissions';
-import {authenticateIngest} from '../../../../lib/ingest-auth';
+import {authenticateIngest,verifyIngestSignature} from '../../../../lib/ingest-auth';
 import {normalizeOooiBatch} from '../../../../lib/oooi';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {canonical,sha256} from '../../../../lib/backup-format';
-import {readWriteBody} from '../../../../lib/payload';
+
 
 export const dynamic = 'force-dynamic';
 
@@ -30,11 +30,19 @@ export async function POST(req: Request) {
     const control: any = await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
-    const body: any = await readWriteBody(req).catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
+    const raw = await req.text().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
+    if (new TextEncoder().encode(raw).length > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
+    let body: any;
+    try { body = JSON.parse(raw); } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
     // Two documented sources share one journal: the canonical OOOI contract, and the
     // external ACARS envelope (raw ARINC 620/SITA telegrams or provider JSON) adapted
     // by lib/acars-ingest before the same validation.
     if (body && typeof body === 'object' && body.format != null && body.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
+    // External ACARS sources must sign the exact bytes; the canonical OOOI contract keeps
+    // its existing bearer-only contract for flight-ops gateways already in production.
+    if (body && body.format === ACARS_ENVELOPE_FORMAT) {
+      await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
+    }
     const messages = body && body.format === ACARS_ENVELOPE_FORMAT ? normalizeAcarsBatch(body) : normalizeOooiBatch(body);
     const received: any[] = [];
     for (const message of messages) {
