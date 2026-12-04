@@ -7,8 +7,8 @@ import { execFileSync } from 'node:child_process';
 import { build } from 'esbuild';
 
 const root = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-evidence-'));
-await build({ entryPoints: ['lib/evidence.ts'], outfile: path.join(root, 'evidence.mjs'), bundle: true, platform: 'node', format: 'esm', logLevel: 'silent' });
-const { buildEvidenceBundle, revisionDigest, sealEvidence, verifyEvidenceBundle, evidenceSignatures } = await import('../' + path.relative(process.cwd(), path.join(root, 'evidence.mjs')).replace(/\\/g, '/'));
+await build({ stdin: { contents: "export * from './lib/evidence'; export * from './lib/evidence-pdf';", resolveDir: process.cwd(), loader: 'ts' }, outfile: path.join(root, 'evidence.mjs'), bundle: true, platform: 'node', format: 'esm', logLevel: 'silent' });
+const { buildEvidenceBundle, revisionDigest, sealEvidence, verifyEvidenceBundle, evidenceSignatures, evidencePdf, evidenceBundleFromPdf } = await import('../' + path.relative(process.cwd(), path.join(root, 'evidence.mjs')).replace(/\\/g, '/'));
 
 let checks = 0;
 const ok = (value, label) => { assert.ok(value, label); checks++; };
@@ -78,6 +78,19 @@ try {
     failed = error.status === 1;
   }
   ok(failed, 'CLI exits 1 on a tampered bundle');
+
+  // P1.3 — the printable package carries the same bundle and verifies offline.
+  const pdf = evidencePdf(sealed);
+  eq(Buffer.from(pdf.subarray(0, 4)).toString('latin1'), '%PDF', 'pdf header');
+  eq(evidenceBundleFromPdf(pdf).digest, sealed.digest, 'pdf embeds the canonical digest');
+  ok((await verifyEvidenceBundle(evidenceBundleFromPdf(pdf), null, key)).valid, 'embedded bundle verifies');
+  let missing = false;
+  try { evidenceBundleFromPdf('%PDF-1.4 no bundle here'); } catch { missing = true; }
+  ok(missing, 'pdf without an embedded bundle is refused');
+  const pdfFile = path.join(root, 'evidence.pdf');
+  await writeFile(pdfFile, pdf);
+  const pdfOutput = JSON.parse(execFileSync(process.execPath, ['scripts/verify-evidence.mjs', pdfFile, '--key-file', keyFile], { encoding: 'utf8' }));
+  ok(pdfOutput.valid && pdfOutput.format === 'pdf', 'CLI verifies the exported PDF');
 
   console.log(`evidence checks: ${checks}`);
 } finally {

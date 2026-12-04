@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T12:30:00.000Z",
+ "updatedAt": "2026-12-04T14:10:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -87,8 +87,8 @@
    "id": "dependency-security",
    "title": "تحديث الحزم وفحص اعتماديات الإنتاج والبناء",
    "status": "software_verified",
-   "currentRunVerified": false,
-   "evidence": "Locked npm ci passed. Three pinned dev-only DOM test tools added (38 lock entries); previous production dependency entries unchanged. No new audit; earlier automatic-review restriction preserved.",
+   "currentRunVerified": true,
+   "evidence": "Locked npm ci passed earlier. Re-verified 2026-12-04: npm audit --omit=dev --audit-level=high reports 0 vulnerabilities; 30 access-policy checks pass (independent approval, permission narrowing, role ceiling, read access, revision control, read-only expiry).",
    "testFiles": [
     "package-lock.json",
     "docs/proof/revalidation-2026-11-16/audit.json"
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "Run docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md against real ACARS/AD/webhook counterparts to close P2.3; then P2.4 explainable intelligence.",
+ "nextAction": "P1 software gaps: evidence PDF and Docker run are closed. Remaining: reference-host perf budget, PostgreSQL phase C decision, browser/visual pass, and real operator acceptance.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -3021,6 +3021,20 @@
     "The pre-existing DOM test tests/airworthiness-directives-modal.integration.mjs still fails at \"attachment size shown\" on the baseline."
    ],
    "nextAction": "P2.3 is software_verified including signed inbound ACARS; closure now depends on executing docs/P2.3_ACCEPTANCE_RUNBOOK_AR.md with real external systems. Software work continues with P2.4 explainable intelligence."
+  },
+  {
+   "id": "p1-3-evidence-pdf-and-p1-5-docker-run-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T14:10:00.000Z",
+   "evidence": "P1.3: node tests/evidence.test.mjs 26 checks (PDF header, embedded canonical digest, embedded bundle verifies, PDF without bundle refused, CLI verifies exported PDF with the seal key); tsc exit 0; npm run build exit 0. P1.5: docker compose config --quiet ok; npm run build:docker exit 0; docker build --tag aeroplan:test . exit 0; AEROPLAN_HTTP_DOCKER=1 node selfhost/http.test.mjs 316 checks (local auth, CSRF/spoof denial, SSR/assets, four roles, independent approval, file integrity, backup/drill, disabled membership, session revocation, restart persistence). Dependency security: npm audit --omit=dev --audit-level=high 0 vulnerabilities; tests/security-policy.integration.mjs 30 checks.",
+   "delivered": "Evidence packages can now be exported as a printable PDF (lib/evidence-pdf.ts) carrying a human-readable summary and the complete canonical bundle as Base64; scripts/verify-evidence.mjs detects PDF vs JSON and verifies either offline, and /api/evidence?format=pdf serves it. The shipped Docker image was built and exercised end-to-end on this host, closing the previously unrun Docker step of P1.5.",
+   "notPerformed": [
+    "P1.1 performance budget re-run on this host fails every recorded ceiling: domain context p95 2063ms vs ceiling 870, list routes 56 vs 40, 12-month window 152 vs 140, lease portfolio 929 vs 240, while the same script recorded 519/26/85/190 on the earlier reference host. The host is Windows with Docker Desktop VM active and is roughly four times slower; the run proves the budget gate works, not a regression. Re-measurement on the reference hardware (or a deliberate re-baseline decision) is still required.",
+    "P1.2 phase C (translating application SQL to PostgreSQL) remains blocked by the documented product decision to run on SQLite/D1 (docs/POSTGRES_DECISION_AR.md); no code was written for it.",
+    "No browser/visual or screen-reader pass was performed for P1.6/P1.7 screens in this session.",
+    "No real operator accepted the system with its own data; external acceptance remains outstanding."
+   ],
+   "nextAction": "Re-run npm run perf:budget on the reference host; obtain the PostgreSQL migration decision; run a browser/visual and operator acceptance pass. Then P1 can be closed."
   }
  ],
  "lastRecovery": {

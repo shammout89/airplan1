@@ -2,6 +2,7 @@ import { env } from 'cloudflare:workers';
 import { access, failure } from '../../../lib/access';
 import { AccessError } from '../../../lib/permissions';
 import { buildEvidenceBundle, sealEvidence } from '../../../lib/evidence';
+import { evidencePdf } from '../../../lib/evidence-pdf';
 export const dynamic = 'force-dynamic';
 
 type Row = { id: string; kind: string; state?: string | null; data: string };
@@ -29,6 +30,10 @@ export async function GET(req: Request) {
     let bundle = await buildEvidenceBundle({ id: row.id, kind: row.kind, state: row.state ?? undefined, data });
     const key = sealKey();
     if (key) bundle = await sealEvidence(bundle, key);
+    if (new URL(req.url).searchParams.get('format') === 'pdf') {
+      const pdf = evidencePdf(bundle);
+      return new Response(pdf as unknown as BodyInit, { headers: { 'content-type': 'application/pdf', 'cache-control': 'private, no-store', 'content-disposition': `attachment; filename="evidence-${row.id}.pdf"` } });
+    }
     return Response.json({ bundle, sealed: !!key, note: key ? 'حزمة مختومة' : 'حزمة موقّعة بالبصمة فقط — عيّن AUDIT_SEAL_KEY للختم' }, { headers: { 'cache-control': 'private, no-store', 'content-disposition': `attachment; filename="evidence-${row.id}.json"` } });
   } catch (e) {
     return failure(e);
