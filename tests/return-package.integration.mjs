@@ -62,8 +62,10 @@ try {
   await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(componentId, ws, 'component', 'C-1', 'approved', JSON.stringify({ name: 'Pump', partNumber: 'PN1', serialNumber: 'SN1', category: 'ROTABLE', condition: 'serviceable', counterMode: 'independent', totalHours: 150, totalCycles: 10, limitHours: 100, limitCycles: null, installation: { aircraftId: planeId, position: 'ENG-1' } }), 'C-1-etag', 'planner', at, at).run();
 
   // Indirect evidence chains: task, execution work card, package, and a task of another tail.
+  const programId = crypto.randomUUID();
+  await db.prepare('INSERT INTO program_revisions(id,workspace_id,code,revision,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(programId, ws, 'AMP-1', '1', 'approved', JSON.stringify({ code: 'AMP-1', revision: '1', tasks: [] }), 'AMP-1-etag', 'planner', at, at).run();
   const taskId = crypto.randomUUID();
-  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(taskId, ws, 'task', JSON.stringify({ name: 'Task 1', aircraftId: planeId }), at).run();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(taskId, ws, 'task', JSON.stringify({ name: 'Task 1', aircraftId: planeId, programRevisionId: programId }), at).run();
   const otherTaskId = crypto.randomUUID();
   await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(otherTaskId, ws, 'task', JSON.stringify({ name: 'Other task', aircraftId: otherPlane }), at).run();
   const addDoc = async (documentId, code, links, fileName, digest) => {
@@ -80,6 +82,20 @@ try {
   await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(packageId, ws, 'package', 'PKG-1', 'approved', JSON.stringify({ taskIds: [taskId] }), 'PKG-1-etag', 'planner', at, at).run();
   await addDoc(crypto.randomUUID(), 'DOC-PKG', [{ type: 'package', id: packageId }], 'package.pdf', '12'.repeat(32));
   await addDoc(crypto.randomUUID(), 'DOC-OTHER-TASK', [{ type: 'task', id: otherTaskId }], 'other-task.pdf', '34'.repeat(32));
+  await addDoc(crypto.randomUUID(), 'DOC-PROGRAM', [{ type: 'program', id: programId }], 'program.pdf', '56'.repeat(32));
+
+  // Assembly hierarchy above the installed component: C-1 -> A1 -> P1 -> A2 -> P2.
+  const parent1 = crypto.randomUUID();
+  const parent2 = crypto.randomUUID();
+  for (const [id, code] of [[parent1, 'C-P1'], [parent2, 'C-P2']]) {
+    await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, ws, 'component', code, 'approved', JSON.stringify({ name: code, partNumber: 'PN-' + code, serialNumber: 'SN-' + code, category: 'ROTABLE', condition: 'serviceable', counterMode: 'independent', totalHours: 1, totalCycles: 1, limitHours: null, limitCycles: null, installation: null }), code + '-etag', 'planner', at, at).run();
+  }
+  const asmA = crypto.randomUUID();
+  const asmB = crypto.randomUUID();
+  await ext(asmA, 'assembly', 'ASM-A', 'approved', { parentComponentId: parent1, childComponentId: componentId });
+  await ext(asmB, 'assembly', 'ASM-B', 'approved', { parentComponentId: parent2, childComponentId: parent1 });
+  await addDoc(crypto.randomUUID(), 'DOC-ASM', [{ type: 'assembly', id: asmB }], 'assembly.pdf', '78'.repeat(32));
+  await addDoc(crypto.randomUUID(), 'DOC-PARENT', [{ type: 'component', id: parent2 }], 'parent.pdf', '90'.repeat(32));
 
   globalThis.__env = { DB: db, AUDIT_SEAL_KEY: auditKey };
   const route = await import('../.sites-runtime/return-package-route.mjs');
@@ -116,13 +132,26 @@ try {
   // 3. components and published evidence
   assert.equal(g.package.totals.components, 1);
   assert.equal(g.package.totals.componentsExpired, 1);
-  assert.equal(g.package.totals.evidencePublished, 4);
+  assert.equal(g.package.totals.evidencePublished, 7);
   const evidenceItems = g.package.sections.find(s => s.kind === 'evidence').items;
-  assert.equal(evidenceItems.length, 4);
+  assert.equal(evidenceItems.length, 7);
   assert.ok(!evidenceItems.some(i => i.summary.includes('other-task.pdf')));
+  checks++;
+
+  // 3a. direct and task/work-card/package chains
+  assert.ok(evidenceItems.some(i => i.summary.includes('release.pdf')));
   assert.ok(evidenceItems.some(i => i.summary.includes('task.pdf')));
   assert.ok(evidenceItems.some(i => i.summary.includes('workcard.pdf')));
   assert.ok(evidenceItems.some(i => i.summary.includes('package.pdf')));
+  checks++;
+
+  // 3b. program-revision chain
+  assert.ok(evidenceItems.some(i => i.summary.includes('program.pdf')));
+  checks++;
+
+  // 3c. assembly hierarchy above the installed component and its parent component
+  assert.ok(evidenceItems.some(i => i.summary.includes('assembly.pdf')));
+  assert.ok(evidenceItems.some(i => i.summary.includes('parent.pdf')));
   checks++;
 
   // 4. reserve accrual present from the approved contract

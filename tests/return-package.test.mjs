@@ -128,7 +128,7 @@ assert.ok(missing);
 checks++;
 
 // ── indirect evidence chains ────────────────────────────────────────────────
-const taskAircraft = { id: 't1', kind: 'task', data: { aircraftId: 'ac1', name: 'Task 1' } };
+const taskAircraft = { id: 't1', kind: 'task', data: { aircraftId: 'ac1', name: 'Task 1', programRevisionId: 'pr1' } };
 const taskOther = { id: 't2', kind: 'task', data: { aircraftId: 'ac2', name: 'Other task' } };
 const completion = { id: 'x1', task_id: 't1' };
 const workCard = { id: 'wc1', kind: 'work_card', data: { taskId: 't1' } };
@@ -136,6 +136,8 @@ const packageItem = { id: 'pk1', kind: 'package', data: { taskIds: ['t1'] } };
 const defect = { id: 'def1', kind: 'defect', data: { aircraftId: 'ac1' } };
 const deferral = { id: 'df1', kind: 'deferral', data: { defectId: 'def1' } };
 const assembly = { id: 'as1', kind: 'assembly', data: { parentComponentId: 'p1', childComponentId: 'p9' } };
+const assembly2 = { id: 'as2', kind: 'assembly', data: { parentComponentId: 'p10', childComponentId: 'p9' } };
+const assembly3 = { id: 'as3', kind: 'assembly', data: { parentComponentId: 'pX', childComponentId: 'pY' } };
 const extraDocuments = [
   { id: 'docTask', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'task', id: 't1' }] } },
   { id: 'docExec', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'execution', id: 'x1' }] } },
@@ -145,6 +147,10 @@ const extraDocuments = [
   { id: 'docAsm', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'assembly', id: 'as1' }] } },
   { id: 'docOtherTask', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'task', id: 't2' }] } },
   { id: 'docCited', kind: 'document', state: 'approved', data: { activeLinks: [] } },
+  { id: 'docProgram', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'program', id: 'pr1' }] } },
+  { id: 'docAsm2', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'assembly', id: 'as2' }] } },
+  { id: 'docParent', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'component', id: 'p10' }] } },
+  { id: 'docUnrelatedAsm', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'assembly', id: 'as3' }] } },
 ];
 const extraVersions = extraDocuments.map((d) => {
   const key = d.id.replace('doc', 'v');
@@ -155,7 +161,7 @@ const complianceWithEvidence = compliance.map((c) => c.id === 'c2' ? { ...c, dat
 const pkg2 = await M.buildReturnPackage({
   aircraft, directives, compliance: complianceWithEvidence, components, leaseContracts, flights, generatedAt,
   defects: [defect, deferral], tasks: [taskAircraft, taskOther], completions: [completion],
-  workCards: [workCard], assemblies: [assembly], packages: [packageItem],
+  workCards: [workCard], assemblies: [assembly, assembly2, assembly3], packages: [packageItem],
   documents: [...documents, ...extraDocuments], versions: [...versions, ...extraVersions],
 });
 const evidenceIds = pkg2.sections.find(s => s.kind === 'evidence').items.map(i => i.id).sort();
@@ -180,10 +186,22 @@ checks++;
 // 19. a task belonging to another aircraft does not qualify
 assert.ok(!evidenceIds.includes('vOtherTask'));
 checks++;
-// 20. total indirect evidence count
-assert.equal(pkg2.totals.evidencePublished, 8, JSON.stringify(evidenceIds));
+// 20. program-revision-linked published document counts
+assert.ok(evidenceIds.includes('vProgram'));
 checks++;
-// 21. the direct package is unchanged
+// 21. second-level assembly above the installed component counts
+assert.ok(evidenceIds.includes('vAsm2'));
+checks++;
+// 22. parent component reached through the assembly hierarchy counts
+assert.ok(evidenceIds.includes('vParent'));
+checks++;
+// 23. an unrelated assembly tree is excluded
+assert.ok(!evidenceIds.includes('vUnrelatedAsm'));
+checks++;
+// 24. total indirect evidence count
+assert.equal(pkg2.totals.evidencePublished, 11, JSON.stringify(evidenceIds));
+checks++;
+// 25. the direct package is unchanged
 assert.equal(pkg.totals.evidencePublished, 1);
 checks++;
 

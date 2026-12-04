@@ -170,15 +170,48 @@ export async function buildReturnPackage(input: {
   const componentIds = new Set(components.map((c) => str(c.id)));
   const defectIds = new Set(defects.map((d) => str(d.id)));
   const defectChainIds = new Set(defectChain.filter((r) => defectIds.has(str(r.data?.defectId))).map((r) => str(r.id)));
-  const taskIds = new Set((input.tasks || []).filter((r) => r.kind === 'task' && r.data?.aircraftId === aircraftId).map((r) => str(r.id)));
+  const aircraftTasks = (input.tasks || []).filter((r) => r.kind === 'task' && r.data?.aircraftId === aircraftId);
+  const taskIds = new Set(aircraftTasks.map((r) => str(r.id)));
   const executionIds = new Set((input.completions || []).filter((r) => taskIds.has(str(r.task_id ?? r.taskId))).map((r) => str(r.id)));
   const workCardIds = new Set((input.workCards || []).filter((r) => r.kind === 'work_card' && taskIds.has(str(r.data?.taskId))).map((r) => str(r.id)));
-  const assemblyIds = new Set((input.assemblies || []).filter((r) => r.kind === 'assembly' && (componentIds.has(str(r.data?.parentComponentId)) || componentIds.has(str(r.data?.childComponentId)))).map((r) => str(r.id)));
   const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(r.data?.taskIds) && r.data.taskIds.some((id: any) => taskIds.has(str(id)))).map((r) => str(r.id)));
+  // Program revisions governing this tail's tasks (and any tail-level program reference).
+  const programIds = new Set<string>();
+  for (const source of [aircraft.data, ...aircraftTasks.map((t) => t.data)]) {
+    for (const key of ['programRevisionId', 'governingProgramId', 'programId']) {
+      const id = str(source?.[key]);
+      if (id) programIds.add(id);
+    }
+  }
+  // Assembly hierarchy: start from installed components, include their immediate
+  // assembly records on either side, then walk up every parent chain (bounded).
+  const assemblies = (input.assemblies || []).filter((r) => r.kind === 'assembly');
+  const hierarchyComponents = new Set<string>(componentIds);
+  const assemblyIds = new Set<string>();
+  for (const a of assemblies) {
+    const parent = str(a.data?.parentComponentId), child = str(a.data?.childComponentId);
+    if (!parent || !child) continue;
+    if (hierarchyComponents.has(parent) || hierarchyComponents.has(child)) {
+      assemblyIds.add(str(a.id));
+      hierarchyComponents.add(parent);
+      hierarchyComponents.add(child);
+    }
+  }
+  for (let guard = 0; guard < 200; guard++) {
+    let grew = false;
+    for (const a of assemblies) {
+      const parent = str(a.data?.parentComponentId), child = str(a.data?.childComponentId);
+      if (!parent || !child || !hierarchyComponents.has(child)) continue;
+      assemblyIds.add(str(a.id));
+      if (!hierarchyComponents.has(parent)) { hierarchyComponents.add(parent); grew = true; }
+    }
+    if (!grew) break;
+  }
+  const componentChainIds = new Set<string>([...componentIds, ...hierarchyComponents]);
   const settlementIds = new Set((input.settlements || []).filter((r) => r.kind === 'lease_settlement' && ((contract && str(r.data?.contractId) === str(contract.id)) || str(r.data?.aircraftId) === aircraftId)).map((r) => str(r.id)));
   const relatedIds = new Set<string>([
     aircraftId,
-    ...componentIds,
+    ...componentChainIds,
     ...defectIds,
     ...defectChainIds,
     ...taskIds,
@@ -186,6 +219,7 @@ export async function buildReturnPackage(input: {
     ...workCardIds,
     ...assemblyIds,
     ...packageIds,
+    ...programIds,
     ...(contract ? [str(contract.id)] : []),
     ...settlementIds,
   ]);
