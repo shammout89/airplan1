@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T05:30:00.000Z",
+ "updatedAt": "2026-12-04T06:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.2 return-to-lessor package delivered as a software-verified slice; remaining P2.2 operational checks (browser, Windows/Docker, lessor acceptance) pending. Next: P2.3 real integration / P2.4 explainable intelligence.",
+ "nextAction": "P2.3 first slice (signed outbound webhooks) is software_verified; remaining P2.3 items are AD publication import with automatic effectivity matching and a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2936,6 +2936,21 @@
     "No real lessor or authority acceptance."
    ],
    "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-signed-webhooks-slice-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T06:30:00.000Z",
+   "evidence": "tests/webhooks.test.mjs 12 checks; tests/webhooks.integration.mjs 10 checks (real local HTTP receiver); tests/etl.integration.mjs 15 checks; tests/return-package.integration.mjs 14 checks; selfhost/full-backup.test.mjs 35 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "P2.3 first slice — signed outbound webhooks. lib/webhooks.ts defines the supported events (etl.approved, return_package.signed), subscription normalisation (https or loopback http, no credentials in URL, event allow-list), HMAC-SHA256 v1 signing over \"<unix timestamp>.<event id>.<body>\" with a key id and a 300-second replay window, best-effort event emission into webhook_delivery records, and dispatch with bounded attempts that records HTTP status, attempts and delivery time. app/api/webhooks/route.ts manages subscriptions (configure permission, etag guard, max 20), dispatches pending deliveries, accepts a test emit, and reports whether a signing key is configured. eTL approval and signed return-package generation now emit events. A Webhooks screen under Integrations lists subscriptions/events/deliveries with Arabic/English labels. Backup/restore accepts and validates webhook_subscription and webhook_delivery records.",
+   "notPerformed": [
+    "No browser/visual check of the Webhooks screen; no Windows/Docker target run.",
+    "No real external receiver, ACARS/OOOI endpoint or company AD feed was configured; delivery was verified against a local HTTP receiver only.",
+    "Per-subscription secrets are not stored: signing uses WORKSPACE env WEBHOOK_SIGNING_KEY (falling back to AUDIT_SEAL_KEY), so one key covers all endpoints.",
+    "No automatic retry scheduler: dispatch runs on demand from the screen/API; failed rows retry only on the next dispatch.",
+    "Remaining P2.3 items: real ACARS/OOOI integration and AD publication import with automatic effectivity matching."
+   ],
+   "nextAction": "P2.3 remaining: AD publication import with automatic effectivity matching and real ACARS/OOOI connection; then P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

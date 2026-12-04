@@ -18,6 +18,7 @@ import {qualityKinds,validateQualitySnapshot} from './quality';
 import {normalizeEffectivity} from './effectivity';
 import {validateTransitionSnapshot} from './program-transition';
 import {validateUnitTaskSnapshot} from './unit-tasks';
+import {normalizeSubscription,webhookEvents} from './webhooks';
 import {componentAircraftId,resolvedComponentLife} from './component-tree';
 import {normalizeProgram} from './program';
 import {taskLimits} from './task-validation';
@@ -115,6 +116,8 @@ export async function validateSnapshot(snapshot:any,expectedScope?:string,expect
  else if(['deferral','defect_extension','rectification'].includes(x.kind)){ref(extIds,d.defectId,'بلاغ العطل');if(d.ruleId)ref(extIds,d.ruleId,'قاعدة التأجيل');if(d.deferralId)ref(extIds,d.deferralId,'التأجيل الأصلي');for(const id of d.completionIds||[])ref(completionIds,id,'تنفيذ الإصلاح');}
  else if(x.kind==='planner_assignment'){if(!['task','package'].includes(d.targetType))throw Error('نوع هدف تعيين المسؤول غير صالح');ref(d.targetType==='task'?taskIds:planningIds,d.targetId,'عنصر تعيين المسؤول');if(d.targetType==='package'&&!planning.some((p:any)=>p.id===d.targetId&&p.kind==='package'))throw Error('مرجع حزمة تعيين المسؤول غير صالح');if(!snapshot.tables.members.some((m:any)=>m.user_id===d.primaryUserId))throw Error('مسؤول التخطيط غير موجود في الأعضاء');if(d.backupUserId){if(d.backupUserId===d.primaryUserId)throw Error('المسؤول البديل يطابق المسؤول الأساسي');if(!snapshot.tables.members.some((m:any)=>m.user_id===d.backupUserId))throw Error('المسؤول البديل غير موجود في الأعضاء');}}
  else if(['integration_event','notification_job','alert_incident'].includes(x.kind)){}
+ else if(x.kind==='webhook_subscription'){if(canonical(normalizeSubscription(d,x).data)!==canonical(d))throw Error('بيانات اشتراك Webhook غير صحيحة');}
+ else if(x.kind==='webhook_delivery'){ref(extIds,d.subscriptionId,'اشتراك Webhook');if(!(webhookEvents as readonly string[]).includes(String(d.type)))throw Error('نوع حدث Webhook غير صالح');if(!d.payload||d.payload.id!==d.eventId||d.payload.type!==d.type)throw Error('حمولة حدث Webhook غير مطابقة');}
  else if(x.kind==='airport'){if(canonical(normalizeAirport(d).data)!==canonical(d))throw Error('بيانات مطار غير صحيحة');}
  else if(x.kind==='directive_authority'){if(canonical(normalizeDirectiveAuthority(d).data)!==canonical(d))throw Error('بيانات جهة مصدرة غير صحيحة');}
  else if(x.kind==='ad_directive'){if(canonical(normalizeDirective(d,{state:x.state}))!==canonical(d))throw Error('بيانات توجيه إلزامي غير صحيحة');}

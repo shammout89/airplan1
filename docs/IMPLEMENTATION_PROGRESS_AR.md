@@ -2130,3 +2130,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - التسمية داخل الحمولة المُبصَّمة، وتغييرها يُبطل `verifyReturnPackage`.
 - الأدلة: `node tests/return-package.test.mjs` (30 فحصًا)، `node tests/return-package.integration.mjs` (14 فحصًا)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - محدودية: التسمية عربية لتوافق تسميات أقسام الحزمة، والواجهة الإنجليزية تعتمد على مفتاح `via`؛ ولا فحص بصري/Windows أو قبول مؤجّر فعلي.
+
+## Tier 2 — P2.3 الشرحة الأولى: Webhooks موقّعة (HMAC) — 2026-12-04
+- `lib/webhooks.ts`: أحداث مدعومة (`etl.approved`، `return_package.signed`)، تطبيع اشتراك (https أو loopback http، بلا بيانات اعتماد في العنوان، قائمة أحداث مسموحة)، توقيع HMAC-SHA256 بنمط `v1` على `<timestamp>.<eventId>.<body>` مع معرّف مفتاح ونافذة 300 ثانية، إدراج الأحداث في `webhook_delivery`، وإرسال محدود المحاولات يسجّل HTTP والمحاولات ووقت التسليم.
+- `app/api/webhooks/route.ts`: إدارة الاشتراكات بصلاحية `configure` وحماية etag (حد 20)، إرسال المعلّق، حدث اختباري، والإبلاغ عن تهيئة مفتاح التوقيع.
+- اعتماد eTL وتوليد حزمة إرجاع موقّعة يُطلقان الأحداث. شاشة Webhooks تحت «التكاملات» تعرض الاشتراكات والأحداث والمحاولات بتسميات عربية/إنجليزية.
+- backup/restore يقبل ويتحقق من `webhook_subscription` و`webhook_delivery`.
+- الأدلة: `node tests/webhooks.test.mjs` (12)، `node tests/webhooks.integration.mjs` (10 مع مستقبل HTTP محلي حقيقي وبصمة متحققة)، `node tests/etl.integration.mjs` (15)، `node tests/return-package.integration.mjs` (14)، `node selfhost/full-backup.test.mjs` (35)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- المفتاح: `WEBHOOK_SIGNING_KEY` (Base64 لـ32 بايت) أو `AUDIT_SEAL_KEY` كبديل؛ بلا مفتاح تُسجَّل الأحداث ولا تُرسل.
+- محدودية: لا فحص بصري/Windows، ولا مستقبل خارجي حقيقي أو ACARS/OOOI، ولا مفتاح لكل اشتراك، ولا مجدول إعادة محاولة تلقائي (الإرسال عند الطلب). المتبقي في P2.3: استيراد منشورات AD بمطابقة انطباق تلقائية وربط ACARS/OOOI حقيقي.

@@ -42,7 +42,7 @@ const SECTION_SPECS: SectionSpec[] = [
   { id: 'execution', title: 'التنفيذ والجودة', icon: 'execution', tabs: ['execution', 'defects', 'etl', 'fieldwork', 'corrections', 'acceptance'] },
   { id: 'resources', title: 'الموارد والوثائق', icon: 'inventory', tabs: ['inventory', 'documents', 'technical'] },
   { id: 'reports', title: 'التقارير والمتابعة', icon: 'insights', tabs: ['insights', 'reliability', 'notifications'] },
-  { id: 'integrations', title: 'التكاملات', icon: 'imports', tabs: ['services', 'imports'] },
+  { id: 'integrations', title: 'التكاملات', icon: 'imports', tabs: ['services', 'imports', 'webhooks'] },
   { id: 'settings', title: 'الإعدادات', icon: 'settings', tabs: [], standalone: true },
 ];
 
@@ -82,7 +82,7 @@ export function sectionNavigation(permittedKeys: string[], hasSettings: boolean,
     if (spec.id === 'settings') { if (hasSettings) result.push(spec); continue; }
     if (spec.id === 'integrations') {
       // services + imports are conditional; only show the section if at least one is available
-      const visible = spec.tabs.filter(t => (t === 'services' && hasServices) || (t === 'imports' && allowed.has('imports')));
+      const visible = spec.tabs.filter(t => (t === 'services' ? hasServices : allowed.has(t)));
       if (visible.length) result.push({ ...spec, tabs: visible });
       continue;
     }

@@ -1,0 +1,169 @@
+// P2.3 — signed outbound webhooks. A workspace configures one or more endpoints;
+// controlled events are queued as deliveries and dispatched with an HMAC-SHA256
+// signature over "<unix timestamp>.<event id>.<body>" (v1 scheme, Stripe-style
+// timestamp tolerance). No event is sent unsigned.
+export const webhookEvents = ['etl.approved', 'return_package.signed'] as const;
+export type WebhookEventType = (typeof webhookEvents)[number];
+
+export const webhookMaxSubscriptions = 20;
+export const webhookMaxAttempts = 5;
+export const webhookToleranceSeconds = 300;
+export const webhookMaxPayloadChars = 64000;
+
+export type WebhookSubscriptionData = {
+  name: string;
+  url: string;
+  events: string[];
+  enabled: boolean;
+  reference: string;
+  notes: string;
+};
+
+function text(value: unknown, label: string, max: number, required = true): string {
+  if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw new Error('تحقق من ' + label);
+  return value.trim();
+}
+
+function decode(row: any) {
+  return { ...row, data: typeof row.data === 'string' ? JSON.parse(row.data) : row.data };
+}
+
+function base64(bytes: Uint8Array) {
+  let out = '';
+  for (const byte of bytes) out += String.fromCharCode(byte);
+  return btoa(out);
+}
+
+export function base64Bytes(raw: string): Uint8Array {
+  const bytes = Uint8Array.from(atob(String(raw).trim()), (c) => c.charCodeAt(0));
+  if (bytes.length !== 32) throw new Error('مفتاح توقيع Webhook يجب أن يكون 32 بايت Base64');
+  return bytes;
+}
+
+async function hmac(key: Uint8Array, message: string): Promise<string> {
+  const cryptoKey = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return base64(new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(message))));
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+  return [...digest].map((byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+export async function webhookKeyId(key: Uint8Array): Promise<string> {
+  return (await sha256Hex(base64(key))).slice(0, 16);
+}
+
+export function normalizeSubscription(raw: any, old?: any): { checks: string[]; data: WebhookSubscriptionData } {
+  const name = text(raw?.name ?? old?.data?.name, 'اسم اشتراك Webhook', 120);
+  const url = text(raw?.url ?? old?.data?.url, 'عنوان Webhook', 500);
+  let parsed: URL;
+  try { parsed = new URL(url); } catch { throw new Error('عنوان Webhook غير صالح'); }
+  if (parsed.username || parsed.password) throw new Error('لا تضع بيانات اعتماد داخل عنوان Webhook');
+  const loopback = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) throw new Error('Webhook يتطلب https (يُسمح بـ http لعنوان محلي فقط)');
+  const requested = Array.isArray(raw?.events) ? raw.events.map((v: unknown) => String(v)) : [];
+  const events = [...new Set<string>(requested)];
+  if (!events.length || events.length > webhookEvents.length || events.some((e) => !(webhookEvents as readonly string[]).includes(e))) throw new Error('اختر نوعًا واحدًا على الأقل من أحداث Webhook المدعومة');
+  const reference = text(raw?.reference ?? old?.data?.reference ?? '', 'مرجع اشتراك Webhook', 200, false);
+  const notes = text(raw?.notes ?? old?.data?.notes ?? '', 'ملاحظات اشتراك Webhook', 2000, false);
+  const enabled = (raw?.enabled ?? old?.data?.enabled ?? true) !== false;
+  return { checks: [], data: { name, url, events, enabled, reference, notes } };
+}
+
+export function webhookHeaders(input: { timestamp: string; signature: string; keyId: string; type: string; eventId: string }) {
+  return {
+    'Content-Type': 'application/json',
+    'User-Agent': 'AeroPlan-Webhook/1',
+    'X-AeroPlan-Event': input.type,
+    'X-AeroPlan-Event-Id': input.eventId,
+    'X-AeroPlan-Timestamp': input.timestamp,
+    'X-AeroPlan-Key-Id': input.keyId,
+    'X-AeroPlan-Signature': input.signature,
+  } as Record<string, string>;
+}
+
+export async function signWebhook(key: Uint8Array, timestamp: number, eventId: string, body: string) {
+  if (key.length !== 32) throw new Error('مفتاح توقيع Webhook يجب أن يكون 32 بايت');
+  return {
+    timestamp: String(timestamp),
+    signature: `v1=${await hmac(key, `${timestamp}.${eventId}.${body}`)}`,
+    keyId: await webhookKeyId(key),
+  };
+}
+
+export async function verifyWebhookSignature(input: {
+  key: Uint8Array;
+  body: string;
+  eventId: string;
+  timestamp: string;
+  signature: string;
+  toleranceSeconds?: number;
+  now?: number;
+}): Promise<{ valid: boolean; problems: string[] }> {
+  const problems: string[] = [];
+  if (input.key.length !== 32) problems.push('مفتاح غير صالح');
+  const timestamp = Number(input.timestamp);
+  const now = Math.floor((input.now ?? Date.now()) / 1000);
+  const tolerance = input.toleranceSeconds ?? webhookToleranceSeconds;
+  if (!Number.isFinite(timestamp)) problems.push('طابع زمني غير صالح');
+  else if (Math.abs(now - timestamp) > tolerance) problems.push('الطابع الزمني خارج نافذة السماحية');
+  if (input.key.length === 32 && Number.isFinite(timestamp)) {
+    const expected = `v1=${await hmac(input.key, `${input.timestamp}.${input.eventId}.${input.body}`)}`;
+    if (expected !== input.signature) problems.push('التوقيع لا يطابق الحمولة أو المفتاح');
+  }
+  return { valid: problems.length === 0, problems };
+}
+
+export async function emitWebhookEvent(db: any, scope: string, type: string, data: any, at = new Date().toISOString()) {
+  if (!(webhookEvents as readonly string[]).includes(type)) throw new Error('نوع حدث Webhook غير مدعوم');
+  const payload = { id: crypto.randomUUID(), type, occurredAt: at, data };
+  const body = JSON.stringify(payload);
+  if (body.length > webhookMaxPayloadChars) throw new Error('حمولة حدث Webhook كبيرة');
+  const subscriptions = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' AND state='active'").bind(scope).all()).results.map(decode);
+  const matching = subscriptions.filter((s: any) => Array.isArray(s.data?.events) && s.data.events.includes(type));
+  for (const subscription of matching) {
+    await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(), scope, 'webhook_delivery', 'WHD-' + crypto.randomUUID().slice(0, 8), 'pending',
+        JSON.stringify({ subscriptionId: subscription.id, eventId: payload.id, type, payload, occurredAt: at, attempts: 0, lastStatus: null, lastError: '', deliveredAt: null }),
+        crypto.randomUUID(), 'system', at, at).run();
+  }
+  return { eventId: payload.id, queued: matching.length };
+}
+
+export async function dispatchWebhooks(db: any, scope: string, options: { key: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number }) {
+  const key = options.key;
+  if (key.length !== 32) throw new Error('مفتاح توقيع Webhook يجب أن يكون 32 بايت');
+  const fetchImpl = options.fetchImpl || fetch;
+  const limit = Math.min(100, Math.max(1, options.limit || 50));
+  const now = options.now ?? Date.now();
+  const rows: any[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT ?").bind(scope, limit).all()).results.map(decode);
+  const result = { attempted: 0, delivered: 0, failed: 0, skipped: 0, errors: [] as string[] };
+  const keyId = await webhookKeyId(key);
+  for (const delivery of rows) {
+    const data = delivery.data || {};
+    if (Number(data.attempts || 0) >= webhookMaxAttempts) { result.skipped++; continue; }
+    const subscriptionRow: any = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first();
+    const subscription = subscriptionRow ? decode(subscriptionRow) : null;
+    if (!subscription || subscription.state !== 'active' || !(subscription.data?.events || []).includes(data.type)) {
+      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'الاشتراك غير مفعّل أو لا يغطي الحدث' };
+      await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
+      result.failed++; result.errors.push(`${delivery.id}: subscription inactive`); continue;
+    }
+    const body = JSON.stringify(data.payload);
+    const signature = await signWebhook(key, Math.floor(now / 1000), String(data.eventId), body);
+    result.attempted++;
+    let ok = false; let status = 0; let error = '';
+    try {
+      const response = await fetchImpl(subscription.data.url, { method: 'POST', headers: webhookHeaders({ ...signature, type: String(data.type), eventId: String(data.eventId) }), body, signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(10000) : undefined });
+      status = response.status; ok = response.ok;
+      if (!ok) error = 'HTTP ' + status;
+    } catch (e: any) { error = e?.message || 'تعذر الاتصال'; }
+    const attempts = Number(data.attempts || 0) + 1;
+    const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, keyId };
+    await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind(ok ? 'delivered' : 'failed', JSON.stringify(next), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
+    if (ok) result.delivered++;
+    else { result.failed++; if (error) result.errors.push(`${delivery.id}: ${error}`); }
+  }
+  return result;
+}

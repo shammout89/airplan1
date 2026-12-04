@@ -4,6 +4,7 @@ import {AccessError} from '../../../lib/permissions';
 import {domainContext} from '../../../lib/domain';
 import {readWriteBody} from '../../../lib/payload';
 import {buildReturnPackage,signReturnPackage} from '../../../lib/return-package';
+import {emitWebhookEvent} from '../../../lib/webhooks';
 
 export const dynamic='force-dynamic';
 
@@ -60,6 +61,8 @@ export async function POST(req:Request){
     const aircraftId=String(b?.aircraftId||'').trim();
     if(!aircraftId)throw new Error('aircraftId مطلوب');
     const {pkg,signed}=await generate(a,aircraftId,b.sign===true,b.signer||a.userId);
-    return Response.json({ok:true,signed,package:pkg});
+    let webhookQueued=false;
+    if(signed){try{webhookQueued=(await emitWebhookEvent(env.DB!,a.scope,'return_package.signed',{aircraftId:pkg.aircraftId,digest:pkg.digest,generatedAt:pkg.generatedAt,leaseContractId:pkg.leaseContractId})).queued>0;}catch{webhookQueued=false;}}
+    return Response.json({ok:true,signed,webhookQueued,package:pkg});
   }catch(e){return failure(e)}
 }

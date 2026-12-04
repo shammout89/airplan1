@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import { build } from 'esbuild';
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { LocalDatabase } from '../selfhost/storage.mjs';
+import { migrate } from '../selfhost/migrate.mjs';
+
+await mkdir('.sites-runtime', { recursive: true });
+const plugin = [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })) } }];
+await build({ stdin: { contents: `export {GET,POST} from './app/api/webhooks/route';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: '.sites-runtime/webhooks-route.mjs', bundle: true, platform: 'node', format: 'esm', plugins: plugin });
+await build({ entryPoints: ['lib/webhooks.ts'], outfile: '.sites-runtime/webhooks-lib.mjs', bundle: true, platform: 'node', format: 'esm' });
+
+const keyBytes = new Uint8Array(32).fill(7);
+const signingKey = btoa(String.fromCharCode(...keyBytes));
+const dir = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-wh-'));
+const db = new LocalDatabase(path.join(dir, 'test.sqlite'));
+const received = [];
+const server = http.createServer((req, res) => {
+  let body = '';
+  req.on('data', (c) => { body += c; });
+  req.on('end', () => {
+    const status = req.url === '/fail' ? 500 : 200;
+    received.push({ url: req.url, headers: req.headers, body, status });
+    res.statusCode = status; res.end('ok');
+  });
+});
+await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+const port = server.address().port;
+try {
+  await migrate(db);
+  const at = '2026-12-04T00:00:00.000Z';
+  const ws = 'maintenance-department';
+  await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(ws, 'SYNTHETIC', 'owner', at).run();
+  await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('admin', ws, 'admin@example.test', 'admin', 'admin', 'active', at, at).run();
+  await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('planner', ws, 'planner@example.test', 'planner', 'planner', 'active', at, at).run();
+
+  globalThis.__env = { DB: db, WEBHOOK_SIGNING_KEY: signingKey };
+  const route = await import('../.sites-runtime/webhooks-route.mjs');
+  const lib = await import('../.sites-runtime/webhooks-lib.mjs');
+
+  function as(user) {
+    globalThis.__headers = new Headers({ 'oai-authenticated-user-id': user, 'oai-authenticated-user-email': user + '@example.test' });
+  }
+  async function get(status = 200) {
+    const res = await route.GET();
+    const j = await res.json();
+    assert.equal(res.status, status, 'webhooks GET: ' + JSON.stringify(j));
+    return j;
+  }
+  async function post(body, status = 200) {
+    const res = await route.POST(new Request('https://test.local/api/webhooks', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+    const j = await res.json();
+    assert.equal(res.status, status, 'webhooks POST: ' + JSON.stringify(j));
+    return j;
+  }
+
+  as('admin');
+  let checks = 0;
+
+  // 1. empty workspace lists the two supported events and reports no signing problem
+  const initial = await get();
+  assert.equal(initial.subscriptions.length, 0);
+  assert.deepEqual(initial.events, ['etl.approved', 'return_package.signed']);
+  assert.equal(initial.signingConfigured, true);
+  checks++;
+
+  // 2. admin creates a subscription to the local receiver
+  const subscriber = await post({ action: 'save', name: 'Ops', url: `http://127.0.0.1:${port}/ok`, events: ['etl.approved'], reference: 'WH-REF' });
+  assert.ok(subscriber.id);
+  checks++;
+
+  // 3. a planner cannot manage subscriptions
+  as('planner');
+  await post({ action: 'save', name: 'Nope', url: `http://127.0.0.1:${port}/ok`, events: ['etl.approved'] }, 403);
+  checks++;
+  as('admin');
+
+  // 4. an event queues one delivery
+  const emitted = await post({ action: 'emit', type: 'etl.approved', data: { aircraftId: 'ac1', flightReference: 'F-1' } });
+  assert.equal(emitted.queued, 1);
+  checks++;
+
+  // 5. dispatch delivers and signs the request
+  const dispatched = await post({ action: 'dispatch' });
+  assert.equal(dispatched.delivered, 1);
+  assert.equal(received.length, 1);
+  const request = received[0];
+  const signature = String(request.headers['x-aeroplan-signature'] || '');
+  const eventId = String(request.headers['x-aeroplan-event-id'] || '');
+  const timestamp = String(request.headers['x-aeroplan-timestamp'] || '');
+  assert.equal(request.headers['x-aeroplan-event'], 'etl.approved');
+  const verified = await lib.verifyWebhookSignature({ key: keyBytes, body: request.body, eventId, timestamp, signature, now: Number(timestamp) * 1000 });
+  assert.equal(verified.valid, true, JSON.stringify(verified.problems));
+  checks++;
+
+  // 6. delivery state is persisted as delivered
+  const afterOk = await get();
+  const delivered = afterOk.deliveries.find((d) => d.eventId === emitted.eventId);
+  assert.equal(delivered.state, 'delivered');
+  assert.equal(delivered.lastStatus, 200);
+  checks++;
+
+  // 7. a failing receiver is recorded with attempts and HTTP status
+  await post({ action: 'save', name: 'Failing', url: `http://127.0.0.1:${port}/fail`, events: ['return_package.signed'] });
+  await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac1', digest: 'abc' } });
+  const failedRun = await post({ action: 'dispatch' });
+  assert.ok(failedRun.failed >= 1);
+  const afterFail = await get();
+  const failed = afterFail.deliveries.find((d) => d.type === 'return_package.signed');
+  assert.equal(failed.state, 'failed');
+  assert.equal(failed.lastStatus, 500);
+  assert.equal(failed.attempts, 1);
+  checks++;
+
+  // 8. disabling a subscription stops new deliveries
+  const subscription = afterFail.subscriptions.find((s) => s.data.name === 'Ops');
+  await post({ action: 'toggle', id: subscription.id, etag: subscription.etag, enabled: false });
+  const skipped = await post({ action: 'emit', type: 'etl.approved', data: { aircraftId: 'ac2' } });
+  assert.equal(skipped.queued, 0);
+  checks++;
+
+  // 9. without a signing key nothing is dispatched
+  delete globalThis.__env.WEBHOOK_SIGNING_KEY;
+  await post({ action: 'dispatch' }, 400);
+  globalThis.__env.WEBHOOK_SIGNING_KEY = signingKey;
+  checks++;
+
+  // 10. unknown event types are refused
+  await post({ action: 'emit', type: 'aircraft.deleted', data: {} }, 400);
+  checks++;
+
+  console.log(`${checks} webhook integration checks passed.`);
+} finally {
+  server.close();
+  db.close();
+  await rm(dir, { recursive: true, force: true });
+}

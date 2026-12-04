@@ -6,6 +6,7 @@ import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeEtlEntry,validateEtlLinks,etlKind,signRts} from '../../../lib/etl';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
+import {emitWebhookEvent} from '../../../lib/webhooks';
 export const dynamic='force-dynamic';
 
 export async function GET(req:Request){
@@ -68,7 +69,11 @@ export async function POST(req:Request){
         }
       }
       const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,linkDeps(valid.data),w=>extra,`etl ${b.action}: ${valid.data.flightReference}`);
-      return Response.json(out);
+      let webhookQueued=false;
+      if(state==='approved'){
+        try{webhookQueued=(await emitWebhookEvent(db,a.scope,'etl.approved',{id:out.id,aircraftId:valid.data.aircraftId,flightReference:valid.data.flightReference,flightDate:valid.data.flightDate,rtsSigned:!!valid.data.rts?.signature})).queued>0;}catch{webhookQueued=false;}
+      }
+      return Response.json({...out,webhookQueued});
     }
     throw new Error('إجراء غير صالح');
   }catch(e){return failure(e)}finally{await releaseWrite(lease)}
