@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T01:10:00.000Z",
+ "updatedAt": "2026-12-04T02:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2857,6 +2857,17 @@
    "delivered": "P2.1 eTL integration test (tests/etl.integration.mjs): save→submit→review→approve workflow on real SQLite, RTS HMAC signing when AUDIT_SEAL_KEY set (verifyRts accept), tampered/wrong-key rejection, hash-only mode when key absent, permission gate (viewer 403), list. Also fixed etl route: submit/review/approve no longer require manage_technical (role checks via approval policy), matching defect route pattern.",
    "notPerformed": [
     "No browser/visual check; no offline sync for eTL postings; no defect/deferral id validation."
+   ],
+   "nextAction": "P2.2 return-to-service package / P2.3 real integration / P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-1-etl-links-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T02:00:00.000Z",
+   "evidence": "tests/etl.test.mjs 19 checks; tests/etl.integration.mjs 15 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "eTL link validation: defects/deferrals referenced by an entry must exist as defect/deferral in the same workspace (validateEtlLinks in lib/etl.ts, enforced on save and submit/review/approve). Fixed latent commitDomain misuse: dependency list now carries extension_items etag proofs instead of opaque check strings.",
+   "notPerformed": [
+    "No browser/visual check; linked defect/deferral state is not otherwise constrained."
    ],
    "nextAction": "P2.2 return-to-service package / P2.3 real integration / P2.4 explainable intelligence."
   }

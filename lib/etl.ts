@@ -50,6 +50,18 @@ export function normalizeEtlEntry(raw: any, existing?: any): NormalizedEtl {
   return { data, checks, code };
 }
 
+export type EtlLinkItem = { id: string; kind: string };
+
+export function validateEtlLinks(data: EtlEntry, items: EtlLinkItem[]): void {
+  const has = (kind: string, id: string) => items.some((i) => i.id === id && i.kind === kind);
+  const missingDefects = data.defects.filter((id) => !has('defect', id));
+  const missingDeferrals = data.deferrals.filter((id) => !has('deferral', id));
+  const problems: string[] = [];
+  if (missingDefects.length) problems.push(`بلاغات غير موجودة في مساحة العمل: ${missingDefects.join(', ')}`);
+  if (missingDeferrals.length) problems.push(`تأجيلات غير موجودة في مساحة العمل: ${missingDeferrals.join(', ')}`);
+  if (problems.length) throw new Error(problems.join('؛ '));
+}
+
 export function rtsMaterial(entry: EtlEntry): string {
   return canonical({ aircraftId: entry.aircraftId, flightReference: entry.flightReference, flightDate: entry.flightDate, defects: entry.defects, deferrals: entry.deferrals, notes: entry.notes, statement: entry.rts?.statement || '' });
 }

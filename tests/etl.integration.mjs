@@ -35,6 +35,15 @@ try {
   const planeId = crypto.randomUUID();
   await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(planeId, ws, 'aircraft', JSON.stringify({ name: 'SYN-A', hours: 100, cycles: 40 }), at).run();
 
+  const insertExt = (id, scope, kind, code, state, data) => db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, scope, kind, code, state, JSON.stringify(data), code + '-etag', 'planner', at, at).run();
+  const defectId = crypto.randomUUID();
+  await insertExt(defectId, ws, 'defect', 'D-1', 'open', { aircraftId: planeId, title: 'SYN defect', severity: 'minor', discoveredAt: at, equipmentKey: 'EQ-1', ata: '32' });
+  const deferralId = crypto.randomUUID();
+  await insertExt(deferralId, ws, 'deferral', 'DF-1', 'approved', { defectId, title: 'SYN deferral' });
+  await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind('other-ws', 'OTHER', 'other-owner', at).run();
+  const foreignDefectId = crypto.randomUUID();
+  await insertExt(foreignDefectId, 'other-ws', 'defect', 'D-X', 'open', { aircraftId: planeId, title: 'foreign defect', severity: 'minor', discoveredAt: at });
+
   globalThis.__env = { DB: db, AUDIT_SEAL_KEY: auditKey };
   const route = await import('../.sites-runtime/etl-route.mjs');
   const lib = await import('../.sites-runtime/etl-lib.mjs');
@@ -129,6 +138,29 @@ try {
   const j = await res.json();
   assert.equal(res.status, 200);
   assert.ok((j.items || []).length >= 2);
+  checks++;
+
+  // 11. Invalid defect link rejected
+  await call('planner', { action: 'save', data: { aircraftId: planeId, flightReference: 'F-BAD-D', flightDate: '2026-12-06', defects: ['missing-defect'], deferrals: [], notes: '' } }, 400);
+  checks++;
+
+  // 12. Invalid deferral link rejected
+  await call('planner', { action: 'save', data: { aircraftId: planeId, flightReference: 'F-BAD-DF', flightDate: '2026-12-06', defects: [], deferrals: ['missing-deferral'], notes: '' } }, 400);
+  checks++;
+
+  // 13. Defect from another workspace rejected
+  await call('planner', { action: 'save', data: { aircraftId: planeId, flightReference: 'F-XWS', flightDate: '2026-12-06', defects: [foreignDefectId], deferrals: [], notes: '' } }, 400);
+  checks++;
+
+  // 14. Wrong-kind link rejected (defect passed as deferral)
+  await call('planner', { action: 'save', data: { aircraftId: planeId, flightReference: 'F-KIND', flightDate: '2026-12-06', defects: [], deferrals: [defectId], notes: '' } }, 400);
+  checks++;
+
+  // 15. Valid same-workspace links accepted
+  const linked = await call('planner', { action: 'save', data: { aircraftId: planeId, flightReference: 'F-LINK', flightDate: '2026-12-06', defects: [defectId], deferrals: [deferralId], notes: 'linked' } });
+  const linkedRow = await getRow(linked.id);
+  assert.deepEqual(linkedRow.data.defects, [defectId]);
+  assert.deepEqual(linkedRow.data.deferrals, [deferralId]);
   checks++;
 
   console.log(`${checks} ETL integration checks passed.`);

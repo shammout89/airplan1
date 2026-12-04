@@ -123,4 +123,41 @@ let checks = 0;
   checks++;
 }
 
+// links: valid defect and deferral in scope
+{
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-L1', flightDate: '2026-12-04', defects: ['d1'], deferrals: ['df1'] });
+  M.validateEtlLinks(n.data, [{ id: 'd1', kind: 'defect' }, { id: 'df1', kind: 'deferral' }]);
+  checks++;
+}
+// links: missing defect rejected
+{
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-L2', flightDate: '2026-12-04', defects: ['d1'] });
+  let msg = '';
+  try { M.validateEtlLinks(n.data, []); } catch (e) { msg = e.message; }
+  assert.ok(/d1/.test(msg), 'should name the missing defect');
+  checks++;
+}
+// links: missing deferral rejected
+{
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-L3', flightDate: '2026-12-04', deferrals: ['df1'] });
+  let msg = '';
+  try { M.validateEtlLinks(n.data, []); } catch (e) { msg = e.message; }
+  assert.ok(/df1/.test(msg), 'should name the missing deferral');
+  checks++;
+}
+// links: wrong kind rejected
+{
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-L4', flightDate: '2026-12-04', defects: ['x1'] });
+  let threw = false;
+  try { M.validateEtlLinks(n.data, [{ id: 'x1', kind: 'deferral' }]); } catch { threw = true; }
+  assert.ok(threw);
+  checks++;
+}
+// links: no links ok
+{
+  const n = M.normalizeEtlEntry({ aircraftId: 'a1', flightReference: 'F-L5', flightDate: '2026-12-04' });
+  M.validateEtlLinks(n.data, []);
+  checks++;
+}
+
 console.log(`${checks} etl checks passed.`);

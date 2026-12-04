@@ -2093,3 +2093,7 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - tests/etl.integration.mjs: 10 checks (workflow + HMAC + hash-only + permission + list).
 - etl route: submit/review/approve use approval policy roles (not manage_technical).
 - tsc 0, build 0.
+
+## Tier 2 — P2.1 eTL link validation — 2026-12-04
+- validateEtlLinks: defect/deferral ids must exist in the same workspace.
+- unit 19 checks; integration 15 checks; tsc 0; build 0.

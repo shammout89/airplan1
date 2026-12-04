@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftInScope,requ
 import {AccessError,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
-import {normalizeEtlEntry,etlKind,signRts} from '../../../lib/etl';
+import {normalizeEtlEntry,validateEtlLinks,etlKind,signRts} from '../../../lib/etl';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -30,19 +30,22 @@ export async function POST(req:Request){
     if(b.id&&!old)throw new AccessError('السجل غير موجود',404);
     if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);
     let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
+    const linkDeps=(data:any)=>[...new Set<string>([...(data.defects||[]),...(data.deferrals||[])])].flatMap((id:string)=>{const it=c.items.find((r:any)=>r.id===id);return it?[{table:'extension_items',column:'etag',scopeColumn:'workspace_id',id,proof:it.etag}]:[];});
     if(b.action==='save'){
       requirePermission(a,'manage_technical');
       if(old&&state!=='draft')throw new Error('السجل مقفل؛ استخدم الإجراء المناسب');
       valid=normalizeEtlEntry(b.data,old);
       if(valid.data.aircraftId) await requireAircraftIdInScope(a,valid.data.aircraftId);
+      validateEtlLinks(valid.data,c.items);
       state='draft';actors={modified:a.userId};
-      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,valid.checks,w=>[],`etl ${b.action}: ${valid.data.flightReference}`);
+      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,linkDeps(valid.data),w=>[],`etl ${b.action}: ${valid.data.flightReference}`);
       return Response.json(out);
     }
     if(b.action==='submit'||b.action==='review'||b.action==='approve'){
       if(!old)throw new Error('السجل غير موجود');
       valid=normalizeEtlEntry(old.data,old);
       if(valid.data.aircraftId) await requireAircraftIdInScope(a,valid.data.aircraftId);
+      validateEtlLinks(valid.data,c.items);
       pending=await policyGate(db,a,etlKind,old,b.action);
       const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role);
       state=next.reviewState;actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
@@ -64,7 +67,7 @@ export async function POST(req:Request){
           valid.data.rts = base;
         }
       }
-      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,valid.checks,w=>extra,`etl ${b.action}: ${valid.data.flightReference}`);
+      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,linkDeps(valid.data),w=>extra,`etl ${b.action}: ${valid.data.flightReference}`);
       return Response.json(out);
     }
     throw new Error('إجراء غير صالح');
