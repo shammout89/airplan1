@@ -12,8 +12,8 @@ export const dynamic = 'force-dynamic';
 
 const kindPermission: Record<string, string> = {
   aircraft: 'edit_aircraft',
-  task: 'edit_tasks',
-  stock: 'edit_inventory',
+  task: 'edit_task',
+  stock: 'manage_inventory',
   component: 'edit_planning',
   directive: 'manage_technical',
 };

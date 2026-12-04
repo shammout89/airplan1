@@ -2252,3 +2252,19 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - شاشات مفتوحة بدون ErrorBoundary (NO ERROR): Leasing (0 contracts)، Field Work (device enrollment pending, damage map renders)، FleetPlan (simulation ran successfully with 2 synthetic aircraft — 0 events / 0 hours in horizon, health score 85).
 - FleetPlan تفاعل: «تشغيل المحاكاة» executed without crash; console 0 errors.
 - ملاحظات: Field Work requires QR device enrollment (operational acceptance, pending). Leasing needs contract data (none seeded). FleetPlan uses default scenario rate 300 FH/120 FC monthly (no flight records).
+
+## 2026-12-04 — إصلاح صلاحيات الاستيراد (edit_tasks/edit_inventory) + CSP inline script + تأكيد تشغيل miniflare scripts
+
+- **السبب:** 3 اختبارات miniflare (advanced, scheduling, access) كانت معلّقة (miniflare أُزيل). اكتشفنا أن access.integration.mjs يفشل بـ 403 على ingest (stock permission orphaned + task permission typo).
+- **الإصلاحات:**
+  - `app/api/imports/route.ts`: `task: 'edit_tasks'` → `'edit_task'` (typo، planner has 'edit_task' not 'edit_tasks').
+  - `app/api/imports/route.ts`: `stock: 'edit_inventory'` → `'manage_inventory'` (permission orphaned، no role had 'edit_inventory').
+  - `app/layout.tsx`: نقل script inline (language detection) إلى `public/lang-init.js` (CSP compliance).
+- **الاختبارات:**
+  - `npx tsc --noEmit` ناجح.
+  - `npm run build:docker` ناجح.
+  - `tests/advanced.integration.mjs`: 361 checks passed (SQLite).
+  - `tests/scheduling.integration.mjs`: 150 checks passed (SQLite).
+  - `tests/access.integration.mjs`: 915 checks passed (SQLite) (كان يفشل قبل الإصلاح).
+- **الحدود:** ESLint baseline outdated (3567/231 vs 3247/193) — pre-existing، لم يُصلح. Leasing/Field Work/FleetPlan deeper data seeding not done. Operational acceptance (QR, SSO real IdP, external connections, real company data, independent sign-off) remains pending.
+- **finalClosure:** false.
