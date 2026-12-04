@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T08:20:00.000Z",
+ "updatedAt": "2026-12-04T09:40:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.3 AD publication import with automatic model/MSN effectivity matching is software_verified; remaining P2.3 item is a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
+ "nextAction": "P2.3 complete at software_verified (external ACARS connection tested through the ingest token endpoint); next is P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2979,6 +2979,20 @@
     "No browser/visual check of the new import dialog."
    ],
    "nextAction": "P2.3 remaining: a real ACARS/OOOI connection (inbound ingest tokens exist); then P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-acars-oooi-connection-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T09:40:00.000Z",
+   "evidence": "tests/acars-oooi-connection.integration.mjs 26 checks through the real ingest-token endpoint; tests/oooi.test.mjs 47 checks; tests/oooi-ingest.integration.mjs 56 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "P2.3 ACARS/OOOI connection. POST /api/ingest/oooi now accepts a documented external ACARS envelope (format=acars.v1, provider, date, optional bootstrap opening, 1–200 messages) whose items are raw ARINC 620/SITA telegrams or provider JSON objects. lib/acars-ingest.ts parses with the shipped lib/acars parser, rejects partial reports, rolls OFF/ON/IN across UTC midnight, derives a stable external id (provider message id or provider/registration/flight/OUT) and re-validates everything with normalizeOooiMessage, so the immutable integration journal, duplicate/conflict handling and postActualFlight rules are unchanged. docs/ACARS_OOOI_CONNECTION_0_63_0_AR.md documents authentication, both payload shapes, mapping rules, response and error codes, and the operational gateway wiring steps.",
+   "notPerformed": [
+    "No live SITA/ARINC provider or gateway was contacted; the end-to-end test posts synthetic telegrams through the deployed route via an ingest token.",
+    "No provider signature/certificate or OAuth; the ingest bearer token remains the only credential.",
+    "Partial/step reports, fuel, position and PIREP are still outside this path.",
+    "No Windows/Docker target or hosted-cloud check in this round."
+   ],
+   "nextAction": "P2.3 is software_verified on all three slices (signed webhooks with retry, AD publication import with effectivity matching, ACARS/OOOI connection). Next: P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

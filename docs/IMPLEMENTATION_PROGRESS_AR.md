@@ -2153,3 +2153,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - شاشة AD: زر «استيراد منشور AD» ونافذة لصق JSON مع معاينة الانطباق (عدّادات وجدول لكل طائرة) ثم الإدراج. أُضيف MSN إلى قائمة الطائرات في واجهة القراءة لتصحيح معاينة الانطباق داخل النموذج.
 - الأدلة: `node tests/ad-publications.test.mjs` (10)، `node tests/ad-publications.integration.mjs` (8: منطبق/غير منطبق/غير مسجل، معاينة بلا كتابة، إدراج، تكرار 409، صلاحية 403، كل الأسطول، رفض الأصل)، `node tests/airworthiness-directives.integration.mjs` ناجح، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - محدودية: لا سحب تلقائي من موقع الجهة (الحمولة تُلصق أو تُرسل يدويًا)؛ لا إنشاء صفوف امتثال تلقائية من المطابقة؛ لا فحص بصري للنافذة. اختبار DOM القديم `tests/airworthiness-directives-modal.integration.mjs` يفشل عند «attachment size shown» على الأساس أيضًا (تم التحقق باستعادة HEAD) ولم يُعدّل.
+
+## Tier 2 — P2.3: ربط مصدر ACARS الخارجي بمسار OOOI — 2026-12-04
+- `POST /api/ingest/oooi` يقبل الآن ظرفًا خارجيًا موثّقًا `format=acars.v1` (المزوّد، تاريخ الدفعة، تأكيد افتتاحي اختياري، 1–200 رسالة)، وعناصر الرسائل برقية ARINC 620/SITA نصية أو كائن JSON من المزوّد.
+- `lib/acars-ingest.ts`: يستخدم محلل `lib/acars` القائم، يرفض التقارير الجزئية، يزيح OFF/ON/IN عبر منتصف الليل UTC، يشتق هوية خارجية ثابتة (معرّف المزوّد أو المزوّد/التسجيل/الرحلة/OUT)، ثم يعيد التحقق بـ`normalizeOooiMessage`؛ فيبقى دفتر الاستقبال والتكرار/التعارض وقواعد `postActualFlight` كما هي.
+- `docs/ACARS_OOOI_CONNECTION_0_63_0_AR.md`: المصادقة، شكلّا الحمولة، قواعد التحويل، الاستجابة والرموز، وخطوات ربط وسيط ACARS تشغيليًا.
+- الأدلة: `node tests/acars-oooi-connection.integration.mjs` (26 عبر مسار الرمز نفسه: برقية SITA حقيقية الشكل، رسالة ARINC JSON، تكرار idempotent، عبور منتصف الليل، ورفض الجزئي/الظرف غير المدعوم دون كتابة)، `node tests/oooi.test.mjs` (47)، `node tests/oooi-ingest.integration.mjs` (56)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: لا اتصال حي ببوابة SITA/ARINC (الرسائل اصطناعية عبر المسار)، لا توقيع مزوّد/OAuth، لا تقارير جزئية أو وقود/موقع، ولا فحص Windows/Docker أو سحابي.
+- بهذا اكتملت شرائح P2.3 الثلاث (Webhooks موقّعة بإعادة محاولة، استيراد منشورات AD بانطباق تلقائي، ربط ACARS/OOOI) على مستوى `software_verified`؛ التالي P2.4 الذكاء القابل للتفسير.

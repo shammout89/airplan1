@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {AccessError} from '../../../../lib/permissions';
 import {authenticateIngest} from '../../../../lib/ingest-auth';
 import {normalizeOooiBatch} from '../../../../lib/oooi';
+import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {canonical,sha256} from '../../../../lib/backup-format';
 import {readWriteBody} from '../../../../lib/payload';
@@ -9,7 +10,8 @@ import {readWriteBody} from '../../../../lib/payload';
 export const dynamic = 'force-dynamic';
 
 // Push counterpart of the pull connector: an ACARS / Flight Ops gateway posts OOOI
-// messages here. The message is journaled through the same immutable integration_event
+// messages here, either in the canonical contract or in the documented ACARS envelope
+// (format=acars.v1) that is adapted by lib/acars-ingest. The message is journaled through the same immutable integration_event
 // rows the pull adapter uses, so idempotency, conflict detection and the operator
 // review screen are identical. A flight that the aircraft's own rules reject (defect
 // or MEL restrictions, counter gaps, maintenance status) is journaled as failed with
@@ -29,7 +31,11 @@ export async function POST(req: Request) {
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
     const body: any = await readWriteBody(req).catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
-    const messages = normalizeOooiBatch(body);
+    // Two documented sources share one journal: the canonical OOOI contract, and the
+    // external ACARS envelope (raw ARINC 620/SITA telegrams or provider JSON) adapted
+    // by lib/acars-ingest before the same validation.
+    if (body && typeof body === 'object' && body.format != null && body.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
+    const messages = body && body.format === ACARS_ENVELOPE_FORMAT ? normalizeAcarsBatch(body) : normalizeOooiBatch(body);
     const received: any[] = [];
     for (const message of messages) {
       const hash = await sha256(canonical(message.payload));
