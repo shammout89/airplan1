@@ -139,7 +139,7 @@ export default function Assemblies({permissions,onChanged}:any){
  }
 
  return <section className="panel modulepanel">
-  <div className="sectionhead"><div><h2>{t(lang,"pcc53e7ec","شجرة التكوين والتجميعات")}</h2><p>{t(lang,"pda6c0951","عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).")}</p></div>
+  <div className="sectionhead"><div><h2>{t(lang,"pcc53e7ec","شجرة التكوين والتجميعات")}</h2><p>{t(lang,"pda6c0951","عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (>20%) · أصفر (10-20%) · أحمر (<10% أو منتهي).")}</p></div>
    <div className="opactions" style={{gap:8}}>
     <button type="button" className="secondary" onClick={exportCSV}><Download size={14}/> {t(lang,"p5de1a201","تصدير التكوين")}</button>
     {permissions.includes('edit_planning')&&<button type="button" className="secondary" onClick={()=>open()}><Plus size={14}/> {t(lang,"pdca116fd","إجراء تجميعة")}</button>}

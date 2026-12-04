@@ -85,7 +85,7 @@ export default function ForecastPanel({ lang, aircraft, tasks, flights }: Props)
                   <span className={'badge ' + (p.confidence === 'high' ? 'ok' : p.confidence === 'none' ? 'unknown' : 'soon')}>
                     {p.confidence}
                   </span>
-                  {p.overdue && <span className="error-text" style={{ marginInlineStart: 6 }}>⚠</span>}
+                  {p.overdue && <span className="error-text" role="alert" style={{ marginInlineStart: 6 }}>⚠</span>}
                 </td>
                 <td><small className="mono">{explanationText(p)}</small></td>
               </tr>

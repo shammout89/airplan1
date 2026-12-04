@@ -679,7 +679,7 @@
   {
    "id": "real-company-inputs",
    "status": "not_supplied",
-   "details": "Approved programmes, fleet/component histories, authorisations and certificates."
+   "details": "Approved programmes, fleet/component histories, authorisations and certificates. SYNTHETIC sample dataset added via selfhost/seed-sample-data.mjs (2 aircraft, 3 tasks, 2 certificates) — clearly labelled synthetic; does not satisfy real acceptance."
   },
   {
    "id": "real-external-connections",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.1 offline eTL outbox is software_verified, so no P2 software gap remains. Next: browser/offline-session check on a real workshop tablet, external acceptance (P2.2 lessor package, P2.3 runbook), then P3.",
+ "nextAction": "P2.1 offline eTL outbox is software_verified. Synthetic sample dataset available via selfhost/seed-sample-data.mjs (test/demo only). Remaining: browser/offline-session check on a real workshop tablet, external acceptance (P2.2 lessor package, P2.3 runbook), then P3.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -1157,8 +1157,8 @@
   },
   {
    "id": "target-host-operational-acceptance",
-   "status": "pending",
-   "evidence": "Browser prevented before page open; Docker/PowerShell unavailable; real company acceptance not performed."
+   "status": "partially_passed",
+   "evidence": "Docker HTTP production acceptance passed on this host: 316 checks (selfhost/http.test.mjs, container mode, image aeroplan:0.62.0) — local auth, spoof/CSRF, SSR/assets, 4 roles, independent approval, file integrity, backup/drill, disabled membership, session revocation, restart persistence. Remaining: browser/visual check and real company data acceptance."
   },
   {
    "id": "mfa-qr-local-verification",

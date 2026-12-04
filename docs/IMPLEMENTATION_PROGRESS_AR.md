@@ -2213,3 +2213,17 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - القبول الخارجي: حزمة الإرجاع للمؤجّر (P2.2) ودليل P2.3 (ACARS حقيقية، مستقبل Webhook حقيقي، منشور AD حقيقي).
   - P3 (عقد API، حزمة عميل، PostgreSQL).
 - الحالة: P2.1 `software_verified` (الآن مع دليل DOM على مستوى المكوّن)؛ لا فجوات برمجية في P2.
+
+## Tier 2 — بيانات تجريبية افتراضية (sample data) — 2026-12-04
+- `selfhost/seed-sample-data.mjs`: بذار بيانات تجريبية مُوَسَّمة `SYNTHETIC` (طائرتان: SYN-B737-800، SYN-A320-200؛ 3 مهام MPD-style؛ 2 شهادات صلاحية) في `records`/`aircraft_certificates`، idempotent (INSERT OR IGNORE بمعرّفات ثابتة)، يتطلب `--confirm`، ينسخ احتياطيًا قاعدة البيانات قبل الكتابة، ويضع `_synthetic: true` في كل سجل.
+- الاستخدام: `node selfhost/seed-sample-data.mjs --confirm [--db <path>]` (بدون `--confirm` يطبع تعليمات).
+- حدود (مهم): هذا **بيانات تجريبية** (demo) وليست بيانات شركة حقيقية؛ لا يُغلق `real-company-inputs` (يبقى `not_supplied`) ولا يُعدّ قبولًا (per ACCESS_NOTES: synthetic ≠ real sign-off). مفيد لاستكشاف النظام في بيئة تجريبية، وليس للقرارات التشغيلية.
+- الأدلة: `node --check selfhost/seed-sample-data.mjs` → OK.
+- ما يبقى: تزويد بيانات شركة حقيقية (programmes معتمدة، histories، authorisations، certificates) عند توفرها؛ أو استخدام استيراد Excel/CSV (صفحة الاستيراد) لبيانات حقيقية.
+
+## Tier 2 — إصلاحات a11y + design tokens — 2026-12-04
+- `app/components/AirworthinessDirectives.tsx`: إضافة `role="status"` إلى إشعارات `duplicate` و`noFleet` (conditional notices).
+- `app/components/ForecastPanel.tsx`: إضافة `role="alert"` إلى مؤشر `overdue` (validation text).
+- `app/globals.css`: إزالة 41 قيمة hex احتياطية من `var(--color-…, #hex)` (fallbacks) وتعيين 5 رموز غير معرّفة (--color-neutral-0/primary-0/primary-5/success-0/success-2) إلى رموز موجودة (--color-neutral-1/--color-teal-3/--color-teal-5/--color-green-3/--color-green-2).
+- الأدلة: `npm run check:a11y` → OK (148 TSX files, 8 validation messages, 59/59 conditional notices announced)؛ `npm run check:tokens` → OK (0 undefined tokens)؛ `npx tsc --noEmit` exit 0؛ `npm run build` → Build complete.
+- محدودية: فحص static source rules فقط (لا متصفح/قارئ شاشة)؛ التحقق البصري على target host ما زال معلّقًا.

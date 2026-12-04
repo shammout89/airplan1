@@ -2391,7 +2391,7 @@ export const phraseBySource: Record<string,string> = {
   "عقود الإيجار واحتياطي الصيانة (MR)": "Lease contracts and maintenance reserve (MR)",
   "عقود معتمدة": "Approved contracts",
   "على الطائرة: {a}": "On the aircraft: {a}",
-  "عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).": "The part life follows the parent assembly's counter source. LLP is colour-coded: green (&gt;20%) · yellow (10–20%) · red (&lt;10% or expired).",
+  "عمر الجزء يتبع مصدر عدّادات التجميعة الأم. LLP مُبرز بالألوان: أخضر (&gt;20%) · أصفر (10-20%) · أحمر (&lt;10% أو منتهي).": "The part life follows the parent assembly's counter source. LLP is colour-coded: green (>20%) · yellow (10–20%) · red (<10% or expired).",
   "عمر الوحدة وسجلها مستقلان وواضحان.": "The unit life and its record are independent and clear.",
   "عمرة موثقة": "Documented overhaul",
   "عمرة — الوحدة مفكوكة وفي الحجر": "Overhaul — unit removed and quarantined",
