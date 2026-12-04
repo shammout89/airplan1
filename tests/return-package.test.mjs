@@ -127,4 +127,64 @@ try { await M.buildReturnPackage({ aircraft: { data: { name: 'x' } }, generatedA
 assert.ok(missing);
 checks++;
 
+// ── indirect evidence chains ────────────────────────────────────────────────
+const taskAircraft = { id: 't1', kind: 'task', data: { aircraftId: 'ac1', name: 'Task 1' } };
+const taskOther = { id: 't2', kind: 'task', data: { aircraftId: 'ac2', name: 'Other task' } };
+const completion = { id: 'x1', task_id: 't1' };
+const workCard = { id: 'wc1', kind: 'work_card', data: { taskId: 't1' } };
+const packageItem = { id: 'pk1', kind: 'package', data: { taskIds: ['t1'] } };
+const defect = { id: 'def1', kind: 'defect', data: { aircraftId: 'ac1' } };
+const deferral = { id: 'df1', kind: 'deferral', data: { defectId: 'def1' } };
+const assembly = { id: 'as1', kind: 'assembly', data: { parentComponentId: 'p1', childComponentId: 'p9' } };
+const extraDocuments = [
+  { id: 'docTask', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'task', id: 't1' }] } },
+  { id: 'docExec', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'execution', id: 'x1' }] } },
+  { id: 'docWork', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'work_card', id: 'wc1' }] } },
+  { id: 'docPkg', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'package', id: 'pk1' }] } },
+  { id: 'docDeferral', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'deferral', id: 'df1' }] } },
+  { id: 'docAsm', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'assembly', id: 'as1' }] } },
+  { id: 'docOtherTask', kind: 'document', state: 'approved', data: { activeLinks: [{ type: 'task', id: 't2' }] } },
+  { id: 'docCited', kind: 'document', state: 'approved', data: { activeLinks: [] } },
+];
+const extraVersions = extraDocuments.map((d) => {
+  const key = d.id.replace('doc', 'v');
+  return { id: key, document_id: d.id, published: '2026-11-01T00:00:00.000Z', file_name: d.id + '.pdf', revision: 'A', digest: '11'.repeat(32) };
+});
+const complianceWithEvidence = compliance.map((c) => c.id === 'c2' ? { ...c, data: { ...c.data, evidenceVersionId: 'vCited' } } : c);
+
+const pkg2 = await M.buildReturnPackage({
+  aircraft, directives, compliance: complianceWithEvidence, components, leaseContracts, flights, generatedAt,
+  defects: [defect, deferral], tasks: [taskAircraft, taskOther], completions: [completion],
+  workCards: [workCard], assemblies: [assembly], packages: [packageItem],
+  documents: [...documents, ...extraDocuments], versions: [...versions, ...extraVersions],
+});
+const evidenceIds = pkg2.sections.find(s => s.kind === 'evidence').items.map(i => i.id).sort();
+
+// 14. task-linked published document counts
+assert.ok(evidenceIds.includes('vTask'));
+checks++;
+// 15. execution- and work-card-linked documents count
+assert.ok(evidenceIds.includes('vExec'));
+assert.ok(evidenceIds.includes('vWork'));
+checks++;
+// 16. package- and deferral-linked documents count
+assert.ok(evidenceIds.includes('vPkg'));
+assert.ok(evidenceIds.includes('vDeferral'));
+checks++;
+// 17. assembly of an installed component counts
+assert.ok(evidenceIds.includes('vAsm'));
+checks++;
+// 18. AD compliance evidenceVersionId counts even without a document link
+assert.ok(evidenceIds.includes('vCited'));
+checks++;
+// 19. a task belonging to another aircraft does not qualify
+assert.ok(!evidenceIds.includes('vOtherTask'));
+checks++;
+// 20. total indirect evidence count
+assert.equal(pkg2.totals.evidencePublished, 8, JSON.stringify(evidenceIds));
+checks++;
+// 21. the direct package is unchanged
+assert.equal(pkg.totals.evidencePublished, 1);
+checks++;
+
 console.log(`${checks} return-package checks passed.`);

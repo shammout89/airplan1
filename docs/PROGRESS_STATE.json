@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T03:00:00.000Z",
+ "updatedAt": "2026-12-04T03:40:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2882,6 +2882,19 @@
     "No real lessor or authority acceptance; package is derived from stored records and does not replace operational sign-off.",
     "Evidence linkage covers direct aircraft/component/defect/contract links only, not deeper document-to-task chains.",
     "No offline generation on workshop devices."
+   ],
+   "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-2-return-package-evidence-chains-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T03:40:00.000Z",
+   "evidence": "tests/return-package.test.mjs 21 checks; tests/return-package.integration.mjs 10 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "P2.2 evidence section now counts published documents linked directly (aircraft, component, defect, lease contract) and indirectly through task, execution/accomplishment, work card, package, deferral/extension/rectification and assembly records, plus published versions cited as evidenceVersionId by an AD compliance record. Tasks of other tails and their chains are excluded. Route supplies tasks, completions, assemblies, packages and work cards to the builder.",
+   "notPerformed": [
+    "No browser/visual check of the screen; no Windows/Docker target run.",
+    "Chain coverage stops at the listed record kinds; program-revision and cell/assembly hierarchy above the installed component are not traversed recursively.",
+    "No real lessor or authority acceptance."
    ],
    "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."
   }

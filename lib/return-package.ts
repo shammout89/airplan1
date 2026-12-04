@@ -55,6 +55,11 @@ export async function buildReturnPackage(input: {
   compliance?: any[];
   components?: any[];
   defects?: any[];
+  tasks?: any[];
+  completions?: any[];
+  assemblies?: any[];
+  packages?: any[];
+  workCards?: any[];
   leaseContracts?: any[];
   settlements?: any[];
   documents?: any[];
@@ -73,7 +78,9 @@ export async function buildReturnPackage(input: {
   const directives = (input.directives || []).filter((d) => d.kind === 'ad_directive' && d.state === 'active');
   const compliance = (input.compliance || []).filter((r) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId);
   const components = (input.components || []).filter((r) => r.data?.installation?.aircraftId === aircraftId);
-  const defects = (input.defects || []).filter((r) => r.data?.aircraftId === aircraftId);
+  const defectChainKinds = ['defect', 'deferral', 'defect_extension', 'rectification'];
+  const defectChain = (input.defects || []).filter((r) => defectChainKinds.includes(str(r.kind)));
+  const defects = defectChain.filter((r) => r.kind === 'defect' && r.data?.aircraftId === aircraftId);
   const contracts = (input.leaseContracts || []).filter((r) => r.kind === 'lease_contract' && r.state === 'approved' && r.data?.aircraftId === aircraftId);
   const contract = contracts[0] || null;
 
@@ -157,19 +164,43 @@ export async function buildReturnPackage(input: {
     }
   }
 
-  // 4 — Published evidence linked to this tail, its components, its defects or its contract.
-  const relatedIds = new Set<string>([aircraftId, ...components.map((c) => str(c.id)), ...defects.map((d) => str(d.id))]);
-  if (contract) relatedIds.add(str(contract.id));
+  // 4 — Published evidence linked to this tail directly or through an indirect chain
+  // (task, execution, work card, package, defect/deferral, assembly, settlement), or
+  // cited as evidence by an AD compliance record.
+  const componentIds = new Set(components.map((c) => str(c.id)));
+  const defectIds = new Set(defects.map((d) => str(d.id)));
+  const defectChainIds = new Set(defectChain.filter((r) => defectIds.has(str(r.data?.defectId))).map((r) => str(r.id)));
+  const taskIds = new Set((input.tasks || []).filter((r) => r.kind === 'task' && r.data?.aircraftId === aircraftId).map((r) => str(r.id)));
+  const executionIds = new Set((input.completions || []).filter((r) => taskIds.has(str(r.task_id ?? r.taskId))).map((r) => str(r.id)));
+  const workCardIds = new Set((input.workCards || []).filter((r) => r.kind === 'work_card' && taskIds.has(str(r.data?.taskId))).map((r) => str(r.id)));
+  const assemblyIds = new Set((input.assemblies || []).filter((r) => r.kind === 'assembly' && (componentIds.has(str(r.data?.parentComponentId)) || componentIds.has(str(r.data?.childComponentId)))).map((r) => str(r.id)));
+  const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(r.data?.taskIds) && r.data.taskIds.some((id: any) => taskIds.has(str(id)))).map((r) => str(r.id)));
+  const settlementIds = new Set((input.settlements || []).filter((r) => r.kind === 'lease_settlement' && ((contract && str(r.data?.contractId) === str(contract.id)) || str(r.data?.aircraftId) === aircraftId)).map((r) => str(r.id)));
+  const relatedIds = new Set<string>([
+    aircraftId,
+    ...componentIds,
+    ...defectIds,
+    ...defectChainIds,
+    ...taskIds,
+    ...executionIds,
+    ...workCardIds,
+    ...assemblyIds,
+    ...packageIds,
+    ...(contract ? [str(contract.id)] : []),
+    ...settlementIds,
+  ]);
+  const citedEvidence = new Set(compliance.map((r) => str(r.data?.evidenceVersionId)).filter(Boolean));
   const documentById = new Map((input.documents || []).filter((d) => d.kind === 'document').map((d) => [str(d.id), d]));
   const evidenceItems: ReturnPackageItem[] = [];
   for (const version of input.versions || []) {
     if (!version.published) continue;
+    const id = str(version.id);
     const document = documentById.get(str(version.document_id ?? version.documentId));
-    if (!document) continue;
-    const links = [...(document.data?.activeLinks || []), ...(document.data?.links || [])];
-    if (!links.some((link: any) => relatedIds.has(str(link?.id)))) continue;
+    const links = document ? [...(document.data?.activeLinks || []), ...(document.data?.links || [])] : [];
+    const linked = links.some((link: any) => relatedIds.has(str(link?.id)));
+    if (!linked && !citedEvidence.has(id)) continue;
     evidenceItems.push({
-      id: str(version.id),
+      id,
       state: 'published',
       summary: `${str(version.file_name ?? version.fileName)} · إصدار ${str(version.revision)} · SHA-256 ${str(version.digest).slice(0, 12)}`,
     });

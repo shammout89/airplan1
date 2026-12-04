@@ -61,6 +61,26 @@ try {
   const componentId = crypto.randomUUID();
   await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(componentId, ws, 'component', 'C-1', 'approved', JSON.stringify({ name: 'Pump', partNumber: 'PN1', serialNumber: 'SN1', category: 'ROTABLE', condition: 'serviceable', counterMode: 'independent', totalHours: 150, totalCycles: 10, limitHours: 100, limitCycles: null, installation: { aircraftId: planeId, position: 'ENG-1' } }), 'C-1-etag', 'planner', at, at).run();
 
+  // Indirect evidence chains: task, execution work card, package, and a task of another tail.
+  const taskId = crypto.randomUUID();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(taskId, ws, 'task', JSON.stringify({ name: 'Task 1', aircraftId: planeId }), at).run();
+  const otherTaskId = crypto.randomUUID();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(otherTaskId, ws, 'task', JSON.stringify({ name: 'Other task', aircraftId: otherPlane }), at).run();
+  const addDoc = async (documentId, code, links, fileName, digest) => {
+    await ext(documentId, 'document', code, 'approved', { title: code, activeLinks: links });
+    const versionId = crypto.randomUUID();
+    await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId, ws, documentId, 'A', 'k-' + code, fileName, 'application/pdf', '10', digest, '', 'planner', at, at).run();
+    return versionId;
+  };
+  await addDoc(crypto.randomUUID(), 'DOC-TASK', [{ type: 'task', id: taskId }], 'task.pdf', 'cd'.repeat(32));
+  const workCardId = crypto.randomUUID();
+  await ext(workCardId, 'work_card', 'WC-1', 'approved', { taskId });
+  await addDoc(crypto.randomUUID(), 'DOC-WC', [{ type: 'work_card', id: workCardId }], 'workcard.pdf', 'ef'.repeat(32));
+  const packageId = crypto.randomUUID();
+  await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(packageId, ws, 'package', 'PKG-1', 'approved', JSON.stringify({ taskIds: [taskId] }), 'PKG-1-etag', 'planner', at, at).run();
+  await addDoc(crypto.randomUUID(), 'DOC-PKG', [{ type: 'package', id: packageId }], 'package.pdf', '12'.repeat(32));
+  await addDoc(crypto.randomUUID(), 'DOC-OTHER-TASK', [{ type: 'task', id: otherTaskId }], 'other-task.pdf', '34'.repeat(32));
+
   globalThis.__env = { DB: db, AUDIT_SEAL_KEY: auditKey };
   const route = await import('../.sites-runtime/return-package-route.mjs');
   const lib = await import('../.sites-runtime/return-package-lib.mjs');
@@ -96,7 +116,13 @@ try {
   // 3. components and published evidence
   assert.equal(g.package.totals.components, 1);
   assert.equal(g.package.totals.componentsExpired, 1);
-  assert.equal(g.package.totals.evidencePublished, 1);
+  assert.equal(g.package.totals.evidencePublished, 4);
+  const evidenceItems = g.package.sections.find(s => s.kind === 'evidence').items;
+  assert.equal(evidenceItems.length, 4);
+  assert.ok(!evidenceItems.some(i => i.summary.includes('other-task.pdf')));
+  assert.ok(evidenceItems.some(i => i.summary.includes('task.pdf')));
+  assert.ok(evidenceItems.some(i => i.summary.includes('workcard.pdf')));
+  assert.ok(evidenceItems.some(i => i.summary.includes('package.pdf')));
   checks++;
 
   // 4. reserve accrual present from the approved contract
@@ -137,6 +163,7 @@ try {
   const other = await get(otherPlane);
   assert.equal(other.ok, true);
   assert.equal(other.package.totals.adApplicable, 1);
+  assert.equal(other.package.totals.evidencePublished, 1);
   checks++;
 
   // 10. unknown aircraft rejected
