@@ -1,0 +1,60 @@
+import {env} from 'cloudflare:workers';
+import {access,failure,requireAircraftIdInScope} from '../../../lib/access';
+import {AccessError} from '../../../lib/permissions';
+import {domainContext} from '../../../lib/domain';
+import {readWriteBody} from '../../../lib/payload';
+import {buildReturnPackage,signReturnPackage} from '../../../lib/return-package';
+
+export const dynamic='force-dynamic';
+
+async function generate(a:any,aircraftId:string,sign:boolean,signer:string){
+  const db=env.DB!;
+  const c:any=await domainContext(db,a.scope);
+  const aircraft=c.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
+  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
+  await requireAircraftIdInScope(a,aircraftId);
+  let pkg=await buildReturnPackage({
+    aircraft,
+    directives:c.items.filter((r:any)=>r.kind==='ad_directive'),
+    compliance:c.items.filter((r:any)=>r.kind==='ad_compliance'),
+    components:c.planning.filter((r:any)=>r.kind==='component'),
+    defects:c.items.filter((r:any)=>r.kind==='defect'),
+    leaseContracts:c.items.filter((r:any)=>r.kind==='lease_contract'),
+    settlements:c.items.filter((r:any)=>r.kind==='lease_settlement'),
+    documents:c.items.filter((r:any)=>r.kind==='document'),
+    versions:c.versions,
+    flights:c.flights,
+  });
+  let signed=false;
+  if(sign){
+    const raw=(env as unknown as Record<string,string|undefined>).AUDIT_SEAL_KEY;
+    if(raw){
+      const bytes=Uint8Array.from(atob(String(raw).trim()),(ch)=>ch.charCodeAt(0));
+      if(bytes.length!==32)throw new Error('مفتاح الختم يجب أن يكون 32 بايت Base64');
+      pkg=await signReturnPackage(pkg,signer,bytes);
+      signed=true;
+    }
+  }
+  return {pkg,signed};
+}
+
+export async function GET(req:Request){
+  try{
+    const a=await access();
+    const aircraftId=String(new URL(req.url).searchParams.get('aircraftId')||'').trim();
+    if(!aircraftId)throw new Error('aircraftId مطلوب');
+    const {pkg,signed}=await generate(a,aircraftId,false,a.userId);
+    return Response.json({ok:true,signed,package:pkg});
+  }catch(e){return failure(e)}
+}
+
+export async function POST(req:Request){
+  try{
+    const a=await access();
+    const b:any=await readWriteBody(req).catch(()=>({}));
+    const aircraftId=String(b?.aircraftId||'').trim();
+    if(!aircraftId)throw new Error('aircraftId مطلوب');
+    const {pkg,signed}=await generate(a,aircraftId,b.sign===true,b.signer||a.userId);
+    return Response.json({ok:true,signed,package:pkg});
+  }catch(e){return failure(e)}
+}

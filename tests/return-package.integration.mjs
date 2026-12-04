@@ -1,0 +1,150 @@
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+import { mkdtemp, rm, mkdir } from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import { LocalDatabase } from '../selfhost/storage.mjs';
+import { migrate } from '../selfhost/migrate.mjs';
+
+await mkdir('.sites-runtime', { recursive: true });
+await build({
+  stdin: { contents: `export {GET,POST} from './app/api/return-package/route';`, resolveDir: process.cwd(), loader: 'ts' },
+  outfile: '.sites-runtime/return-package-route.mjs',
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  plugins: [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })) } }]
+});
+await build({
+  stdin: { contents: `export {verifyReturnPackage} from './lib/return-package';`, resolveDir: process.cwd(), loader: 'ts' },
+  outfile: '.sites-runtime/return-package-lib.mjs',
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  plugins: [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })) } }]
+});
+
+const keyBytes = new Uint8Array(32).fill(7);
+const auditKey = btoa(String.fromCharCode(...keyBytes));
+const dir = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-rp-'));
+const db = new LocalDatabase(path.join(dir, 'test.sqlite'));
+try {
+  await migrate(db);
+  const at = '2026-12-04T00:00:00.000Z';
+  const ws = 'maintenance-department';
+  await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(ws, 'SYNTHETIC', 'owner', at).run();
+  await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('planner', ws, 'planner@example.test', 'planner', 'planner', 'active', at, at).run();
+
+  const planeId = crypto.randomUUID();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(planeId, ws, 'aircraft', JSON.stringify({ name: 'SYN-A', model: 'A320', msn: '1234', hours: 1000, cycles: 500 }), at).run();
+  const otherPlane = crypto.randomUUID();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(otherPlane, ws, 'aircraft', JSON.stringify({ name: 'SYN-B', model: 'A320', msn: '9999', hours: 10, cycles: 5 }), at).run();
+
+  const ext = (id, kind, code, state, data) => db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, ws, kind, code, state, JSON.stringify(data), code + '-etag', 'planner', at, at).run();
+  const directiveId = crypto.randomUUID();
+  await ext(directiveId, 'ad_directive', 'AD-1', 'active', { directiveNumber: 'AD-1', applicableModels: ['A320'], deadline: '2026-01-01' });
+  await ext(crypto.randomUUID(), 'ad_compliance', 'ADC-1', 'active', { directiveId, aircraftId: planeId, status: 'in_progress', dueDate: '2026-01-01' });
+  await ext(crypto.randomUUID(), 'defect', 'D-1', 'open', { aircraftId: planeId, title: 'SYN defect' });
+  const contractId = crypto.randomUUID();
+  await ext(contractId, 'lease_contract', 'LC-1', 'approved', {
+    aircraftId: planeId, lessor: 'Test Lessor', reference: 'REF-1', leaseType: 'dry',
+    accrualStart: '2026-01-01', redeliveryDate: '2027-01-01',
+    plannedUtilization: { hoursPerDay: 2, cyclesPerDay: 1 },
+    reserves: [{ code: 'MR1', basis: 'flight_hour', rate: 10, cap: 0, openingBalance: 0 }],
+    returnLimits: { hours: '', cycles: '' }, settlementCycle: 'monthly', returnNoticeDays: 90,
+  });
+  const docId = crypto.randomUUID();
+  await ext(docId, 'document', 'DOC-1', 'approved', { title: 'Release doc', activeLinks: [{ type: 'aircraft', id: planeId }] });
+  const versionId = crypto.randomUUID();
+  await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId, ws, docId, 'A', 'k', 'release.pdf', 'application/pdf', '10', 'ab'.repeat(32), '', 'planner', at, at).run();
+
+  const componentId = crypto.randomUUID();
+  await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(componentId, ws, 'component', 'C-1', 'approved', JSON.stringify({ name: 'Pump', partNumber: 'PN1', serialNumber: 'SN1', category: 'ROTABLE', condition: 'serviceable', counterMode: 'independent', totalHours: 150, totalCycles: 10, limitHours: 100, limitCycles: null, installation: { aircraftId: planeId, position: 'ENG-1' } }), 'C-1-etag', 'planner', at, at).run();
+
+  globalThis.__env = { DB: db, AUDIT_SEAL_KEY: auditKey };
+  const route = await import('../.sites-runtime/return-package-route.mjs');
+  const lib = await import('../.sites-runtime/return-package-lib.mjs');
+  globalThis.__headers = new Headers({ 'oai-authenticated-user-id': 'planner', 'oai-authenticated-user-email': 'planner@example.test' });
+
+  let checks = 0;
+  async function get(aircraftId, status = 200) {
+    const res = await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(aircraftId), { headers: { origin: 'https://test.local' } }));
+    const j = await res.json();
+    assert.equal(res.status, status, 'return-package GET: ' + JSON.stringify(j));
+    return j;
+  }
+  async function post(body, status = 200) {
+    const res = await route.POST(new Request('https://test.local/api/return-package', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json' }, body: JSON.stringify(body) }));
+    const j = await res.json();
+    assert.equal(res.status, status, 'return-package POST: ' + JSON.stringify(j));
+    return j;
+  }
+
+  // 1. unsigned package for the aircraft
+  const g = await get(planeId);
+  assert.equal(g.ok, true);
+  assert.equal(g.signed, false);
+  assert.equal(g.package.aircraftId, planeId);
+  assert.equal(g.package.leaseContractId, contractId);
+  checks++;
+
+  // 2. AD section includes the overdue applicable directive only
+  assert.equal(g.package.totals.adApplicable, 1);
+  assert.equal(g.package.totals.adOverdue, 1);
+  checks++;
+
+  // 3. components and published evidence
+  assert.equal(g.package.totals.components, 1);
+  assert.equal(g.package.totals.componentsExpired, 1);
+  assert.equal(g.package.totals.evidencePublished, 1);
+  checks++;
+
+  // 4. reserve accrual present from the approved contract
+  assert.equal(g.package.sections.find(s => s.kind === 'maintenance_reserve').count, 1);
+  assert.ok(g.package.totals.reserveAccrued != null);
+  checks++;
+
+  // 5. digest verifies
+  const ok = await lib.verifyReturnPackage(g.package);
+  assert.equal(ok.valid, true, JSON.stringify(ok.problems));
+  checks++;
+
+  // 6. signed package with the audit key
+  const s = await post({ aircraftId: planeId, sign: true });
+  assert.equal(s.signed, true);
+  assert.ok(s.package.signature && s.package.signature.value);
+  const sv = await lib.verifyReturnPackage(s.package, keyBytes);
+  assert.equal(sv.valid, true, JSON.stringify(sv.problems));
+  checks++;
+
+  // 7. tampered signed package fails
+  const tampered = { ...s.package, totals: { ...s.package.totals, adOverdue: 0 } };
+  const bad = await lib.verifyReturnPackage(tampered, keyBytes);
+  assert.equal(bad.valid, false);
+  checks++;
+
+  // 8. hash-only mode when the seal key is absent
+  delete globalThis.__env.AUDIT_SEAL_KEY;
+  const h = await post({ aircraftId: planeId, sign: true });
+  assert.equal(h.signed, false);
+  assert.equal(h.package.signature, undefined);
+  const hv = await lib.verifyReturnPackage(h.package);
+  assert.equal(hv.valid, true);
+  globalThis.__env.AUDIT_SEAL_KEY = auditKey;
+  checks++;
+
+  // 9. another aircraft in the same workspace is refused as missing only when unknown
+  const other = await get(otherPlane);
+  assert.equal(other.ok, true);
+  assert.equal(other.package.totals.adApplicable, 1);
+  checks++;
+
+  // 10. unknown aircraft rejected
+  await get('missing-aircraft', 404);
+  checks++;
+
+  console.log(`${checks} return-package integration checks passed.`);
+} finally {
+  db.close();
+  await rm(dir, { recursive: true, force: true });
+}

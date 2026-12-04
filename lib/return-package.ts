@@ -1,0 +1,254 @@
+import { canonical, sha256 } from './backup-format';
+import { adEffectivity, complianceForecast } from './fleet-compliance';
+import { componentLife } from './planning';
+import { componentStatus } from './component-status';
+import { leaseAccrual } from './lease';
+
+// P2.2 — return-to-lessor package. One attestable file that gathers the aircraft's
+// AD compliance, installed-component life status, maintenance-reserve accrual and
+// published evidence. Everything is derived from records already stored in the
+// workspace; nothing here writes counters, flights or contracts.
+export const returnPackageFormat = 'AeroPlan-return-package-v1' as const;
+
+export type ReturnPackageItem = { id: string; state: string; summary: string };
+export type ReturnPackageSection = { kind: string; label: string; count: number; items: ReturnPackageItem[] };
+
+export type ReturnPackageTotals = {
+  adApplicable: number;
+  adCompliant: number;
+  adOverdue: number;
+  adDueSoon: number;
+  adPending: number;
+  components: number;
+  componentsExpired: number;
+  componentsCritical: number;
+  reserveAccrued: number | null;
+  reserveProjectedAtRedelivery: number | null;
+  reserveOutstanding: number | null;
+  evidencePublished: number;
+};
+
+export type ReturnPackagePayload = {
+  format: typeof returnPackageFormat;
+  aircraftId: string;
+  aircraftName: string;
+  generatedAt: string;
+  leaseContractId: string | null;
+  sections: ReturnPackageSection[];
+  totals: ReturnPackageTotals;
+  assumptions: string[];
+};
+
+export type ReturnPackageSignature = { signer: string; signedAt: string; keyId: string; value: string };
+export type ReturnPackage = ReturnPackagePayload & { digest: string; signature?: ReturnPackageSignature };
+
+function str(v: unknown): string { return typeof v === 'string' ? v : (v == null ? '' : String(v)); }
+function num(v: unknown): number | null { const n = Number(v); return Number.isFinite(n) ? n : null; }
+
+function section(kind: string, label: string, items: ReturnPackageItem[]): ReturnPackageSection {
+  return { kind, label, count: items.length, items };
+}
+
+export async function buildReturnPackage(input: {
+  aircraft: any;
+  directives?: any[];
+  compliance?: any[];
+  components?: any[];
+  defects?: any[];
+  leaseContracts?: any[];
+  settlements?: any[];
+  documents?: any[];
+  versions?: any[];
+  flights?: any[];
+  generatedAt?: string;
+  now?: number;
+}): Promise<ReturnPackage> {
+  const generatedAt = input.generatedAt || new Date().toISOString();
+  const now = input.now ?? Date.parse(generatedAt);
+  const today = generatedAt.slice(0, 10);
+  const aircraft = input.aircraft;
+  const aircraftId = str(aircraft?.id);
+  const aircraftName = str(aircraft?.data?.name);
+  if (!aircraftId) throw new Error('الطائرة غير موجودة');
+  const directives = (input.directives || []).filter((d) => d.kind === 'ad_directive' && d.state === 'active');
+  const compliance = (input.compliance || []).filter((r) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId);
+  const components = (input.components || []).filter((r) => r.data?.installation?.aircraftId === aircraftId);
+  const defects = (input.defects || []).filter((r) => r.data?.aircraftId === aircraftId);
+  const contracts = (input.leaseContracts || []).filter((r) => r.kind === 'lease_contract' && r.state === 'approved' && r.data?.aircraftId === aircraftId);
+  const contract = contracts[0] || null;
+
+  // 1 — AD compliance for directives whose effectivity covers this tail.
+  let adCompliant = 0, adOverdue = 0, adDueSoon = 0, adPending = 0;
+  const adItems: ReturnPackageItem[] = [];
+  for (const directive of directives) {
+    const effect = adEffectivity(directive, aircraft);
+    if (!effect.applicable) continue;
+    const comp = compliance.find((r) => r.data?.directiveId === directive.id) || null;
+    const record = comp ? {
+      id: comp.id,
+      status: str(comp.data?.status),
+      complianceDate: str(comp.data?.complianceDate),
+      complianceReference: str(comp.data?.complianceReference),
+      evidenceVersionId: str(comp.data?.evidenceVersionId),
+      notes: str(comp.data?.notes),
+      plannedDate: str(comp.data?.plannedDate),
+      dueDate: str(comp.data?.dueDate),
+      complianceHours: comp.data?.complianceHours != null ? str(comp.data.complianceHours) : '',
+      complianceCycles: comp.data?.complianceCycles != null ? str(comp.data.complianceCycles) : '',
+    } : null;
+    const forecast = complianceForecast(directive, record, today, aircraft);
+    const status = record?.status || (effect.unverified ? 'unverified' : 'pending');
+    if (status === 'compliant') adCompliant++;
+    else if (forecast.dueState === 'overdue' || status === 'overdue') adOverdue++;
+    else adPending++;
+    if (forecast.dueState === 'due_soon') adDueSoon++;
+    const code = str(directive.code) || str(directive.data?.directiveNumber);
+    adItems.push({
+      id: directive.id,
+      state: status,
+      summary: `${code} · ${status}${forecast.nextDueDate ? ` · التالي ${forecast.nextDueDate}` : ''}${status === 'compliant' && forecast.dueState === 'overdue' ? ' · تجاوز الموعد' : ''}`,
+    });
+  }
+
+  // 2 — Installed components and their life status against recorded limits.
+  let componentsExpired = 0, componentsCritical = 0;
+  const componentItems: ReturnPackageItem[] = components.map((row) => {
+    let life: any = null;
+    let status: { id: string; label: string } = { id: 'error', label: 'تعذر احتساب العمر' };
+    try {
+      life = componentLife(row.data, aircraft.data);
+      status = componentStatus({ data: row.data, life });
+    } catch {
+      status = componentStatus({ data: row.data, life: null, error: true });
+    }
+    if (status.id === 'expired') componentsExpired++;
+    if (status.id === 'critical') componentsCritical++;
+    const position = str(row.data?.installation?.position);
+    const remaining = life
+      ? [life.leftHours != null ? `${life.leftHours} FH` : '', life.leftCycles != null ? `${life.leftCycles} FC` : '', life.leftDays != null ? `${life.leftDays} يوم` : ''].filter(Boolean).join(' / ')
+      : '';
+    return {
+      id: row.id,
+      state: status.id,
+      summary: `${str(row.data?.name)} · PN ${str(row.data?.partNumber)} / SN ${str(row.data?.serialNumber)}${position ? ` · ${position}` : ''} · ${status.label}${remaining ? ` · المتبقي ${remaining}` : ''}`,
+    };
+  });
+
+  // 3 — Maintenance-reserve accrual from the lease contract and recorded flights.
+  let reserveAccrued: number | null = null;
+  let reserveProjectedAtRedelivery: number | null = null;
+  let reserveOutstanding: number | null = null;
+  const reserveItems: ReturnPackageItem[] = [];
+  if (contract) {
+    try {
+      const accrual: any = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as any);
+      for (const reserve of accrual.reserves || []) {
+        reserveItems.push({
+          id: str(reserve.code),
+          state: reserve.capped ? 'capped' : 'accruing',
+          summary: `${str(reserve.code)} · المستحق ${num(reserve.accrued) ?? 0}${reserve.cap > 0 ? ` / السقف ${reserve.cap}` : ''}${reserve.projectedAtRedelivery != null ? ` · المتوقع عند الإرجاع ${reserve.projectedAtRedelivery}` : ''}`,
+        });
+      }
+      reserveAccrued = num(accrual.totals?.accrued);
+      reserveProjectedAtRedelivery = num(accrual.totals?.projectedAtRedelivery);
+      reserveOutstanding = num(accrual.settlement?.outstanding);
+    } catch {
+      reserveItems.push({ id: str(contract.id), state: 'unavailable', summary: 'تعذر احتساب احتياطي الصيانة من بيانات العقد والرحلات المسجلة' });
+    }
+  }
+
+  // 4 — Published evidence linked to this tail, its components, its defects or its contract.
+  const relatedIds = new Set<string>([aircraftId, ...components.map((c) => str(c.id)), ...defects.map((d) => str(d.id))]);
+  if (contract) relatedIds.add(str(contract.id));
+  const documentById = new Map((input.documents || []).filter((d) => d.kind === 'document').map((d) => [str(d.id), d]));
+  const evidenceItems: ReturnPackageItem[] = [];
+  for (const version of input.versions || []) {
+    if (!version.published) continue;
+    const document = documentById.get(str(version.document_id ?? version.documentId));
+    if (!document) continue;
+    const links = [...(document.data?.activeLinks || []), ...(document.data?.links || [])];
+    if (!links.some((link: any) => relatedIds.has(str(link?.id)))) continue;
+    evidenceItems.push({
+      id: str(version.id),
+      state: 'published',
+      summary: `${str(version.file_name ?? version.fileName)} · إصدار ${str(version.revision)} · SHA-256 ${str(version.digest).slice(0, 12)}`,
+    });
+  }
+
+  const sections: ReturnPackageSection[] = [
+    section('ad_compliance', 'امتثال التوجيهات الإلزامية', adItems),
+    section('components', 'حالة المكوّنات', componentItems),
+    section('maintenance_reserve', 'احتياطي الصيانة (MR)', reserveItems),
+    section('evidence', 'الشواهد المنشورة', evidenceItems),
+  ];
+
+  const assumptions = [
+    'امتثال التوجيهات مشتق من سجلات الامتثال المسجلة ومن انطباق النطاق والطراز وMSN؛ لا يُصدر حكمًا نيابة عن السلطة.',
+    'حالة المكوّنات مشتقة من العدادات والحدود المسجلة في سجل المكوّن والطائرة.',
+    'احتياطي الصيانة يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي تراكم سابق مُدخل يدويًا.',
+    'الشواهد المدرجة هي إصدارات منشورة ومرتبطة بهذه الطائرة أو مكوّناتها أو أعطالها أو عقدها.',
+  ];
+
+  const payload: ReturnPackagePayload = {
+    format: returnPackageFormat,
+    aircraftId,
+    aircraftName,
+    generatedAt,
+    leaseContractId: contract ? str(contract.id) : null,
+    sections,
+    totals: {
+      adApplicable: adItems.length,
+      adCompliant,
+      adOverdue,
+      adDueSoon,
+      adPending,
+      components: componentItems.length,
+      componentsExpired,
+      componentsCritical,
+      reserveAccrued,
+      reserveProjectedAtRedelivery,
+      reserveOutstanding,
+      evidencePublished: evidenceItems.length,
+    },
+    assumptions,
+  };
+
+  const digest = await sha256(canonical(payload));
+  return { ...payload, digest };
+}
+
+function base64(bytes: Uint8Array) {
+  let text = '';
+  for (const byte of bytes) text += String.fromCharCode(byte);
+  return btoa(text);
+}
+
+async function hmac(key: Uint8Array, message: string) {
+  const cryptoKey = await crypto.subtle.importKey('raw', key as BufferSource, { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return base64(new Uint8Array(await crypto.subtle.sign('HMAC', cryptoKey, new TextEncoder().encode(message))));
+}
+
+function packageMaterial(pkg: { format: string; aircraftId: string; digest: string }) {
+  return `${pkg.format}:${pkg.aircraftId}:${pkg.digest}`;
+}
+
+export async function signReturnPackage(pkg: ReturnPackage, signer: string, key: Uint8Array): Promise<ReturnPackage> {
+  if (key.length !== 32) throw new Error('مفتاح الختم يجب أن يكون 32 بايت');
+  if (!signer) throw new Error('أدخل موقّع الحزمة');
+  const keyId = (await sha256(base64(key))).slice(0, 16);
+  const value = await hmac(key, packageMaterial(pkg));
+  return { ...pkg, signature: { signer, signedAt: new Date().toISOString(), keyId, value } };
+}
+
+export async function verifyReturnPackage(pkg: ReturnPackage, key?: Uint8Array): Promise<{ valid: boolean; problems: string[] }> {
+  const problems: string[] = [];
+  const { digest, signature, ...payload } = pkg;
+  const expected = await sha256(canonical(payload));
+  if (expected !== digest) problems.push('بصمة الحزمة لا تطابق محتواها');
+  if (key) {
+    if (key.length !== 32) problems.push('مفتاح غير صالح');
+    else if (!signature) problems.push('الحزمة غير موقّعة');
+    else if ((await hmac(key, packageMaterial(pkg))) !== signature.value) problems.push('توقيع الحزمة لا يطابق المفتاح');
+  }
+  return { valid: problems.length === 0, problems };
+}

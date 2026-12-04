@@ -2097,3 +2097,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 ## Tier 2 — P2.1 eTL link validation — 2026-12-04
 - validateEtlLinks: defect/deferral ids must exist in the same workspace.
 - unit 19 checks; integration 15 checks; tsc 0; build 0.
+
+## Tier 2 — P2.2 حزمة الإرجاع للمؤجّر (الشرحة الأولى) — 2026-12-04
+- `lib/return-package.ts`: بناء حزمة واحدة (امتثال AD المنطبق + حالة المكوّنات المركبة + احتياطي MR من العقد ودفتر الرحلات + الشواهد المنشورة المرتبطة) ببصمة SHA-256 وتوقيع HMAC اختياري على البصمة بمفتاح `AUDIT_SEAL_KEY`؛ و`verifyReturnPackage` يعيد اشتقاق البصمة ويتحقق من التوقيع.
+- `app/api/return-package/route.ts`: GET/POST (خيار التوقيع) مقيّدان بمساحة العمل ونطاق الطائرة.
+- `app/components/ReturnToLessorPackage.tsx`: اختيار الطائرة، خيار التوقيع، الإجماليات، الأقسام، البصمة والتوقيع، وتنزيل JSON؛ مضاف كتبويب `return_package` داخل قسم الأسطول مع تسميات عربية/إنجليزية.
+- الأدلة: `node tests/return-package.test.mjs` (13 فحصًا)، `node tests/return-package.integration.mjs` (10 فحوص على SQLite حقيقي)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: لا فحص بصري للمتصفح ولا تشغيل Windows/Docker، ولا قبول مؤجّر/سلطة فعلي؛ الشواهد تشمل الروابط المباشرة بالطائرة/المكوّن/العطل/العقد فقط.

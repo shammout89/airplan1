@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T02:00:00.000Z",
+ "updatedAt": "2026-12-04T03:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "Phase 1 is complete except P1.2 stage C: wire scripts/pg-backup-restore.mjs and scripts/pg-rls-test.mjs into CI with a PostgreSQL service, then decide the runtime dialect (SQLite/D1 versus PostgreSQL) before translating json_extract queries; also rehearse install/upgrade/rollback on a Docker target and run the new HTTP paths (/api/evidence, /api/imports) once through a browser or driver.",
+ "nextAction": "P2.2 return-to-lessor package delivered as a software-verified slice; remaining P2.2 operational checks (browser, Windows/Docker, lessor acceptance) pending. Next: P2.3 real integration / P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2870,6 +2870,20 @@
     "No browser/visual check; linked defect/deferral state is not otherwise constrained."
    ],
    "nextAction": "P2.2 return-to-service package / P2.3 real integration / P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-2-return-package-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T03:00:00.000Z",
+   "evidence": "tests/return-package.test.mjs 13 checks; tests/return-package.integration.mjs 10 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "P2.2 return-to-lessor package first slice: lib/return-package.ts builds one attestable package (AD compliance for applicable directives with forecast, installed-component life status, maintenance-reserve accrual from the approved lease contract and flight journal, published evidence linked to the tail/components/defects/contract), with SHA-256 digest and optional HMAC signature over the digest using AUDIT_SEAL_KEY; verifyReturnPackage recomputes the digest and validates the signature. app/api/return-package/route.ts GET/POST (sign flag), scoped by workspace and aircraft access. app/components/ReturnToLessorPackage.tsx screen with aircraft selector, sign toggle, totals, sections, digest/signature and JSON download, wired as return_package tab under the fleet section with Arabic/English labels.",
+   "notPerformed": [
+    "No browser/visual check of the new screen; no Windows/Docker target run.",
+    "No real lessor or authority acceptance; package is derived from stored records and does not replace operational sign-off.",
+    "Evidence linkage covers direct aircraft/component/defect/contract links only, not deeper document-to-task chains.",
+    "No offline generation on workshop devices."
+   ],
+   "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

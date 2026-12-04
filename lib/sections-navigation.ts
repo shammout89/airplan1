@@ -23,7 +23,7 @@ const SECTION_SPECS: SectionSpec[] = [
   // Compliance (AD/SB) and certificates come before physical components because they are
   // regulatory prerequisites — an aircraft must be airworthy (AD-compliant, certificates valid)
   // before component-level maintenance is relevant.
-  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'ad_directives', 'aircraft_certificates', 'leasing', 'repairpools', 'components', 'powerunits'] },
+  { id: 'fleet', title: 'الأسطول', icon: 'aircraft', tabs: ['aircraft', 'usage', 'ad_directives', 'aircraft_certificates', 'leasing', 'return_package', 'repairpools', 'components', 'powerunits'] },
   // Tab order follows the internationally recognized aviation maintenance planning lifecycle
   // (ICAO Doc 9760, FAA AC 120-17, EASA Part-CAMO, ATA MSG-3):
   //   1. برنامج الصيانة (program)   — the approved Maintenance Programme (AMP); the regulatory foundation
