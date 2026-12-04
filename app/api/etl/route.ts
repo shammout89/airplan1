@@ -34,6 +34,13 @@ export async function POST(req:Request){
     const linkDeps=(data:any)=>[...new Set<string>([...(data.defects||[]),...(data.deferrals||[])])].flatMap((id:string)=>{const it=c.items.find((r:any)=>r.id===id);return it?[{table:'extension_items',column:'etag',scopeColumn:'workspace_id',id,proof:it.etag}]:[];});
     if(b.action==='save'){
       requirePermission(a,'manage_technical');
+      // Offline drafts replay with the key they were saved under; a lost response must not create
+      // a second record for the same entry.
+      const idempotencyKey=typeof b.idempotencyKey==='string'?b.idempotencyKey.trim().slice(0,100):'';
+      if(idempotencyKey){
+        const prior=c.items.find((r:any)=>r.kind===etlKind&&r.data?.clientRequestId===idempotencyKey);
+        if(prior)return Response.json({id:prior.id,etag:prior.etag,state:prior.state,duplicate:true});
+      }
       if(old&&state!=='draft')throw new Error('السجل مقفل؛ استخدم الإجراء المناسب');
       valid=normalizeEtlEntry(b.data,old);
       if(valid.data.aircraftId) await requireAircraftIdInScope(a,valid.data.aircraftId);

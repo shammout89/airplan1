@@ -19,6 +19,8 @@ export type EtlEntry = {
   defects: string[];
   deferrals: string[];
   notes: string;
+  /** Client-generated key for an offline draft, so a replayed save never duplicates the record. */
+  clientRequestId?: string;
   rts?: RtsSignature;
 };
 
@@ -42,7 +44,9 @@ export function normalizeEtlEntry(raw: any, existing?: any): NormalizedEtl {
   const deferrals = arr(raw?.deferrals ?? existing?.data?.deferrals);
   const notes = str(raw?.notes ?? existing?.data?.notes).slice(0, 2000);
   const rts: RtsSignature | undefined = existing?.data?.rts;
+  const clientRequestId = str(raw?.clientRequestId ?? existing?.data?.clientRequestId).trim().slice(0, 100) || undefined;
   const data: EtlEntry = { aircraftId, flightReference, flightDate, defects, deferrals, notes, rts };
+  if (clientRequestId) data.clientRequestId = clientRequestId;
   const code = `ETL-${flightReference}`;
   const checks: string[] = [];
   if (defects.length) checks.push(`defects:${defects.length}`);

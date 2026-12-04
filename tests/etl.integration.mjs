@@ -163,6 +163,16 @@ try {
   assert.deepEqual(linkedRow.data.deferrals, [deferralId]);
   checks++;
 
+  // 16. Replaying an offline draft with the same idempotency key returns the first record
+  const offlineBody = { action: 'save', idempotencyKey: 'offline-key-1', data: { aircraftId: planeId, flightReference: 'F-OFFLINE', flightDate: '2026-12-07', defects: [], deferrals: [], notes: 'offline draft', clientRequestId: 'offline-key-1' } };
+  const firstSave = await call('planner', offlineBody);
+  const replaySave = await call('planner', offlineBody);
+  assert.equal(replaySave.id, firstSave.id);
+  assert.equal(replaySave.duplicate, true);
+  const offlineRows = await db.prepare('SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind=? AND json_extract(data,\u0027$.clientRequestId\u0027)=?').bind(ws, 'etl_entry', 'offline-key-1').first();
+  assert.equal(Number(offlineRows.n), 1);
+  checks++;
+
   console.log(`${checks} ETL integration checks passed.`);
 } finally {
   db.close();
