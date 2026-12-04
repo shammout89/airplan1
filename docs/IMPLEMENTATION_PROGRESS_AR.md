@@ -2117,3 +2117,9 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - شجرة تجميعات غير متصلة أو مهام طائرة أخرى تبقى مستبعدة.
 - الأدلة: `node tests/return-package.test.mjs` (25 فحصًا)، `node tests/return-package.integration.mjs` (13 فحصًا)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - محدودية: الاجتياز يتبع روابط التجميع فقط، ولا يجتاز مهام الوحدات أو انتقالات البرنامج، ولا فحص بصري/Windows أو قبول مؤجّر فعلي.
+
+## Tier 2 — P2.2 وسم سلسلة كل شاهد في الحزمة — 2026-12-04
+- كل شاهد منشور يحمل الآن `via` يوضح سبب احتسابه: `direct` / `task` / `execution` / `work_card` / `package` / `program` / `assembly` / `deferral` / `ad_citation`، بأسبقية ثابتة (أول سلسلة مطابقة)؛ و`assembly` تشمل سجل التجميعة والمكوّن الأب الذي بلغته الهرمية، و`ad_citation` تُستخدم فقط عند غياب رابط مستند.
+- الشاشة تعرض السلسلة كشارة مع تسميات عربية وإنجليزية (`returnpkg.via.*`).
+- الأدلة: `node tests/return-package.test.mjs` (28 فحصًا)، `node tests/return-package.integration.mjs` (13 فحصًا)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: تُسجَّل أول سلسلة مطابقة فقط عند تعدد الروابط، ولا فحص بصري/Windows أو قبول مؤجّر فعلي.

@@ -36,6 +36,8 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
   }
 
   const stat=(label:string,value:any)=> <div className="stat" key={label}><div>{label}</div><strong>{value==null?'—':String(value)}</strong></div>;
+  const viaFallback:Record<string,string>={direct:'رابط مباشر',task:'مهمة',execution:'سجل تنفيذ',work_card:'بطاقة عمل',package:'حزمة عمل',program:'إصدار برنامج',assembly:'تجميعة',deferral:'تأجيل / إصلاح',ad_citation:'استشهاد امتثال AD'};
+  const viaLabel=(via:string)=>t(lang,'returnpkg.via.'+via,viaFallback[via]||via);
 
   return <div className="modulegrid">
     <div className="programhero"><div><div className="eyebrow">RETURN-TO-LESSOR PACKAGE</div><h2>{t(lang,'returnpkg.title','حزمة الإرجاع للمؤجّر')}</h2><p>{t(lang,'returnpkg.desc','امتثال التوجيهات + حالة المكوّنات + احتياطي الصيانة + الشواهد المنشورة في ملف واحد قابل للتحقق.')}</p></div></div>
@@ -66,7 +68,7 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
       </section>
       {pkg.sections.map((sec:any)=><section className="panel" key={sec.kind}>
         <div className="sectionhead"><h2>{sec.label}</h2><span className="badge">{sec.count}</span></div>
-        {sec.items.length?<ul className="plainlist">{sec.items.map((item:any)=><li key={item.id}><span className={'badge '+(item.state==='compliant'||item.state==='within'||item.state==='published'?'ok':item.state==='expired'||item.state==='overdue'?'overdue':item.state==='critical'||item.state==='due_soon'?'soon':'')}>{item.state}</span> {item.summary}</li>)}</ul>:<p>{t(lang,'returnpkg.empty','لا توجد عناصر مسجلة لهذا القسم.')}</p>}
+        {sec.items.length?<ul className="plainlist">{sec.items.map((item:any)=><li key={item.id}><span className={'badge '+(item.state==='compliant'||item.state==='within'||item.state==='published'?'ok':item.state==='expired'||item.state==='overdue'?'overdue':item.state==='critical'||item.state==='due_soon'?'soon':'')}>{item.state}</span>{item.via&&<span className="badge">{viaLabel(item.via)}</span>} {item.summary}</li>)}</ul>:<p>{t(lang,'returnpkg.empty','لا توجد عناصر مسجلة لهذا القسم.')}</p>}
       </section>)}
       <section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.assumptions','الافتراضات وحدود البيانات')}</h2></div><ul className="plainlist">{pkg.assumptions.map((line:string)=><li key={line}>{line}</li>)}</ul></section>
     </>}

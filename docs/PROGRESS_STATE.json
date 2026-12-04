@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T04:20:00.000Z",
+ "updatedAt": "2026-12-04T05:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -2907,6 +2907,19 @@
    "notPerformed": [
     "No browser/visual check of the screen; no Windows/Docker target run.",
     "Assembly traversal follows parentComponentId/childComponentId links only; unit-task and program-transition chains above the aircraft are not traversed recursively.",
+    "No real lessor or authority acceptance."
+   ],
+   "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-2-return-package-evidence-via-labels-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T05:00:00.000Z",
+   "evidence": "tests/return-package.test.mjs 28 checks; tests/return-package.integration.mjs 13 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "Each published evidence item in the return package now carries a via chain key (direct, task, execution, work_card, package, program, assembly, deferral, ad_citation) so the recipient can see why the document counts. The first matching chain in a fixed precedence order wins; assembly covers both assembly records and parent components reached through the hierarchy; AD citation is used only when no document link matches. The screen renders the chain as a badge with Arabic/English labels.",
+   "notPerformed": [
+    "No browser/visual check of the badge rendering; no Windows/Docker target run.",
+    "Only the first matching chain is recorded; a document linked through several chains shows one reason.",
     "No real lessor or authority acceptance."
    ],
    "nextAction": "P2.3 real integration (webhooks + signed API, ACARS/OOOI, AD publication import) / P2.4 explainable intelligence."

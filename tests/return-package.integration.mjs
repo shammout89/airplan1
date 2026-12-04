@@ -139,19 +139,20 @@ try {
   checks++;
 
   // 3a. direct and task/work-card/package chains
-  assert.ok(evidenceItems.some(i => i.summary.includes('release.pdf')));
-  assert.ok(evidenceItems.some(i => i.summary.includes('task.pdf')));
-  assert.ok(evidenceItems.some(i => i.summary.includes('workcard.pdf')));
-  assert.ok(evidenceItems.some(i => i.summary.includes('package.pdf')));
+  const viaOf = (name) => evidenceItems.find(i => i.summary.includes(name))?.via;
+  assert.equal(viaOf('release.pdf'), 'direct');
+  assert.equal(viaOf('task.pdf'), 'task');
+  assert.equal(viaOf('workcard.pdf'), 'work_card');
+  assert.equal(viaOf('package.pdf'), 'package');
   checks++;
 
   // 3b. program-revision chain
-  assert.ok(evidenceItems.some(i => i.summary.includes('program.pdf')));
+  assert.equal(viaOf('program.pdf'), 'program');
   checks++;
 
-  // 3c. assembly hierarchy above the installed component and its parent component
-  assert.ok(evidenceItems.some(i => i.summary.includes('assembly.pdf')));
-  assert.ok(evidenceItems.some(i => i.summary.includes('parent.pdf')));
+  // 3c. assembly hierarchy labels the assembly record and the parent component as assembly
+  assert.equal(viaOf('assembly.pdf'), 'assembly');
+  assert.equal(viaOf('parent.pdf'), 'assembly');
   checks++;
 
   // 4. reserve accrual present from the approved contract
@@ -193,6 +194,7 @@ try {
   assert.equal(other.ok, true);
   assert.equal(other.package.totals.adApplicable, 1);
   assert.equal(other.package.totals.evidencePublished, 1);
+  assert.equal(other.package.sections.find(s => s.kind === 'evidence').items[0].via, 'task');
   checks++;
 
   // 10. unknown aircraft rejected

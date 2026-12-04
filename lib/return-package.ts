@@ -10,7 +10,7 @@ import { leaseAccrual } from './lease';
 // workspace; nothing here writes counters, flights or contracts.
 export const returnPackageFormat = 'AeroPlan-return-package-v1' as const;
 
-export type ReturnPackageItem = { id: string; state: string; summary: string };
+export type ReturnPackageItem = { id: string; state: string; summary: string; via?: string };
 export type ReturnPackageSection = { kind: string; label: string; count: number; items: ReturnPackageItem[] };
 
 export type ReturnPackageTotals = {
@@ -207,22 +207,20 @@ export async function buildReturnPackage(input: {
     }
     if (!grew) break;
   }
-  const componentChainIds = new Set<string>([...componentIds, ...hierarchyComponents]);
   const settlementIds = new Set((input.settlements || []).filter((r) => r.kind === 'lease_settlement' && ((contract && str(r.data?.contractId) === str(contract.id)) || str(r.data?.aircraftId) === aircraftId)).map((r) => str(r.id)));
-  const relatedIds = new Set<string>([
-    aircraftId,
-    ...componentChainIds,
-    ...defectIds,
-    ...defectChainIds,
-    ...taskIds,
-    ...executionIds,
-    ...workCardIds,
-    ...assemblyIds,
-    ...packageIds,
-    ...programIds,
-    ...(contract ? [str(contract.id)] : []),
-    ...settlementIds,
-  ]);
+  const directIds = new Set<string>([aircraftId, ...componentIds, ...defectIds, ...(contract ? [str(contract.id)] : []), ...settlementIds]);
+  const parentComponentIds = new Set([...hierarchyComponents].filter((id) => !componentIds.has(id)));
+  // Ordered chains: the first chain that contains a document link explains why it counts.
+  const evidenceChains: { via: string; ids: Set<string> }[] = [
+    { via: 'direct', ids: directIds },
+    { via: 'task', ids: taskIds },
+    { via: 'execution', ids: executionIds },
+    { via: 'work_card', ids: workCardIds },
+    { via: 'package', ids: packageIds },
+    { via: 'program', ids: programIds },
+    { via: 'assembly', ids: new Set([...assemblyIds, ...parentComponentIds]) },
+    { via: 'deferral', ids: defectChainIds },
+  ];
   const citedEvidence = new Set(compliance.map((r) => str(r.data?.evidenceVersionId)).filter(Boolean));
   const documentById = new Map((input.documents || []).filter((d) => d.kind === 'document').map((d) => [str(d.id), d]));
   const evidenceItems: ReturnPackageItem[] = [];
@@ -231,11 +229,13 @@ export async function buildReturnPackage(input: {
     const id = str(version.id);
     const document = documentById.get(str(version.document_id ?? version.documentId));
     const links = document ? [...(document.data?.activeLinks || []), ...(document.data?.links || [])] : [];
-    const linked = links.some((link: any) => relatedIds.has(str(link?.id)));
-    if (!linked && !citedEvidence.has(id)) continue;
+    let via = evidenceChains.find((chain) => links.some((link: any) => chain.ids.has(str(link?.id))))?.via;
+    if (!via && citedEvidence.has(id)) via = 'ad_citation';
+    if (!via) continue;
     evidenceItems.push({
       id,
       state: 'published',
+      via,
       summary: `${str(version.file_name ?? version.fileName)} · إصدار ${str(version.revision)} · SHA-256 ${str(version.digest).slice(0, 12)}`,
     });
   }

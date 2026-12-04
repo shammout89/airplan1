@@ -205,4 +205,24 @@ checks++;
 assert.equal(pkg.totals.evidencePublished, 1);
 checks++;
 
+// 26. every evidence item carries the chain it was found through
+const viaOf = (id) => pkg2.sections.find(s => s.kind === 'evidence').items.find(i => i.id === id)?.via;
+assert.equal(viaOf('v1'), 'direct');
+assert.equal(viaOf('vTask'), 'task');
+assert.equal(viaOf('vExec'), 'execution');
+assert.equal(viaOf('vWork'), 'work_card');
+assert.equal(viaOf('vPkg'), 'package');
+assert.equal(viaOf('vProgram'), 'program');
+assert.equal(viaOf('vDeferral'), 'deferral');
+assert.equal(viaOf('vCited'), 'ad_citation');
+checks++;
+// 27. assembly chain labels both the assembly record and the parent component
+assert.equal(viaOf('vAsm'), 'assembly');
+assert.equal(viaOf('vAsm2'), 'assembly');
+assert.equal(viaOf('vParent'), 'assembly');
+checks++;
+// 28. a direct-only package labels its evidence direct
+assert.equal(pkg.sections.find(s => s.kind === 'evidence').items[0].via, 'direct');
+checks++;
+
 console.log(`${checks} return-package checks passed.`);
