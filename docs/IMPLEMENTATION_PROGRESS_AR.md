@@ -2202,3 +2202,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - الأدلة: `node tests/etl-outbox.test.mjs` → **13 فحصًا** (شكل الحمولة، منع التكرار، نجاح/تعارض/فشل/5xx/انقطاع الشبكة، الملخص، إعادة المحاولة، مسح 409 المكرر)، `node tests/etl-outbox-store.integration.mjs` → **6 فحوص** على IndexedDB حقيقي عبر fake-indexeddb وبديل localStorage وتخزين مؤقت تالف/ممتلئ، `node tests/etl.test.mjs` → **19 فحصًا**، `node tests/etl.integration.mjs` → **16 فحصًا** (منها إعادة تشغيل مسودة بلا اتصال بمفتاح واحد تُبقي سجلًا واحدًا)، `npx tsc --noEmit` exit 0، `npm run build` → Build complete.
 - محدودية: لا فحص بصري أو جلسة متصفح بلا اتصال فعلية؛ هيكل التطبيق يحتاج تحميلًا أوليًا متصلًا (الطابور يصمد عبر إعادة التحميل لكن فتح النظام من الصفر بلا شبكة غير مدعوم)؛ الطابور للمسودات فقط، فالاعتماد وتوقيع الإفراج يتطلبان الخادم؛ لا مزامنة خلفية عبر Service Worker لهذا الطابور (تتم عند فتح الشاشة أو حدث `online`).
 - الحالة: شرط P2.1 البرمجي مكتمل (`software_verified`)، ولم يبقَ فجوات برمجية في P2؛ المتبقي قبول خارجي وفحص جهاز ورشة حقيقي ثم P3.
+
+## Tier 2 — P2.1 eTL DOM test (offline screen) — 2026-12-04
+- `tests/etl-offline-dom.integration.mjs`: محاكاة DOM لشاشة `ElectronicTechnicalLog` (jsdom + fake-indexeddb + mock `/api/etl` يتتبع السجلات بمفتاح idempotency). 11 فحصًا: حفظ مسودة → طابور محلي (1 منتظِر)، مزامنة عند عودة الاتصال → إرسال نفس الحمولة → تفريغ الطابور (0)، تكرار الإرسال → `duplicate: true` → سجل واحد على الخادم.
+- مسجّل في `selfhost/test.mjs` (DOM tests).
+- الأدلة: `node tests/etl-offline-dom.integration.mjs` → «11 eTL offline DOM checks passed.»، `npx tsc --noEmit` exit 0.
+- الحدود: الفحص على مستوى مكوّن (jsdom) وليس جلسة متصفح/جهاز ورشة حقيقية؛ لا فحص بصري لـ OfflineSyncStatus.
+- ما يبقى للقبول (P2):
+  - فحص متصفح/جلسة بلا اتصال على جهاز ورشة (tablet) — لم يُنفَّذ.
+  - القبول الخارجي: حزمة الإرجاع للمؤجّر (P2.2) ودليل P2.3 (ACARS حقيقية، مستقبل Webhook حقيقي، منشور AD حقيقي).
+  - P3 (عقد API، حزمة عميل، PostgreSQL).
+- الحالة: P2.1 `software_verified` (الآن مع دليل DOM على مستوى المكوّن)؛ لا فجوات برمجية في P2.

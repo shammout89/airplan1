@@ -3056,11 +3056,23 @@
    "evidence": "node tests/etl-outbox.test.mjs 13 checks; node tests/etl-outbox-store.integration.mjs 6 checks (real IndexedDB via fake-indexeddb plus localStorage fallback); node tests/etl.test.mjs 19 checks; node tests/etl.integration.mjs 16 checks (includes idempotent replay); npx tsc --noEmit exit 0; npm run build exit 0 (Build complete).",
    "delivered": "Offline eTL drafting for workshop devices. lib/etl-outbox.ts builds a save-only queue entry on the shared offline-sync core (idempotency key carried into the record as clientRequestId), dedups repeated enqueues, replays oldest-first with backoff, marks 409/412 as conflict and 4xx as failed, and summarises pending/conflict/failed. app/components/etl-outbox-store.ts persists the queue in IndexedDB with a localStorage fallback and caches the last eTL list so aircraft can be chosen offline. The eTL screen saves offline (or on a network error) into the outbox, shows the local outbox counts with sync/retry actions, auto-syncs on the online event, and displays the cached list when the server is unreachable. POST /api/etl save now returns the first record when an idempotencyKey has already been persisted, so a replayed draft after a lost response cannot duplicate the entry; submit/review/approve still require a connection.",
    "notPerformed": [
-    "No browser/offline-session check was performed; the persistence layer is covered through fake-indexeddb and the component only through TypeScript and the production build.",
+    "Component-level offline flow is now covered by tests/etl-offline-dom.integration.mjs (11 checks: offline save -> local outbox pending, reconnect sync posts the same payload and empties the queue, duplicate POST returns duplicate:true with a single server record) in jsdom + fake-indexeddb + mock /api/etl; a real browser/offline-session check on a workshop tablet is still pending.",
     "The application shell still needs a first online load; the outbox survives reloads but opening the app from scratch with no network is not supported.",
     "Offline work covers drafts only: submit, review, approve and RTS signing still require the server, so no offline approval path exists."
    ],
    "nextAction": "The P2 software gap is closed. Remaining P2 work is external acceptance (P2.2 lessor package, P2.3 runbook) plus a browser/offline-session check on a real workshop tablet, then P3."
+  },
+  {
+   "id": "etl-offline-dom-test-2026-12-04",
+   "status": "passed",
+   "at": "2026-12-04T19:00:00.000Z",
+   "evidence": "node tests/etl-offline-dom.integration.mjs -> 11 eTL offline DOM checks passed; npx tsc --noEmit exit 0; registered in selfhost/test.mjs. Commit 9512fa0 pushed to main.",
+   "delivered": "Added tests/etl-offline-dom.integration.mjs simulating the ElectronicTechnicalLog screen in jsdom (fake-indexeddb + mock /api/etl with idempotency tracking): an offline save enters the local outbox (1 pending), reconnect sync posts the same payload and empties the queue (0 pending), and a duplicate POST returns duplicate:true leaving a single server record. Registered in selfhost/test.mjs alongside the other DOM tests.",
+   "notPerformed": [
+    "A real browser/offline-session check on a workshop tablet is still pending; this test simulates the component in jsdom rather than a device.",
+    "No visual/screenshot check of the OfflineSyncStatus UI was performed."
+   ],
+   "nextAction": "Remaining P2 work: real browser/offline-session check on a workshop tablet, external acceptance (P2.2 lessor package, P2.3 runbook), then P3."
   }
  ],
  "lastRecovery": {
