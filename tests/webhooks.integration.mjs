@@ -72,6 +72,13 @@ try {
   // 2. admin creates a subscription to the local receiver
   const subscriber = await post({ action: 'save', name: 'Ops', url: `http://127.0.0.1:${port}/ok`, events: ['etl.approved'], reference: 'WH-REF' });
   assert.ok(subscriber.id);
+  assert.ok(subscriber.secret);
+  const opsSecret = lib.base64Bytes(subscriber.secret);
+  const listed = await get();
+  assert.equal(listed.subscriptions[0].data.secretConfigured, true);
+  assert.equal(listed.subscriptions[0].data.secretSealed, undefined);
+  assert.equal(listed.subscriptions[0].data.secret, undefined);
+  assert.ok(!JSON.stringify(listed).includes(subscriber.secret));
   checks++;
 
   // 3. a planner cannot manage subscriptions
@@ -94,7 +101,7 @@ try {
   const eventId = String(request.headers['x-aeroplan-event-id'] || '');
   const timestamp = String(request.headers['x-aeroplan-timestamp'] || '');
   assert.equal(request.headers['x-aeroplan-event'], 'etl.approved');
-  const verified = await lib.verifyWebhookSignature({ key: keyBytes, body: request.body, eventId, timestamp, signature, now: Number(timestamp) * 1000 });
+  const verified = await lib.verifyWebhookSignature({ key: opsSecret, body: request.body, eventId, timestamp, signature, now: Number(timestamp) * 1000 });
   assert.equal(verified.valid, true, JSON.stringify(verified.problems));
   checks++;
 
@@ -120,10 +127,11 @@ try {
   // 8. a failed delivery waits for its backoff, then succeeds on the automatic retry
   const failing = afterFail.subscriptions.find((s) => s.data.name === 'Failing');
   await post({ action: 'toggle', id: failing.id, etag: failing.etag, enabled: false });
-  await post({ action: 'save', name: 'Flaky', url: `http://127.0.0.1:${port}/flaky`, events: ['return_package.signed'] });
+  const flakySave = await post({ action: 'save', name: 'Flaky', url: `http://127.0.0.1:${port}/flaky`, events: ['return_package.signed'] });
+  assert.ok(flakySave.secret);
   const flakyEmit = await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac3' } });
   const t0 = Date.now() + 1000;
-  const firstTry = await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: t0, baseDelayMs: 60000 });
+  const firstTry = await lib.dispatchWebhooks(db, ws, { masterKey: keyBytes, now: t0, baseDelayMs: 60000 });
   assert.ok(firstTry.attempted >= 1);
   assert.equal(firstTry.retrying, 1);
   const failedFlaky = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
@@ -135,13 +143,13 @@ try {
   checks++;
 
   // 9. before the backoff expires the delivery is not attempted again
-  await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: t0 + 1000, baseDelayMs: 60000 });
+  await lib.dispatchWebhooks(db, ws, { masterKey: keyBytes, now: t0 + 1000, baseDelayMs: 60000 });
   const stillWaiting = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
   assert.equal(stillWaiting.attempts, 1);
   checks++;
 
   // 10. once due, the scheduled retry reaches the receiver and succeeds
-  const retry = await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: retryAt + 1, baseDelayMs: 60000 });
+  const retry = await lib.dispatchWebhooks(db, ws, { masterKey: keyBytes, now: retryAt + 1, baseDelayMs: 60000 });
   assert.ok(retry.delivered >= 1);
   const healed = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
   assert.equal(healed.state, 'delivered');
@@ -150,7 +158,7 @@ try {
   const flakyRequests = received.filter((r) => r.url === '/flaky');
   assert.equal(flakyRequests.length, 2);
   const healedRequest = flakyRequests[1];
-  const healedSignature = await lib.verifyWebhookSignature({ key: keyBytes, body: healedRequest.body, eventId: String(healedRequest.headers['x-aeroplan-event-id'] || ''), timestamp: String(healedRequest.headers['x-aeroplan-timestamp'] || ''), signature: String(healedRequest.headers['x-aeroplan-signature'] || ''), now: Number(healedRequest.headers['x-aeroplan-timestamp']) * 1000 });
+  const healedSignature = await lib.verifyWebhookSignature({ key: lib.base64Bytes(flakySave.secret), body: healedRequest.body, eventId: String(healedRequest.headers['x-aeroplan-event-id'] || ''), timestamp: String(healedRequest.headers['x-aeroplan-timestamp'] || ''), signature: String(healedRequest.headers['x-aeroplan-signature'] || ''), now: Number(healedRequest.headers['x-aeroplan-timestamp']) * 1000 });
   assert.equal(healedSignature.valid, true, JSON.stringify(healedSignature.problems));
   checks++;
 
@@ -171,7 +179,31 @@ try {
   await post({ action: 'emit', type: 'aircraft.deleted', data: {} }, 400);
   checks++;
 
-  // 14. the scheduler entry point dispatches due deliveries with the same signing key
+  // 14. rotating a subscription replaces its secret; the old one stops verifying
+  const flakySub = (await get()).subscriptions.find((s) => s.data.name === 'Flaky');
+  const rotated = await post({ action: 'rotate', id: flakySub.id, etag: flakySub.etag });
+  assert.ok(rotated.secret);
+  assert.notEqual(rotated.secret, flakySave.secret);
+  assert.equal(rotated.secretKeyId.length, 16);
+  const rotatedList = await get();
+  const flakyListed = rotatedList.subscriptions.find((s) => s.id === flakySub.id);
+  assert.equal(flakyListed.data.secretKeyId, rotated.secretKeyId);
+  assert.equal(flakyListed.data.secretSealed, undefined);
+  assert.equal(flakyListed.data.secretConfigured, true);
+  await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac5' } });
+  const rotatedRun = await lib.dispatchWebhooks(db, ws, { masterKey: keyBytes });
+  assert.ok(rotatedRun.delivered >= 1);
+  const rotatedRequest = received.filter((r) => r.url === '/flaky').pop();
+  const rotatedSignature = String(rotatedRequest.headers['x-aeroplan-signature'] || '');
+  const rotatedTimestamp = String(rotatedRequest.headers['x-aeroplan-timestamp'] || '');
+  const rotatedEventId = String(rotatedRequest.headers['x-aeroplan-event-id'] || '');
+  const newVerdict = await lib.verifyWebhookSignature({ key: lib.base64Bytes(rotated.secret), body: rotatedRequest.body, eventId: rotatedEventId, timestamp: rotatedTimestamp, signature: rotatedSignature, now: Number(rotatedTimestamp) * 1000 });
+  assert.equal(newVerdict.valid, true, JSON.stringify(newVerdict.problems));
+  const oldVerdict = await lib.verifyWebhookSignature({ key: lib.base64Bytes(flakySave.secret), body: rotatedRequest.body, eventId: rotatedEventId, timestamp: rotatedTimestamp, signature: rotatedSignature, now: Number(rotatedTimestamp) * 1000 });
+  assert.equal(oldVerdict.valid, false);
+  checks += 3;
+
+  // 15. the scheduler entry point dispatches due deliveries with the same signing key
   const beforeFlaky = received.filter((r) => r.url === '/flaky').length;
   await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac4' } });
   const tick = await service.POST(new Request('https://test.local/api/system-service', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json', authorization: 'Bearer ' + globalThis.__env.SYSTEM_SERVICE_TOKEN, 'x-aeroplan-epoch': 'initial' }, body: JSON.stringify({ action: 'dispatch-webhooks' }) }));

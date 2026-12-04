@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T09:40:00.000Z",
+ "updatedAt": "2026-12-04T11:05:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.3 complete at software_verified (external ACARS connection tested through the ingest token endpoint); next is P2.4 explainable intelligence.",
+ "nextAction": "P2.3 complete at software_verified; webhook signing is per-subscription with sealed secrets. Next is P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2993,6 +2993,20 @@
     "No Windows/Docker target or hosted-cloud check in this round."
    ],
    "nextAction": "P2.3 is software_verified on all three slices (signed webhooks with retry, AD publication import with effectivity matching, ACARS/OOOI connection). Next: P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-per-subscription-webhook-secret-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T11:05:00.000Z",
+   "evidence": "tests/webhooks.test.mjs 16 checks; tests/webhooks.integration.mjs 17 checks (per-sub secrets, rotation, read API redaction, signature verification); npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "Webhook signing moved from one workspace-wide key to a per-subscription secret. A subscription gets a random 32-byte secret at creation (or on rotate); the secret is sealed with AES-256-GCM under the workspace master key (WEBHOOK_SIGNING_KEY, falling back to AUDIT_SEAL_KEY) and stored inside the subscription record as secretSealed, with only the derived secretKeyId exposed. Dispatch opens each subscription secret and signs with it, so deliveries to different receivers carry different signatures. The plaintext secret is returned exactly once on create/rotate; GET /api/webhooks and the subscription normalizer never return it, and a raw secret in an update payload is rejected. The Webhooks screen shows secretConfigured, displays the one-time secret with copy, and offers rotate. The scheduler entry point passes the master key only.",
+   "notPerformed": [
+    "No browser/visual check of the one-time secret banner or rotate control.",
+    "Subscriptions created before this change have no sealed secret; their deliveries are marked exhausted with “subscription secret unavailable” until the operator rotates the secret.",
+    "A restored backup needs the same master key on the restoring installation to open sealed secrets.",
+    "No automatic secret expiry or two-key overlap window during rotation; the receiver must switch to the new secret immediately."
+   ],
+   "nextAction": "P2.3 is software_verified across webhooks (per-subscription secrets with retry), AD publication import and the ACARS/OOOI connection. Next: P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

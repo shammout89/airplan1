@@ -13,6 +13,7 @@ export default function Webhooks({permissions}:{permissions:string[]}){
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
   const [modal,setModal]=useState<any>(null);
+  const [issuedSecret,setIssuedSecret]=useState<{name:string;secret:string}|null>(null);
   const [form,setForm]=useState<any>({name:'',url:'',events:[],reference:'',notes:'',enabled:true});
 
   async function load(){setLoading(true);setError('');try{const r=await apiFetch('/api/webhooks'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}catch(e:any){setError(e.message)}finally{setLoading(false)}}
@@ -31,11 +32,15 @@ export default function Webhooks({permissions}:{permissions:string[]}){
   }
   async function save(e:any){
     e.preventDefault();setBusy(true);setError('');
-    try{await post({action:'save',id:modal?.row?.id,etag:modal?.row?.etag,...form});setModal(null);await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{const j=await post({action:'save',id:modal?.row?.id,etag:modal?.row?.etag,...form});if(j.secret)setIssuedSecret({name:form.name,secret:j.secret});setModal(null);await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
   async function toggle(row:any){
     setBusy(true);setError('');
     try{await post({action:'toggle',id:row.id,etag:row.etag,enabled:row.data.enabled===false});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+  }
+  async function rotate(row:any){
+    setBusy(true);setError('');
+    try{const j=await post({action:'rotate',id:row.id,etag:row.etag});setIssuedSecret({name:row.data.name,secret:j.secret});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
   async function dispatch(){
     setBusy(true);setError('');
@@ -56,6 +61,12 @@ export default function Webhooks({permissions}:{permissions:string[]}){
       {can&&<button type="button" className="secondary" disabled={busy||!data.signingConfigured} onClick={emitTest}>{t(lang,'webhooks.test','حدث اختباري')}</button>}
       <button type="button" className="secondary" onClick={load}>{t(lang,'common.refresh','تحديث')}</button>
     </div>
+    {issuedSecret&&<div className="notice" role="status">
+      <strong>{t(lang,'webhooks.secretOnce','سر توقيع الاشتراك «{a}» — يُعرض مرة واحدة فقط؛ انسخه إلى مستقبل الأحداث الآن.',{a:issuedSecret.name})}</strong>
+      <p className="mono" style={{overflowWrap:'anywhere'}}>{issuedSecret.secret}</p>
+      <div className="opactions"><button type="button" className="secondary" onClick={()=>{void navigator.clipboard?.writeText(issuedSecret.secret)}}>{t(lang,'webhooks.copy','نسخ السر')}</button><button type="button" className="secondary" onClick={()=>setIssuedSecret(null)}>{t(lang,'webhooks.hide','إخفاء')}</button></div>
+      <small>{t(lang,'webhooks.secretHint','وقّع المستقبل بـ HMAC-SHA256 على <timestamp>.<eventId>.<body> بالمفتاح نفسه؛ لن يعرضه النظام مرة أخرى.')}</small>
+    </div>}
     {error&&!modal&&<div className="error" role="alert">{error}</div>}
     {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<>
       <div className="airgrid">{data.subscriptions.map((row:any)=><section className="panel aircard" key={row.id}>
@@ -63,7 +74,8 @@ export default function Webhooks({permissions}:{permissions:string[]}){
         <h2>{row.data.name}</h2>
         <p className="mono" style={{overflowWrap:'anywhere'}}>{row.data.url}</p>
         <p>{(row.data.events||[]).map(eventLabel).join(' · ')}</p>
-        {can&&<div className="opactions"><button type="button" className="secondary" onClick={()=>open(row)}>{t(lang,'common.edit','تعديل')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>toggle(row)}>{row.data.enabled===false?t(lang,'webhooks.enable','تفعيل'):t(lang,'webhooks.disable','تعطيل')}</button></div>}
+        <p><span className={'badge '+(row.data.secretConfigured?'ok':'overdue')}>{row.data.secretConfigured?t(lang,'webhooks.secretConfigured','سر التوقيع مهيأ'):t(lang,'webhooks.secretMissing','سر التوقيع غير مهيأ')}</span>{row.data.secretKeyId&&<small className="mono"> {row.data.secretKeyId}</small>}</p>
+        {can&&<div className="opactions"><button type="button" className="secondary" onClick={()=>open(row)}>{t(lang,'common.edit','تعديل')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>toggle(row)}>{row.data.enabled===false?t(lang,'webhooks.enable','تفعيل'):t(lang,'webhooks.disable','تعطيل')}</button><button type="button" className="secondary" disabled={busy} title={t(lang,'webhooks.rotateHint','يكسر التوقيع الحالي؛ حدّث المستقبل بالسر الجديد')} onClick={()=>rotate(row)}>{t(lang,'webhooks.rotate','تدوير السر')}</button></div>}
       </section>)}</div>
       <section className="panel">
         <div className="sectionhead"><h2>{t(lang,'webhooks.deliveries','آخر محاولات الإرسال')}</h2><span className="badge">{data.deliveries.length}</span></div>

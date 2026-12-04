@@ -19,7 +19,13 @@ export type WebhookSubscriptionData = {
   enabled: boolean;
   reference: string;
   notes: string;
+  // P2.3 — each subscription signs with its own secret. The secret is sealed with the
+  // workspace master key before it is stored, so dispatch can open it but no read API
+  // returns it; only the derived key id is exposed for diagnostics.
+  secretSealed?: string;
+  secretKeyId?: string;
 };
+const SEALED=/^v1\.[A-Za-z0-9+/]{16}\.[A-Za-z0-9+/]{20,}$/;
 
 function text(value: unknown, label: string, max: number, required = true): string {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw new Error('تحقق من ' + label);
@@ -56,6 +62,42 @@ export async function webhookKeyId(key: Uint8Array): Promise<string> {
   return (await sha256Hex(base64(key))).slice(0, 16);
 }
 
+function bytesB64(raw: string): Uint8Array {
+  return Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
+}
+
+/** A fresh per-subscription signing secret (Base64, 32 bytes). */
+export function webhookSecret(): string {
+  return base64(crypto.getRandomValues(new Uint8Array(32)));
+}
+
+/** Seal a subscription secret with the workspace master key (AES-256-GCM). */
+export async function sealWebhookSecret(masterKey: Uint8Array, secret: string): Promise<string> {
+  if (masterKey.length !== 32) throw new Error('مفتاح رئيسي لأسرار Webhook يجب أن يكون 32 بايت');
+  const key = await crypto.subtle.importKey('raw', masterKey as BufferSource, 'AES-GCM', false, ['encrypt']);
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const sealed = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(secret)));
+  return 'v1.' + base64(iv) + '.' + base64(sealed);
+}
+
+export async function openWebhookSecret(masterKey: Uint8Array, sealed: string): Promise<string> {
+  if (masterKey.length !== 32 || !SEALED.test(String(sealed))) throw new Error('سر اشتراك Webhook غير صالح');
+  const [, iv, body] = String(sealed).split('.');
+  try {
+    const key = await crypto.subtle.importKey('raw', masterKey as BufferSource, 'AES-GCM', false, ['decrypt']);
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: bytesB64(iv) as BufferSource }, key, bytesB64(body) as BufferSource);
+    return new TextDecoder().decode(plain);
+  } catch {
+    throw new Error('تعذر فك سر اشتراك Webhook؛ تحقق من المفتاح الرئيسي');
+  }
+}
+
+/** Subscription row safe for read APIs: the sealed secret never leaves the server. */
+export function publicSubscription<T extends { data?: any }>(row: T) {
+  const { secretSealed, ...rest } = (row.data || {}) as any;
+  return { ...row, data: { ...rest, secretConfigured: typeof secretSealed === 'string' && secretSealed.length > 0 } };
+}
+
 export function normalizeSubscription(raw: any, old?: any): { checks: string[]; data: WebhookSubscriptionData } {
   const name = text(raw?.name ?? old?.data?.name, 'اسم اشتراك Webhook', 120);
   const url = text(raw?.url ?? old?.data?.url, 'عنوان Webhook', 500);
@@ -70,7 +112,15 @@ export function normalizeSubscription(raw: any, old?: any): { checks: string[]; 
   const reference = text(raw?.reference ?? old?.data?.reference ?? '', 'مرجع اشتراك Webhook', 200, false);
   const notes = text(raw?.notes ?? old?.data?.notes ?? '', 'ملاحظات اشتراك Webhook', 2000, false);
   const enabled = (raw?.enabled ?? old?.data?.enabled ?? true) !== false;
-  return { checks: [], data: { name, url, events, enabled, reference, notes } };
+  if (raw?.secret != null) throw new Error('لا تُرسل سر الاشتراك في حمولة التعديل؛ استخدم إجراء تدوير السر');
+  const secretSealed = raw?.secretSealed ?? old?.data?.secretSealed;
+  if (secretSealed != null && secretSealed !== '' && !SEALED.test(String(secretSealed))) throw new Error('سر اشتراك Webhook المخزن غير صالح');
+  const secretKeyId = raw?.secretKeyId ?? old?.data?.secretKeyId;
+  if (secretKeyId != null && secretKeyId !== '' && !/^[0-9a-f]{16}$/.test(String(secretKeyId))) throw new Error('معرّف مفتاح اشتراك Webhook غير صالح');
+  const data: WebhookSubscriptionData = { name, url, events, enabled, reference, notes };
+  if (secretSealed) data.secretSealed = String(secretSealed);
+  if (secretKeyId) data.secretKeyId = String(secretKeyId);
+  return { checks: [], data };
 }
 
 // Failed deliveries are retried automatically by the scheduler; each retry waits
@@ -142,16 +192,15 @@ export async function emitWebhookEvent(db: any, scope: string, type: string, dat
   return { eventId: payload.id, queued: matching.length };
 }
 
-export async function dispatchWebhooks(db: any, scope: string, options: { key: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number; baseDelayMs?: number; maxDelayMs?: number }) {
-  const key = options.key;
-  if (key.length !== 32) throw new Error('مفتاح توقيع Webhook يجب أن يكون 32 بايت');
+export async function dispatchWebhooks(db: any, scope: string, options: { masterKey: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number; baseDelayMs?: number; maxDelayMs?: number }) {
+  const masterKey = options.masterKey;
+  if (masterKey.length !== 32) throw new Error('المفتاح الرئيسي لأسرار Webhook يجب أن يكون 32 بايت');
   const fetchImpl = options.fetchImpl || fetch;
   const limit = Math.min(100, Math.max(1, options.limit || 50));
   const now = options.now ?? Date.now();
   const candidates: any[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT 100").bind(scope).all()).results.map(decode);
   const rows = candidates.filter((d: any) => { const due = d.data?.nextAttemptAt; return !due || Date.parse(due) <= now; }).slice(0, limit);
   const result = { attempted: 0, delivered: 0, failed: 0, retrying: 0, skipped: 0, errors: [] as string[] };
-  const keyId = await webhookKeyId(key);
   for (const delivery of rows) {
     const data = delivery.data || {};
     if (Number(data.attempts || 0) >= webhookMaxAttempts) { result.skipped++; continue; }
@@ -162,8 +211,17 @@ export async function dispatchWebhooks(db: any, scope: string, options: { key: U
       await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
       result.failed++; result.errors.push(`${delivery.id}: subscription inactive`); continue;
     }
+    let secret: Uint8Array;
+    try {
+      if (!subscription.data?.secretSealed) throw new Error('الاشتراك بلا سر توقيع مخزن');
+      secret = base64Bytes(await openWebhookSecret(masterKey, String(subscription.data.secretSealed)));
+    } catch (e: any) {
+      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'سر توقيع الاشتراك غير متاح: ' + String(e?.message || ''), lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };
+      await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
+      result.failed++; result.errors.push(`${delivery.id}: subscription secret unavailable`); continue;
+    }
     const body = JSON.stringify(data.payload);
-    const signature = await signWebhook(key, Math.floor(now / 1000), String(data.eventId), body);
+    const signature = await signWebhook(secret, Math.floor(now / 1000), String(data.eventId), body);
     result.attempted++;
     let ok = false; let status = 0; let error = '';
     try {
@@ -173,7 +231,7 @@ export async function dispatchWebhooks(db: any, scope: string, options: { key: U
     } catch (e: any) { error = e?.message || 'تعذر الاتصال'; }
     const attempts = Number(data.attempts || 0) + 1;
     const exhausted = !ok && attempts >= webhookMaxAttempts;
-    const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: ok || exhausted ? null : new Date(now + webhookBackoffMs(attempts, options)).toISOString(), exhausted, keyId };
+    const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: ok || exhausted ? null : new Date(now + webhookBackoffMs(attempts, options)).toISOString(), exhausted, keyId: signature.keyId };
     await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind(ok ? 'delivered' : 'failed', JSON.stringify(next), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
     if (ok) result.delivered++;
     else { result.failed++; if (!exhausted) result.retrying++; if (error) result.errors.push(`${delivery.id}: ${error}`); }

@@ -109,7 +109,42 @@ let checks = 0;
   assert.equal(M.webhookBackoffMs(2, { baseDelayMs: 1000, maxDelayMs: 1500 }), 1500);
   checks++;
 }
-// 13. emit rejects an unknown event before touching the database
+// 13. per-subscription secret sealing: round-trip, wrong key and tamper rejection
+{
+  const master = new Uint8Array(32).fill(9);
+  const secret = M.webhookSecret();
+  assert.equal(M.base64Bytes(secret).length, 32);
+  const sealed = await M.sealWebhookSecret(master, secret);
+  assert.ok(sealed.startsWith('v1.'));
+  assert.equal(await M.openWebhookSecret(master, sealed), secret);
+  let wrong = false, tampered = false;
+  try { await M.openWebhookSecret(new Uint8Array(32).fill(8), sealed); } catch { wrong = true; }
+  const parts = sealed.split('.');
+  try { await M.openWebhookSecret(master, parts[0] + '.' + parts[1] + '.' + parts[2].slice(0, -4) + 'AAAA'); } catch { tampered = true; }
+  assert.ok(wrong && tampered);
+  checks++;
+}
+// 14. read rows never expose the sealed secret
+{
+  const row = { id: 's1', data: { name: 'Ops', url: 'https://x.example', events: ['etl.approved'], enabled: true, reference: '', notes: '', secretSealed: 'v1.a.b', secretKeyId: '0123456789abcdef' } };
+  const safe = M.publicSubscription(row);
+  assert.equal(safe.data.secretSealed, undefined);
+  assert.equal(safe.data.secretConfigured, true);
+  assert.equal(safe.data.secretKeyId, '0123456789abcdef');
+  assert.ok(!JSON.stringify(safe).includes('v1.a.b'));
+  checks++;
+}
+// 15. the subscription normalizer keeps the sealed secret and refuses a raw one
+{
+  const old = { data: { name: 'Ops', url: 'https://x.example', events: ['etl.approved'], enabled: true, reference: '', notes: '', secretSealed: 'v1.' + 'A'.repeat(16) + '.' + 'B'.repeat(24), secretKeyId: '0123456789abcdef' } };
+  const kept = M.normalizeSubscription({ ...old.data, enabled: false }, old);
+  assert.equal(kept.data.secretSealed, old.data.secretSealed);
+  let raw = false;
+  try { M.normalizeSubscription({ ...old.data, secret: 'abc' }, old); } catch { raw = true; }
+  assert.ok(raw);
+  checks++;
+}
+// 16. emit rejects an unknown event before touching the database
 {
   let threw = false;
   try { await M.emitWebhookEvent({}, 'ws', 'unknown.event', {}); } catch { threw = true; }

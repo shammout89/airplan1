@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission} from '../../../lib/access'
 import {AccessError} from '../../../lib/permissions';
 import {readWriteBody} from '../../../lib/payload';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
-import {base64Bytes,dispatchWebhooks,emitWebhookEvent,normalizeSubscription,webhookEvents,webhookMaxSubscriptions} from '../../../lib/webhooks';
+import {base64Bytes,dispatchWebhooks,emitWebhookEvent,normalizeSubscription,publicSubscription,sealWebhookSecret,webhookEvents,webhookKeyId,webhookMaxSubscriptions,webhookSecret} from '../../../lib/webhooks';
 
 export const dynamic='force-dynamic';
 
@@ -18,7 +18,7 @@ function signingKey():Uint8Array|null{
 export async function GET(){
   try{
     const a=await access(),db=env.DB!;
-    const subscriptions=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' ORDER BY updated DESC,id").bind(a.scope).all()).results.map(decode);
+    const subscriptions=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' ORDER BY updated DESC,id").bind(a.scope).all()).results.map(decode).map(publicSubscription);
     const deliveries=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' ORDER BY created DESC,id LIMIT 100").bind(a.scope).all()).results.map(decode).map((r:any)=>({id:r.id,state:r.state,type:r.data.type,subscriptionId:r.data.subscriptionId,eventId:r.data.eventId,attempts:r.data.attempts||0,lastStatus:r.data.lastStatus??null,lastError:r.data.lastError||'',occurredAt:r.data.occurredAt||r.created,deliveredAt:r.data.deliveredAt||null,lastAttemptAt:r.data.lastAttemptAt||null,nextAttemptAt:r.data.nextAttemptAt||null,exhausted:!!r.data.exhausted}));
     return Response.json({subscriptions,deliveries,events:webhookEvents,signingConfigured:!!signingKey()});
   }catch(e){return failure(e)}
@@ -41,15 +41,37 @@ export async function POST(req:Request){
         if(Number(count?.n||0)>=webhookMaxSubscriptions)throw new Error('بلغ الحد الأقصى لاشتراكات Webhook');
       }
       const valid=b.action==='toggle'?normalizeSubscription({...old.data,enabled:b.enabled!==false},old):normalizeSubscription(b,old);
+      // A subscription cannot be signed without its own secret; the master key seals it
+      // at rest and is never sent to the browser.
+      const master=signingKey();
+      if(!master)throw new Error('المفتاح الرئيسي لأسرار Webhook غير مهيأ (WEBHOOK_SIGNING_KEY)');
+      let issued='';
+      if(!valid.data.secretSealed){
+        issued=webhookSecret();
+        valid.data.secretSealed=await sealWebhookSecret(master,issued);
+        valid.data.secretKeyId=await webhookKeyId(base64Bytes(issued));
+      }
       const code=old?.code||'WH-'+crypto.randomUUID().slice(0,8);
       const state=valid.data.enabled?'active':'disabled';
       const out=await commitDomain(db,a,lock,old,'webhook_subscription',code,valid.data,state,{modified:a.userId},[],()=>[],`Webhook ${valid.data.enabled?'enable':'disable'}: ${valid.data.name}`);
-      return Response.json(out);
+      return Response.json(issued?{...out,secret:issued,secretKeyId:valid.data.secretKeyId}:out);
+    }
+    if(b.action==='rotate'){
+      const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+      const old=c.items.find((r:any)=>r.id===b.id&&r.kind==='webhook_subscription');
+      if(!old)throw new AccessError('اشتراك Webhook غير موجود',404);
+      if(b.etag!==old.etag)throw new AccessError('تغير الاشتراك؛ حدّث الصفحة',409);
+      const master=signingKey();
+      if(!master)throw new Error('المفتاح الرئيسي لأسرار Webhook غير مهيأ (WEBHOOK_SIGNING_KEY)');
+      const secret=webhookSecret();
+      const valid=normalizeSubscription({...old.data,secretSealed:await sealWebhookSecret(master,secret),secretKeyId:await webhookKeyId(base64Bytes(secret))},old);
+      const out=await commitDomain(db,a,lock,old,'webhook_subscription',old.code,valid.data,old.state,{modified:a.userId},[],()=>[],`Webhook secret rotation: ${valid.data.name}`);
+      return Response.json({...out,secret,secretKeyId:valid.data.secretKeyId});
     }
     if(b.action==='dispatch'){
       const key=signingKey();
       if(!key)throw new Error('مفتاح توقيع Webhook غير مهيأ (WEBHOOK_SIGNING_KEY)');
-      const result=await dispatchWebhooks(db,a.scope,{key});
+      const result=await dispatchWebhooks(db,a.scope,{masterKey:key});
       return Response.json({ok:true,...result});
     }
     if(b.action==='emit'){
