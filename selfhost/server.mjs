@@ -334,7 +334,8 @@ export async function startServer(options={}){
   runtime.backups=backups;
   services=new NativeServices(runtime,{...options.services,request:serviceRequest,backupHealth:()=>backups.health()});await services.reload();
   backups.start();services.start();
-  const close=async()=>{await services.stop();await backups.stop();return new Promise((resolve,reject)=>server.close(e=>{if(e){reject(e);return}db.close();resolve()}));};
+  const webhookTimer=setInterval(()=>{serviceRequest({action:'dispatch-webhooks'}).catch(()=>{/* retries are stored on the delivery; the next tick resumes them */})},30000);webhookTimer.unref();
+  const close=async()=>{clearInterval(webhookTimer);await services.stop();await backups.stop();return new Promise((resolve,reject)=>server.close(e=>{if(e){reject(e);return}db.close();resolve()}));};
   return {server,auth,backups,services,port:server.address().port,close};
 }
 

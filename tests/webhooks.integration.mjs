@@ -11,17 +11,19 @@ await mkdir('.sites-runtime', { recursive: true });
 const plugin = [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })) } }];
 await build({ stdin: { contents: `export {GET,POST} from './app/api/webhooks/route';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: '.sites-runtime/webhooks-route.mjs', bundle: true, platform: 'node', format: 'esm', plugins: plugin });
 await build({ entryPoints: ['lib/webhooks.ts'], outfile: '.sites-runtime/webhooks-lib.mjs', bundle: true, platform: 'node', format: 'esm' });
+await build({ stdin: { contents: `export {POST} from './app/api/system-service/route';`, resolveDir: process.cwd(), loader: 'ts' }, outfile: '.sites-runtime/system-service-route.mjs', bundle: true, platform: 'node', format: 'esm', plugins: plugin });
 
 const keyBytes = new Uint8Array(32).fill(7);
 const signingKey = btoa(String.fromCharCode(...keyBytes));
 const dir = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-wh-'));
 const db = new LocalDatabase(path.join(dir, 'test.sqlite'));
 const received = [];
+let flakyCalls = 0;
 const server = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
   req.on('end', () => {
-    const status = req.url === '/fail' ? 500 : 200;
+    const status = req.url === '/fail' ? 500 : req.url === '/flaky' && flakyCalls++ === 0 ? 503 : 200;
     received.push({ url: req.url, headers: req.headers, body, status });
     res.statusCode = status; res.end('ok');
   });
@@ -36,9 +38,10 @@ try {
   await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('admin', ws, 'admin@example.test', 'admin', 'admin', 'active', at, at).run();
   await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('planner', ws, 'planner@example.test', 'planner', 'planner', 'active', at, at).run();
 
-  globalThis.__env = { DB: db, WEBHOOK_SIGNING_KEY: signingKey };
+  globalThis.__env = { DB: db, WEBHOOK_SIGNING_KEY: signingKey, SYSTEM_SERVICE_TOKEN: 'synthetic-only-service-token-01234567890123456789' };
   const route = await import('../.sites-runtime/webhooks-route.mjs');
   const lib = await import('../.sites-runtime/webhooks-lib.mjs');
+  const service = await import('../.sites-runtime/system-service-route.mjs');
 
   function as(user) {
     globalThis.__headers = new Headers({ 'oai-authenticated-user-id': user, 'oai-authenticated-user-email': user + '@example.test' });
@@ -114,21 +117,68 @@ try {
   assert.equal(failed.attempts, 1);
   checks++;
 
-  // 8. disabling a subscription stops new deliveries
+  // 8. a failed delivery waits for its backoff, then succeeds on the automatic retry
+  const failing = afterFail.subscriptions.find((s) => s.data.name === 'Failing');
+  await post({ action: 'toggle', id: failing.id, etag: failing.etag, enabled: false });
+  await post({ action: 'save', name: 'Flaky', url: `http://127.0.0.1:${port}/flaky`, events: ['return_package.signed'] });
+  const flakyEmit = await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac3' } });
+  const t0 = Date.now() + 1000;
+  const firstTry = await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: t0, baseDelayMs: 60000 });
+  assert.ok(firstTry.attempted >= 1);
+  assert.equal(firstTry.retrying, 1);
+  const failedFlaky = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
+  assert.equal(failedFlaky.state, 'failed');
+  assert.equal(failedFlaky.attempts, 1);
+  assert.equal(failedFlaky.exhausted, false);
+  const retryAt = Date.parse(failedFlaky.nextAttemptAt);
+  assert.ok(retryAt >= t0 + 60000, 'next attempt must respect the backoff');
+  checks++;
+
+  // 9. before the backoff expires the delivery is not attempted again
+  await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: t0 + 1000, baseDelayMs: 60000 });
+  const stillWaiting = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
+  assert.equal(stillWaiting.attempts, 1);
+  checks++;
+
+  // 10. once due, the scheduled retry reaches the receiver and succeeds
+  const retry = await lib.dispatchWebhooks(db, ws, { key: keyBytes, now: retryAt + 1, baseDelayMs: 60000 });
+  assert.ok(retry.delivered >= 1);
+  const healed = (await get()).deliveries.find((d) => d.eventId === flakyEmit.eventId);
+  assert.equal(healed.state, 'delivered');
+  assert.equal(healed.attempts, 2);
+  assert.equal(healed.nextAttemptAt, null);
+  const flakyRequests = received.filter((r) => r.url === '/flaky');
+  assert.equal(flakyRequests.length, 2);
+  const healedRequest = flakyRequests[1];
+  const healedSignature = await lib.verifyWebhookSignature({ key: keyBytes, body: healedRequest.body, eventId: String(healedRequest.headers['x-aeroplan-event-id'] || ''), timestamp: String(healedRequest.headers['x-aeroplan-timestamp'] || ''), signature: String(healedRequest.headers['x-aeroplan-signature'] || ''), now: Number(healedRequest.headers['x-aeroplan-timestamp']) * 1000 });
+  assert.equal(healedSignature.valid, true, JSON.stringify(healedSignature.problems));
+  checks++;
+
+  // 11. disabling a subscription stops new deliveries
   const subscription = afterFail.subscriptions.find((s) => s.data.name === 'Ops');
   await post({ action: 'toggle', id: subscription.id, etag: subscription.etag, enabled: false });
   const skipped = await post({ action: 'emit', type: 'etl.approved', data: { aircraftId: 'ac2' } });
   assert.equal(skipped.queued, 0);
   checks++;
 
-  // 9. without a signing key nothing is dispatched
+  // 12. without a signing key nothing is dispatched
   delete globalThis.__env.WEBHOOK_SIGNING_KEY;
   await post({ action: 'dispatch' }, 400);
   globalThis.__env.WEBHOOK_SIGNING_KEY = signingKey;
   checks++;
 
-  // 10. unknown event types are refused
+  // 13. unknown event types are refused
   await post({ action: 'emit', type: 'aircraft.deleted', data: {} }, 400);
+  checks++;
+
+  // 14. the scheduler entry point dispatches due deliveries with the same signing key
+  const beforeFlaky = received.filter((r) => r.url === '/flaky').length;
+  await post({ action: 'emit', type: 'return_package.signed', data: { aircraftId: 'ac4' } });
+  const tick = await service.POST(new Request('https://test.local/api/system-service', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json', authorization: 'Bearer ' + globalThis.__env.SYSTEM_SERVICE_TOKEN, 'x-aeroplan-epoch': 'initial' }, body: JSON.stringify({ action: 'dispatch-webhooks' }) }));
+  const tickBody = await tick.json();
+  assert.equal(tick.status, 200, JSON.stringify(tickBody));
+  assert.ok(tickBody.delivered >= 1);
+  assert.equal(received.filter((r) => r.url === '/flaky').length, beforeFlaky + 1);
   checks++;
 
   console.log(`${checks} webhook integration checks passed.`);

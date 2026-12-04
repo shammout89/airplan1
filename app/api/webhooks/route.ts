@@ -19,7 +19,7 @@ export async function GET(){
   try{
     const a=await access(),db=env.DB!;
     const subscriptions=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' ORDER BY updated DESC,id").bind(a.scope).all()).results.map(decode);
-    const deliveries=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' ORDER BY created DESC,id LIMIT 100").bind(a.scope).all()).results.map(decode).map((r:any)=>({id:r.id,state:r.state,type:r.data.type,subscriptionId:r.data.subscriptionId,eventId:r.data.eventId,attempts:r.data.attempts||0,lastStatus:r.data.lastStatus??null,lastError:r.data.lastError||'',occurredAt:r.data.occurredAt||r.created,deliveredAt:r.data.deliveredAt||null}));
+    const deliveries=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' ORDER BY created DESC,id LIMIT 100").bind(a.scope).all()).results.map(decode).map((r:any)=>({id:r.id,state:r.state,type:r.data.type,subscriptionId:r.data.subscriptionId,eventId:r.data.eventId,attempts:r.data.attempts||0,lastStatus:r.data.lastStatus??null,lastError:r.data.lastError||'',occurredAt:r.data.occurredAt||r.created,deliveredAt:r.data.deliveredAt||null,lastAttemptAt:r.data.lastAttemptAt||null,nextAttemptAt:r.data.nextAttemptAt||null,exhausted:!!r.data.exhausted}));
     return Response.json({subscriptions,deliveries,events:webhookEvents,signingConfigured:!!signingKey()});
   }catch(e){return failure(e)}
 }

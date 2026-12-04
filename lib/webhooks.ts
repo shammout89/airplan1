@@ -7,6 +7,8 @@ export type WebhookEventType = (typeof webhookEvents)[number];
 
 export const webhookMaxSubscriptions = 20;
 export const webhookMaxAttempts = 5;
+export const webhookRetryBaseMs = 30_000;
+export const webhookRetryMaxMs = 3_600_000;
 export const webhookToleranceSeconds = 300;
 export const webhookMaxPayloadChars = 64000;
 
@@ -71,6 +73,15 @@ export function normalizeSubscription(raw: any, old?: any): { checks: string[]; 
   return { checks: [], data: { name, url, events, enabled, reference, notes } };
 }
 
+// Failed deliveries are retried automatically by the scheduler; each retry waits
+// longer than the previous one, capped at one hour.
+export function webhookBackoffMs(attempts: number, options: { baseDelayMs?: number; maxDelayMs?: number } = {}) {
+  const base = Math.max(1000, options.baseDelayMs ?? webhookRetryBaseMs);
+  const max = Math.max(base, options.maxDelayMs ?? webhookRetryMaxMs);
+  const step = Math.max(1, Math.floor(attempts));
+  return Math.min(max, base * 2 ** (step - 1));
+}
+
 export function webhookHeaders(input: { timestamp: string; signature: string; keyId: string; type: string; eventId: string }) {
   return {
     'Content-Type': 'application/json',
@@ -125,20 +136,21 @@ export async function emitWebhookEvent(db: any, scope: string, type: string, dat
   for (const subscription of matching) {
     await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .bind(crypto.randomUUID(), scope, 'webhook_delivery', 'WHD-' + crypto.randomUUID().slice(0, 8), 'pending',
-        JSON.stringify({ subscriptionId: subscription.id, eventId: payload.id, type, payload, occurredAt: at, attempts: 0, lastStatus: null, lastError: '', deliveredAt: null }),
+        JSON.stringify({ subscriptionId: subscription.id, eventId: payload.id, type, payload, occurredAt: at, attempts: 0, lastStatus: null, lastError: '', deliveredAt: null, lastAttemptAt: null, nextAttemptAt: at, exhausted: false }),
         crypto.randomUUID(), 'system', at, at).run();
   }
   return { eventId: payload.id, queued: matching.length };
 }
 
-export async function dispatchWebhooks(db: any, scope: string, options: { key: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number }) {
+export async function dispatchWebhooks(db: any, scope: string, options: { key: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number; baseDelayMs?: number; maxDelayMs?: number }) {
   const key = options.key;
   if (key.length !== 32) throw new Error('مفتاح توقيع Webhook يجب أن يكون 32 بايت');
   const fetchImpl = options.fetchImpl || fetch;
   const limit = Math.min(100, Math.max(1, options.limit || 50));
   const now = options.now ?? Date.now();
-  const rows: any[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT ?").bind(scope, limit).all()).results.map(decode);
-  const result = { attempted: 0, delivered: 0, failed: 0, skipped: 0, errors: [] as string[] };
+  const candidates: any[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT 100").bind(scope).all()).results.map(decode);
+  const rows = candidates.filter((d: any) => { const due = d.data?.nextAttemptAt; return !due || Date.parse(due) <= now; }).slice(0, limit);
+  const result = { attempted: 0, delivered: 0, failed: 0, retrying: 0, skipped: 0, errors: [] as string[] };
   const keyId = await webhookKeyId(key);
   for (const delivery of rows) {
     const data = delivery.data || {};
@@ -146,7 +158,7 @@ export async function dispatchWebhooks(db: any, scope: string, options: { key: U
     const subscriptionRow: any = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first();
     const subscription = subscriptionRow ? decode(subscriptionRow) : null;
     if (!subscription || subscription.state !== 'active' || !(subscription.data?.events || []).includes(data.type)) {
-      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'الاشتراك غير مفعّل أو لا يغطي الحدث' };
+      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'الاشتراك غير مفعّل أو لا يغطي الحدث', lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };
       await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
       result.failed++; result.errors.push(`${delivery.id}: subscription inactive`); continue;
     }
@@ -160,10 +172,11 @@ export async function dispatchWebhooks(db: any, scope: string, options: { key: U
       if (!ok) error = 'HTTP ' + status;
     } catch (e: any) { error = e?.message || 'تعذر الاتصال'; }
     const attempts = Number(data.attempts || 0) + 1;
-    const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, keyId };
+    const exhausted = !ok && attempts >= webhookMaxAttempts;
+    const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: ok || exhausted ? null : new Date(now + webhookBackoffMs(attempts, options)).toISOString(), exhausted, keyId };
     await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind(ok ? 'delivered' : 'failed', JSON.stringify(next), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
     if (ok) result.delivered++;
-    else { result.failed++; if (error) result.errors.push(`${delivery.id}: ${error}`); }
+    else { result.failed++; if (!exhausted) result.retrying++; if (error) result.errors.push(`${delivery.id}: ${error}`); }
   }
   return result;
 }

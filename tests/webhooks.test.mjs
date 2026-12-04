@@ -100,7 +100,16 @@ let checks = 0;
   assert.ok(threw);
   checks++;
 }
-// 12. emit rejects an unknown event before touching the database
+// 12. backoff doubles per attempt and is capped at one hour
+{
+  assert.equal(M.webhookBackoffMs(1), 30000);
+  assert.equal(M.webhookBackoffMs(2), 60000);
+  assert.equal(M.webhookBackoffMs(3), 120000);
+  assert.equal(M.webhookBackoffMs(20), M.webhookRetryMaxMs);
+  assert.equal(M.webhookBackoffMs(2, { baseDelayMs: 1000, maxDelayMs: 1500 }), 1500);
+  checks++;
+}
+// 13. emit rejects an unknown event before touching the database
 {
   let threw = false;
   try { await M.emitWebhookEvent({}, 'ws', 'unknown.event', {}); } catch { threw = true; }

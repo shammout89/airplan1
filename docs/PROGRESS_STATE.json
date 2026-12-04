@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.62.0",
- "updatedAt": "2026-12-04T06:30:00.000Z",
+ "updatedAt": "2026-12-04T07:10:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -861,7 +861,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.3 first slice (signed outbound webhooks) is software_verified; remaining P2.3 items are AD publication import with automatic effectivity matching and a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
+ "nextAction": "P2.3 signed webhooks now retry automatically with backoff in selfhost; remaining P2.3 items are AD publication import with automatic effectivity matching and a real ACARS/OOOI connection, then P2.4 explainable intelligence.",
  "checkpoints": [
   {
    "id": "release-0.61.0-lease-settlement",
@@ -2951,6 +2951,19 @@
     "Remaining P2.3 items: real ACARS/OOOI integration and AD publication import with automatic effectivity matching."
    ],
    "nextAction": "P2.3 remaining: AD publication import with automatic effectivity matching and real ACARS/OOOI connection; then P2.4 explainable intelligence."
+  },
+  {
+   "id": "tier2-p2-3-webhook-retry-scheduler-2026-12-04",
+   "status": "software_verified",
+   "at": "2026-12-04T07:10:00.000Z",
+   "evidence": "tests/webhooks.test.mjs 13 checks; tests/webhooks.integration.mjs 14 checks including fail-then-success backoff; selfhost/http.test.mjs 313 checks; npx tsc --noEmit exit 0; npm run build exit 0",
+   "delivered": "Automatic retry/backoff for failed webhook deliveries. Each failure stores lastAttemptAt and a nextAttemptAt computed as 30s * 2^(attempts-1), capped at one hour; dispatch only attempts rows whose nextAttemptAt is due, so a manual dispatch cannot bypass the backoff. After 5 attempts a delivery is marked exhausted and stops. The selfhost server runs a 30-second scheduler that calls a token-authenticated dispatch-webhooks action on the internal system-service route, so pending deliveries and due retries are sent without a user request; the Webhooks screen shows the next attempt time, a retrying badge and the exhausted state.",
+   "notPerformed": [
+    "No Cloudflare Workers Cron Trigger: the automatic tick is the selfhost interval, and the system-service route requires the selfhost SYSTEM_SERVICE_TOKEN.",
+    "No browser/visual check of the new next-attempt column.",
+    "Exhausted deliveries stay as failed rows; there is no manual replay button."
+   ],
+   "nextAction": "P2.3 remaining: AD publication import with automatic effectivity matching and a real ACARS/OOOI connection; then P2.4 explainable intelligence."
   }
  ],
  "lastRecovery": {

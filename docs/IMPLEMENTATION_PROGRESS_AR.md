@@ -2139,3 +2139,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - الأدلة: `node tests/webhooks.test.mjs` (12)، `node tests/webhooks.integration.mjs` (10 مع مستقبل HTTP محلي حقيقي وبصمة متحققة)، `node tests/etl.integration.mjs` (15)، `node tests/return-package.integration.mjs` (14)، `node selfhost/full-backup.test.mjs` (35)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
 - المفتاح: `WEBHOOK_SIGNING_KEY` (Base64 لـ32 بايت) أو `AUDIT_SEAL_KEY` كبديل؛ بلا مفتاح تُسجَّل الأحداث ولا تُرسل.
 - محدودية: لا فحص بصري/Windows، ولا مستقبل خارجي حقيقي أو ACARS/OOOI، ولا مفتاح لكل اشتراك، ولا مجدول إعادة محاولة تلقائي (الإرسال عند الطلب). المتبقي في P2.3: استيراد منشورات AD بمطابقة انطباق تلقائية وربط ACARS/OOOI حقيقي.
+
+## Tier 2 — P2.3: إعادة محاولة تلقائية بتأخير متزايد (backoff) — 2026-12-04
+- كل إرسال فاشل يسجّل `lastAttemptAt` و`nextAttemptAt` = 30 ثانية × 2^(رقم المحاولة−1) بحد أقصى ساعة؛ لا يُعاد الإرسال قبل استحقاق الموعد، حتى عند الإرسال اليدوي.
+- بعد 5 محاولات تُعلَّم الحزمة `exhausted` وتتوقف؛ وتُظهر الشاشة وقت المحاولة التالية وشارة «سيُعاد تلقائيًا» وحالة استنفاد المحاولات.
+- المجدول: خادم selfhost ينفّذ كل 30 ثانية إجراء `dispatch-webhooks` عبر مسار الخدمة الداخلي الموثّق برمز `SYSTEM_SERVICE_TOKEN`، فيُرسل المعلّق والمستحق دون طلب مستخدم. أُضيف `WEBHOOK_SIGNING_KEY`/`AUDIT_SEAL_KEY` إلى بيئة selfhost.
+- الأدلة: `node tests/webhooks.test.mjs` (13)، `node tests/webhooks.integration.mjs` (14: فشل 503 ثم نجاح بعد انقضاء التأخير، مع التحقق أن الإرسال المبكر لا يُعاد، وبصمة الطلب الناجح متحققة، ونقطة جدولة الخدمة الداخلية)، `node selfhost/http.test.mjs` (313)، `npx tsc --noEmit` exit 0، `npm run build` exit 0.
+- محدودية: لا Cron Trigger على Cloudflare Workers (المجدول جزء من selfhost)؛ لا زر إعادة إرسال يدوي للحزم المستنفدة؛ لا فحص بصري للعمود الجديد.
