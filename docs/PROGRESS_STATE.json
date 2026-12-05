@@ -21,7 +21,9 @@
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
   "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
-  "Browser, keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only.",
+  "Keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only. Browser visual checks exist only for the screens recorded in docs/proof (including the Fleet add-aircraft screen on 2026-12-05); no other screen was visually inspected.",
+  "At a 390px viewport the application shell header overflows horizontally (main > header scrollWidth 403 vs clientWidth 375; the .user block starts at x=-28, clipping the search area); observed 2026-12-05 on the Fleet screen, not fixed. The add-aircraft modal itself fits (351px wide, single column, no visible field overflow)."
+  ,
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
   "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
@@ -3088,6 +3090,28 @@
    "limitations": [
     "No browser/visual check; DOM test pre-existing failure unchanged."
    ]
+  },
+  {
+   "id": "fleet-add-aircraft-screen-visual-2026-12-05",
+   "status": "visual_and_storage_verified",
+   "at": "2026-12-05T09:30:00.000Z",
+   "evidence": "selfhost server 127.0.0.1:8095 (data/ local runtime, owner admin@aeroplan.test) in Chromium preview; docs/proof/add-aircraft-visual-2026-12-05.png, add-aircraft-bottom-2026-12-05.png, add-aircraft-mobile-390-2026-12-05.png, fleet-aircraft-list-2026-12-05.png, fleet-mobile-390-2026-12-05.png; node tests/aircraft-form-save.integration.mjs -> 43 checks passed; SQLite row read back from data/aeroplan.sqlite",
+   "commandsExecuted": [
+    "AEROPLAN_TEST_STORAGE=local node tests/aircraft-form-save.integration.mjs -> 43 mounted full-page checks passed (draft save, activation with all five dropdowns, duplicate/validation errors, pending-write buttons)",
+    "Browser: sign in as owner, Fleet -> Add aircraft, screenshot 1440x900 (top and bottom after full scroll), 390x844 (modal)",
+    "Browser: typed registration SYN-VIS-1205, MSN SYN-VIS-MSN, FH 120.5, FC 60, counter reference 2026-12-05T08:00Z, source SYN VIS SOURCE -> click Save draft -> toast 'تم حفظ التغييرات في قاعدة البيانات'",
+    "SQLite read-back: records row name SYN-VIS-1205, msn SYN-VIS-MSN, hours 120.5, cycles 60, counterAsOf 2026-12-05T08:00:00.000Z, counterSource 'SYN VIS SOURCE', profileStatus draft",
+    "Reload: the aircraft card SYN-VIS-1205 persists in the Fleet list with 120.5 FH / 60 FC"
+   ],
+   "delivered": "The Fleet 'Add aircraft' screen was exercised in a real browser, not only in jsdom. The modal renders in RTL with 29 visible fields (identity, the five catalog dropdowns, MSN/ICAO, dates, service and total FH/FC counters, counter reference/source, source-document upload, operator/owner/base/MTOW, fleet status, notes and the confirmation checkbox); the sticky footer does not cover the last field at full scroll (last field bottom 775 = footer top 775); at 390px the modal is 351px wide, single column, with no visible field overflow (only the 1px hidden combobox inputs sit outside). Saving a draft through the UI persisted the typed values to SQLite and the card survived a page reload. A fresh console log after reload showed no errors on the app page (earlier CSP messages came from the selfhost login page, whose strict script-src 'self' blocks its inline handlers - documented pre-existing issue).",
+   "notPerformed": [
+    "No planning activation through the UI: the reference catalogs in this local data set are empty (/api/aircraft-references returns 0 items), so manufacturer/family/variant/country/authority have no options; all five dropdown selections plus activation remain covered only by tests/aircraft-form-save.integration.mjs with reference fixtures.",
+    "Keyboard-only, screen-reader and rendered-contrast checks of the modal were not performed.",
+    "Mobile shell header overflow at 390px (main > header 403 vs 375, .user block starts at x=-28) observed and left unchanged; it is shell CSS, not the modal.",
+    "Test aircraft SYN-VIS-1205 remains in the local dev data set (data/aeroplan.sqlite) as evidence; the Docker installation was not touched.",
+    "No real company data, no sign-off, finalClosure unchanged."
+   ],
+   "nextAction": "Fill the reference catalogs through Settings > aircraft references, then repeat one activation through the UI; decide whether to fix the 390px shell header overflow; continue screen-by-screen visual checks."
   }
  ],
  "lastRecovery": {
