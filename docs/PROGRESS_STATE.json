@@ -3112,6 +3112,30 @@
     "No real company data, no sign-off, finalClosure unchanged."
    ],
    "nextAction": "Fill the reference catalogs through Settings > aircraft references, then repeat one activation through the UI; decide whether to fix the 390px shell header overflow; continue screen-by-screen visual checks."
+  },
+  {
+   "id": "aircraft-modal-dialog-keyboard-2026-12-05",
+   "status": "software_verified",
+   "at": "2026-12-05T11:10:00.000Z",
+   "evidence": "app/page.tsx (modal focus/Escape/Tab handling); tests/aircraft-form-save.integration.mjs 46 checks; npx tsc --noEmit exit 0; npm run build:docker exit 0; Chromium preview on 127.0.0.1:8095",
+   "delivered": "The shared entity dialog used by the Fleet add-aircraft screen (and the task/custom-field forms that share it) now behaves as a modal dialog: on open the section receives focus (tabIndex -1), Tab from the last control wraps to the first and Shift+Tab from the first wraps to the last instead of moving into the sidebar behind the overlay, Escape closes the dialog (skipped while a combobox listbox is open, while saving, or when the event was already handled), and closing returns focus to the control that opened it. Before this, focus escaped to the sidebar on Tab and Escape did nothing.",
+   "results": {
+    "typescript": "passed",
+    "productionBuild": "passed",
+    "aircraftFormChecks": 46,
+    "browserChecks": [
+     "open via keyboard: document.activeElement === .modal section",
+     "Tab from the cancel button wraps to the close button inside the modal (offsetParent filter, 36 focusables)",
+     "Shift+Tab from the close button wraps to the cancel button",
+     "Escape closes the modal and returns focus to the 'إضافة طائرة' trigger"
+    ]
+   },
+   "notPerformed": [
+    "The combobox-open Escape branch was not exercised in the browser because the reference catalogs in the local data set are empty; the guard checks for a visible [role=listbox] before closing.",
+    "Focus trapping is covered only by browser interaction; the jsdom test asserts the dialog focus and Escape close, but jsdom has no layout so the Tab wrap cannot be asserted there.",
+    "The 390px shell header overflow and the empty reference catalogs remain open; no real company data or sign-off."
+   ],
+   "nextAction": "Fill the reference catalogs and repeat one activation through the UI; fix the 390px shell header overflow if mobile use is in scope."
   }
  ],
  "lastRecovery": {
