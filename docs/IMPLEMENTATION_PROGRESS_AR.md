@@ -2405,3 +2405,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **لم يُنفّذ:** فرع Escape أثناء قائمة اختيار مفتوحة (قوائم البيانات الأساسية فارغة محليًا)، ولا فحص قارئ شاشة، ولا تباين محسوب.
 - **ما زال مفتوحًا:** تجاوز رأس التطبيق أفقيًا في عرض 390px (CSS للهيكل)، والحاجة إلى تعبئة القوائم المرجعية قبل تفعيل التخطيط من الواجهة.
 - **finalClosure:** false.
+
+## 2026-12-06 — إصلاح تجاوز رأس التطبيق أفقيًا في عرض 390px (0.69.x)
+
+- **العيب المرصود (2026-12-05):** في عرض 390px يتجاوز رأس التطبيق (`main > header`) أفقيًا (scrollWidth 403 مقابل clientWidth 375، وكتلة `.user` تبدأ عند x=-28 فيُقتطع شريط البحث). CSS للهيكل العام (app/globals.css)، وليس نافذة الطائرة (التي تناسب 351px بعمود واحد).
+- **الإصلاح (app/globals.css):**
+  - قاعدة `.crumb`: `min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:100%` (اقتطاع النص الطويل بدل دفع التخطيط).
+  - قاعدة `.user`: `flex-wrap:wrap; min-width:0` (التفاف عناصر الرأس بدل تجاوزها).
+  - في `@media(max-width:760px)`: `header{height:auto;min-height:55px;padding:0 12px;flex-wrap:wrap;gap:8px}` (ارتفاع مرن) و`.global-search-trigger kbd{display:none}` (إخفاء اختصار لوحة المفاتيح على الشاشات الضيقة لتوفير المساحة).
+- **التحقق:** `npx tsc --noEmit` = 0؛ `npm run check:tokens` نجح؛ `npm run check:a11y` نجح (0 مخالفة). لا فحص متصفح/بكسل في هذه البيئة؛ يبقى finalClosure false.
+- **الخطوة التالية:** إعادة فحص بصرية على 390px عند توفر متصفح/هدف Windows، ثم مواصلة البنود (a11y، P3، قبول تشغيلي).

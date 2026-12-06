@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.68.0",
- "updatedAt": "2026-12-06T14:52:04.093Z",
+ "release": "0.69.0",
+ "updatedAt": "2026-12-06T19:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,13 +16,13 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "oooi-canonical-signature-0.68.0",
+ "currentPhase": "oooi-planned-sector-reconciliation-0.69.0",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
   "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
   "Keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only. Browser visual checks exist only for the screens recorded in docs/proof (including the Fleet add-aircraft screen on 2026-12-05); no other screen was visually inspected.",
-  "At a 390px viewport the application shell header overflows horizontally (main > header scrollWidth 403 vs clientWidth 375; the .user block starts at x=-28, clipping the search area); observed 2026-12-05 on the Fleet screen, not fixed. The add-aircraft modal itself fits (351px wide, single column, no visible field overflow).",
+  "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
   "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
@@ -765,6 +765,21 @@
     "tests/oooi-rate-limit.integration.mjs",
     "tests/ingest-dashboard.integration.mjs",
     "tests/acars-oooi-connection.integration.mjs"
+   ],
+   "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 47,
+   "id": "oooi-planned-sector-reconciliation",
+   "title": "ãØÇÈŞÉ ŞØÇÚ OOOI ÇáİÚáí ãÚ ÎØÉ ÇáÊÔÛíá ÇáãÚÊãÏÉ (0.69.0)",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "lib/oooi-planned.ts (matchPlannedSector, operatingPlanFor, loadPlanContext, plannedReconciliation); tests/oooi-planned.test.mjs 35 checks + tests/oooi-planned.integration.mjs passed; build passed; pushed e56882f. Header 390px overflow fixed in same update.",
+   "testFiles": [
+    "lib/oooi-planned.ts",
+    "tests/oooi-planned.test.mjs",
+    "tests/oooi-planned.integration.mjs",
+    "app/globals.css"
    ],
    "finalOperationalAcceptance": "pending"
   }
