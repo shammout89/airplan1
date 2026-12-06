@@ -5,6 +5,7 @@ import {normalizeOooiEvents,oooiMessageFromEvent,type OooiEvent} from '../../../
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {loadAliases,mapOooiBody} from '../../../../lib/oooi-aliases';
+import {loadPlanContext,operatingPlanFor,matchPlannedSector,plannedReconciliation,type PlannedMatch} from '../../../../lib/oooi-planned';
 import {canonical,sha256} from '../../../../lib/backup-format';
 
 export const dynamic = 'force-dynamic';
@@ -34,6 +35,8 @@ type Result = {
   missing?: readonly string[]; times?: Partial<Record<(typeof PHASES)[number], string>>;
   airborneMinutes?: number | null; journalState?: string | null;
   flightId: string | null; eventId: string | null; error: string;
+  // 0.69.0 — the approved operating plan reference and signed OUT/IN deviation.
+  planned?: PlannedMatch | null;
 };
 
 async function eventFor(db: Db, workspace: string, externalId: string, hash: string) {
@@ -249,6 +252,17 @@ export async function POST(req: Request) {
       if (event && ['ready', 'failed'].includes(event.state)) retryable.push(event.id);
     }
     if (retryable.length) await commitIntegration(env.DB, SOURCE, retryable);
+    // Reconciliation is computed from the plan that exists now; the flight, its counters
+    // and the journal row are never rewritten to make the plan agree with the report.
+    const plans = await loadPlanContext(db, integrationScope);
+    const plannedOf = (message: Message): PlannedMatch | null => matchPlannedSector(operatingPlanFor(plans, message.payload.registration), {
+      registration: message.payload.registration,
+      reference: message.payload.flight.reference,
+      from: message.payload.flight.from,
+      to: message.payload.flight.to,
+      departure: message.payload.flight.departure,
+      durationMinutes: message.payload.flight.durationMinutes,
+    });
     for (const entry of received) {
       const event = await eventFor(db, integrationScope, entry.message.externalId, entry.hash);
       if (!event) {
@@ -266,6 +280,7 @@ export async function POST(req: Request) {
         flightId: data.applied?.id || null,
         eventId: event.id,
         error: event.state === 'applied' || state === 'duplicate' ? '' : String(data.error || ''),
+        planned: plannedOf(entry.message),
       };
       if (entry.code && ['applied', 'duplicate'].includes(state)) await closePartial(db, entry.code, data.applied?.id || '', now);
     }
@@ -273,6 +288,7 @@ export async function POST(req: Request) {
       if (!results[index]) results[index] = {externalId: '', reference: '', state: 'invalid', flightId: null, eventId: null, error: 'لم تُعالج الرسالة'};
     }
     const count = (state: string) => results.filter(r => r && r.state === state).length;
+    const settled = results.filter((r): r is Result => !!r && ['applied', 'duplicate'].includes(String(r.state)));
     return Response.json({
       requestId,
       received: results.length,
@@ -284,6 +300,7 @@ export async function POST(req: Request) {
       pending: count('ready'),
       recorded: count('recorded'),
       mapped: prepared.mapped,
+      reconciliation: plannedReconciliation(settled.map(r => ({planned: r.planned})), plans.byAircraft.size),
       messages: results,
     });
   } catch (error) {

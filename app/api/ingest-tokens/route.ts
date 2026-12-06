@@ -9,6 +9,7 @@ import {normalizeOooiEvents,normalizeOooiMessage,oooiMessageFromEvent} from '../
 import {aliasCode,loadAliases,mapOooiBody,normalizeAlias} from '../../../lib/oooi-aliases';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../lib/acars-ingest';
 import {aircraftPlanningBlock} from '../../../lib/aircraft';
+import {loadPlanContext,operatingPlanFor,matchPlannedSector,plannedReconciliation,type PlannedMatch} from '../../../lib/oooi-planned';
 
 export const dynamic = 'force-dynamic';
 
@@ -85,6 +86,34 @@ async function ingestStatus(db: Db, workspace: string) {
       updated: row.updated,
     };
   });
+  // 0.69.0 — each applied sector is reconciled with the approved operating plan, so the
+  // screen shows a planned reference and a signed deviation instead of only a state.
+  const plans = await loadPlanContext(db, workspace);
+  const matchOf = (event: IngestEvent): PlannedMatch | null => {
+    const flight = event.data.payload?.flight;
+    if (!flight) return null;
+    return matchPlannedSector(operatingPlanFor(plans, event.data.payload?.registration), {
+      registration: event.data.payload?.registration,
+      reference: flight.reference,
+      from: flight.from,
+      to: flight.to,
+      departure: flight.departure,
+      durationMinutes: flight.durationMinutes,
+    });
+  };
+  const windowedApplied = windowed.filter(event => event.state === 'applied');
+  const reconciliation = plannedReconciliation(windowedApplied.map(event => ({planned: matchOf(event)})), plans.byAircraft.size);
+  const unplannedSectors = windowedApplied.map(event => ({event, planned: matchOf(event)}))
+    .filter(entry => entry.planned?.state === 'unplanned')
+    .slice(0, 5)
+    .map(entry => ({
+      reference: String(entry.event.data.payload?.flight?.reference || entry.event.data.externalId || ''),
+      registration: String(entry.event.data.payload?.registration || ''),
+      from: String(entry.event.data.payload?.flight?.from || ''),
+      to: String(entry.event.data.payload?.flight?.to || ''),
+      out: String(entry.event.data.payload?.flight?.departure || ''),
+      reason: entry.planned?.reason || '',
+    }));
   const applied = count('applied');
   return {
     windowHours: 24,
@@ -100,6 +129,7 @@ async function ingestStatus(db: Db, workspace: string) {
     reasons: [...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([error, n]) => ({error, count: n})),
     tokens,
     partials,
+    reconciliation: {...reconciliation, unplannedSectors},
     messages: events.slice(0, 20).map(event => ({
       eventId: event.id,
       state: event.state,
@@ -116,6 +146,7 @@ async function ingestStatus(db: Db, workspace: string) {
       flightId: event.data.applied?.id || null,
       tokenLabel: event.data.tokenLabel || '',
       error: event.data.error || '',
+      planned: matchOf(event),
     })),
   };
 }
@@ -166,6 +197,18 @@ export async function POST(req: Request) {
         return Response.json({ok: false, format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi', error: error instanceof Error ? error.message : 'عينة غير صالحة'});
       }
       const lang = body.lang === 'en' ? 'en' : 'ar';
+      // The validator answers the same reconciliation the live route reports, still
+      // writing nothing: an operator can see the planned reference and deviation before
+      // pointing a gateway at the endpoint.
+      const plans = await loadPlanContext(env.DB!, integrationScope);
+      const plannedOf = (message: ReturnType<typeof normalizeOooiMessage>): PlannedMatch | null => matchPlannedSector(operatingPlanFor(plans, message.payload.registration), {
+        registration: message.payload.registration,
+        reference: message.payload.flight.reference,
+        from: message.payload.flight.from,
+        to: message.payload.flight.to,
+        departure: message.payload.flight.departure,
+        durationMinutes: message.payload.flight.durationMinutes,
+      });
       const fleet: {registration: string; found: boolean; ready: boolean; reason: string; aircraftId?: string; fleetStatus?: string; counterConfirmed?: boolean}[] = [];
       for (const {registration} of entries) {
         const planeRow = await env.DB!.prepare("SELECT id,data FROM records WHERE owner=? AND kind='aircraft' AND upper(json_extract(data,'$.name'))=?").bind(integrationScope, registration).first() as {id: string; data: string} | null;
@@ -179,6 +222,7 @@ export async function POST(req: Request) {
         format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi',
         writes: 0,
         mapped: prepared.mapped,
+        reconciliation: plannedReconciliation(entries.filter(entry => entry.message).map(entry => ({planned: plannedOf(entry.message!)})), plans.byAircraft.size),
         // A partial sample validates against the same contract and reports which phases
         // are still missing; nothing is written for it either.
         messages: entries.map(({message, event}) => message ? {
@@ -197,6 +241,7 @@ export async function POST(req: Request) {
           confirmOpening: message.payload.confirmOpening,
           state: 'complete',
           missing: [],
+          planned: plannedOf(message),
         } : {
           externalId: event!.externalId || event!.sectorKey,
           reference: event!.reference || event!.sectorKey,
@@ -208,6 +253,7 @@ export async function POST(req: Request) {
           times: event!.times,
           state: 'partial',
           missing: event!.missing,
+          planned: null,
         }),
         fleet,
       });

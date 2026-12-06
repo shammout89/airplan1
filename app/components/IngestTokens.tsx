@@ -23,14 +23,17 @@ const STATE_TONE: Record<string, string> = {applied: 'ok', ready: 'unknown', con
 const STATE_TEXT: Record<string, string> = {applied: 'مُرحّل', ready: 'بانتظار الترحيل', conflict: 'تعارض مصدر', invalid: 'بيانات غير صالحة', failed: 'تعذر الترحيل'};
 
 type Token = {id: string; label: string; created_by?: string | null; created: string; last_used_at?: string | null; revoked_at?: string | null; expires_at?: string | null; require_signature?: number | null};
-type IngestMessage = {eventId: string; state: string; updated: string; receivedAt: string; externalId: string; reference: string; registration: string; flightNumber: string; from: string; to: string; out: string; airborneMinutes: number | null; flightId: string | null; tokenLabel: string; error: string};
+type Planned = {state: 'matched' | 'unplanned' | 'no_plan'; verdict: 'on_time' | 'deviation' | 'unplanned' | 'no_plan'; planId: string; planCode: string; reference: string; plannedDeparture: string; plannedArrival: string; from: string; to: string; outDeviationMinutes: number | null; inDeviationMinutes: number | null; routeMismatch: boolean; reason: string};
+type UnplannedSector = {reference: string; registration: string; from: string; to: string; out: string; reason: string};
+type Reconciliation = {planAvailable: boolean; evaluated: number; matched: number; onTime: number; deviation: number; unplanned: number; noPlan: number; averageOutDeviationMinutes: number | null; worstDeviation: {reference: string; minutes: number} | null; unplannedSectors: UnplannedSector[]};
+type IngestMessage = {eventId: string; state: string; updated: string; receivedAt: string; externalId: string; reference: string; registration: string; flightNumber: string; from: string; to: string; out: string; airborneMinutes: number | null; flightId: string | null; tokenLabel: string; error: string; planned?: Planned | null};
 type Summary = {received: number; applied: number; pending: number; failed: number; conflict: number; invalid: number; successRate: number | null};
 type Alias = {id: string; kind: 'registration' | 'station'; from: string; to: string; note: string; created: string; createdBy: string};
 type PartialSector = {sectorKey: string; registration: string; flightNumber: string; from: string; to: string; out: string; off: string; on: string; in: string; missing: string[]; tokenLabel: string; updated: string};
-type Status = {windowHours: number; summary: Summary; reasons: {error: string; count: number}[]; tokens: Record<string, number>; partials: PartialSector[]; messages: IngestMessage[]};
-type Normalized = {externalId: string; sectorKey?: string; registration: string; flightNumber: string; from: string; to: string; out?: string; in?: string; airborneMinutes?: number; blockMinutes?: number; state?: string; missing?: string[]; times?: Record<string, string | undefined>};
+type Status = {windowHours: number; summary: Summary; reasons: {error: string; count: number}[]; tokens: Record<string, number>; partials: PartialSector[]; reconciliation?: Reconciliation; messages: IngestMessage[]};
+type Normalized = {externalId: string; sectorKey?: string; registration: string; flightNumber: string; from: string; to: string; out?: string; in?: string; airborneMinutes?: number; blockMinutes?: number; state?: string; missing?: string[]; times?: Record<string, string | undefined>; planned?: Planned | null};
 type FleetCheck = {registration: string; found: boolean; ready: boolean; reason: string};
-type Validation = {ok: boolean; error?: string; format?: string; messages?: Normalized[]; fleet?: FleetCheck[]; mapped?: {kind: string; from: string; to: string}[]};
+type Validation = {ok: boolean; error?: string; format?: string; messages?: Normalized[]; fleet?: FleetCheck[]; mapped?: {kind: string; from: string; to: string}[]; reconciliation?: Reconciliation};
 type TokenList = {error?: string; tokens?: Token[]; aliases?: Alias[]; status?: Status | null; statusError?: string};
 
 export default function IngestTokens(){
@@ -55,6 +58,15 @@ export default function IngestTokens(){
   const endpoint=(base||'')+'/api/ingest/oooi';
   const stateName=(state:string)=>t(lang,'ingest.state.'+state,STATE_TEXT[state]||state);
   const message=(e:unknown)=>e instanceof Error?e.message:String(e);
+  // A signed deviation in minutes: +12 means the aircraft left twelve minutes late.
+  const signedMin=(value:number|null|undefined)=>{if(value==null)return '';return (value>0?'+':'')+value+' min'};
+  const ON_TIME_MINUTES=15;
+  const plannedCell=(p:Planned|null|undefined)=>{
+    if(!p)return <span>—</span>;
+    if(p.state==='matched')return <><span className={'badge '+(p.verdict==='on_time'?'ok':'soon')}>{p.verdict==='on_time'?t(lang,'ingest.matchOnTime','On time'):t(lang,'ingest.matchDeviation','Deviation')}</span><small className="mono" dir="ltr">{p.reference} {signedMin(p.outDeviationMinutes)}{p.inDeviationMinutes!=null?' / '+signedMin(p.inDeviationMinutes):''}</small></>;
+    if(p.state==='unplanned')return <><span className="badge overdue">{t(lang,'ingest.matchUnplanned','Not planned')}</span>{p.reason?<small>{p.reason}</small>:null}</>;
+    return <><span className="badge unknown">{t(lang,'ingest.matchNoPlan','No plan')}</span></>;
+  };
 
   async function load(){
     const r=await apiFetch('/api/ingest-tokens'),j=await r.json() as TokenList;
@@ -145,12 +157,25 @@ export default function IngestTokens(){
       </>}
     </section>
 
-    {status&&<section className="panel modulepanel">
-      <div className="sectionhead"><h3>{t(lang,'ingest.messages','آخر رسائل الاستقبال')}</h3><Link className="link" href="/?section=fleet&tab=usage">{t(lang,'ingest.openFlights','الرحلات والاستخدام')}</Link></div>
-      {status.messages.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.time','الاستلام')}</th><th>{t(lang,'ingest.aircraftRoute','الطائرة / القطاع')}</th><th>{t(lang,'ingest.times','OUT / الطيران')}</th><th>{t(lang,'ingest.state','الحالة')}</th><th>{t(lang,'ingest.reason','السبب')}</th><th></th></tr></thead><tbody>{status.messages.map(m=><tr key={m.eventId}>
+          {status&&status.reconciliation&&status.reconciliation.evaluated>0&&<section className="panel modulepanel">
+        <div className="sectionhead"><h3>{t(lang,'ingest.reconcile','Planned-sector reconciliation')}</h3><span className={'badge '+(status.reconciliation.deviation||status.reconciliation.unplanned?'soon':'ok')}>{status.reconciliation.matched} / {status.reconciliation.evaluated}</span></div>
+        <p className="hint">{t(lang,'ingest.reconcileHint','Each applied sector is compared with the approved operating sector plan. On time means OUT and IN are within {a} minutes of the planned departure and arrival; a deviation is reported, never written into the flight or the plan.',{a:String(ON_TIME_MINUTES)})}</p>
+        <section className="stats">{[['onTime',status.reconciliation.onTime,'المطابقة في الوقت'],['deviation',status.reconciliation.deviation,'انحراف'],['unplanned',status.reconciliation.unplanned,'غير مخططة'],['noPlan',status.reconciliation.noPlan,'بلا خطة']].map(([key,value,fallback])=><div className="stat" key={String(key)}><div>{t(lang,'ingest.'+String(key),String(fallback))}</div><strong>{String(value)}</strong></div>)}</section>
+        {status.reconciliation.averageOutDeviationMinutes!=null&&<p className="hint">{t(lang,'ingest.averageDeviation','Average OUT deviation')}: <span className="mono" dir="ltr">{signedMin(status.reconciliation.averageOutDeviationMinutes)}</span>{status.reconciliation.worstDeviation?<> · {t(lang,'ingest.worstDeviation','Worst')}: <span className="mono" dir="ltr">{status.reconciliation.worstDeviation.reference} {signedMin(status.reconciliation.worstDeviation.minutes)}</span></>:null}</p>}
+        {status.reconciliation.unplannedSectors.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.reference','Reference')}</th><th>{t(lang,'ingest.aircraftRoute','الطائرة / القطاع')}</th><th>{t(lang,'ingest.times','OUT / الطيران')}</th></tr></thead><tbody>{status.reconciliation.unplannedSectors.map(u=><tr key={u.reference+u.out}>
+          <td className="mono" dir="ltr">{u.reference||'—'}</td>
+          <td><strong className="mono">{u.registration||'—'}</strong><small>{u.from&&u.to?u.from+' → '+u.to:''}</small></td>
+          <td className="mono">{u.out?u.out.slice(11,16):'—'}</td>
+        </tr>)}</tbody></table></div>:null}
+      </section>}
+
+      {status&&<section className="panel modulepanel">
+        <div className="sectionhead"><h3>{t(lang,'ingest.messages','آخر رسائل الاستقبال')}</h3><Link className="link" href="/?section=fleet&tab=usage">{t(lang,'ingest.openFlights','الرحلات والاستخدام')}</Link></div>
+      {status.messages.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.time','الاستلام')}</th><th>{t(lang,'ingest.aircraftRoute','الطائرة / القطاع')}</th><th>{t(lang,'ingest.times','OUT / الطيران')}</th><th>{t(lang,'ingest.planMatch','المطابقة المخططة')}</th><th>{t(lang,'ingest.state','الحالة')}</th><th>{t(lang,'ingest.reason','السبب')}</th><th></th></tr></thead><tbody>{status.messages.map(m=><tr key={m.eventId}>
         <td>{String(m.receivedAt||m.updated||'').slice(0,16).replace('T',' ')}<small>{m.tokenLabel}</small></td>
         <td><strong className="mono">{m.registration||'—'}</strong><small>{m.flightNumber||m.reference||m.externalId}</small><small>{m.from&&m.to?m.from+' → '+m.to:''}</small></td>
         <td className="mono">{m.out?m.out.slice(11,16):'—'}{m.airborneMinutes!=null?' / '+m.airborneMinutes+' min':''}</td>
+        <td>{plannedCell(m.planned)}</td>
         <td><span className={'badge '+(STATE_TONE[m.state]||'unknown')}>{stateName(m.state)}</span></td>
         <td>{m.error||'—'}</td>
         <td><div className="opactions" style={{margin:0}}>
@@ -181,9 +206,10 @@ export default function IngestTokens(){
         {!validation.ok?<p className="error">{t(lang,'ingest.checkFailed','العينة مرفوضة')}: {validation.error}</p>:<>
           <p className="notice">{t(lang,'ingest.checkPassed','العينة مطابقة للعقد. الصيغة: {a} · لا كتابة.',{a:String(validation.format)})}</p>
           {(validation.mapped||[]).map((m,i)=><p className="hint" key={m.kind+m.from+i}>{t(lang,'ingest.aliasApplied','Mapped')}: <span className="mono" dir="ltr">{m.from} → {m.to}</span></p>)}
+          {validation.reconciliation&&validation.reconciliation.evaluated>0?<p className="hint">{t(lang,'ingest.planPreview','Planned plan')}: <span className="mono" dir="ltr">{validation.reconciliation.matched} / {validation.reconciliation.evaluated} · ±{ON_TIME_MINUTES} min</span></p>:null}
           {(validation.messages||[]).map((m,i)=><p className="hint" key={(m.externalId||m.sectorKey||'')+i}>{m.state==='partial'
             ? <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {t(lang,'ingest.recorded','Recorded')}: {(['out','off','on','in'] as const).filter(k=>m.times?.[k]).join(', ')||'—'} · {t(lang,'ingest.missing','Missing')}: {(m.missing||[]).join(', ')||'—'}</span>
-            : <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {String(m.out||'').slice(11,16)}/{String(m.in||'').slice(11,16)} · {m.airborneMinutes} min</span>}</p>)}
+            : <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {String(m.out||'').slice(11,16)}/{String(m.in||'').slice(11,16)} · {m.airborneMinutes} min{m.planned?.state==='matched'?' · '+m.planned.reference+' '+signedMin(m.planned.outDeviationMinutes):m.planned?.state==='unplanned'?' · '+t(lang,'ingest.matchUnplanned','Not planned'):m.planned?.state==='no_plan'?' · '+t(lang,'ingest.matchNoPlan','No plan'):''}</span>}</p>)}
           {(validation.fleet||[]).map(f=><p className={f.ready?'hint':'error'} key={f.registration}><strong>{f.registration}</strong>: {f.found?(f.ready?t(lang,'ingest.aircraftReady','جاهزة للترحيل'):t(lang,'ingest.aircraftBlocked','غير جاهزة للترحيل')+' — '+f.reason):t(lang,'ingest.aircraftMissing','التسجيل غير موجود في الأسطول')}</p>)}
         </>}
       </div>}
