@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.63.0",
- "updatedAt": "2026-12-06T13:20:00.000Z",
+ "release": "0.64.0",
+ "updatedAt": "2026-12-06T13:48:20.408Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,14 +16,13 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "ingest-dashboard-0.63.0",
+ "currentPhase": "oooi-partial-0.64.0",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
   "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
   "Keyboard, screen-reader and rendered-contrast checks have not been performed in this environment; the design-token and accessibility gates are static source rules only. Browser visual checks exist only for the screens recorded in docs/proof (including the Fleet add-aircraft screen on 2026-12-05); no other screen was visually inspected.",
-  "At a 390px viewport the application shell header overflows horizontally (main > header scrollWidth 403 vs clientWidth 375; the .user block starts at x=-28, clipping the search area); observed 2026-12-05 on the Fleet screen, not fixed. The add-aircraft modal itself fits (351px wide, single column, no visible field overflow)."
-  ,
+  "At a 390px viewport the application shell header overflows horizontally (main > header scrollWidth 403 vs clientWidth 375; the .user block starts at x=-28, clipping the search area); observed 2026-12-05 on the Fleet screen, not fixed. The add-aircraft modal itself fits (351px wide, single column, no visible field overflow).",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
   "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
@@ -675,6 +674,22 @@
     "tests/settings-reference-tabs.test.mjs"
    ],
    "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 42,
+   "id": "oooi-partial",
+   "title": "استقبال OOOI الجزئي: تجميع OUT/OFF/ON/IN لكل قطاع بتراكم آمن وترحيل واحد عند الاكتمال",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "49 فحص تكامل جديد (tests/oooi-partial.integration.mjs) مع 47/56/40/27 للعقد والاستقبال واللوحة وACARS، tsc وبناء إنتاجي ناجحان، ونشر 0.64.0 على الحاوية مع تحقق partial بلا كتابة",
+   "testFiles": [
+    "tests/oooi-partial.integration.mjs",
+    "tests/oooi.test.mjs",
+    "tests/oooi-ingest.integration.mjs",
+    "tests/ingest-dashboard.integration.mjs",
+    "tests/acars-oooi-connection.integration.mjs"
+   ],
+   "finalOperationalAcceptance": "pending"
   }
  ],
  "pending": [
@@ -879,7 +894,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "P2.1 offline eTL outbox is software_verified. Synthetic sample dataset available via selfhost/seed-sample-data.mjs (test/demo only). Remaining: browser/offline-session check on a real workshop tablet, external acceptance (P2.2 lessor package, P2.3 runbook), then P3.",
+ "nextAction": "OOOI partial ingestion is software_verified. Remaining in package 2: registration/station alias maps and scheduled-sector matching; then package 3 (mandatory signatures, token expiry, rate limit).",
  "checkpoints": [
   {
    "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3219,6 +3234,21 @@
     "The 390px shell header overflow and the empty reference catalogs remain open; no real company data or sign-off."
    ],
    "nextAction": "Fill the reference catalogs and repeat one activation through the UI; fix the 390px shell header overflow if mobile use is in scope."
+  },
+  {
+   "id": "oooi-partial-0.64.0-2026-12-06",
+   "status": "software_verified",
+   "at": "2026-12-06T13:48:20.408Z",
+   "evidence": "node tests/oooi-partial.integration.mjs -> 49 checks; node tests/oooi.test.mjs 47; oooi-ingest 56; ingest-dashboard 40; acars-oooi-connection 27; npx tsc --noEmit exit 0; npm run build exit 0; docker image aeroplan:0.64.0 built and container healthy; http://localhost:8080/healthz -> version 0.64.0 fingerprint d4afafc242582c8868a324ea79043f37585254577d8eb2d4f1e379aea49792e4; POST /api/ingest-tokens validate with a partial OUT on the deployed build -> state partial, missing off/on/in, writes 0, fleet JY-RAA not ready (draft); browser on localhost:8080/?section=settings&settings=ingest shows Version 0.64.0, the Open partial OOOI sectors panel and the sectorKey/partial contract rows with no console errors after clearing the cached PWA bundle",
+   "delivered": "The canonical OOOI contract accepts any non-empty subset of OUT/OFF/ON/IN as one report. Reports accumulate in an extension_items row of kind oooi_partial keyed by sectorKey (default registration|flight|route|date) with compare-and-set updates, identical phase replay is idempotent, a different time for the same phase or different sector identity is a conflict that is not written, and the sector posts exactly one flight through postActualFlight when the fourth phase arrives. A complete message for a sector with an open OUT reconciles instead of posting twice; the row closes with flightId after posting. The settings screen lists open partial sectors with recorded/missing phases, the sample validator reports partial/missing without writing, and validateSnapshot understands the new kind so backups restore.",
+   "notPerformed": [
+    "No real ACARS provider or flight-ops gateway was available; every report is synthetic. Partial reports inside the acars.v1 envelope remain rejected by design.",
+    "Concurrent report races were exercised only by the compare-and-set guard in sequential tests; no parallel writers were run against D1 in a Cloudflare deployment.",
+    "The deployed Docker install was checked for rendering and read-only validation only; no test token was created and no partial sector or flight was written to the owner workspace.",
+    "lint:gate remains red on the pre-existing baseline and test:i18n still fails on ETL/Operations/Assemblies; neither was touched in this package.",
+    "No operational acceptance or sign-off; finalClosure stays false."
+   ],
+   "nextAction": "Package 2 remaining: aircraft/station alias maps and scheduled-sector matching (registration PTR - JO vs JY-RAR is the live example), then package 3 (mandatory signatures, token expiry, rate limit)."
   }
  ],
  "lastRecovery": {

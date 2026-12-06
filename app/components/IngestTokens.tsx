@@ -25,8 +25,9 @@ const STATE_TEXT: Record<string, string> = {applied: 'مُرحّل', ready: 'ب�
 type Token = {id: string; label: string; created_by?: string | null; created: string; last_used_at?: string | null; revoked_at?: string | null};
 type IngestMessage = {eventId: string; state: string; updated: string; receivedAt: string; externalId: string; reference: string; registration: string; flightNumber: string; from: string; to: string; out: string; airborneMinutes: number | null; flightId: string | null; tokenLabel: string; error: string};
 type Summary = {received: number; applied: number; pending: number; failed: number; conflict: number; invalid: number; successRate: number | null};
-type Status = {windowHours: number; summary: Summary; reasons: {error: string; count: number}[]; tokens: Record<string, number>; messages: IngestMessage[]};
-type Normalized = {externalId: string; registration: string; flightNumber: string; from: string; to: string; out: string; in: string; airborneMinutes: number; blockMinutes: number};
+type PartialSector = {sectorKey: string; registration: string; flightNumber: string; from: string; to: string; out: string; off: string; on: string; in: string; missing: string[]; tokenLabel: string; updated: string};
+type Status = {windowHours: number; summary: Summary; reasons: {error: string; count: number}[]; tokens: Record<string, number>; partials: PartialSector[]; messages: IngestMessage[]};
+type Normalized = {externalId: string; sectorKey?: string; registration: string; flightNumber: string; from: string; to: string; out?: string; in?: string; airborneMinutes?: number; blockMinutes?: number; state?: string; missing?: string[]; times?: Record<string, string | undefined>};
 type FleetCheck = {registration: string; found: boolean; ready: boolean; reason: string};
 type Validation = {ok: boolean; error?: string; format?: string; messages?: Normalized[]; fleet?: FleetCheck[]};
 type TokenList = {error?: string; tokens?: Token[]; status?: Status | null; statusError?: string};
@@ -138,6 +139,17 @@ export default function IngestTokens(){
       </tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.noMessages','لم تُستقبل رسالة بعد.')}</p>}
     </section>}
 
+    {status&&<section className="panel modulepanel">
+      <div className="sectionhead"><h3>{t(lang,'ingest.partials','Open partial OOOI sectors')}</h3><span className={'badge '+(status.partials.length?'soon':'ok')}>{status.partials.length}</span></div>
+      <p className="hint">{t(lang,'ingest.partialsHint','OUT, OFF, ON and IN may arrive as separate reports. No flight is posted and no counter moves until all four times are known; an identical phase is idempotent and a different time for the same phase is a conflict.')}</p>
+      {status.partials.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.aircraftRoute','Aircraft / sector')}</th><th>{t(lang,'ingest.recorded','Recorded')}</th><th>{t(lang,'ingest.missing','Missing')}</th><th>{t(lang,'ingest.updated','Updated')}</th></tr></thead><tbody>{status.partials.map(p=><tr key={p.sectorKey}>
+        <td><strong className="mono">{p.registration||'—'}</strong><small>{p.flightNumber} {p.from}→{p.to}</small></td>
+        <td className="mono">{(['out','off','on','in'] as const).filter(k=>p[k]).map(k=>k.toUpperCase()+' '+p[k].slice(11,16)).join(' · ')||'—'}</td>
+        <td className="mono">{p.missing.map(k=>k.toUpperCase()).join(', ')||'—'}</td>
+        <td>{p.updated.slice(0,16).replace('T',' ')}{p.tokenLabel?<small>{p.tokenLabel}</small>:null}</td>
+      </tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.noPartials','No partial sector is open.')}</p>}
+    </section>}
+
     <section className="panel modulepanel">
       <h3>{t(lang,'ingest.check','اختبار العقد قبل ربط البوابة')}</h3>
       <p className="hint">{t(lang,'ingest.checkDesc','يُحلَّل جسم الرسالة بالمُطابِق نفسه الذي يستخدمه المسار، وتُفحص الطائرة والتأهيل للترحيل. لا يُكتب شيء: لا سطر في الدفتر ولا رحلة.')}</p>
@@ -146,7 +158,9 @@ export default function IngestTokens(){
       {validation&&<div role="status">
         {!validation.ok?<p className="error">{t(lang,'ingest.checkFailed','العينة مرفوضة')}: {validation.error}</p>:<>
           <p className="notice">{t(lang,'ingest.checkPassed','العينة مطابقة للعقد. الصيغة: {a} · لا كتابة.',{a:String(validation.format)})}</p>
-          {(validation.messages||[]).map(m=><p className="hint" key={m.externalId}><span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {m.out.slice(11,16)}/{m.in.slice(11,16)} · {m.airborneMinutes} min</span></p>)}
+          {(validation.messages||[]).map((m,i)=><p className="hint" key={(m.externalId||m.sectorKey||'')+i}>{m.state==='partial'
+            ? <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {t(lang,'ingest.recorded','Recorded')}: {(['out','off','on','in'] as const).filter(k=>m.times?.[k]).join(', ')||'—'} · {t(lang,'ingest.missing','Missing')}: {(m.missing||[]).join(', ')||'—'}</span>
+            : <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {String(m.out||'').slice(11,16)}/{String(m.in||'').slice(11,16)} · {m.airborneMinutes} min</span>}</p>)}
           {(validation.fleet||[]).map(f=><p className={f.ready?'hint':'error'} key={f.registration}><strong>{f.registration}</strong>: {f.found?(f.ready?t(lang,'ingest.aircraftReady','جاهزة للترحيل'):t(lang,'ingest.aircraftBlocked','غير جاهزة للترحيل')+' — '+f.reason):t(lang,'ingest.aircraftMissing','التسجيل غير موجود في الأسطول')}</p>)}
         </>}
       </div>}
@@ -185,6 +199,8 @@ export default function IngestTokens(){
           <tr><td className="mono">registration</td><td>{t(lang,'ingest.ruleRegistration','إلزامي — كما في بطاقة الطائرة، ولا يقبل التسجيل النائب')}</td></tr>
           <tr><td className="mono">flightNumber / from / to</td><td>{t(lang,'ingest.ruleSector','إلزامية — رقم الرحلة حتى 30 حرفًا، ومحطتان مختلفتان')}</td></tr>
           <tr><td className="mono">out / off / on / in</td><td>{t(lang,'ingest.ruleTimes','UTC بصيغة YYYY-MM-DDTHH:mm:ss.sssZ وبالترتيب OUT ≤ OFF ≤ ON ≤ IN')}</td></tr>
+          <tr><td className="mono">partial reports</td><td>{t(lang,'ingest.rulePartial','A report may carry any subset of the four times (OUT ≤ OFF ≤ ON ≤ IN among those present); the sector posts only when all four are known')}</td></tr>
+          <tr><td className="mono">sectorKey</td><td>{t(lang,'ingest.ruleSectorKey','Optional for full messages — ties split reports of one sector together; default is registration, flight, route and date')}</td></tr>
           <tr><td className="mono">externalId / reference</td><td>{t(lang,'ingest.ruleIdentity','اختيارية — هوية ثابتة تمنع التكرار؛ ومرجع القطاع المُرحّل')}</td></tr>
           <tr><td className="mono">cycles</td><td>{t(lang,'ingest.ruleCycles','اختياري — عدد صحيح 1–100، والافتراضي دورة لكل قطاع')}</td></tr>
           <tr><td className="mono">confirmOpening / openingAsOf</td><td>{t(lang,'ingest.ruleOpening','لازمان لأول قطاع على سجل عدادات غير مفتوح، ويُرسلان داخل الرسالة نفسها')}</td></tr>
@@ -206,7 +222,7 @@ export default function IngestTokens(){
 
     <section className="panel modulepanel">
       <h3>{t(lang,'ingest.howProcessed','كيف تُعالج الرسالة')}</h3>
-      <ol className="hint"><li>{t(lang,'ingest.step1','تُخزَّن الرسالة في دفتر استقبال غير قابل للتعديل ببصمة محتواها.')}</li><li>{t(lang,'ingest.step2','تكرار الرسالة نفسها لا يكرر الرحلة؛ ويُعدّ نجاحًا.')}</li><li>{t(lang,'ingest.step3','نفس الهوية ببيانات مختلفة = تعارض يتطلب تصحيحًا معتمدًا، لا استبدالًا صامتًا.')}</li><li>{t(lang,'ingest.step4','أي رفض من قواعد الطائرة (أعطال، MEL، تسلسل عدادات، صيانة أو تخزين) يُسجل كفشل بسبب ظاهر في هذه الشاشة، ويمكن إعادة ترحيله بعد المعالجة.')}</li></ol>
+      <ol className="hint"><li>{t(lang,'ingest.step1','تُخزَّن الرسالة في دفتر استقبال غير قابل للتعديل ببصمة محتواها.')}</li><li>{t(lang,'ingest.step2','تكرار الرسالة نفسها لا يكرر الرحلة؛ ويُعدّ نجاحًا.')}</li><li>{t(lang,'ingest.step3','نفس الهوية ببيانات مختلفة = تعارض يتطلب تصحيحًا معتمدًا، لا استبدالًا صامتًا.')}</li><li>{t(lang,'ingest.step4','أي رفض من قواعد الطائرة (أعطال، MEL، تسلسل عدادات، صيانة أو تخزين) يُسجل كفشل بسبب ظاهر في هذه الشاشة، ويمكن إعادة ترحيله بعد المعالجة.')}</li><li>{t(lang,'ingest.step5','يجوز أن تصل الأوقات الأربعة كتقارير منفصلة بمفتاح قطاع واحد؛ تُدمج بأمان وتُرحّل مرة واحدة عند اكتمال آخر مرحلة.')}</li></ol>
     </section>
   </div>;
 }

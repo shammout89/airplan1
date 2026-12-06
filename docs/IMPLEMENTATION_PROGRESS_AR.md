@@ -1,4 +1,20 @@
-# سجل تقدم AeroPlan 0.63.0 — مراقبة استقبال OOOI داخل الإعدادات
+# سجل تقدم AeroPlan 0.64.0 — استقبال OOOI الجزئي بتراكم القطاع
+
+## 2026-12-06 — الحزمة الثانية: استقبال OOOI الجزئي (0.64.0)
+
+- **الطلب:** «الخطوه التالية» بعد نشر 0.63.0؛ نُفِّذ أول بند من الحزمة الثانية المقترحة: قبول تقارير OUT/OFF/ON/IN المنفصلة بدل رفض القطاع الناقص.
+- **العقد (`lib/oooi.ts`):** `normalizeOooiEvent` يقبل أي مجموعة غير فارغة من الأوقات الأربعة، ويفحص الترتيب بين الموجود منها فقط، ويضيف `sectorKey` (افتراضيًا `التسجيل|الرحلة|المسار|تاريخ أول وقت`). `normalizeOooiMessage` بقي صارمًا للمسارات التي تتطلب قطاعًا كاملًا (ACARS)، و`oooiMessageFromEvent` يبني رسالة الترحيل الواحدة فقط عند اكتمال الأربعة.
+- **التجميع (`app/api/ingest/oooi/route.ts`):** تقارير القطاع تُدمج في صف `extension_items` من نوع `oooi_partial` بمفتاح `sectorKey`، بتحديث compare-and-set على `etag` يمنع فقدان مرحلة عند تزامن تقريرين. المرحلة المكررة بقيمة مطابقة آمنة؛ وقت مختلف للمرحلة نفسها أو اختلاف التسجيل/الرحلة/المحطات/الهوية = `conflict` لا يُكتب. رسالة كاملة تصل لقطاع فيه OUT مفتوح تُدمج ولا تُرحّل مرتين، ويُغلق الصف مع `flightId` بعد نجاح الترحيل.
+- **الاستجابة:** `recorded` و`missing` للتقرير الجزئي، وبقية الحالات كما هي، مع `recorded` في ملخص العدادات.
+- **الواجهة:** قسم «قطاعات OOOI الجزئية المفتوحة» في تبويب الإعدادات (القطاع، الأوقات المسجلة، الناقصة، الرمز، آخر تحديث)، وتوسيع بطاقة المُحقّق لتعرض `partial` والأوقات الناقصة بلا كتابة، وتحديث جدول العقد وخطوات المعالجة وقاموس الرفض (صف `acars.v1` فقط).
+- **النسخ الاحتياطي (`lib/backup-format.ts`):** نوع `oooi_partial` صار معروفًا في `validateSnapshot` (حالة open/closed، وجود وقت واحد على الأقل، صلاحية الأوقات، و`flightId` عند الإغلاق)، فلا تُرفض نسخة تحمل قطاعًا مفتوحًا.
+- **لم يُمَس:** ظرف `acars.v1` يبقى يرفض البرقيات الجزئية (لا مفتاح قطاع موثوق في البرقية)؛ وُثِّق البديل الكنسي في `docs/OOOI_INGEST_0_47_0_AR.md` و`docs/ACARS_OOOI_CONNECTION_0_63_0_AR.md`.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `node tests/oooi-partial.integration.mjs` → **49 فحصًا** على SQLite حقيقي (تراكم المراحل، تكرار آمن، ترحيل واحد عند IN، دمج الرسالة الكاملة، حفظ التعارض، ظهور القطاع المفتوح، ودعم المُحقّق)؛ وبقيت `tests/oooi.test.mjs` **47** و`tests/oooi-ingest.integration.mjs` **56** و`tests/ingest-dashboard.integration.mjs` **40** و`tests/acars-oooi-connection.integration.mjs` **27** خضراء؛ `npx tsc --noEmit` نظيف؛ `npm run build` ناجح؛ `check:consistency` يقرأ 0.64.0؛ `check:api-spec` 109 عمليات/60 مسارًا؛ `check:tokens` ناجح. ESLint على الملفات المعدّلة يعرض أخطاء `no-explicit-any` قائمة في `lib/backup-format.ts` و`lib/oooi.ts` (الأخير كان يستخدم `any` أصلًا للمدخلات الخارجية) — بوابة `lint:gate` حمراء مسبقًا ولم تُعدَّل.
+- **النشر:** نسخت الملفات المعدّلة إلى `C:\Users\Administrator\Downloads\airplan1-main`، بُنيت `aeroplan:0.64.0`، ثم `docker compose up -d`؛ `http://localhost:8080/healthz` أعاد `{"status":"ok","version":"0.64.0","buildFingerprint":"d4afafc2…"}` والحاوية سليمة.
+- **فحص المتصفح على المنشور:** بعد إلغاء عامل الخدمة وحذف الكاش (قدَّم 0.63.0 المخزَّنة كما في الجولة السابقة)، ظهر «Version 0.64.0» وقسم «Open partial OOOI sectors» («No partial sector is open.») وصفوف `sectorKey`/`partial reports` في العقد. ثم نُفِّذ `validate` لجسم جزئي (`JY-RAA · RJ100 · AMM→DXB · out only`) من الصفحة نفسها: `ok: true`، `state: partial`، `missing: [off,on,in]`، `writes: 0`، وحكم الأسطول «draft… not ready». لا أخطاء console.
+- **الحدود:** لا بوابة ACARS حقيقية؛ تزامن التقريرين مضمون بـcompare-and-set لكن لم يُختبر بتوازٍ فعلي على D1 السحابي؛ لم يُنشأ رمز اختبار ولم تُكتب رحلة/قطاع في مساحة المالك على Docker؛ `lint:gate` و`test:i18n` أحمران مسبقًا؛ لا قبول تشغيلي و`finalClosure` باقٍ false.
+
+---
 
 ## 2026-12-06 — الحزمة الأولى لتطوير تبويب استقبال OOOI (0.63.0)
 

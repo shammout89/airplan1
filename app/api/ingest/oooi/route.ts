@@ -1,11 +1,10 @@
 import {env} from 'cloudflare:workers';
 import {AccessError} from '../../../../lib/permissions';
 import {authenticateIngest,verifyIngestSignature} from '../../../../lib/ingest-auth';
-import {normalizeOooiBatch} from '../../../../lib/oooi';
+import {normalizeOooiEvents,oooiMessageFromEvent,type OooiEvent} from '../../../../lib/oooi';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {canonical,sha256} from '../../../../lib/backup-format';
-
 
 export const dynamic = 'force-dynamic';
 
@@ -16,11 +15,152 @@ export const dynamic = 'force-dynamic';
 // review screen are identical. A flight that the aircraft's own rules reject (defect
 // or MEL restrictions, counter gaps, maintenance status) is journaled as failed with
 // the server's reason; it is never acknowledged automatically.
+//
+// 0.64.0 — the canonical contract also accepts partial reports (OUT, OFF, ON, IN sent
+// separately). They accumulate in a workspace extension row per sector key and the
+// flight is staged once, when the fourth time arrives, so postActualFlight still sees
+// one complete sector and counters never move on half a report.
 const SOURCE = 'oooi';
+const PHASES = ['out', 'off', 'on', 'in'] as const;
 
-async function eventFor(db: any, workspace: string, externalId: string, hash: string) {
+type Statement = {bind(...values: unknown[]): Statement; first(): Promise<unknown>; run(): Promise<unknown>};
+type Db = {prepare(sql: string): Statement};
+type Message = ReturnType<typeof oooiMessageFromEvent>;
+type PartialRow = {id: string; state: string; data: string; etag: string};
+type MergeResult = {code: string; state: 'recorded' | 'conflict' | 'duplicate' | 'complete'; event?: OooiEvent; message?: Message; error?: string};
+type Result = {
+  externalId: string; reference: string; sectorKey?: string; state: string;
+  missing?: readonly string[]; times?: Partial<Record<(typeof PHASES)[number], string>>;
+  airborneMinutes?: number | null; journalState?: string | null;
+  flightId: string | null; eventId: string | null; error: string;
+};
+
+async function eventFor(db: Db, workspace: string, externalId: string, hash: string) {
   const code = await sha256(SOURCE + '|operations|' + externalId + '|' + hash);
-  return await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='integration_event' AND code=?").bind(workspace, code).first();
+  return await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='integration_event' AND code=?").bind(workspace, code).first() as {id: string; state: string; data: string} | null;
+}
+
+function partialCode(sectorKey: string) {
+  return sha256('oooi_partial|' + sectorKey);
+}
+
+async function partialRow(db: Db, code: string) {
+  return await db.prepare("SELECT id,state,data,etag FROM extension_items WHERE workspace_id=? AND kind='oooi_partial' AND code=? LIMIT 1").bind(integrationScope, code).first() as PartialRow | null;
+}
+
+function eventFromData(data: Record<string, unknown>): OooiEvent {
+  const times = (data.times || {}) as Partial<Record<(typeof PHASES)[number], string>>;
+  const missing = PHASES.filter(phase => !times[phase]);
+  return {
+    sectorKey: String(data.sectorKey || ''),
+    externalId: String(data.externalId || ''),
+    registration: String(data.registration || ''),
+    flightNumber: String(data.flightNumber || ''),
+    from: String(data.from || ''),
+    to: String(data.to || ''),
+    times: {...times},
+    complete: missing.length === 0,
+    missing: [...missing],
+    reference: String(data.reference || ''),
+    cycles: Number(data.cycles || 1),
+    notes: String(data.notes || ''),
+    confirmOpening: data.confirmOpening === true,
+    openingAsOf: String(data.openingAsOf || ''),
+  };
+}
+
+// One report joins the sector it belongs to. Identical phases are idempotent, a phase
+// replayed with a different time is a conflict the operator must resolve at the
+// source, and the sector key is what keeps OUT/OFF/ON/IN together across requests.
+async function mergePartial(db: Db, event: OooiEvent, meta: Record<string, unknown>, now: string): Promise<MergeResult> {
+  const code = await partialCode(event.sectorKey);
+  const row = await partialRow(db, code);
+  if (!row) {
+    const data = {
+      ...meta,
+      sectorKey: event.sectorKey,
+      registration: event.registration,
+      flightNumber: event.flightNumber,
+      from: event.from,
+      to: event.to,
+      times: {...event.times},
+      externalId: event.externalId,
+      reference: event.reference,
+      cycles: event.cycles,
+      notes: event.notes,
+      confirmOpening: event.confirmOpening,
+      openingAsOf: event.openingAsOf,
+      createdAt: now,
+      updatedAt: now,
+      arrivals: [{at: now, tokenId: meta.tokenId || '', times: {...event.times}}],
+    };
+    await db.prepare('INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)')
+      .bind(crypto.randomUUID(), integrationScope, 'oooi_partial', code, 'open', JSON.stringify(data), crypto.randomUUID(), 'system:' + SOURCE, now, now).run();
+    return {code, state: 'recorded', event: eventFromData(data)};
+  }
+  const data = JSON.parse(row.data) as Record<string, unknown>;
+  if (row.state !== 'open') {
+    const stored = eventFromData(data);
+    const same = PHASES.every(phase => !event.times[phase] || stored.times[phase] === event.times[phase]);
+    return same ? {code, state: 'duplicate'} : {code, state: 'conflict', error: 'القطاع مُرحّل بأوقات مختلفة؛ صحح الرسالة في النظام المصدر'};
+  }
+  if (data.registration !== event.registration || data.flightNumber !== event.flightNumber || data.from !== event.from || data.to !== event.to) {
+    return {code, state: 'conflict', error: 'بيانات القطاع (التسجيل أو الرحلة أو المحطات) تختلف عن الرسالة السابقة'};
+  }
+  const stored = eventFromData(data);
+  const times: Partial<Record<(typeof PHASES)[number], string>> = {...stored.times};
+  for (const phase of PHASES) {
+    const value = event.times[phase];
+    if (!value) continue;
+    if (times[phase] && times[phase] !== value) return {code, state: 'conflict', error: 'وقت ' + phase.toUpperCase() + ' مسجل بقيمة مختلفة لهذا القطاع'};
+    times[phase] = value;
+  }
+  for (const key of ['externalId', 'reference'] as const) {
+    if (event[key] && stored[key] && event[key] !== stored[key]) return {code, state: 'conflict', error: 'هوية القطاع تختلف عن الرسالة السابقة'};
+  }
+  if (event.confirmOpening && stored.confirmOpening && event.openingAsOf !== stored.openingAsOf) {
+    return {code, state: 'conflict', error: 'تاريخ الرصيد الافتتاحي يختلف عن الرسالة السابقة'};
+  }
+  const merged = eventFromData({
+    ...data,
+    times,
+    externalId: stored.externalId || event.externalId,
+    reference: stored.reference || event.reference,
+    notes: stored.notes || event.notes,
+    confirmOpening: data.confirmOpening === true || event.confirmOpening,
+    openingAsOf: stored.openingAsOf || event.openingAsOf,
+  });
+  let message: Message | null = null;
+  if (merged.complete) {
+    try { message = oooiMessageFromEvent(merged); }
+    catch (error) { return {code, state: 'conflict', error: error instanceof Error ? error.message : 'أوقات القطاع غير صالحة'}; }
+  }
+  const next = {
+    ...data,
+    times,
+    externalId: merged.externalId,
+    reference: merged.reference,
+    notes: merged.notes,
+    confirmOpening: merged.confirmOpening,
+    openingAsOf: merged.openingAsOf,
+    missing: merged.missing,
+    updatedAt: now,
+    arrivals: [...(Array.isArray(data.arrivals) ? data.arrivals as unknown[] : []), {at: now, tokenId: meta.tokenId || '', times: {...event.times}}].slice(-8),
+  };
+  // Compare-and-set: a concurrent report for the same sector loses the race and is
+  // asked to retry instead of silently overwriting the phase the other report wrote.
+  const updated = await db.prepare('UPDATE extension_items SET data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?')
+    .bind(JSON.stringify(next), crypto.randomUUID(), now, row.id, integrationScope, row.etag).run() as {meta?: {changes?: number}};
+  if (!updated || !updated.meta || !updated.meta.changes) return {code, state: 'conflict', error: 'تغيّر القطاع أثناء التحديث؛ أعد إرسال الرسالة'};
+  return message ? {code, state: 'complete', event: merged, message} : {code, state: 'recorded', event: merged};
+}
+
+async function closePartial(db: Db, code: string, flightId: string, now: string) {
+  const row = await partialRow(db, code);
+  if (!row || row.state !== 'open') return;
+  const data = JSON.parse(row.data) as Record<string, unknown>;
+  await db.prepare("UPDATE extension_items SET state='closed',data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND state='open'")
+    .bind(JSON.stringify({...data, missing: [], flightId, postedAt: now}), crypto.randomUUID(), now, row.id, integrationScope).run();
 }
 
 export async function POST(req: Request) {
@@ -44,34 +184,66 @@ export async function POST(req: Request) {
     if (body && body.format === ACARS_ENVELOPE_FORMAT) {
       await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
     }
-    const messages = body && body.format === ACARS_ENVELOPE_FORMAT ? normalizeAcarsBatch(body) : normalizeOooiBatch(body);
+    const db = env.DB as unknown as Db;
+    const now = new Date().toISOString();
+    const meta = {tokenId: token.id, tokenLabel: token.label, requestId};
+    const work: {event: OooiEvent | null; message: Message | null}[] = [];
+    if (body && body.format === ACARS_ENVELOPE_FORMAT) {
+      for (const message of normalizeAcarsBatch(body)) work.push({event: null, message});
+    } else {
+      for (const event of normalizeOooiEvents(body)) work.push({event, message: event.complete ? oooiMessageFromEvent(event) : null});
+    }
+    const results: (Result | null)[] = work.map(() => null);
+    const staged: {index: number; message: Message; code: string | null}[] = [];
+    for (let index = 0; index < work.length; index++) {
+      const item = work[index];
+      // A complete report still reconciles with a partial sector of the same key, so a
+      // late OUT report and a full message cannot post two flights.
+      const open = item.event ? await partialRow(db, await partialCode(item.event.sectorKey)) : null;
+      if (item.message && !open) { staged.push({index, message: item.message, code: null}); continue; }
+      const merged = await mergePartial(db, item.event!, meta, now);
+      if (merged.state === 'complete' && merged.message) { staged.push({index, message: merged.message, code: merged.code}); continue; }
+      const event = item.event!;
+      results[index] = {
+        externalId: event.externalId || event.sectorKey,
+        reference: event.reference || event.sectorKey,
+        sectorKey: event.sectorKey,
+        state: merged.state,
+        missing: merged.event?.missing || event.missing,
+        times: merged.event?.times || event.times,
+        airborneMinutes: null,
+        journalState: null,
+        flightId: null,
+        eventId: null,
+        error: merged.error || '',
+      };
+    }
     const received: any[] = [];
-    for (const message of messages) {
-      const hash = await sha256(canonical(message.payload));
-      const prior = await eventFor(env.DB, integrationScope, message.externalId, hash);
-      received.push({message, hash, prior});
+    for (const entry of staged) {
+      const hash = await sha256(canonical(entry.message.payload));
+      const prior = await eventFor(db, integrationScope, entry.message.externalId, hash);
+      received.push({...entry, hash, prior});
     }
     // The token that delivered the message travels with the journal row, so the settings
     // screen can attribute traffic and rejections to a connector instead of guessing.
-    await stageIntegration(env.DB, SOURCE, 'operations', messages.map((m: any) => ({externalId: m.externalId, payload: m.payload})), {tokenId: token.id, tokenLabel: token.label, requestId});
+    if (staged.length) await stageIntegration(env.DB, SOURCE, 'operations', staged.map(entry => ({externalId: entry.message.externalId, payload: entry.message.payload})), meta);
     // A message that already failed is retried on a repeated POST; a message that was
     // applied stays immutable and is reported as a duplicate.
     const retryable: string[] = [];
     for (const entry of received) {
-      const event = entry.prior || await eventFor(env.DB, integrationScope, entry.message.externalId, entry.hash);
+      const event = entry.prior || await eventFor(db, integrationScope, entry.message.externalId, entry.hash);
       if (event && ['ready', 'failed'].includes(event.state)) retryable.push(event.id);
     }
     if (retryable.length) await commitIntegration(env.DB, SOURCE, retryable);
-    const results: any[] = [];
     for (const entry of received) {
-      const event = await eventFor(env.DB, integrationScope, entry.message.externalId, entry.hash);
+      const event = await eventFor(db, integrationScope, entry.message.externalId, entry.hash);
       if (!event) {
-        results.push({externalId: entry.message.externalId, reference: entry.message.payload.flight.reference, state: 'invalid', flightId: null, eventId: null, error: 'لم تُسجل الرسالة في دفتر الاستقبال'});
+        results[entry.index] = {externalId: entry.message.externalId, reference: entry.message.payload.flight.reference, state: 'invalid', flightId: null, eventId: null, error: 'لم تُسجل الرسالة في دفتر الاستقبال'};
         continue;
       }
-      const data = JSON.parse(event.data);
+      const data = JSON.parse(event.data) as {applied?: {id?: string}; error?: string};
       const state = entry.prior && entry.prior.state === 'applied' ? 'duplicate' : event.state;
-      results.push({
+      results[entry.index] = {
         externalId: entry.message.externalId,
         reference: entry.message.payload.flight.reference,
         airborneMinutes: entry.message.oooi.airborneMinutes,
@@ -80,9 +252,13 @@ export async function POST(req: Request) {
         flightId: data.applied?.id || null,
         eventId: event.id,
         error: event.state === 'applied' || state === 'duplicate' ? '' : String(data.error || ''),
-      });
+      };
+      if (entry.code && ['applied', 'duplicate'].includes(state)) await closePartial(db, entry.code, data.applied?.id || '', now);
     }
-    const count = (state: string) => results.filter(r => r.state === state).length;
+    for (let index = 0; index < results.length; index++) {
+      if (!results[index]) results[index] = {externalId: '', reference: '', state: 'invalid', flightId: null, eventId: null, error: 'لم تُعالج الرسالة'};
+    }
+    const count = (state: string) => results.filter(r => r && r.state === state).length;
     return Response.json({
       requestId,
       received: results.length,
@@ -92,6 +268,7 @@ export async function POST(req: Request) {
       invalid: count('invalid'),
       failed: count('failed'),
       pending: count('ready'),
+      recorded: count('recorded'),
       messages: results,
     });
   } catch (error) {

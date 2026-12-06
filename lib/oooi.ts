@@ -3,11 +3,37 @@
 // flight number, stations and the four ACARS timestamps. Airborne time is derived from
 // OFF→ON, cycles default to one per sector, and every derived value stays auditable
 // because the raw four timestamps are returned alongside the posted flight payload.
+//
+// 0.64.0 — a gateway may also send the four timestamps as separate reports (OUT, then
+// OFF, then ON, then IN). A report is normalised here as an event that carries the
+// phases it knows; the endpoint accumulates events per sector key and posts the flight
+// only once all four are present, so the counter and defect rules never see half a
+// sector.
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const MESSAGE_FIELDS = new Set([
   'externalId', 'registration', 'flightNumber', 'from', 'to', 'out', 'off', 'on', 'in',
-  'cycles', 'reference', 'notes', 'confirmOpening', 'openingAsOf',
+  'cycles', 'reference', 'notes', 'confirmOpening', 'openingAsOf', 'sectorKey',
 ]);
+const PHASES = ['out', 'off', 'on', 'in'] as const;
+type Phase = typeof PHASES[number];
+
+export type OooiTimes = Partial<Record<Phase, string>>;
+export type OooiEvent = {
+  sectorKey: string;
+  externalId: string;
+  registration: string;
+  flightNumber: string;
+  from: string;
+  to: string;
+  times: OooiTimes;
+  complete: boolean;
+  missing: Phase[];
+  reference: string;
+  cycles: number;
+  notes: string;
+  confirmOpening: boolean;
+  openingAsOf: string;
+};
 
 function instant(value: any, label: string) {
   if (typeof value !== 'string' || !ISO.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
@@ -34,7 +60,8 @@ function text(value: any, label: string, max: number, required = true) {
   return trimmed;
 }
 
-export function normalizeOooiMessage(raw: any) {
+/** One inbound report: any non-empty subset of the four phases. */
+export function normalizeOooiEvent(raw: any): OooiEvent {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('رسالة OOOI يجب أن تكون كائنًا');
   for (const key of Object.keys(raw)) {
     if (!MESSAGE_FIELDS.has(key)) throw Error('حقل غير معروف في رسالة OOOI: ' + key.slice(0, 40));
@@ -45,17 +72,30 @@ export function normalizeOooiMessage(raw: any) {
   const from = airport(raw.from, 'محطة المغادرة');
   const to = airport(raw.to, 'محطة الوصول');
   if (from === to) throw Error('محطة المغادرة والوصول متطابقتان');
-  const out = instant(raw.out, 'وقت OUT');
-  const off = instant(raw.off, 'وقت OFF');
-  const on = instant(raw.on, 'وقت ON');
-  const arrival = instant(raw.in, 'وقت IN');
-  if (Date.parse(out) > Date.parse(off) || Date.parse(off) > Date.parse(on) || Date.parse(on) > Date.parse(arrival)) {
-    throw Error('ترتيب أوقات OOOI غير صحيح: OUT ≤ OFF ≤ ON ≤ IN');
+  const times: OooiTimes = {};
+  for (const phase of PHASES) {
+    const value = raw[phase];
+    if (value == null || value === '') continue;
+    times[phase] = instant(value, 'وقت ' + phase.toUpperCase());
   }
-  const airborneMinutes = Math.round((Date.parse(on) - Date.parse(off)) / 60000);
-  if (airborneMinutes < 1 || airborneMinutes > 2880) throw Error('زمن الطيران بين OFF وON يجب أن يكون بين دقيقة و2880 دقيقة');
-  const blockMinutes = Math.round((Date.parse(arrival) - Date.parse(out)) / 60000);
-  if (blockMinutes < airborneMinutes) throw Error('زمن الحجب أقل من زمن الطيران');
+  const missing = PHASES.filter(phase => !times[phase]);
+  if (missing.length === PHASES.length) throw Error('رسالة OOOI بلا أي وقت: أرسل OUT أو OFF أو ON أو IN على الأقل');
+  let previous: string | null = null;
+  for (const phase of PHASES) {
+    const value = times[phase];
+    if (!value) continue;
+    if (previous && Date.parse(previous) > Date.parse(value)) throw Error('ترتيب أوقات OOOI غير صحيح: OUT ≤ OFF ≤ ON ≤ IN');
+    previous = value;
+  }
+  if (times.off && times.on) {
+    const airborne = Math.round((Date.parse(times.on) - Date.parse(times.off)) / 60000);
+    if (airborne < 1 || airborne > 2880) throw Error('زمن الطيران بين OFF وON يجب أن يكون بين دقيقة و2880 دقيقة');
+  }
+  if (times.out && times.in && times.off && times.on) {
+    const airborne = Math.round((Date.parse(times.on) - Date.parse(times.off)) / 60000);
+    const block = Math.round((Date.parse(times.in) - Date.parse(times.out)) / 60000);
+    if (block < airborne) throw Error('زمن الحجب أقل من زمن الطيران');
+  }
   const cycles = raw.cycles == null ? 1 : raw.cycles;
   if (typeof cycles !== 'number' || !Number.isInteger(cycles) || cycles < 1 || cycles > 100) throw Error('عدد الدورات يجب أن يكون عددًا صحيحًا بين 1 و100');
   if (raw.confirmOpening != null && typeof raw.confirmOpening !== 'boolean') throw Error('تأكيد الرصيد الافتتاحي يجب أن يكون منطقيًا');
@@ -63,25 +103,68 @@ export function normalizeOooiMessage(raw: any) {
   const openingAsOf = raw.openingAsOf == null || raw.openingAsOf === '' ? '' : instant(raw.openingAsOf, 'تاريخ الرصيد الافتتاحي');
   if (confirmOpening && !openingAsOf) throw Error('تأكيد الافتتاح يتطلب تاريخ openingAsOf');
   if (openingAsOf && !confirmOpening) throw Error('openingAsOf بلا تأكيد افتتاح صريح');
-  if (confirmOpening && Date.parse(openingAsOf) > Date.parse(out)) throw Error('تاريخ الافتتاح بعد وقت OUT');
-  const externalId = text(raw.externalId, 'هوية الرسالة الخارجية', 200, false) || registration + '-' + flightNumber + '-' + out;
-  const reference = (text(raw.reference, 'مرجع القطاع', 120, false) || externalId).toUpperCase();
-  const notes = text(raw.notes, 'ملاحظات', 2000, false) || 'OOOI ' + from + '→' + to + ' · حجب ' + blockMinutes + ' دقيقة · ' + out + ' / ' + arrival;
+  const first = times.out || times.off || times.on || times.in;
+  if (confirmOpening && first && Date.parse(openingAsOf) > Date.parse(first)) throw Error('تاريخ الافتتاح بعد أول وقت OOOI');
+  const sectorKey = text(raw.sectorKey, 'مفتاح القطاع', 200, false)
+    || registration + '|' + flightNumber + '|' + from + '|' + to + '|' + String(first).slice(0, 10);
+  return {
+    sectorKey,
+    externalId: text(raw.externalId, 'هوية الرسالة الخارجية', 200, false),
+    registration,
+    flightNumber,
+    from,
+    to,
+    times,
+    complete: missing.length === 0,
+    missing,
+    reference: text(raw.reference, 'مرجع القطاع', 120, false),
+    cycles,
+    notes: text(raw.notes, 'ملاحظات', 2000, false),
+    confirmOpening,
+    openingAsOf,
+  };
+}
+
+/** Build the single posting payload for a sector whose four phases are all known. */
+export function oooiMessageFromEvent(event: OooiEvent) {
+  if (!event.complete) throw Error('رسالة OOOI جزئية: يلزم OUT وOFF وON وIN لترحيل القطاع');
+  const {out, off, on, in: arrival} = event.times as Record<Phase, string>;
+  const airborneMinutes = Math.round((Date.parse(on) - Date.parse(off)) / 60000);
+  if (airborneMinutes < 1 || airborneMinutes > 2880) throw Error('زمن الطيران بين OFF وON يجب أن يكون بين دقيقة و2880 دقيقة');
+  const blockMinutes = Math.round((Date.parse(arrival) - Date.parse(out)) / 60000);
+  if (blockMinutes < airborneMinutes) throw Error('زمن الحجب أقل من زمن الطيران');
+  const externalId = event.externalId || event.registration + '-' + event.flightNumber + '-' + out;
+  const reference = (event.reference || externalId).toUpperCase();
+  const notes = event.notes || 'OOOI ' + event.from + '→' + event.to + ' · حجب ' + blockMinutes + ' دقيقة · ' + out + ' / ' + arrival;
   return {
     externalId,
-    oooi: { out, off, on, in: arrival, airborneMinutes, blockMinutes },
+    oooi: {out, off, on, in: arrival, airborneMinutes, blockMinutes},
     payload: {
-      registration,
-      confirmOpening,
-      openingAsOf,
-      flight: { reference, flightNumber, from, to, departure: out, durationMinutes: airborneMinutes, cycles, notes },
+      registration: event.registration,
+      confirmOpening: event.confirmOpening,
+      openingAsOf: event.openingAsOf,
+      flight: {reference, flightNumber: event.flightNumber, from: event.from, to: event.to, departure: out, durationMinutes: airborneMinutes, cycles: event.cycles, notes},
     },
   };
 }
 
-export function normalizeOooiBatch(body: any) {
+export function normalizeOooiMessage(raw: any) {
+  return oooiMessageFromEvent(normalizeOooiEvent(raw));
+}
+
+function messagesOf(body: any) {
   const messages = Array.isArray(body) ? body : body && Array.isArray(body.messages) ? body.messages : null;
   if (!messages || !messages.length || messages.length > 200) throw Error('أرسل 1–200 رسالة OOOI في الطلب');
   if (JSON.stringify(body).length > 524288) throw Error('حجم دفعة OOOI أكبر من الحد');
-  return messages.map(normalizeOooiMessage);
+  return messages;
+}
+
+/** Batch of reports; each report may be partial. */
+export function normalizeOooiEvents(body: any) {
+  return messagesOf(body).map(normalizeOooiEvent);
+}
+
+/** Batch of complete sectors (the original contract). */
+export function normalizeOooiBatch(body: any) {
+  return messagesOf(body).map(normalizeOooiMessage);
 }

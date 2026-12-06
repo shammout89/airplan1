@@ -5,7 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {mintIngestToken,ingestTokenHash} from '../../../lib/ingest-auth';
 import {readWriteBody} from '../../../lib/payload';
 import {commitIntegration,integrationScope,refreshIntegration} from '../../../lib/integrations';
-import {normalizeOooiBatch,normalizeOooiMessage} from '../../../lib/oooi';
+import {normalizeOooiEvents,normalizeOooiMessage,oooiMessageFromEvent} from '../../../lib/oooi';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../lib/acars-ingest';
 import {aircraftPlanningBlock} from '../../../lib/aircraft';
 
@@ -34,6 +34,10 @@ type EventData = {
 };
 type StatusRow = {id: string; state: string; data: string; updated: string};
 type IngestEvent = {id: string; state: string; updated: string; data: EventData};
+// A partial sector is a report that carried some of OUT/OFF/ON/IN; it is not a flight
+// and never appears in the event journal, so the screen lists it separately.
+type PartialData = {sectorKey?: string; registration?: string; flightNumber?: string; from?: string; to?: string; tokenLabel?: string; times?: Partial<Record<'out' | 'off' | 'on' | 'in', string>>};
+type PartialRow = {code: string; data: string; updated: string};
 
 // 0.63.0 — the settings screen reads the same immutable journal the connector writes,
 // so an operator sees traffic, rejections and per-token volume without opening the
@@ -60,6 +64,26 @@ async function ingestStatus(db: Db, workspace: string) {
     const id = String(event.data.tokenId || '');
     if (id) tokens[id] = (tokens[id] || 0) + 1;
   }
+  const partialRows = (await db.prepare("SELECT code,data,updated FROM extension_items WHERE workspace_id=? AND kind='oooi_partial' AND state='open' ORDER BY updated DESC LIMIT 20").bind(workspace).all()).results as PartialRow[];
+  const partials = partialRows.map(row => {
+    let data: PartialData = {};
+    try { data = JSON.parse(row.data) as PartialData; } catch { data = {}; }
+    const times = data.times || {};
+    return {
+      sectorKey: data.sectorKey || '',
+      registration: data.registration || '',
+      flightNumber: data.flightNumber || '',
+      from: data.from || '',
+      to: data.to || '',
+      out: times.out || '',
+      off: times.off || '',
+      on: times.on || '',
+      in: times.in || '',
+      missing: (['out', 'off', 'on', 'in'] as const).filter(phase => !times[phase]),
+      tokenLabel: data.tokenLabel || '',
+      updated: row.updated,
+    };
+  });
   const applied = count('applied');
   return {
     windowHours: 24,
@@ -74,6 +98,7 @@ async function ingestStatus(db: Db, workspace: string) {
     },
     reasons: [...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([error, n]) => ({error, count: n})),
     tokens,
+    partials,
     messages: events.slice(0, 20).map(event => ({
       eventId: event.id,
       state: event.state,
@@ -129,15 +154,17 @@ export async function POST(req: Request) {
       const envelope = sample && typeof sample === 'object' ? sample as {format?: unknown} : null;
       if (envelope && envelope.format != null && envelope.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
       const acars = envelope?.format === ACARS_ENVELOPE_FORMAT;
-      let messages: ReturnType<typeof normalizeOooiBatch>;
-      try { messages = acars ? normalizeAcarsBatch(sample) : normalizeOooiBatch(sample); }
-      catch (error) {
+      let entries: {registration: string; message: ReturnType<typeof normalizeOooiMessage> | null; event: ReturnType<typeof normalizeOooiEvents>[number] | null}[];
+      try {
+        entries = acars
+          ? normalizeAcarsBatch(sample).map((message: ReturnType<typeof normalizeOooiMessage>) => ({registration: message.payload.registration, message, event: null}))
+          : normalizeOooiEvents(sample).map((event: ReturnType<typeof normalizeOooiEvents>[number]) => ({registration: event.registration, message: event.complete ? oooiMessageFromEvent(event) : null, event}));
+      } catch (error) {
         return Response.json({ok: false, format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi', error: error instanceof Error ? error.message : 'عينة غير صالحة'});
       }
       const lang = body.lang === 'en' ? 'en' : 'ar';
       const fleet: {registration: string; found: boolean; ready: boolean; reason: string; aircraftId?: string; fleetStatus?: string; counterConfirmed?: boolean}[] = [];
-      for (const message of messages) {
-        const registration = message.payload.registration;
+      for (const {registration} of entries) {
         const planeRow = await env.DB!.prepare("SELECT id,data FROM records WHERE owner=? AND kind='aircraft' AND upper(json_extract(data,'$.name'))=?").bind(integrationScope, registration).first() as {id: string; data: string} | null;
         if (!planeRow) { fleet.push({registration, found: false, ready: false, reason: 'تسجيل الطائرة غير موجود أو غير فريد'}); continue; }
         const plane = JSON.parse(planeRow.data);
@@ -148,7 +175,9 @@ export async function POST(req: Request) {
         ok: true,
         format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi',
         writes: 0,
-        messages: messages.map((message: ReturnType<typeof normalizeOooiMessage>) => ({
+        // A partial sample validates against the same contract and reports which phases
+        // are still missing; nothing is written for it either.
+        messages: entries.map(({message, event}) => message ? {
           externalId: message.externalId,
           reference: message.payload.flight.reference,
           flightNumber: message.payload.flight.flightNumber,
@@ -162,7 +191,20 @@ export async function POST(req: Request) {
           airborneMinutes: message.oooi.airborneMinutes,
           blockMinutes: message.oooi.blockMinutes,
           confirmOpening: message.payload.confirmOpening,
-        })),
+          state: 'complete',
+          missing: [],
+        } : {
+          externalId: event!.externalId || event!.sectorKey,
+          reference: event!.reference || event!.sectorKey,
+          sectorKey: event!.sectorKey,
+          flightNumber: event!.flightNumber,
+          registration: event!.registration,
+          from: event!.from,
+          to: event!.to,
+          times: event!.times,
+          state: 'partial',
+          missing: event!.missing,
+        }),
         fleet,
       });
     }
