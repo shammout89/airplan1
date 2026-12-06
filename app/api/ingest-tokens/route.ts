@@ -4,14 +4,94 @@ import {requirePermission,AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {mintIngestToken,ingestTokenHash} from '../../../lib/ingest-auth';
 import {readWriteBody} from '../../../lib/payload';
+import {commitIntegration,integrationScope,refreshIntegration} from '../../../lib/integrations';
+import {normalizeOooiBatch,normalizeOooiMessage} from '../../../lib/oooi';
+import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../lib/acars-ingest';
+import {aircraftPlanningBlock} from '../../../lib/aircraft';
 
 export const dynamic = 'force-dynamic';
 
+type Statement = {bind(...values: unknown[]): Statement; first(): Promise<unknown>; all(): Promise<{results: unknown[]}>};
+type Db = {prepare(sql: string): Statement};
+
 // Ingest tokens are machine credentials, so only an administrator may issue or revoke
 // them. The plaintext token is returned once, at creation, and never again.
-function requireAdmin(a: any) {
+function requireAdmin(a: {role: string}) {
   requirePermission(a, 'configure');
   if (a.role !== 'admin') throw new AccessError('إدارة رموز الاستقبال تتطلب مدير النظام', 403);
+}
+
+const EVENT_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+type EventData = {
+  receivedAt?: string;
+  tokenId?: string;
+  tokenLabel?: string;
+  externalId?: string;
+  error?: string;
+  payload?: {registration?: string; flight?: {reference?: string; flightNumber?: string; from?: string; to?: string; departure?: string; durationMinutes?: number}};
+  applied?: {id?: string};
+};
+type StatusRow = {id: string; state: string; data: string; updated: string};
+type IngestEvent = {id: string; state: string; updated: string; data: EventData};
+
+// 0.63.0 — the settings screen reads the same immutable journal the connector writes,
+// so an operator sees traffic, rejections and per-token volume without opening the
+// Services screen. Nothing is aggregated into a new table: the journal stays the
+// single source of truth and every number is derivable from it.
+async function ingestStatus(db: Db, workspace: string) {
+  const rows = (await db.prepare("SELECT id,state,data,updated FROM extension_items WHERE workspace_id=? AND kind='integration_event' AND json_extract(data,'$.source')='oooi' ORDER BY updated DESC,id LIMIT 200").bind(workspace).all()).results as StatusRow[];
+  const events: IngestEvent[] = rows.map(row => {
+    let data: EventData = {};
+    try { data = JSON.parse(row.data) as EventData; } catch { data = {}; }
+    return {id: row.id, state: row.state, updated: row.updated, data};
+  });
+  const cutoff = new Date(Date.now() - 24 * 3600 * 1000).toISOString();
+  const windowed = events.filter(event => String(event.data.receivedAt || event.updated || '') >= cutoff);
+  const count = (state: string) => windowed.filter(event => event.state === state).length;
+  const reasons = new Map<string, number>();
+  for (const event of windowed) {
+    if (['applied', 'ready'].includes(event.state)) continue;
+    const reason = String(event.data.error || '').trim();
+    if (reason) reasons.set(reason, (reasons.get(reason) || 0) + 1);
+  }
+  const tokens: Record<string, number> = {};
+  for (const event of windowed) {
+    const id = String(event.data.tokenId || '');
+    if (id) tokens[id] = (tokens[id] || 0) + 1;
+  }
+  const applied = count('applied');
+  return {
+    windowHours: 24,
+    summary: {
+      received: windowed.length,
+      applied,
+      pending: count('ready'),
+      failed: count('failed'),
+      conflict: count('conflict'),
+      invalid: count('invalid'),
+      successRate: windowed.length ? Math.round((applied / windowed.length) * 1000) / 10 : null,
+    },
+    reasons: [...reasons.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([error, n]) => ({error, count: n})),
+    tokens,
+    messages: events.slice(0, 20).map(event => ({
+      eventId: event.id,
+      state: event.state,
+      updated: event.updated,
+      receivedAt: event.data.receivedAt || '',
+      externalId: event.data.externalId || '',
+      reference: event.data.payload?.flight?.reference || '',
+      registration: event.data.payload?.registration || '',
+      flightNumber: event.data.payload?.flight?.flightNumber || '',
+      from: event.data.payload?.flight?.from || '',
+      to: event.data.payload?.flight?.to || '',
+      out: event.data.payload?.flight?.departure || '',
+      airborneMinutes: event.data.payload?.flight?.durationMinutes ?? null,
+      flightId: event.data.applied?.id || null,
+      tokenLabel: event.data.tokenLabel || '',
+      error: event.data.error || '',
+    })),
+  };
 }
 
 export async function GET() {
@@ -19,7 +99,11 @@ export async function GET() {
     const a = await access();
     requireAdmin(a);
     const rows = await env.DB!.prepare('SELECT id,label,created_by,created,revoked_by,revoked_at,last_used_at FROM ingest_tokens WHERE workspace_id=? ORDER BY created DESC LIMIT 50').bind(a.scope).all();
-    return Response.json({tokens: rows.results});
+    let status: Awaited<ReturnType<typeof ingestStatus>> | null = null;
+    let statusError = '';
+    try { status = await ingestStatus(env.DB!, a.scope); }
+    catch (error) { statusError = error instanceof Error ? error.message : 'تعذر قراءة دفتر الاستقبال'; }
+    return Response.json({tokens: rows.results, status, statusError});
   } catch (error) {
     return failure(error);
   }
@@ -31,14 +115,75 @@ export async function POST(req: Request) {
     checkOrigin(req);
     const a = await access();
     requireAdmin(a);
-    lease = await acquireWrite(a, req);
-    const body: any = await readWriteBody(req);
+    const body = await readWriteBody(req) as Record<string, unknown>;
     const now = new Date().toISOString();
+    // Validation runs the endpoint's own normalizers and the aircraft readiness rule,
+    // but writes nothing: no journal row and no flight. It is the cheapest way for a
+    // connector owner to prove a payload before pointing a gateway at the endpoint.
+    if (body.action === 'validate') {
+      const raw = body.sample;
+      if (raw == null) throw new AccessError('أرسل عينة الرسالة للتحقق منها', 400);
+      let sample: unknown;
+      try { sample = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+      catch { throw new AccessError('العينة ليست JSON صالحًا', 400); }
+      const envelope = sample && typeof sample === 'object' ? sample as {format?: unknown} : null;
+      if (envelope && envelope.format != null && envelope.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
+      const acars = envelope?.format === ACARS_ENVELOPE_FORMAT;
+      let messages: ReturnType<typeof normalizeOooiBatch>;
+      try { messages = acars ? normalizeAcarsBatch(sample) : normalizeOooiBatch(sample); }
+      catch (error) {
+        return Response.json({ok: false, format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi', error: error instanceof Error ? error.message : 'عينة غير صالحة'});
+      }
+      const lang = body.lang === 'en' ? 'en' : 'ar';
+      const fleet: {registration: string; found: boolean; ready: boolean; reason: string; aircraftId?: string; fleetStatus?: string; counterConfirmed?: boolean}[] = [];
+      for (const message of messages) {
+        const registration = message.payload.registration;
+        const planeRow = await env.DB!.prepare("SELECT id,data FROM records WHERE owner=? AND kind='aircraft' AND upper(json_extract(data,'$.name'))=?").bind(integrationScope, registration).first() as {id: string; data: string} | null;
+        if (!planeRow) { fleet.push({registration, found: false, ready: false, reason: 'تسجيل الطائرة غير موجود أو غير فريد'}); continue; }
+        const plane = JSON.parse(planeRow.data);
+        const blocked = aircraftPlanningBlock(plane, lang);
+        fleet.push({registration, found: true, ready: !blocked, reason: blocked || '', aircraftId: planeRow.id, fleetStatus: plane.fleetStatus || '', counterConfirmed: plane.counterConfirmed === true});
+      }
+      return Response.json({
+        ok: true,
+        format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi',
+        writes: 0,
+        messages: messages.map((message: ReturnType<typeof normalizeOooiMessage>) => ({
+          externalId: message.externalId,
+          reference: message.payload.flight.reference,
+          flightNumber: message.payload.flight.flightNumber,
+          registration: message.payload.registration,
+          from: message.payload.flight.from,
+          to: message.payload.flight.to,
+          out: message.oooi.out,
+          off: message.oooi.off,
+          on: message.oooi.on,
+          in: message.oooi.in,
+          airborneMinutes: message.oooi.airborneMinutes,
+          blockMinutes: message.oooi.blockMinutes,
+          confirmOpening: message.payload.confirmOpening,
+        })),
+        fleet,
+      });
+    }
+    // Journal actions keep the connector credentials as the only way to deliver data,
+    // while letting the administrator retry a rejected message from the settings screen
+    // instead of switching to the Services screen.
+    if (body.action === 'retry' || body.action === 'refresh') {
+      const id = String(body.id || '');
+      if (!EVENT_ID.test(id)) throw new AccessError('معرّف رسالة الاستقبال غير صالح', 400);
+      const row = await env.DB!.prepare("SELECT id,state FROM extension_items WHERE id=? AND workspace_id=? AND kind='integration_event'").bind(id, a.scope).first() as {id: string; state: string} | null;
+      if (!row) throw new AccessError('الرسالة غير موجودة في دفتر الاستقبال', 404);
+      if (body.action === 'refresh') { await refreshIntegration(env.DB!, id); return Response.json({ok: true}); }
+      const result = await commitIntegration(env.DB!, 'oooi', [id]);
+      return Response.json({ok: true, ...result});
+    }
+    lease = await acquireWrite(a, req);
     if (body.action === 'create') {
       const label = String(body.label || '').trim();
       if (label.length < 2 || label.length > 80 || /[\u0000-\u001f]/.test(label)) throw new AccessError('اسم الرمز من 2 إلى 80 حرفًا دون رموز تحكم', 400);
-      const active: any = await env.DB!.prepare('SELECT COUNT(*) AS n FROM ingest_tokens WHERE workspace_id=? AND revoked_at IS NULL').bind(a.scope).first();
-      if (Number(active.n) >= 10) throw new AccessError('الحد الأقصى 10 رموز استقبال فعّالة؛ ألغِ رمزًا غير مستخدم أولًا', 409);
+      const active = await env.DB!.prepare('SELECT COUNT(*) AS n FROM ingest_tokens WHERE workspace_id=? AND revoked_at IS NULL').bind(a.scope).first() as {n: number} | null;
+      if (Number(active?.n) >= 10) throw new AccessError('الحد الأقصى 10 رموز استقبال فعّالة؛ ألغِ رمزًا غير مستخدم أولًا', 409);
       const token = mintIngestToken();
       const hash = await ingestTokenHash(token);
       const id = crypto.randomUUID();
@@ -50,7 +195,7 @@ export async function POST(req: Request) {
     }
     if (body.action === 'revoke') {
       const id = String(body.id || '');
-      const row: any = await env.DB!.prepare('SELECT label FROM ingest_tokens WHERE id=? AND workspace_id=? AND revoked_at IS NULL').bind(id, a.scope).first();
+      const row = await env.DB!.prepare('SELECT label FROM ingest_tokens WHERE id=? AND workspace_id=? AND revoked_at IS NULL').bind(id, a.scope).first() as {label: string} | null;
       if (!row) throw new AccessError('الرمز غير موجود أو ملغى مسبقًا', 404);
       await env.DB!.batch([
         env.DB!.prepare('UPDATE ingest_tokens SET revoked_at=?,revoked_by=? WHERE id=? AND workspace_id=? AND revoked_at IS NULL').bind(now, a.email, id, a.scope),

@@ -24,6 +24,7 @@ async function eventFor(db: any, workspace: string, externalId: string, hash: st
 }
 
 export async function POST(req: Request) {
+  const requestId = crypto.randomUUID();
   try {
     const token = await authenticateIngest(env.DB, req);
     if (token.scope !== integrationScope) throw new AccessError('رمز الاستقبال لا يخص مساحة عمل الموصلات', 403);
@@ -50,7 +51,9 @@ export async function POST(req: Request) {
       const prior = await eventFor(env.DB, integrationScope, message.externalId, hash);
       received.push({message, hash, prior});
     }
-    await stageIntegration(env.DB, SOURCE, 'operations', messages.map((m: any) => ({externalId: m.externalId, payload: m.payload})));
+    // The token that delivered the message travels with the journal row, so the settings
+    // screen can attribute traffic and rejections to a connector instead of guessing.
+    await stageIntegration(env.DB, SOURCE, 'operations', messages.map((m: any) => ({externalId: m.externalId, payload: m.payload})), {tokenId: token.id, tokenLabel: token.label, requestId});
     // A message that already failed is retried on a repeated POST; a message that was
     // applied stays immutable and is reported as a duplicate.
     const retryable: string[] = [];
@@ -81,6 +84,7 @@ export async function POST(req: Request) {
     }
     const count = (state: string) => results.filter(r => r.state === state).length;
     return Response.json({
+      requestId,
       received: results.length,
       applied: count('applied'),
       duplicate: count('duplicate'),

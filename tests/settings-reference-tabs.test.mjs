@@ -25,5 +25,6 @@ eq(parseNavUrl('https://app.local/?settings=airports'),{section:'settings',tab:'
 eq(parseNavUrl('https://app.local/?settings=directive_authorities'),{section:'settings',tab:'settings',settingsSection:'field',settingsTopic:'directive_authorities'});
 eq(parseNavUrl('https://app.local/?settings=policy'),{section:'settings',tab:'settings',settingsSection:'policy',settingsTopic:null});
 eq(parseNavUrl('https://app.local/?section=settings&settings=field'),{section:'settings',tab:'settings',settingsSection:'field',settingsTopic:null});
+eq(parseNavUrl('https://app.local/?section=settings&settings=ingest'),{section:'settings',tab:'settings',settingsSection:'ingest',settingsTopic:null});
 eq(parseNavUrl('https://app.local/'),{section:'dashboard',tab:'dashboard',settingsSection:null,settingsTopic:null});
 console.log(`${checks} settings reference-tab checks passed: eight hub cards, both lists reachable as tabs inside System Setup, deep links and legacy ?settings= bookmarks resolve to the same topic. Static SSR/state checks; no browser-interaction claim.`);

@@ -19,7 +19,7 @@ export interface NavState {
 }
 
 const VALID_SECTIONS = ['dashboard', 'fleet', 'plan', 'execution', 'resources', 'reports', 'integrations', 'settings'];
-const VALID_SETTINGS_SECTIONS = ['company', 'policy', 'catalog', 'field', 'team', 'audit', 'recovery'];
+const VALID_SETTINGS_SECTIONS = ['company', 'policy', 'catalog', 'ingest', 'field', 'team', 'audit', 'recovery'];
 // 0.60.1 — «المطارات» و«الجهات المصدرة للتوجيهات» لم تعودا قسمين مستقلين؛ الروابط القديمة
 // (?settings=airports / ?settings=directive_authorities) تُوجَّه إلى تبويبهما داخل «تهيئة النظام».
 const LEGACY_SETTINGS_TOPICS: Record<string, string> = { airports: 'airports', directive_authorities: 'directive_authorities' };
