@@ -66,6 +66,7 @@ export function generatePgSchema() {
   const tables = [];
   const indexes = [];
   const gin = [];
+  const tableColumns = new Map();
   const files = readdirSync(drizzle)
     .filter((name) => /^\d+_.+\.sql$/.test(name))
     .sort();
@@ -86,16 +87,28 @@ export function generatePgSchema() {
           return `  "${columnName}" ${type}`;
         });
       if (!columns.length) throw Error(`pg-schema: empty table ${name}`);
-      tables.push({name, sql: `CREATE TABLE IF NOT EXISTS "${name}" (\n${columns.join(',\n')}\n);`});
-      for (const columnName of columns.map((column) => column.match(/^\s+"([a-z_]+)"/)[1]).filter((columnName) => JSON_COLUMNS.has(columnName))) {
-        gin.push(`CREATE INDEX IF NOT EXISTS "${name}_${columnName}_gin" ON "${name}" USING gin ("${columnName}");`);
-      }
+      tableColumns.set(name, columns);
+    }
+    // Additive migrations must reach the generated schema too, otherwise a fresh
+    // PostgreSQL install silently misses a column the application already reads.
+    for (const match of sql.matchAll(/ALTER TABLE `?([a-z_]+)`? ADD (?:COLUMN )?`?([a-z_]+)`? ([^;]+);/g)) {
+      const [, name, columnName, definition] = match;
+      const columns = tableColumns.get(name);
+      if (!columns) throw Error(`pg-schema: ALTER for unknown table ${name} in ${file}`);
+      if (columns.some((column) => column.startsWith(`  "${columnName}"`))) continue;
+      columns.push(`  "${columnName}" ${definition.trim()}`);
     }
     for (const match of sql.matchAll(/CREATE (UNIQUE )?INDEX (?:IF NOT EXISTS )?`?([a-z_]+)`? ON `?([a-z_]+)`?\s*\(([\s\S]*?)\)(?: WHERE ([\s\S]*?))?;/g)) {
       const [, unique = '', name, table, columns, where] = match;
       const items = splitTopLevel(columns).map(indexItem).join(', ');
       const predicate = where ? ` WHERE ${translate(where)}` : '';
       indexes.push(`CREATE ${unique}INDEX IF NOT EXISTS "${name}" ON "${table}" (${items})${predicate};`);
+    }
+  }
+  for (const [name, columns] of tableColumns) {
+    tables.push({name, sql: `CREATE TABLE IF NOT EXISTS "${name}" (\n${columns.join(',\n')}\n);`});
+    for (const columnName of columns.map((column) => column.match(/^\s+"([a-z_]+)"/)[1]).filter((columnName) => JSON_COLUMNS.has(columnName))) {
+      gin.push(`CREATE INDEX IF NOT EXISTS "${name}_${columnName}_gin" ON "${name}" USING gin ("${columnName}");`);
     }
   }
   const header = [

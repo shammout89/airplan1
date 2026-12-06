@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.65.0",
- "updatedAt": "2026-12-06T14:04:33.436Z",
+ "release": "0.66.0",
+ "updatedAt": "2026-12-06T14:19:15.543Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "oooi-aliases-0.65.0",
+ "currentPhase": "oooi-token-expiry-0.66.0",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -707,6 +707,25 @@
     "tests/acars-oooi-connection.integration.mjs"
    ],
    "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 44,
+   "id": "oooi-token-expiry",
+   "title": "انتهاء صلاحية رموز استقبال OOOI: 90 يومًا افتراضيًا، مدة يختارها المدير، رفض المنتهي قبل أي كتابة، وهجرة SQLite/PostgreSQL",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "21 فحص تكامل جديد (tests/oooi-token-expiry.integration.mjs) مع 47/56/49/35/40/27 لبقية OOOI وACARS، 14 لفحص مخطط PostgreSQL بعد ترجمة ALTER، tsc وبناء إنتاجي ناجحان، ونشر 0.66.0 مع ظهور العمود على قاعدة الهدف",
+   "testFiles": [
+    "tests/oooi-token-expiry.integration.mjs",
+    "tests/pg-schema.test.mjs",
+    "tests/oooi.test.mjs",
+    "tests/oooi-ingest.integration.mjs",
+    "tests/oooi-partial.integration.mjs",
+    "tests/oooi-aliases.integration.mjs",
+    "tests/ingest-dashboard.integration.mjs",
+    "tests/acars-oooi-connection.integration.mjs"
+   ],
+   "finalOperationalAcceptance": "pending"
   }
  ],
  "pending": [
@@ -911,7 +930,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "OOOI aliases are software_verified. Remaining in package 2: scheduled-sector matching; then package 3 (mandatory signatures, token expiry, rate limit).",
+ "nextAction": "Ingest token expiry is software_verified. Remaining security hardening: per-token rate limiting and mandatory canonical signatures. Scheduled-sector matching is blocked on a missing flight schedule source.",
  "checkpoints": [
   {
    "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3281,6 +3300,22 @@
     "No operational acceptance or sign-off; finalClosure stays false."
    ],
    "nextAction": "Package 2 remaining: scheduled-sector matching (link an inbound OOOI sector to the planned flight and flag off-schedule/unknown rotations), then package 3 (mandatory signatures, token expiry, rate limit)."
+  },
+  {
+   "id": "oooi-token-expiry-0.66.0-2026-12-06",
+   "status": "software_verified",
+   "at": "2026-12-06T14:19:15.543Z",
+   "evidence": "node tests/oooi-token-expiry.integration.mjs -> 21 checks; pg-schema.test.mjs -> 14; oooi.test.mjs 47; oooi-ingest 56; oooi-partial 49; oooi-aliases 35; ingest-dashboard 40; acars-oooi-connection 27; npx tsc --noEmit exit 0; npm run build exit 0; docker image aeroplan:0.66.0 built and healthy; http://localhost:8080/healthz -> version 0.66.0 fingerprint 11cebc16f4112c8bfe8fe2bd99fc78e0a1138ce74f4d62da4adbcab2d5defe81; browser on ?section=settings&settings=ingest shows Version 0.66.0, the Validity (days) field, the Expires column and No expiry badges on the two pre-existing tokens; GET /api/ingest-tokens returns the expires_at key, so migration 0014 applied on the live database",
+   "delivered": "Ingest tokens now carry expires_at (migration 0014 also reflected in db/schema.ts and the regenerated PostgreSQL schema). New tokens expire after 90 days by default; the administrator can choose 1-3650 days or 0 for the audited no-expiry exception. authenticateIngest refuses an expired token with a 401 before the body is read or any journal/flight write, while tokens issued before this release (NULL expiry) keep working until rotated. The settings screen shows the validity field, an Expires column with Expired/No expiry states, and the list API exposes expires_at. The PostgreSQL schema generator now translates ALTER TABLE ADD COLUMN instead of silently dropping it, with a regression check.",
+   "notPerformed": [
+    "No token was created on the deployed Docker installation; the live check read the existing tokens (both NULL expiry) and the rendered UI. Creation, expiry and refusal were exercised on SQLite via the integration test.",
+    "No scheduled job notifies before expiry: the date is visible and enforced, but proactive renewal reminders are not implemented.",
+    "No real ACARS provider or flight-ops gateway was available; all reports are synthetic.",
+    "Scheduled-sector matching (the previously recorded next item) has no data source: there is no flight schedule/rotation table in the schema and lib/scheduling.ts is maintenance-interval scheduling. It stays pending instead of being simulated with invented data.",
+    "lint:gate remains red on the pre-existing baseline and test:i18n still fails on ETL/Operations/Assemblies; neither was touched.",
+    "No operational acceptance or sign-off; finalClosure stays false."
+   ],
+   "nextAction": "Package 3 remaining: per-token rate limiting, then mandatory request signatures for the canonical contract (with a documented migration path for existing gateways). Scheduled-sector matching is blocked until a flight schedule/rotation source exists."
   }
  ],
  "lastRecovery": {

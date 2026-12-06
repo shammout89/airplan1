@@ -237,7 +237,8 @@ CREATE TABLE IF NOT EXISTS "ingest_tokens" (
   "created" text NOT NULL,
   "revoked_by" text,
   "revoked_at" text,
-  "last_used_at" text
+  "last_used_at" text,
+  "expires_at" text
 );
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");

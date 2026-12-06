@@ -124,7 +124,7 @@ export async function GET() {
   try {
     const a = await access();
     requireAdmin(a);
-    const rows = await env.DB!.prepare('SELECT id,label,created_by,created,revoked_by,revoked_at,last_used_at FROM ingest_tokens WHERE workspace_id=? ORDER BY created DESC LIMIT 50').bind(a.scope).all();
+    const rows = await env.DB!.prepare('SELECT id,label,created_by,created,revoked_by,revoked_at,last_used_at,expires_at FROM ingest_tokens WHERE workspace_id=? ORDER BY created DESC LIMIT 50').bind(a.scope).all();
     let status: Awaited<ReturnType<typeof ingestStatus>> | null = null;
     let statusError = '';
     try { status = await ingestStatus(env.DB!, a.scope); }
@@ -261,14 +261,19 @@ export async function POST(req: Request) {
       if (label.length < 2 || label.length > 80 || /[\u0000-\u001f]/.test(label)) throw new AccessError('اسم الرمز من 2 إلى 80 حرفًا دون رموز تحكم', 400);
       const active = await env.DB!.prepare('SELECT COUNT(*) AS n FROM ingest_tokens WHERE workspace_id=? AND revoked_at IS NULL').bind(a.scope).first() as {n: number} | null;
       if (Number(active?.n) >= 10) throw new AccessError('الحد الأقصى 10 رموز استقبال فعّالة؛ ألغِ رمزًا غير مستخدم أولًا', 409);
+      // 0.66.0 — every new token carries an expiry (90 days by default). Zero is the
+      // explicit, audited exception for a connector that cannot rotate credentials yet.
+      const days = body.expiresInDays == null ? 90 : Number(body.expiresInDays);
+      if (!Number.isInteger(days) || days < 0 || days > 3650) throw new AccessError('صلاحية الرمز بالأيام من 0 (بلا انتهاء) إلى 3650', 400);
+      const expiresAt = days === 0 ? null : new Date(Date.now() + days * 86400000).toISOString();
       const token = mintIngestToken();
       const hash = await ingestTokenHash(token);
       const id = crypto.randomUUID();
       await env.DB!.batch([
-        env.DB!.prepare('INSERT INTO ingest_tokens(id,workspace_id,label,token_hash,created_by,created) VALUES(?,?,?,?,?,?)').bind(id, a.scope, label, hash, a.email, now),
-        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إصدار رمز استقبال OOOI: ' + label, now),
+        env.DB!.prepare('INSERT INTO ingest_tokens(id,workspace_id,label,token_hash,created_by,created,expires_at) VALUES(?,?,?,?,?,?,?)').bind(id, a.scope, label, hash, a.email, now, expiresAt),
+        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إصدار رمز استقبال OOOI: ' + label + (expiresAt ? ' (ينتهي ' + expiresAt.slice(0, 10) + ')' : ' (بلا انتهاء)'), now),
       ]);
-      return Response.json({ok: true, id, label, token, created: now});
+      return Response.json({ok: true, id, label, token, created: now, expiresAt});
     }
     if (body.action === 'revoke') {
       const id = String(body.id || '');

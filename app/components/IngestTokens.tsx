@@ -22,7 +22,7 @@ const SAMPLE = JSON.stringify({
 const STATE_TONE: Record<string, string> = {applied: 'ok', ready: 'unknown', conflict: 'soon', failed: 'overdue', invalid: 'alert'};
 const STATE_TEXT: Record<string, string> = {applied: 'مُرحّل', ready: 'بانتظار الترحيل', conflict: 'تعارض مصدر', invalid: 'بيانات غير صالحة', failed: 'تعذر الترحيل'};
 
-type Token = {id: string; label: string; created_by?: string | null; created: string; last_used_at?: string | null; revoked_at?: string | null};
+type Token = {id: string; label: string; created_by?: string | null; created: string; last_used_at?: string | null; revoked_at?: string | null; expires_at?: string | null};
 type IngestMessage = {eventId: string; state: string; updated: string; receivedAt: string; externalId: string; reference: string; registration: string; flightNumber: string; from: string; to: string; out: string; airborneMinutes: number | null; flightId: string | null; tokenLabel: string; error: string};
 type Summary = {received: number; applied: number; pending: number; failed: number; conflict: number; invalid: number; successRate: number | null};
 type Alias = {id: string; kind: 'registration' | 'station'; from: string; to: string; note: string; created: string; createdBy: string};
@@ -44,6 +44,7 @@ export default function IngestTokens(){
   const [status,setStatus]=useState<Status|null>(null);
   const [statusError,setStatusError]=useState('');
   const [label,setLabel]=useState('');
+  const [expiresDays,setExpiresDays]=useState('90');
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState('');
   const [issued,setIssued]=useState<{token:string}|null>(null);
@@ -81,7 +82,7 @@ export default function IngestTokens(){
   }
   async function create(e:{preventDefault:()=>void}){
     e.preventDefault();setBusy(true);setError('');
-    try{setIssued(await post<{token:string}>({action:'create',label}));setLabel('');await load()}
+    try{setIssued(await post<{token:string;expiresAt?:string|null}>({action:'create',label,expiresInDays:Number(expiresDays)}));setLabel('');await load()}
     catch(e){setError(message(e))}finally{setBusy(false)}
   }
   async function revoke(id:string){
@@ -191,8 +192,9 @@ export default function IngestTokens(){
 
     <section className="panel modulepanel">
       <h3>{t(lang,'ingest.tokens','رموز الاستقبال')}</h3>
-      <form onSubmit={create} className="formgrid"><label>{t(lang,'ingest.tokenName','اسم الرمز — الجهة أو النظام المستخدم')}<input required minLength={2} maxLength={80} value={label} placeholder="ACARS Gateway / Flight Ops" onChange={e=>setLabel(e.target.value)}/></label><div className="opactions"><button type="submit" className="primary" disabled={busy||label.trim().length<2}>{busy?t(lang,'common.working','جارٍ التنفيذ…'):t(lang,'ingest.issue','إصدار رمز جديد')}</button></div></form>
-      {!tokens?<div className="empty">{t(lang,'ingest.loading','جارٍ قراءة الرموز…')}</div>:tokens.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.name','الاسم')}</th><th>{t(lang,'ingest.issued','أُصدر')}</th><th>{t(lang,'ingest.lastUsed','آخر استخدام')}</th><th>{t(lang,'ingest.tokenMessages','رسائل 24س')}</th><th>{t(lang,'ingest.status','الحالة')}</th><th></th></tr></thead><tbody>{tokens.map(tk=><tr key={tk.id}><td>{tk.label}<small>{tk.created_by}</small></td><td>{tk.created.slice(0,16).replace('T',' ')}</td><td>{tk.last_used_at?tk.last_used_at.slice(0,16).replace('T',' '):t(lang,'ingest.unused','لم يُستخدم')}</td><td>{status?.tokens?.[tk.id]??'—'}</td><td>{tk.revoked_at?<span className="badge unknown">{t(lang,'ingest.revoked','ملغى')}</span>:<span className="badge ok">{t(lang,'ingest.active','فعّال')}</span>}</td><td>{!tk.revoked_at&&<button type="button" className="link" disabled={busy} onClick={()=>revoke(tk.id)}>{t(lang,'common.revoke','إلغاء')}</button>}</td></tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.none','لم يُصدر رمز استقبال بعد.')}</p>}
+      <form onSubmit={create} className="formgrid"><label>{t(lang,'ingest.tokenName','اسم الرمز — الجهة أو النظام المستخدم')}<input required minLength={2} maxLength={80} value={label} placeholder="ACARS Gateway / Flight Ops" onChange={e=>setLabel(e.target.value)}/></label><label>{t(lang,'ingest.expiresDays','الصلاحية بالأيام')}<input type="number" min={0} max={3650} step={1} value={expiresDays} onChange={e=>setExpiresDays(e.target.value)}/></label><div className="opactions"><button type="submit" className="primary" disabled={busy||label.trim().length<2}>{busy?t(lang,'common.working','جارٍ التنفيذ…'):t(lang,'ingest.issue','إصدار رمز جديد')}</button></div></form>
+      <p className="hint">{t(lang,'ingest.expiresHint','New tokens expire after 90 days unless you choose another period. 0 means no expiry and is recorded in the audit log.')}</p>
+      {!tokens?<div className="empty">{t(lang,'ingest.loading','جارٍ قراءة الرموز…')}</div>:tokens.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.name','الاسم')}</th><th>{t(lang,'ingest.issued','أُصدر')}</th><th>{t(lang,'ingest.lastUsed','آخر استخدام')}</th><th>{t(lang,'ingest.tokenMessages','رسائل 24س')}</th><th>{t(lang,'ingest.expires','ينتهي')}</th><th>{t(lang,'ingest.status','الحالة')}</th><th></th></tr></thead><tbody>{tokens.map(tk=><tr key={tk.id}><td>{tk.label}<small>{tk.created_by}</small></td><td>{tk.created.slice(0,16).replace('T',' ')}</td><td>{tk.last_used_at?tk.last_used_at.slice(0,16).replace('T',' '):t(lang,'ingest.unused','لم يُستخدم')}</td><td>{status?.tokens?.[tk.id]??'—'}</td><td>{tk.expires_at?(tk.expires_at<=new Date().toISOString()?<span className="badge overdue">{t(lang,'ingest.expiresExpired','منتهي')}</span>:tk.expires_at.slice(0,16).replace('T',' ')):<span className="badge unknown">{t(lang,'ingest.expiresNever','بلا انتهاء')}</span>}</td><td>{tk.revoked_at?<span className="badge unknown">{t(lang,'ingest.revoked','ملغى')}</span>:<span className="badge ok">{t(lang,'ingest.active','فعّال')}</span>}</td><td>{!tk.revoked_at&&<button type="button" className="link" disabled={busy} onClick={()=>revoke(tk.id)}>{t(lang,'common.revoke','إلغاء')}</button>}</td></tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.none','لم يُصدر رمز استقبال بعد.')}</p>}
       <p className="hint">{t(lang,'ingest.revokeNote','الإلغاء يسري فورًا على الطلب التالي. الرموز لا تُحفظ في النسخ الاحتياطية؛ بعد الاستعادة أصدر رمزًا جديدًا وألغِ القديم في النظام المصدر.')}</p>
     </section>
 
