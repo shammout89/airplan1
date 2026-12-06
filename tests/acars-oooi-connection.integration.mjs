@@ -6,7 +6,7 @@ const { api, db, call, eq } = f;
 async function send(token, body, opts = {}) {
   const raw = opts.raw ?? JSON.stringify(body);
   const headers = { 'Content-Type': 'application/json', ...(token ? { authorization: 'Bearer ' + token } : {}) };
-  if (token && body && body.format === 'acars.v1' && opts.sign !== false) {
+  if (token && body && opts.sign !== false) {
     const timestamp = String(opts.timestamp ?? Math.floor(Date.now() / 1000));
     headers['x-aeroplan-timestamp'] = timestamp;
     headers['x-aeroplan-signature'] = opts.signature ?? await api.signIngestBody(token, timestamp, raw);

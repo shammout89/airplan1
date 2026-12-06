@@ -51,7 +51,10 @@ export async function authenticateIngest(db: any, req: Request) {
   if (row.expires_at && String(row.expires_at) <= now) throw new AccessError('انتهت صلاحية رمز الاستقبال؛ أصدر رمزًا جديدًا وحدّث خزنة أسرار البوابة', 401);
   await consumeIngestRate(db, row.id);
   await db.prepare('UPDATE ingest_tokens SET last_used_at=? WHERE id=? AND revoked_at IS NULL').bind(now, row.id).run();
-  return {id: row.id as string, scope: row.workspace_id as string, label: row.label as string, expiresAt: (row.expires_at as string) || null, token: match[1]};
+  // 0.68.0 — new tokens must sign every canonical request. Tokens issued before this
+  // release stay bearer-only until an administrator requires signing, which is the
+  // documented migration path: rotate one gateway at a time instead of breaking all.
+  return {id: row.id as string, scope: row.workspace_id as string, label: row.label as string, expiresAt: (row.expires_at as string) || null, requireSignature: Number(row.require_signature) === 1, token: match[1]};
 }
 
 // P2.3 — signed inbound API. External ACARS sources sign the exact request body with

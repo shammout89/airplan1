@@ -238,7 +238,8 @@ CREATE TABLE IF NOT EXISTS "ingest_tokens" (
   "revoked_by" text,
   "revoked_at" text,
   "last_used_at" text,
-  "expires_at" text
+  "expires_at" text,
+  "require_signature" integer NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS "ingest_rate" (
   "token_id" text PRIMARY KEY NOT NULL,

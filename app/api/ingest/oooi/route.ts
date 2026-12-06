@@ -174,6 +174,14 @@ export async function POST(req: Request) {
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
     const raw = await req.text().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
     if (new TextEncoder().encode(raw).length > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
+    // A token that requires signing must prove it holds the secret and that the bytes
+    // were not altered in transit or replayed later. The check runs on the exact body
+    // before it is parsed, and before anything is journaled.
+    let signed = false;
+    if (token.requireSignature) {
+      await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
+      signed = true;
+    }
     let body: any;
     try { body = JSON.parse(raw); } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
     // Two documented sources share one journal: the canonical OOOI contract, and the
@@ -182,7 +190,7 @@ export async function POST(req: Request) {
     if (body && typeof body === 'object' && body.format != null && body.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
     // External ACARS sources must sign the exact bytes; the canonical OOOI contract keeps
     // its existing bearer-only contract for flight-ops gateways already in production.
-    if (body && body.format === ACARS_ENVELOPE_FORMAT) {
+    if (body && body.format === ACARS_ENVELOPE_FORMAT && !signed) {
       await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
     }
     const db = env.DB as unknown as Db;

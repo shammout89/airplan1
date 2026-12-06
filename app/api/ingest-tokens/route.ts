@@ -124,7 +124,7 @@ export async function GET() {
   try {
     const a = await access();
     requireAdmin(a);
-    const rows = await env.DB!.prepare('SELECT id,label,created_by,created,revoked_by,revoked_at,last_used_at,expires_at FROM ingest_tokens WHERE workspace_id=? ORDER BY created DESC LIMIT 50').bind(a.scope).all();
+    const rows = await env.DB!.prepare('SELECT id,label,created_by,created,revoked_by,revoked_at,last_used_at,expires_at,require_signature FROM ingest_tokens WHERE workspace_id=? ORDER BY created DESC LIMIT 50').bind(a.scope).all();
     let status: Awaited<ReturnType<typeof ingestStatus>> | null = null;
     let statusError = '';
     try { status = await ingestStatus(env.DB!, a.scope); }
@@ -270,10 +270,25 @@ export async function POST(req: Request) {
       const hash = await ingestTokenHash(token);
       const id = crypto.randomUUID();
       await env.DB!.batch([
-        env.DB!.prepare('INSERT INTO ingest_tokens(id,workspace_id,label,token_hash,created_by,created,expires_at) VALUES(?,?,?,?,?,?,?)').bind(id, a.scope, label, hash, a.email, now, expiresAt),
-        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إصدار رمز استقبال OOOI: ' + label + (expiresAt ? ' (ينتهي ' + expiresAt.slice(0, 10) + ')' : ' (بلا انتهاء)'), now),
+        // 0.68.0 — a new token always requires a signature; the flag can only be turned on
+        // for older tokens, never off, so signing cannot be downgraded by a later edit.
+        env.DB!.prepare('INSERT INTO ingest_tokens(id,workspace_id,label,token_hash,created_by,created,expires_at,require_signature) VALUES(?,?,?,?,?,?,?,1)').bind(id, a.scope, label, hash, a.email, now, expiresAt),
+        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إصدار رمز استقبال OOOI: ' + label + (expiresAt ? ' (ينتهي ' + expiresAt.slice(0, 10) + ')' : ' (بلا انتهاء)') + ' (توقيع إلزامي)', now),
       ]);
-      return Response.json({ok: true, id, label, token, created: now, expiresAt});
+      return Response.json({ok: true, id, label, token, created: now, expiresAt, requiresSignature: true});
+    }
+    // Migration path for a connector issued before signing was mandatory: enable it on
+    // one token, update that gateway, and leave the others working unsigned meanwhile.
+    if (body.action === 'requireSignature') {
+      const id = String(body.id || '');
+      const row = await env.DB!.prepare('SELECT label,require_signature FROM ingest_tokens WHERE id=? AND workspace_id=? AND revoked_at IS NULL').bind(id, a.scope).first() as {label: string; require_signature: number} | null;
+      if (!row) throw new AccessError('الرمز غير موجود أو ملغى', 404);
+      if (Number(row.require_signature) === 1) return Response.json({ok: true, already: true});
+      await env.DB!.batch([
+        env.DB!.prepare('UPDATE ingest_tokens SET require_signature=1 WHERE id=? AND workspace_id=? AND revoked_at IS NULL').bind(id, a.scope),
+        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — فرض توقيع الطلبات على رمز استقبال OOOI: ' + row.label, now),
+      ]);
+      return Response.json({ok: true});
     }
     if (body.action === 'revoke') {
       const id = String(body.id || '');

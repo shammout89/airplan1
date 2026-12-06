@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.67.0",
- "updatedAt": "2026-12-06T14:36:37.386Z",
+ "release": "0.68.0",
+ "updatedAt": "2026-12-06T14:52:04.093Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "oooi-rate-limit-0.67.0",
+ "currentPhase": "oooi-canonical-signature-0.68.0",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -746,6 +746,27 @@
     "tests/acars-oooi-connection.integration.mjs"
    ],
    "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 46,
+   "id": "oooi-canonical-signature",
+   "title": "توقيع إلزامي للعقد الكنسي: HMAC-SHA256 على البايتات الخام، رفض قبل التحليل والكتابة، ومسار تفعيل تدريجي لكل رمز",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "22 فحص تكامل جديد (tests/oooi-signature.integration.mjs) مع 47/56/49/35/21/11/40/27 لبقية OOOI وACARS، 14 لفحص مخطط PostgreSQL، tsc وبناء إنتاجي ناجحان، ونشر 0.68.0 مع عمود require_signature وهجرة 0016 على قاعدة الهدف",
+   "testFiles": [
+    "tests/oooi-signature.integration.mjs",
+    "tests/pg-schema.test.mjs",
+    "tests/oooi.test.mjs",
+    "tests/oooi-ingest.integration.mjs",
+    "tests/oooi-partial.integration.mjs",
+    "tests/oooi-aliases.integration.mjs",
+    "tests/oooi-token-expiry.integration.mjs",
+    "tests/oooi-rate-limit.integration.mjs",
+    "tests/ingest-dashboard.integration.mjs",
+    "tests/acars-oooi-connection.integration.mjs"
+   ],
+   "finalOperationalAcceptance": "pending"
   }
  ],
  "pending": [
@@ -950,7 +971,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "Ingest rate limiting is software_verified. Remaining security hardening: mandatory canonical signatures. Scheduled-sector matching stays blocked on a missing flight schedule source.",
+ "nextAction": "Canonical signatures are software_verified with the per-token migration path. Scheduled-sector matching stays blocked on a missing flight schedule source; operational acceptance with a real gateway remains outstanding.",
  "checkpoints": [
   {
    "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3351,6 +3372,21 @@
     "No operational acceptance or sign-off; finalClosure stays false."
    ],
    "nextAction": "Package 3 remaining: mandatory request signatures for the canonical contract with a documented migration path for existing gateways (token expiry and rate limiting are done)."
+  },
+  {
+   "id": "oooi-canonical-signature-0.68.0-2026-12-06",
+   "status": "software_verified",
+   "at": "2026-12-06T14:52:04.093Z",
+   "evidence": "node tests/oooi-signature.integration.mjs -> 22 checks; pg-schema.test.mjs -> 14 (25 tables); oooi.test.mjs 47; oooi-ingest 56; oooi-partial 49; oooi-aliases 35; oooi-token-expiry 21; oooi-rate-limit 11; ingest-dashboard 40; acars-oooi-connection 27; npx tsc --noEmit exit 0; npm run build exit 0; docker image aeroplan:0.68.0 built and healthy; http://localhost:8080/healthz -> version 0.68.0 fingerprint fed8a54d9d6f0d884d25276dc90846b54fb59478ed65de405b8210206c4492fd; docker exec on /var/lib/aeroplan/aeroplan.sqlite reports require_signature INTEGER NOT NULL DEFAULT 0, applied migration 0016_ingest_token_signature.sql, and the three existing tokens at 0 (unsigned) so their gateways keep working; browser shows the Arabic footer version 0.68.0, the Signing column with three Bearer-only badges, two Require signing buttons and the signing hint",
+   "delivered": "New ingest tokens require an HMAC-SHA256 signature over the exact body: X-AeroPlan-Timestamp (unix seconds, 300 s tolerance) and X-AeroPlan-Signature = v1=<base64 HMAC(token, \"<unix>.<body>\")>. The route verifies the raw bytes after authentication and before JSON parsing, journaling or any flight write, so unsigned, tampered, foreign-signature and stale requests get 401. Tokens created before this release stay bearer-only until an administrator enables Require signing on a single token, which is the documented migration path for live gateways; the flag cannot be turned off again and each opt-in is audited. The settings screen shows the signing state per token and documents the headers in the contract table.",
+   "notPerformed": [
+    "No live gateway was migrated against the deployed install: no plaintext token was available, so the signed 200 path and the 401 rejection were exercised only in the SQLite integration test (the fixture signs canonical bodies automatically).",
+    "The deployed browser check covered the column, badges, buttons and hint; the Require signing button was not pressed on the user's live tokens.",
+    "No load or long-run test of the HMAC verification path; it is a single Web Crypto operation per request.",
+    "lint:gate remains red on the pre-existing baseline and test:i18n still fails on ETL/Operations/Assemblies; neither was touched.",
+    "No operational acceptance or sign-off; finalClosure stays false."
+   ],
+   "nextAction": "Package 3 now covers rate limiting, expiry and mandatory canonical signatures. Next: scheduled-sector matching remains blocked on a missing flight schedule source; the remaining unproven ground is operational acceptance with a real gateway and a browser/Windows drill on a second machine."
   }
  ],
  "lastRecovery": {
