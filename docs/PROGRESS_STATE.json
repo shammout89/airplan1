@@ -1,8 +1,8 @@
 {
  "schemaVersion": 1,
  "project": "AeroPlan",
- "release": "0.66.0",
- "updatedAt": "2026-12-06T14:19:15.543Z",
+ "release": "0.67.0",
+ "updatedAt": "2026-12-06T14:36:37.386Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "oooi-token-expiry-0.66.0",
+ "currentPhase": "oooi-rate-limit-0.67.0",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -726,6 +726,26 @@
     "tests/acars-oooi-connection.integration.mjs"
    ],
    "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 45,
+   "id": "oooi-rate-limit",
+   "title": "حد معدل لكل رمز استقبال: 120 طلبًا في الدقيقة بعدّاد نافذة ثابتة في القاعدة، رفض 429 قبل قراءة الجسم، وهجرة SQLite/PostgreSQL",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "11 فحص تكامل جديد (tests/oooi-rate-limit.integration.mjs) مع 47/56/49/35/21/40/27 لبقية OOOI وACARS، 14 لفحص مخطط PostgreSQL، tsc وبناء إنتاجي ناجحان، ونشر 0.67.0 مع جدول ingest_rate وهجرة 0015 على قاعدة الهدف",
+   "testFiles": [
+    "tests/oooi-rate-limit.integration.mjs",
+    "tests/pg-schema.test.mjs",
+    "tests/oooi.test.mjs",
+    "tests/oooi-ingest.integration.mjs",
+    "tests/oooi-partial.integration.mjs",
+    "tests/oooi-aliases.integration.mjs",
+    "tests/oooi-token-expiry.integration.mjs",
+    "tests/ingest-dashboard.integration.mjs",
+    "tests/acars-oooi-connection.integration.mjs"
+   ],
+   "finalOperationalAcceptance": "pending"
   }
  ],
  "pending": [
@@ -930,7 +950,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "Ingest token expiry is software_verified. Remaining security hardening: per-token rate limiting and mandatory canonical signatures. Scheduled-sector matching is blocked on a missing flight schedule source.",
+ "nextAction": "Ingest rate limiting is software_verified. Remaining security hardening: mandatory canonical signatures. Scheduled-sector matching stays blocked on a missing flight schedule source.",
  "checkpoints": [
   {
    "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3316,6 +3336,21 @@
     "No operational acceptance or sign-off; finalClosure stays false."
    ],
    "nextAction": "Package 3 remaining: per-token rate limiting, then mandatory request signatures for the canonical contract (with a documented migration path for existing gateways). Scheduled-sector matching is blocked until a flight schedule/rotation source exists."
+  },
+  {
+   "id": "oooi-rate-limit-0.67.0-2026-12-06",
+   "status": "software_verified",
+   "at": "2026-12-06T14:36:37.386Z",
+   "evidence": "node tests/oooi-rate-limit.integration.mjs -> 11 checks; pg-schema.test.mjs -> 14 (25 tables); oooi.test.mjs 47; oooi-ingest 56; oooi-partial 49; oooi-aliases 35; oooi-token-expiry 21; ingest-dashboard 40; acars-oooi-connection 27; npx tsc --noEmit exit 0; npm run build exit 0; docker image aeroplan:0.67.0 built and healthy; http://localhost:8080/healthz -> version 0.67.0 fingerprint 7a3e359931a95fd6d6a2f9d08950984f7d2094137bc8ddbc44b3fc510ba1a517; docker exec on /var/lib/aeroplan/aeroplan.sqlite reports table ingest_rate and applied migration 0015_ingest_rate.sql; browser shows the Arabic footer version 0.67.0, the per-token rate hint, the Expires column and a real token expiring 2027-03-06",
+   "delivered": "Ingest requests are limited per token by a fixed UTC-minute window stored in ingest_rate (migration 0015, schema.ts, regenerated PostgreSQL schema). The 121st authenticated request in a minute returns 429 before the body is read and before any journal or flight write; the refused attempt is counted so tight retry loops cannot reset the window, and the counter continues in the database across restarts and Worker isolates. Limits are independent per token, and an expired or revoked token is refused before the limiter. The settings header and contract table document the limit.",
+   "notPerformed": [
+    "No load test with 120 parallel requests was run; the counter was exercised sequentially on SQLite. The UPDATE/INSERT race path is implemented but not proven under real concurrency.",
+    "The 429 path was not exercised against the deployed Docker install: no plaintext token was available and no new token was created there. The deployed check covered the migration, the table and the rendered hint.",
+    "Rate state is runtime data and is not included in backups (like ingest tokens); after a restore the window starts empty.",
+    "lint:gate remains red on the pre-existing baseline and test:i18n still fails on ETL/Operations/Assemblies; neither was touched.",
+    "No operational acceptance or sign-off; finalClosure stays false."
+   ],
+   "nextAction": "Package 3 remaining: mandatory request signatures for the canonical contract with a documented migration path for existing gateways (token expiry and rate limiting are done)."
   }
  ],
  "lastRecovery": {

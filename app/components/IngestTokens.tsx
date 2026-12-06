@@ -124,6 +124,7 @@ export default function IngestTokens(){
       <div className="sectionhead"><h2>{t(lang,'ingest.title','استقبال OOOI من قمرة القيادة')}</h2><span className="badge ok">{t(lang,'ingest.protocol','رمز Bearer · POST فقط · 1–200 رسالة · 512 KiB')}</span></div>
       <p>{t(lang,'ingest.desc','تُرحَّل رسائل الحركة (Out / Off / On / In) تلقائيًا إلى سجل الرحلات بعد التحقق من تسلسل العدادات وقيود الأعطال. الرسالة التي يرفضها الخادم تبقى في دفتر الاستقبال بسببها ولا تُعتمد تلقائيًا.')}</p>
       <p className="hint" dir="ltr">{endpoint}</p>
+      <p className="hint">{t(lang,'ingest.rateLimit','Per-token limit: 120 requests per minute. Going over it returns 429, reads no body and writes no data; the counter resets every UTC minute.')}</p>
       <p className="hint">{t(lang,'ingest.hint','POST بترويسة')} <span dir="ltr">Authorization: Bearer aero_…</span> {t(lang,'ingest.hint2','وجسم')} <span dir="ltr">{'{"messages":[…] }'}</span> — {t(lang,'ingest.hint3','حتى 200 رسالة. الحقول: registration, flightNumber, from, to, out, off, on, in، واختياريًا externalId, reference, cycles, notes, confirmOpening, openingAsOf.')}</p>
     </section>
 
@@ -236,6 +237,7 @@ export default function IngestTokens(){
           <tr><td className="mono">cycles</td><td>{t(lang,'ingest.ruleCycles','اختياري — عدد صحيح 1–100، والافتراضي دورة لكل قطاع')}</td></tr>
           <tr><td className="mono">confirmOpening / openingAsOf</td><td>{t(lang,'ingest.ruleOpening','لازمان لأول قطاع على سجل عدادات غير مفتوح، ويُرسلان داخل الرسالة نفسها')}</td></tr>
           <tr><td className="mono">format: acars.v1</td><td>{t(lang,'ingest.ruleAcars','ظرف موقّع بـ HMAC-SHA256 على البايتات المرسلة، ونافذة 300 ثانية')}</td></tr>
+          <tr><td className="mono">rate limit</td><td>{t(lang,'ingest.ruleRate','120 طلبًا في الدقيقة لكل رمز؛ الزيادة تُرجع 429 ولا تقرأ الجسم ولا تكتب شيئًا')}</td></tr>
         </tbody></table></div>
         <div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.rejection','سبب الرفض')}</th><th>{t(lang,'ingest.fix','ما يلزم')}</th></tr></thead><tbody>
           <tr><td>{t(lang,'ingest.errOrder','ترتيب أوقات OOOI غير صحيح')}</td><td>{t(lang,'ingest.fixOrder','صحّح الأوقات أو المنطقة الزمنية؛ كل الأوقات UTC')}</td></tr>

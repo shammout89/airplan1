@@ -5,6 +5,26 @@ import {AccessError} from './permissions';
 // the plaintext is shown once at creation, and revocation is immediate because every
 // request resolves the hash against the live row.
 export const INGEST_PREFIX = 'aero_';
+// One connector token may deliver a burst of batches, but not an unbounded stream. The
+// counter is per token and per UTC minute, stored next to the token so a restart or a
+// second Worker isolate cannot reset it.
+export const INGEST_RATE_LIMIT_PER_MINUTE = 120;
+
+export async function consumeIngestRate(db: any, tokenId: string, limit = INGEST_RATE_LIMIT_PER_MINUTE, nowMs = Date.now()) {
+  const window = new Date(Math.floor(nowMs / 60000) * 60000).toISOString();
+  // SQLite evaluates the SET expressions against the old row, so the CASE compares the
+  // stored window with the new one before it is replaced: a new minute starts at 1.
+  const advanced = await db.prepare('UPDATE ingest_rate SET window_start=?, count=CASE WHEN window_start=? THEN count+1 ELSE 1 END WHERE token_id=?').bind(window, window, tokenId).run();
+  if (!advanced?.meta?.changes) {
+    const inserted = await db.prepare('INSERT OR IGNORE INTO ingest_rate(token_id,window_start,count) VALUES(?,?,1)').bind(tokenId, window).run();
+    // A concurrent first request may have created the row between the update and the
+    // insert; count this one too and read back the stored value below.
+    if (!inserted?.meta?.changes) await db.prepare('UPDATE ingest_rate SET count=count+1 WHERE token_id=? AND window_start=?').bind(tokenId, window).run();
+  }
+  const row: any = await db.prepare('SELECT count FROM ingest_rate WHERE token_id=? AND window_start=?').bind(tokenId, window).first();
+  if (Number(row?.count || 0) > limit) throw new AccessError('تجاوز الرمز حد الطلبات (' + limit + ' في الدقيقة)؛ أعد المحاولة بعد قليل', 429);
+  return {window, count: Number(row?.count || 0)};
+}
 
 export function mintIngestToken() {
   const bytes = crypto.getRandomValues(new Uint8Array(32));
@@ -29,6 +49,7 @@ export async function authenticateIngest(db: any, req: Request) {
   // own instead of waiting for somebody to notice and revoke it; rows without expires_at
   // (issued before this release) keep working and can be rotated at leisure.
   if (row.expires_at && String(row.expires_at) <= now) throw new AccessError('انتهت صلاحية رمز الاستقبال؛ أصدر رمزًا جديدًا وحدّث خزنة أسرار البوابة', 401);
+  await consumeIngestRate(db, row.id);
   await db.prepare('UPDATE ingest_tokens SET last_used_at=? WHERE id=? AND revoked_at IS NULL').bind(now, row.id).run();
   return {id: row.id as string, scope: row.workspace_id as string, label: row.label as string, expiresAt: (row.expires_at as string) || null, token: match[1]};
 }

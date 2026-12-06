@@ -727,6 +727,8 @@ export const translations: Record<Lang, Record<string, string>> = {
     'ingest.expiresExpired': "Expired",
     'ingest.expiresDays': "Validity (days)",
     'ingest.expiresHint': "New tokens expire after 90 days unless you choose another period. 0 means no expiry and is recorded in the audit log.",
+    'ingest.rateLimit': "Per-token limit: 120 requests per minute. Going over it returns 429, reads no body and writes no data; the counter resets every UTC minute.",
+    'ingest.ruleRate': "120 requests per minute per token; going over returns 429 without reading the body or writing anything",
     'ingest.recorded': "Recorded",
     'ingest.missing': "Missing",
     'ingest.updated': "Updated",

@@ -240,6 +240,11 @@ CREATE TABLE IF NOT EXISTS "ingest_tokens" (
   "last_used_at" text,
   "expires_at" text
 );
+CREATE TABLE IF NOT EXISTS "ingest_rate" (
+  "token_id" text PRIMARY KEY NOT NULL,
+  "window_start" text NOT NULL,
+  "count" integer NOT NULL
+);
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");
 CREATE INDEX IF NOT EXISTS "program_revisions_data_gin" ON "program_revisions" USING gin ("data");
