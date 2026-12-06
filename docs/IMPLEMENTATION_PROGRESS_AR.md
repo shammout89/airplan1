@@ -2450,3 +2450,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق من ربط انتقال البرامج:** مضمّن في تبويب program (Programs screen)، البيانات من /api/control و /api/program-transitions، صلاحية edit_program، assemblies integration 108 فحصًا ناجحًا، tsc 0، build ناجح؛ لا تغيير في الكود.
 - **التحقق (0.69.x):** npx tsc --noEmit = 0؛ npm run build = ناجح. لا فحص متصفح/Windows؛ finalClosure يبقى false.
 - **القيود:** .company-start-banner CSS غير مستخدم في app/globals.css؛ ESLint ratchet (3246/192) و operational acceptance remain open.
+
+## 2026-12-06 — توسيع بطاقات الإحصاء في شاشة برامج الصيانة (نمط عالمي)
+
+- **ال Commit (pushed):** 3ab15b1 — Expand Programs screen stat cards to world-class inventory (option B).
+- **التعديل (app/components/Programs.tsx):** استبدال شريط 3 مقاييس بـ 14 بطاقة KPI (برامج، إصدارات معتمدة/مسودات/قيد المراجعة/تمت مراجعتها/مستبدلة، إجمالي الإصدارات، برامج بدون طائرات، تعريفات المهام، تعريفات بدون مرجع/ATA، طائرات مشمولة/بدون برنامج، مهام تشترط بطاقة عمل). مشتقة من revisions + aircraft (بدون fetch إضافي). تخطيط wrap.
+- **i18n:** lib/i18n-phrases.ts +13 عبارة عبر tools/add_phrase.py.
+- **التحقق:** npx tsc --noEmit = 0؛ npm run build = ناجح. لا فحص متصفح/Windows؛ finalClosure يبقى false.

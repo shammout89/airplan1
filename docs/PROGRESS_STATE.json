@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-06T21:30:00.000Z",
+ "updatedAt": "2026-12-06T21:45:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -797,6 +797,18 @@
    ],
    "at": "2026-12-06T21:30:00.000Z",
    "limitations": "No browser visual check of dashboard/program screens performed. Operational acceptance still pending.",
+   "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 49,
+   "id": "programs-screen-stat-cards-expansion-0.69.x",
+   "title": "توسيع بطاقات الإحصاء في شاشة برامج الصيانة (نمط عالمي)",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "app/components/Programs.tsx: replaced 3-metric strip with 14 KPI cards (programs, approved/draft/submitted/reviewed/superseded, total revisions, programs without aircraft, task definitions, defs without ref/ATA, aircraft covered/without program, tasks requiring work card). Derived from revisions+aircraft props (no extra fetch). lib/i18n-phrases.ts: 13 new phrases via tools/add_phrase.py. tsc 0, build pass, pushed 3ab15b1.",
+   "testFiles": ["app/components/Programs.tsx"],
+   "at": "2026-12-06T21:45:00.000Z",
+   "limitations": "No browser visual check; metrics are inventory-level (no due/overdue counters, which live in planning).",
    "finalOperationalAcceptance": "pending"
   }
  ],
