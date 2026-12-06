@@ -56,7 +56,7 @@ try{
   if(!handler)throw Error('Unexpected full-page request: '+pathname);if(pathname==='/api/data'&&new URL(request.url).searchParams.get('q')==='SYN UI export 52'&&workspaceHold)await workspaceHold;return handler(request);
  };
  await act(async()=>root.render(React.createElement(Page)));await settled();
- await click(button('بيانات الشركة وبدء الاستخدام'));await settled();ok(getByRole(document.body,'heading',{name:'خطوات بدء الاستخدام'}));
+ await click(button('الإعدادات'));await settled();await click(button('بيانات الشركة وبدء الاستخدام'));await settled();ok(getByRole(document.body,'heading',{name:'خطوات بدء الاستخدام'}));
  await click(button('خطة الصيانة'));await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300))});
  await click(button('تصدير البيانات'));await click(button('تنزيل بيانات العرض الحالي'));let fullPageFile=JSON.parse(await blob.text());eq(fullPageFile.counts.task,50);eq(fullPageFile.context.matchingTasks,53);eq(fullPageFile.context.query,'');
  workspaceHold=new Promise(resolve=>{releaseWorkspace=resolve});await act(async()=>fireEvent.change(getByPlaceholderText(document.body,'بحث باسم المهمة أو المرجع…'),{target:{value:'SYN UI export 52'}}));await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300))});
