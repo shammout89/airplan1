@@ -3312,4 +3312,5 @@ export const phraseBySource: Record<string,string> = {
   "تعارض": "conflict",
   "تتم المزامنة…": "Syncing…",
   "مزامنة الآن": "Sync now",
+  "طابور المزامنة: {a} قيد الانتظار": "Sync queue: {a} pending",
 };

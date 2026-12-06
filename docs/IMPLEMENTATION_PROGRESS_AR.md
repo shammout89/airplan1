@@ -2425,3 +2425,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - في الاختبار: إزالة الاستيراد المباشر من `../lib/acars.ts`، واستخراج الدوال من `f.api`، وتبديل `'acarsView'` بـ `'acars'`.
 - **التحقق:** `node tests/acars.integration.mjs` → 15 فحصًا ناجحًا. `npx tsc --noEmit` = 0 (لم تتغير ملفات TS).
 - **القيود:** لا فحص متصفح/Windows؛ finalClosure يبقى false.
+
+## 2026-12-06 — إغلاق 4 سلاسل عربية في OfflineSyncStatus.tsx + تنظيف ملاحظات قديمة (Airports)
+
+- **الإصلاح (app/components/OfflineSyncStatus.tsx):** تغليف 4 سلاسل عربية (طابور المزامنة، تعارض، فشل، إعادة المحاولة، مزامنة الآن) بـ `t(lang, key, arabic, vars)` مع `currentLang()`؛ إضافة 5 عبارات إلى `phraseBySource` (4 كانت موجودة، 1 أُضيفت).
+- **التحقق:** `python tools/arabic_audit.py` → files=0 hits=0؛ `npx tsc --noEmit` → 0.
+- **التنظيف:** ملاحظتا knownUnresolvedSoftwareDefects (زر حذف المطار aria-label / window.confirm) قديمتان — الكود الحالي (AirportsManager.tsx) يحتوي aria-label/title ويستخدم حوارًا مخصصًا (pendingDelete) وليس window.confirm. تمت إزالتهما.
+- **القيود:** ترجمة lib/ ورسائل API (nextStep الموثّق) لم تُنفَّذ بعد — 165 ملفًا يحتوي سلاسل عربية؛ مهمة كبيرة تتطلب تقسيمًا.

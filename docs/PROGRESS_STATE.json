@@ -25,8 +25,6 @@
   "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
-  "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
-  "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28).",
   "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06."
  ],
  "stages": [

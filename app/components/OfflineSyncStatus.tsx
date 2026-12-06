@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { getQueue, retryAll, drainQueue, removeEntry, registerQueueListener, onQueueMessage } from '../../lib/offline-flight-queue';
+import { t, currentLang } from '../../lib/i18n';
 import { RefreshCw, AlertTriangle, CheckCircle2, X, CloudOff } from 'lucide-react';
 
 type Entry = { id: string; status: string; lastError?: string; attempts: number; body?: any };
@@ -29,6 +30,7 @@ export default function OfflineSyncStatus() {
 
   if (queue.length === 0) return null;
 
+  const lang = currentLang();
   const pending = queue.filter(e => e.status === 'pending').length;
   const conflicts = queue.filter(e => e.status === 'conflict').length;
   const failed = queue.filter(e => e.status === 'failed').length;
@@ -37,15 +39,15 @@ export default function OfflineSyncStatus() {
     <div className="notice" role="status" style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
       <CloudOff size={16} />
       <span>
-        طابور المزامنة: {pending} قيد الانتظار
-        {conflicts ? ` · ${conflicts} تعارض` : ''}
-        {failed ? ` · ${failed} فشل` : ''}
+        {t(lang, 'offline.queue', 'طابور المزامنة: {a} قيد الانتظار', { a: pending })}
+        {conflicts ? ` · ${conflicts} ${t(lang, 'offline.conflict', 'تعارض')}` : ''}
+        {failed ? ` · ${failed} ${t(lang, 'offline.failed', 'فشل')}` : ''}
       </span>
       <button type="button" className="secondary" disabled={busy} onClick={async () => { setBusy(true); await retryAll(); await refresh(); setBusy(false); }} style={{ fontSize: 12, padding: '4px 8px' }}>
-        <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> إعادة المحاولة
+        <RefreshCw size={12} className={busy ? 'animate-spin' : ''} /> {t(lang, 'offline.retry', 'إعادة المحاولة')}
       </button>
       <button type="button" className="secondary" disabled={busy} onClick={async () => { setBusy(true); await drainQueue(); await refresh(); setBusy(false); }} style={{ fontSize: 12, padding: '4px 8px' }}>
-        مزامنة الآن
+        {t(lang, 'offline.syncNow', 'مزامنة الآن')}
       </button>
       {queue.filter(e => e.status === 'conflict' || e.status === 'failed').map(e => (
         <span key={e.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 4, fontSize: 12 }}>
