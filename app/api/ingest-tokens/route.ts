@@ -6,6 +6,7 @@ import {mintIngestToken,ingestTokenHash} from '../../../lib/ingest-auth';
 import {readWriteBody} from '../../../lib/payload';
 import {commitIntegration,integrationScope,refreshIntegration} from '../../../lib/integrations';
 import {normalizeOooiEvents,normalizeOooiMessage,oooiMessageFromEvent} from '../../../lib/oooi';
+import {aliasCode,loadAliases,mapOooiBody,normalizeAlias} from '../../../lib/oooi-aliases';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../lib/acars-ingest';
 import {aircraftPlanningBlock} from '../../../lib/aircraft';
 
@@ -128,7 +129,7 @@ export async function GET() {
     let statusError = '';
     try { status = await ingestStatus(env.DB!, a.scope); }
     catch (error) { statusError = error instanceof Error ? error.message : 'تعذر قراءة دفتر الاستقبال'; }
-    return Response.json({tokens: rows.results, status, statusError});
+    return Response.json({tokens: rows.results, aliases: await loadAliases(env.DB!, a.scope), status, statusError});
   } catch (error) {
     return failure(error);
   }
@@ -154,11 +155,13 @@ export async function POST(req: Request) {
       const envelope = sample && typeof sample === 'object' ? sample as {format?: unknown} : null;
       if (envelope && envelope.format != null && envelope.format !== ACARS_ENVELOPE_FORMAT) throw new AccessError('صيغة مصدر الاستقبال غير مدعومة؛ استخدم acars.v1 أو عقد OOOI المباشر', 400);
       const acars = envelope?.format === ACARS_ENVELOPE_FORMAT;
+      const aliases = acars ? [] : await loadAliases(env.DB!, integrationScope);
+      const prepared = acars ? {body: sample, mapped: []} : mapOooiBody(sample, aliases);
       let entries: {registration: string; message: ReturnType<typeof normalizeOooiMessage> | null; event: ReturnType<typeof normalizeOooiEvents>[number] | null}[];
       try {
         entries = acars
           ? normalizeAcarsBatch(sample).map((message: ReturnType<typeof normalizeOooiMessage>) => ({registration: message.payload.registration, message, event: null}))
-          : normalizeOooiEvents(sample).map((event: ReturnType<typeof normalizeOooiEvents>[number]) => ({registration: event.registration, message: event.complete ? oooiMessageFromEvent(event) : null, event}));
+          : normalizeOooiEvents(prepared.body).map((event: ReturnType<typeof normalizeOooiEvents>[number]) => ({registration: event.registration, message: event.complete ? oooiMessageFromEvent(event) : null, event}));
       } catch (error) {
         return Response.json({ok: false, format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi', error: error instanceof Error ? error.message : 'عينة غير صالحة'});
       }
@@ -175,6 +178,7 @@ export async function POST(req: Request) {
         ok: true,
         format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi',
         writes: 0,
+        mapped: prepared.mapped,
         // A partial sample validates against the same contract and reports which phases
         // are still missing; nothing is written for it either.
         messages: entries.map(({message, event}) => message ? {
@@ -221,6 +225,37 @@ export async function POST(req: Request) {
       return Response.json({ok: true, ...result});
     }
     lease = await acquireWrite(a, req);
+    // Source spellings (legacy tail numbers, handler station codes) are translated to
+    // the airline's own registration and station before the message is validated.
+    if (body.action === 'aliasCreate') {
+      const alias = normalizeAlias(body.kind, body.from, body.to, body.note);
+      if (alias.kind === 'registration') {
+        const plane = await env.DB!.prepare("SELECT id FROM records WHERE owner=? AND kind='aircraft' AND upper(json_extract(data,'$.name'))=?").bind(integrationScope, alias.to).first();
+        if (!plane) throw new AccessError('التسجيل الهدف غير موجود في الأسطول؛ أضف الطائرة أو صحّح التسجيل', 400);
+      }
+      const code = await aliasCode(alias.kind, alias.from);
+      const existing = await env.DB!.prepare("SELECT id,state FROM extension_items WHERE workspace_id=? AND kind='oooi_alias' AND code=?").bind(a.scope, code).first() as {id: string; state: string} | null;
+      if (existing && existing.state === 'active') throw new AccessError('الخريطة موجودة مسبقًا؛ احذفها ثم أضفها من جديد', 409);
+      const data = JSON.stringify({kind: alias.kind, from: alias.from, to: alias.to, note: alias.note, createdBy: a.email, created: now});
+      const id = existing ? existing.id : crypto.randomUUID();
+      const audit = env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — خريطة استقبال OOOI: ' + alias.from + ' → ' + alias.to, now);
+      await env.DB!.batch(existing
+        ? [env.DB!.prepare("UPDATE extension_items SET state='active',data=?,etag=?,modified_by=?,updated=? WHERE id=? AND workspace_id=?").bind(data, crypto.randomUUID(), a.email, now, id, a.scope), audit]
+        : [env.DB!.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id, a.scope, 'oooi_alias', code, 'active', data, crypto.randomUUID(), a.email, now, now), audit]);
+      return Response.json({ok: true, id});
+    }
+    if (body.action === 'aliasRemove') {
+      const id = String(body.id || '');
+      if (!EVENT_ID.test(id)) throw new AccessError('معرّف الخريطة غير صالح', 400);
+      const row = await env.DB!.prepare("SELECT data FROM extension_items WHERE id=? AND workspace_id=? AND kind='oooi_alias' AND state='active'").bind(id, a.scope).first() as {data: string} | null;
+      if (!row) throw new AccessError('الخريطة غير موجودة أو محذوفة مسبقًا', 404);
+      const data = JSON.parse(row.data) as {from?: string; to?: string};
+      await env.DB!.batch([
+        env.DB!.prepare("UPDATE extension_items SET state='removed',etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active'").bind(crypto.randomUUID(), now, id, a.scope),
+        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — حذف خريطة استقبال OOOI: ' + (data.from || '') + ' → ' + (data.to || ''), now),
+      ]);
+      return Response.json({ok: true});
+    }
     if (body.action === 'create') {
       const label = String(body.label || '').trim();
       if (label.length < 2 || label.length > 80 || /[\u0000-\u001f]/.test(label)) throw new AccessError('اسم الرمز من 2 إلى 80 حرفًا دون رموز تحكم', 400);

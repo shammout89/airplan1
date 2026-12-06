@@ -4,6 +4,7 @@ import {authenticateIngest,verifyIngestSignature} from '../../../../lib/ingest-a
 import {normalizeOooiEvents,oooiMessageFromEvent,type OooiEvent} from '../../../../lib/oooi';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
+import {loadAliases,mapOooiBody} from '../../../../lib/oooi-aliases';
 import {canonical,sha256} from '../../../../lib/backup-format';
 
 export const dynamic = 'force-dynamic';
@@ -23,7 +24,7 @@ export const dynamic = 'force-dynamic';
 const SOURCE = 'oooi';
 const PHASES = ['out', 'off', 'on', 'in'] as const;
 
-type Statement = {bind(...values: unknown[]): Statement; first(): Promise<unknown>; run(): Promise<unknown>};
+type Statement = {bind(...values: unknown[]): Statement; first(): Promise<unknown>; all(): Promise<{results: unknown[]}>; run(): Promise<unknown>};
 type Db = {prepare(sql: string): Statement};
 type Message = ReturnType<typeof oooiMessageFromEvent>;
 type PartialRow = {id: string; state: string; data: string; etag: string};
@@ -187,11 +188,16 @@ export async function POST(req: Request) {
     const db = env.DB as unknown as Db;
     const now = new Date().toISOString();
     const meta = {tokenId: token.id, tokenLabel: token.label, requestId};
+    // Source spellings are translated before validation, so the aircraft lookup, the
+    // sector key and the stored flight all use the canonical registration and station.
+    const acars = body && body.format === ACARS_ENVELOPE_FORMAT;
+    const aliases = acars ? [] : await loadAliases(db, integrationScope);
+    const prepared = acars ? {body, mapped: []} : mapOooiBody(body, aliases);
     const work: {event: OooiEvent | null; message: Message | null}[] = [];
-    if (body && body.format === ACARS_ENVELOPE_FORMAT) {
+    if (acars) {
       for (const message of normalizeAcarsBatch(body)) work.push({event: null, message});
     } else {
-      for (const event of normalizeOooiEvents(body)) work.push({event, message: event.complete ? oooiMessageFromEvent(event) : null});
+      for (const event of normalizeOooiEvents(prepared.body)) work.push({event, message: event.complete ? oooiMessageFromEvent(event) : null});
     }
     const results: (Result | null)[] = work.map(() => null);
     const staged: {index: number; message: Message; code: string | null}[] = [];
@@ -269,6 +275,7 @@ export async function POST(req: Request) {
       failed: count('failed'),
       pending: count('ready'),
       recorded: count('recorded'),
+      mapped: prepared.mapped,
       messages: results,
     });
   } catch (error) {

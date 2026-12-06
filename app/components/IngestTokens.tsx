@@ -25,16 +25,22 @@ const STATE_TEXT: Record<string, string> = {applied: 'مُرحّل', ready: 'ب�
 type Token = {id: string; label: string; created_by?: string | null; created: string; last_used_at?: string | null; revoked_at?: string | null};
 type IngestMessage = {eventId: string; state: string; updated: string; receivedAt: string; externalId: string; reference: string; registration: string; flightNumber: string; from: string; to: string; out: string; airborneMinutes: number | null; flightId: string | null; tokenLabel: string; error: string};
 type Summary = {received: number; applied: number; pending: number; failed: number; conflict: number; invalid: number; successRate: number | null};
+type Alias = {id: string; kind: 'registration' | 'station'; from: string; to: string; note: string; created: string; createdBy: string};
 type PartialSector = {sectorKey: string; registration: string; flightNumber: string; from: string; to: string; out: string; off: string; on: string; in: string; missing: string[]; tokenLabel: string; updated: string};
 type Status = {windowHours: number; summary: Summary; reasons: {error: string; count: number}[]; tokens: Record<string, number>; partials: PartialSector[]; messages: IngestMessage[]};
 type Normalized = {externalId: string; sectorKey?: string; registration: string; flightNumber: string; from: string; to: string; out?: string; in?: string; airborneMinutes?: number; blockMinutes?: number; state?: string; missing?: string[]; times?: Record<string, string | undefined>};
 type FleetCheck = {registration: string; found: boolean; ready: boolean; reason: string};
-type Validation = {ok: boolean; error?: string; format?: string; messages?: Normalized[]; fleet?: FleetCheck[]};
-type TokenList = {error?: string; tokens?: Token[]; status?: Status | null; statusError?: string};
+type Validation = {ok: boolean; error?: string; format?: string; messages?: Normalized[]; fleet?: FleetCheck[]; mapped?: {kind: string; from: string; to: string}[]};
+type TokenList = {error?: string; tokens?: Token[]; aliases?: Alias[]; status?: Status | null; statusError?: string};
 
 export default function IngestTokens(){
   const {lang}=useLanguage();
   const [tokens,setTokens]=useState<Token[]|null>(null);
+  const [aliases,setAliases]=useState<Alias[]>([]);
+  const [aliasKind,setAliasKind]=useState<'registration'|'station'>('registration');
+  const [aliasFrom,setAliasFrom]=useState('');
+  const [aliasTo,setAliasTo]=useState('');
+  const [aliasNote,setAliasNote]=useState('');
   const [status,setStatus]=useState<Status|null>(null);
   const [statusError,setStatusError]=useState('');
   const [label,setLabel]=useState('');
@@ -52,7 +58,7 @@ export default function IngestTokens(){
   async function load(){
     const r=await apiFetch('/api/ingest-tokens'),j=await r.json() as TokenList;
     if(!r.ok)throw Error(j.error);
-    setTokens(j.tokens||null);setStatus(j.status||null);setStatusError(String(j.statusError||''));
+    setTokens(j.tokens||null);setAliases(j.aliases||[]);setStatus(j.status||null);setStatusError(String(j.statusError||''));
   }
   useEffect(()=>{
     let alive=true;
@@ -61,7 +67,7 @@ export default function IngestTokens(){
       .then(({ok,body})=>{
         if(!alive)return;
         if(!ok)throw Error(body.error);
-        setTokens(body.tokens||null);setStatus(body.status||null);setStatusError(String(body.statusError||''));
+        setTokens(body.tokens||null);setAliases(body.aliases||[]);setStatus(body.status||null);setStatusError(String(body.statusError||''));
       })
       .catch(e=>{if(alive)setError(message(e))});
     return ()=>{alive=false};
@@ -81,6 +87,15 @@ export default function IngestTokens(){
   async function revoke(id:string){
     setBusy(true);setError('');
     try{await post({action:'revoke',id});await load()}catch(e){setError(message(e))}finally{setBusy(false)}
+  }
+  async function createAlias(e:{preventDefault:()=>void}){
+    e.preventDefault();setBusy(true);setError('');
+    try{await post({action:'aliasCreate',kind:aliasKind,from:aliasFrom,to:aliasTo,note:aliasNote});setAliasFrom('');setAliasTo('');setAliasNote('');await load()}
+    catch(e){setError(message(e))}finally{setBusy(false)}
+  }
+  async function removeAlias(id:string){
+    setBusy(true);setError('');
+    try{await post({action:'aliasRemove',id});await load()}catch(e){setError(message(e))}finally{setBusy(false)}
   }
   async function eventAction(action:'retry'|'refresh',id:string){
     setBusy(true);setError('');
@@ -158,6 +173,7 @@ export default function IngestTokens(){
       {validation&&<div role="status">
         {!validation.ok?<p className="error">{t(lang,'ingest.checkFailed','العينة مرفوضة')}: {validation.error}</p>:<>
           <p className="notice">{t(lang,'ingest.checkPassed','العينة مطابقة للعقد. الصيغة: {a} · لا كتابة.',{a:String(validation.format)})}</p>
+          {(validation.mapped||[]).map((m,i)=><p className="hint" key={m.kind+m.from+i}>{t(lang,'ingest.aliasApplied','Mapped')}: <span className="mono" dir="ltr">{m.from} → {m.to}</span></p>)}
           {(validation.messages||[]).map((m,i)=><p className="hint" key={(m.externalId||m.sectorKey||'')+i}>{m.state==='partial'
             ? <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {t(lang,'ingest.recorded','Recorded')}: {(['out','off','on','in'] as const).filter(k=>m.times?.[k]).join(', ')||'—'} · {t(lang,'ingest.missing','Missing')}: {(m.missing||[]).join(', ')||'—'}</span>
             : <span className="mono" dir="ltr">{m.registration} · {m.flightNumber} · {m.from}→{m.to} · {String(m.out||'').slice(11,16)}/{String(m.in||'').slice(11,16)} · {m.airborneMinutes} min</span>}</p>)}
@@ -178,6 +194,19 @@ export default function IngestTokens(){
       <form onSubmit={create} className="formgrid"><label>{t(lang,'ingest.tokenName','اسم الرمز — الجهة أو النظام المستخدم')}<input required minLength={2} maxLength={80} value={label} placeholder="ACARS Gateway / Flight Ops" onChange={e=>setLabel(e.target.value)}/></label><div className="opactions"><button type="submit" className="primary" disabled={busy||label.trim().length<2}>{busy?t(lang,'common.working','جارٍ التنفيذ…'):t(lang,'ingest.issue','إصدار رمز جديد')}</button></div></form>
       {!tokens?<div className="empty">{t(lang,'ingest.loading','جارٍ قراءة الرموز…')}</div>:tokens.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.name','الاسم')}</th><th>{t(lang,'ingest.issued','أُصدر')}</th><th>{t(lang,'ingest.lastUsed','آخر استخدام')}</th><th>{t(lang,'ingest.tokenMessages','رسائل 24س')}</th><th>{t(lang,'ingest.status','الحالة')}</th><th></th></tr></thead><tbody>{tokens.map(tk=><tr key={tk.id}><td>{tk.label}<small>{tk.created_by}</small></td><td>{tk.created.slice(0,16).replace('T',' ')}</td><td>{tk.last_used_at?tk.last_used_at.slice(0,16).replace('T',' '):t(lang,'ingest.unused','لم يُستخدم')}</td><td>{status?.tokens?.[tk.id]??'—'}</td><td>{tk.revoked_at?<span className="badge unknown">{t(lang,'ingest.revoked','ملغى')}</span>:<span className="badge ok">{t(lang,'ingest.active','فعّال')}</span>}</td><td>{!tk.revoked_at&&<button type="button" className="link" disabled={busy} onClick={()=>revoke(tk.id)}>{t(lang,'common.revoke','إلغاء')}</button>}</td></tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.none','لم يُصدر رمز استقبال بعد.')}</p>}
       <p className="hint">{t(lang,'ingest.revokeNote','الإلغاء يسري فورًا على الطلب التالي. الرموز لا تُحفظ في النسخ الاحتياطية؛ بعد الاستعادة أصدر رمزًا جديدًا وألغِ القديم في النظام المصدر.')}</p>
+    </section>
+
+    <section className="panel modulepanel">
+      <h3>{t(lang,'ingest.aliases','Alias map')}</h3>
+      <p className="hint">{t(lang,'ingest.aliasesHint','Translate the registration and station spellings a source system sends into the airline file values before validation. A registration alias must point at an existing aircraft; removal keeps the audit history.')}</p>
+      <form onSubmit={createAlias} className="formgrid">
+        <label>{t(lang,'ingest.aliasKind','Type')}<select value={aliasKind} onChange={e=>setAliasKind(e.target.value==='station'?'station':'registration')}><option value="registration">{t(lang,'ingest.aliasRegistration','Aircraft registration')}</option><option value="station">{t(lang,'ingest.aliasStation','Station')}</option></select></label>
+        <label>{t(lang,'ingest.aliasFrom','Source value')}<input dir="ltr" required maxLength={20} value={aliasFrom} placeholder={aliasKind==='registration'?'PTR - JO':'XXX'} onChange={e=>setAliasFrom(e.target.value)}/></label>
+        <label>{t(lang,'ingest.aliasTo','Canonical value')}<input dir="ltr" required maxLength={20} value={aliasTo} placeholder={aliasKind==='registration'?'JY-RAR':'AMM'} onChange={e=>setAliasTo(e.target.value)}/></label>
+        <label>{t(lang,'ingest.aliasNote','Note')}<input maxLength={200} value={aliasNote} onChange={e=>setAliasNote(e.target.value)}/></label>
+        <div className="opactions"><button type="submit" className="primary" disabled={busy||aliasFrom.trim().length<3||aliasTo.trim().length<3}>{busy?t(lang,'common.working','جارٍ التنفيذ…'):t(lang,'ingest.aliasAdd','Add map')}</button></div>
+      </form>
+      {aliases.length?<div className="tablewrap"><table><thead><tr><th>{t(lang,'ingest.aliasKind','Type')}</th><th>{t(lang,'ingest.aliasFrom','Source value')}</th><th>{t(lang,'ingest.aliasTo','Canonical value')}</th><th>{t(lang,'ingest.aliasNote','Note')}</th><th></th></tr></thead><tbody>{aliases.map(a=><tr key={a.id}><td>{a.kind==='registration'?t(lang,'ingest.aliasRegistration','Aircraft registration'):t(lang,'ingest.aliasStation','Station')}</td><td className="mono" dir="ltr">{a.from}</td><td className="mono" dir="ltr">{a.to}</td><td>{a.note||'—'}</td><td><button type="button" className="link" disabled={busy} onClick={()=>removeAlias(a.id)}>{t(lang,'ingest.aliasRemove','Remove')}</button></td></tr>)}</tbody></table></div>:<p className="empty">{t(lang,'ingest.aliasNone','No alias map yet; source values must match the fleet and station codes exactly.')}</p>}
     </section>
 
     <section className="panel modulepanel">
