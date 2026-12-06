@@ -33,14 +33,14 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
   setData({orders:orders.items||[],pools:pools.items||[],loans:loans.items||[],receipts:receipts.items||[],aircraft:orders.aircraft||[],components:orders.components||[],evidence:orders.evidence||[]});
   setReport(report);
  }
- useEffect(()=>{load().catch(e=>setError(e.message))},[]);
+ useEffect(()=>{load().catch(e=>setError(t(currentLang(),e.message)))},[]);
  async function request(body:any,success=t(lang,"pce5280d4","تم حفظ السجل وتسجيله في سجل التدقيق.")){
   setBusy(true);setError('');setMessage('');
   try{
    const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();
    if(!r.ok)throw Error(j.error);
    await load();await onChanged?.();setMessage(success);return j;
-  }catch(e:any){setError(e.message);return null}finally{setBusy(false)}
+  }catch(e:any){setError(t(currentLang(),e.message));return null}finally{setBusy(false)}
  }
  const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&can('manage_technical')&&<button type="button" className="secondary" disabled={busy} onClick={()=>openOrder(row)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
@@ -101,21 +101,21 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
    {orders.map((row:any)=>{const s=orderStatus(row);return <tr key={row.id} className={selected===row.id?'selected':''}>
     <td><button type="button" className="link" onClick={()=>setSelected(row.id)}><strong className="mono">{row.data.orderNumber}</strong></button><small className="mono">{row.code}</small></td>
     <td><small>{s?.aircraft||data.aircraft.find((a:any)=>a.id===row.data.aircraftId)?.data?.name||'—'}</small>{row.data.componentId&&<small>{t(lang,"p648067e9","مكون: {a}",{a:data.components.find((c:any)=>c.id===row.data.componentId)?.data?.name||row.data.componentId})}</small>}</td>
-    <td>{row.data.vendor}<small>{repairOrderReasons[row.data.reason]||row.data.reason}</small></td>
+    <td>{row.data.vendor}<small>{t(lang,repairOrderReasons[row.data.reason])||row.data.reason}</small></td>
     <td><small>{t(lang,"pf6f000aa","إرسال {a}",{a:row.data.sentDate})}</small><small>{row.data.expectedReturnDate?t(lang,"p3dbf71fd","عودة متوقعة ")+row.data.expectedReturnDate:t(lang,"p62fc9ffb","بلا تاريخ عودة")}</small></td>
     <td>{fmt(row.data.costEstimate?.amount)}<small>{row.data.costEstimate?.currency||''}</small></td>
-    <td><span className={'badge '+badge(row.state==='approved'?s?.state||'unknown':'pending')}>{row.state==='approved'?repairOrderStateLabels[s?.state||'unknown']:repairOrderStateLabels.pending}</span>{s?.daysLate>0&&<small className="error-text">{t(lang,"pb04b5c31","تأخر {a} يوم",{a:fmt(s.daysLate)})}</small>}{s?.receipt&&<small>{t(lang,"p15f76bb4","استلام {a}",{a:s.receipt.receivedDate})}</small>}</td>
+    <td><span className={'badge '+badge(row.state==='approved'?s?.state||'unknown':'pending')}>{row.state==='approved'?t(lang,repairOrderStateLabels[s?.state||'unknown']):t(lang,repairOrderStateLabels.pending)}</span>{s?.daysLate>0&&<small className="error-text">{t(lang,"pb04b5c31","تأخر {a} يوم",{a:fmt(s.daysLate)})}</small>}{s?.receipt&&<small>{t(lang,"p15f76bb4","استلام {a}",{a:s.receipt.receivedDate})}</small>}</td>
     <td><span className={'badge '+approval(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span></td>
    </tr>})}
   </tbody></table>
   {!orders.length&&<div className="empty">{t(lang,"pf0de19be","لا توجد أوامر إصلاح. أنشئ أمرًا لورشة خارجية بعد اعتماد الطائرة أو المكون.")}</div>}
   </div>
   {activeOrder&&<section className="panel planningdetail pool-detail">
-   <div className="sectionhead"><div><h2>{activeOrder.data.orderNumber} — {activeOrder.data.vendor}</h2><p>{repairOrderReasons[activeOrder.data.reason]} · {activeOrder.data.scope.slice(0,160)}</p></div><span className={'badge '+approval(activeOrder.state)}>{t(lang,planningStateLabels[activeOrder.state])||activeOrder.state}</span></div>
+   <div className="sectionhead"><div><h2>{activeOrder.data.orderNumber} — {activeOrder.data.vendor}</h2><p>{t(lang,repairOrderReasons[activeOrder.data.reason])} · {activeOrder.data.scope.slice(0,160)}</p></div><span className={'badge '+approval(activeOrder.state)}>{t(lang,planningStateLabels[activeOrder.state])||activeOrder.state}</span></div>
    {actions(activeOrder)}
    {detail?<>
     <div className="programmeta">
-     <div><small>{t(lang,"p3a403b7f","الحالة التشغيلية")}</small><strong>{repairOrderStateLabels[detail.state]||detail.state}</strong><small>{detail.daysOpen}  {t(lang,"pc91f6299","يومًا منذ الإرسال")}</small></div>
+     <div><small>{t(lang,"p3a403b7f","الحالة التشغيلية")}</small><strong>{t(lang,repairOrderStateLabels[detail.state])||detail.state}</strong><small>{detail.daysOpen}  {t(lang,"pc91f6299","يومًا منذ الإرسال")}</small></div>
      <div><small>{t(lang,"p09b786e8","العودة المتوقعة")}</small><strong>{detail.expectedReturnDate||'—'}</strong><small>{detail.daysLate>0?t(lang,"p724561ea","متأخر {a} يومًا",{a:String(detail.daysLate)}):t(lang,"pf8692a48","لا تأخير مسجل")}</small></div>
      <div><small>{t(lang,"p9e1bcb22","الضمان")}</small><strong>{activeOrder.data.warrantyMonths}  {t(lang,"p2ec99ebd","شهرًا")}</strong><small>{activeOrder.data.shippingReference||t(lang,"p18f3c8b9","بلا مرجع شحن")}</small></div>
      <div><small>{t(lang,"p18e4d8f4","التكلفة التقديرية")}</small><strong>{fmt(detail.costEstimate.amount)} {detail.costEstimate.currency}</strong><small>{detail.costActual?t(lang,"p8ab2265a","الفعلي: {a} {b}",{a:String(fmt(detail.costActual.amount)),b:String(detail.costActual.currency)}):t(lang,"pbaa81cae","لم يُسجل استلام")}</small></div>
@@ -124,7 +124,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
      <h3>{t(lang,"pf001347d","استلام الوحدة")}</h3>
      <div className="programmeta">
       <div><small>{t(lang,"pdfcba0da","تاريخ الاستلام")}</small><strong>{detail.receipt.receivedDate}</strong></div>
-      <div><small>{t(lang,"p09336069","النتيجة")}</small><strong>{repairOutcomes[detail.receipt.outcome]||detail.receipt.outcome}</strong></div>
+      <div><small>{t(lang,"p09336069","النتيجة")}</small><strong>{t(lang,repairOutcomes[detail.receipt.outcome])||detail.receipt.outcome}</strong></div>
       <div><small>{t(lang,"p58055460","شهادة الإفراج")}</small><strong className="mono">{detail.receipt.certificateRef}</strong></div>
       <div><small>{t(lang,"pc49f0378","العداد عند الاستلام")}</small><strong>{fmt(detail.receipt.hours)} FH · {fmt(detail.receipt.cycles)} FC</strong></div>
       <div><small>{t(lang,"p8c19557c","الرقم التسلسلي الجديد")}</small><strong className="mono">{detail.receipt.newSerialNumber||'—'}</strong></div>
@@ -135,12 +135,12 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
   <div className="sectionhead poolfleet"><div><h2>{t(lang,"p06fa87e5","مجمعات المكونات والإعارات")}</h2><p>{t(lang,"p1a27041c","أجرة الإعارة تقديرية من أيام الاحتجاز ومعدل المجمع؛ الأرقام لا تُرحّل إلى الفواتير تلقائيًا.")}</p></div></div>
   <div className="tablewrap"><table><thead><tr><th>{t(lang,"pa9f12412","المجمع")}</th><th>{t(lang,"peb6f1440","الجهة والاتفاقية")}</th><th>{t(lang,"pb2865476","المعدل اليومي")}</th><th>{t(lang,"pf0a5da0a","الحد الأقصى")}</th><th>{t(lang,"p25c8ce20","الإعارات")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th></th></tr></thead><tbody>
    {data.pools.map((row:any)=>{const s=report?.pools?.find((p:any)=>p.poolId===row.id);return <tr key={row.id}>
-    <td><strong>{row.data.name}</strong><small>{poolTypes[row.data.poolType]||row.data.poolType}{row.data.model?' · '+row.data.model:''}</small></td>
+    <td><strong>{row.data.name}</strong><small>{t(lang,poolTypes[row.data.poolType])||row.data.poolType}{row.data.model?' · '+row.data.model:''}</small></td>
     <td>{row.data.provider}<small className="mono">{row.data.agreementRef}</small></td>
     <td>{fmt(row.data.feePerDay)}<small>{row.data.currency}</small></td>
     <td>{fmt(row.data.maxLoanDays)}<small>{t(lang,"p8faf56ac","يومًا")}</small></td>
     <td><small>{t(lang,"p639f4bc4","مفتوحة {a}",{a:fmt(s?.openLoans??0)})}</small><small className={s?.overdueLoans?'error-text':''}>{t(lang,"pe449c424","متأخرة {a}",{a:fmt(s?.overdueLoans??0)})}</small></td>
-    <td><span className={'badge '+approval(row.state)}>{t(lang,planningStateLabels[row.state])||poolStateLabels[row.state]||row.state}</span></td>
+    <td><span className={'badge '+approval(row.state)}>{t(lang,planningStateLabels[row.state])||t(lang,poolStateLabels[row.state])||row.state}</span></td>
     <td>{row.state==='approved'&&canInventory?<button type="button" className="secondary" disabled={busy} onClick={()=>openLoan(row.id)}><Handshake size={14}/> {t(lang,"p8cdf25c0","إعارة")}</button>:null}</td>
    </tr>})}
   </tbody></table>
@@ -150,10 +150,10 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
    {(report?.loans||[]).map((loan:any)=><tr key={loan.loanId}>
     <td><strong className="mono">{loan.serialNumber}</strong><small className="mono">{loan.partNumber}</small></td>
     <td>{loan.poolName}<small className="mono">{loanPool(loan.poolId)?.agreementRef||''}</small></td>
-    <td>{loanDirections[loan.direction]||loan.direction}<small>{loan.aircraft||'—'}{loan.componentId?' · '+loan.componentId:''}</small></td>
+    <td>{t(lang,loanDirections[loan.direction])||loan.direction}<small>{loan.aircraft||'—'}{loan.componentId?' · '+loan.componentId:''}</small></td>
     <td><small>{t(lang,"p94e7c97b","خروج {a}",{a:loan.outDate})}</small><small>{t(lang,"p7803db3e","استحقاق {a}{b}",{a:loan.dueDate,b:loan.returnDate?t(lang,"p35c3730b"," · أُعيدت ")+loan.returnDate:''})}</small></td>
     <td>{fmt(loan.daysOut)}  {t(lang,"p8faf56ac","يومًا")}<small>{fmt(loan.fee.amount)} {loan.fee.currency} ({loan.fee.direction==='cost'?t(lang,"p78b7f6b0","تكلفة"):t(lang,"pb0838600","إيراد")})</small></td>
-    <td><span className={'badge '+badge(loan.state)}>{loanStateLabels[loan.state]||loan.state}</span>{loan.overdueDays>0&&<small className="error-text">{t(lang,"p4f7da841","تأخر {a} يومًا",{a:loan.overdueDays})}</small>}{loan.beyondPoolTerm&&<small className="error-text">{t(lang,"p9d4f311d","تجاوز مدة الاتفاقية")}</small>}</td>
+    <td><span className={'badge '+badge(loan.state)}>{t(lang,loanStateLabels[loan.state])||loan.state}</span>{loan.overdueDays>0&&<small className="error-text">{t(lang,"p4f7da841","تأخر {a} يومًا",{a:loan.overdueDays})}</small>}{loan.beyondPoolTerm&&<small className="error-text">{t(lang,"p9d4f311d","تجاوز مدة الاتفاقية")}</small>}</td>
     <td>{canInventory&&!loan.returnDate&&<button type="button" className="secondary" disabled={busy} onClick={()=>{const row=data.loans.find((r:any)=>r.id===loan.loanId);if(row)openLoan(row.data.poolId,row)}}>{t(lang,"p5c48cf37","تسجيل الإرجاع")}</button>}</td>
    </tr>)}
   </tbody></table>

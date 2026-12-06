@@ -2432,3 +2432,10 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** `python tools/arabic_audit.py` → files=0 hits=0؛ `npx tsc --noEmit` → 0.
 - **التنظيف:** ملاحظتا knownUnresolvedSoftwareDefects (زر حذف المطار aria-label / window.confirm) قديمتان — الكود الحالي (AirportsManager.tsx) يحتوي aria-label/title ويستخدم حوارًا مخصصًا (pendingDelete) وليس window.confirm. تمت إزالتهما.
 - **القيود:** ترجمة lib/ ورسائل API (nextStep الموثّق) لم تُنفَّذ بعد — 165 ملفًا يحتوي سلاسل عربية؛ مهمة كبيرة تتطلب تقسيمًا.
+
+## 2026-12-06 — شريحة i18n lib/API: lib/pool-labels.ts + RepairPools.tsx
+
+- **الشريحة:** lib/pool-labels.ts (التسميات العربية + رسائل التحقق) و app/components/RepairPools.tsx.
+- **الإصلاح:** إضافة 34 عبارة عربية (تسميات currencies/repairOrderReasons/repairOutcomes/repairOrderStateLabels/poolTypes/loanDirections/poolStateLabels/loanStateLabels + رسائل «حدد نوع المجمع» و«عملة المجمع غير مدعومة» و«حدد اتجاه الإعارة» و«حدد سبب أمر الإصلاح» و«عملة التكلفة غير مدعومة» و«حدد نتيجة استلام الوحدة») إلى phraseBySource عبر tools/add_phrase.py؛ تغليف نقاط العرض في RepairPools.tsx (تسميات repair-order/pool/loan + رسائل أخطاء API) بـ t(lang,...)؛ تغليف setError(e.message) بـ t(currentLang(), e.message).
+- **التحقق:** npx tsc --noEmit = 0؛ npm run build = ناجح؛ node tests/repair-pools.test.mjs = 112 فحصًا؛ node tests/repair-pools.integration.mjs = 62 فحصًا؛ python tools/arabic_audit.py → files=0 hits=0.
+- **القيود:** شريحة واحدة فقط؛ مجموعات lib/ الأخرى (fleet-compliance, lease*, backup-format, …) تبقى. ESLint ratchet و operational acceptance remain open. finalClosure يبقى false.

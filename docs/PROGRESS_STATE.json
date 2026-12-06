@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-06T20:00:00.000Z",
+ "updatedAt": "2026-12-06T21:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -25,7 +25,8 @@
   "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
-  "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06."
+  "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06.",
+  "i18n lib/API slice (0.69.x): lib/pool-labels.ts Arabic labels and error messages added to phraseBySource (34 new phrases); app/components/RepairPools.tsx render points wrapped with t(lang,...) for repair-order/pool/loan labels and API error messages; tsc, build, repair-pools tests (112+62) pass; app arabic_audit still 0 hits. Remaining lib/API groups: fleet-compliance, lease*, backup-format, etc."
  ],
  "stages": [
   {
@@ -984,7 +985,7 @@
    "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
   }
  ],
- "nextAction": "Canonical signatures are software_verified with the per-token migration path. Scheduled-sector matching stays blocked on a missing flight schedule source; operational acceptance with a real gateway remains outstanding.",
+ "nextAction": "i18n lib/API messages: continue with scoped module groups (next: lib/fleet-compliance.ts labels + error messages, then lease*, backup-format), wrapping render points with t(lang,...)/tr(lang,...) and adding phrases via tools/add_phrase.py; keep app arabic_audit at 0 hits. ESLint ratchet and operational acceptance remain open.",
  "checkpoints": [
   {
    "id": "ingest-dashboard-0.63.0-2026-12-06",
