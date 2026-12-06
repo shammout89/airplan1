@@ -2415,3 +2415,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - في `@media(max-width:760px)`: `header{height:auto;min-height:55px;padding:0 12px;flex-wrap:wrap;gap:8px}` (ارتفاع مرن) و`.global-search-trigger kbd{display:none}` (إخفاء اختصار لوحة المفاتيح على الشاشات الضيقة لتوفير المساحة).
 - **التحقق:** `npx tsc --noEmit` = 0؛ `npm run check:tokens` نجح؛ `npm run check:a11y` نجح (0 مخالفة). لا فحص متصفح/بكسل في هذه البيئة؛ يبقى finalClosure false.
 - **الخطوة التالية:** إعادة فحص بصرية على 390px عند توفر متصفح/هدف Windows، ثم مواصلة البنود (a11y، P3، قبول تشغيلي).
+
+## 2026-12-06 — إصلاح قابلية تشغيل tests/acars.integration.mjs تحت Node العادي
+
+- **العيب (2026-11-28):** `tests/acars.integration.mjs` لا يعمل بـ `node` لأن `lib/acars.ts` (والملفات التي تستوردها transitively عبر `lib/access.ts`) تستخدم استيرادًا بدون امتداد وتعتمد على `cloudflare:workers`.
+- **الإصلاح (tests/controlled-fixture.mjs + tests/acars.integration.mjs):**
+  - إضافة `parseAcarsMessage, ingestAcarsMessage, parseRawArincAcars, parseJsonAcars` من `./lib/acars` إلى حزمة controlled-fixture (esbuild مع mocking لـ `cloudflare:workers` و`next/headers`).
+  - إضافة مغلف `acars(req)` في الحزمة يوجّه GET/POST إلى `./app/api/acars/route`.
+  - في الاختبار: إزالة الاستيراد المباشر من `../lib/acars.ts`، واستخراج الدوال من `f.api`، وتبديل `'acarsView'` بـ `'acars'`.
+- **التحقق:** `node tests/acars.integration.mjs` → 15 فحصًا ناجحًا. `npx tsc --noEmit` = 0 (لم تتغير ملفات TS).
+- **القيود:** لا فحص متصفح/Windows؛ finalClosure يبقى false.

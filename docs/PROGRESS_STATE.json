@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-06T19:30:00.000Z",
+ "updatedAt": "2026-12-06T20:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -27,7 +27,7 @@
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
   "Settings > Airports delete control is an icon-only button with aria-hidden and no aria-label/title; screen-reader name is missing (observed 2026-11-28).",
   "Settings > Airports deletion uses native window.confirm, which blocked the renderer during browser automation; the delete was not completed and the airport list still had 106 rows, so UI deletion remains unverified (observed 2026-11-28).",
-  "tests/acars.integration.mjs cannot run with plain node (lib/acars.ts imports ./operations without an extension) and is not part of selfhost/test.mjs."
+  "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06."
  ],
  "stages": [
   {
@@ -771,7 +771,7 @@
   {
    "order": 47,
    "id": "oooi-planned-sector-reconciliation",
-   "title": "ãØÇÈŞÉ ŞØÇÚ OOOI ÇáİÚáí ãÚ ÎØÉ ÇáÊÔÛíá ÇáãÚÊãÏÉ (0.69.0)",
+   "title": "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ OOOI ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ (0.69.0)",
    "status": "software_verified",
    "currentRunVerified": true,
    "evidence": "lib/oooi-planned.ts (matchPlannedSector, operatingPlanFor, loadPlanContext, plannedReconciliation); tests/oooi-planned.test.mjs 35 checks + tests/oooi-planned.integration.mjs passed; build passed; pushed e56882f. Header 390px overflow fixed in same update.",

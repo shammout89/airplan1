@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { fixture } from './controlled-fixture.mjs';
-import { parseAcarsMessage, ingestAcarsMessage, parseRawArincAcars, parseJsonAcars } from '../lib/acars.ts';
 
 const f = await fixture({ initialPlane: true });
 const { db, scope, planeId } = f;
+const { parseAcarsMessage, ingestAcarsMessage, parseRawArincAcars, parseJsonAcars } = f.api;
 
 try {
   let checks = 0;
@@ -128,7 +128,7 @@ AN SYN-A
   checks++;
 
   // 9. Test API endpoint GET /api/acars
-  const apiView = await f.call('planner', 'acarsView', undefined, 200);
+  const apiView = await f.call('planner', 'acars', undefined, 200);
   assert.equal(apiView.ok, true);
   assert.ok(apiView.stats.totalMessages >= 2);
   assert.ok(apiView.stats.postedCount >= 2);
