@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-06T21:00:00.000Z",
+ "updatedAt": "2026-12-06T21:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -780,6 +780,23 @@
     "tests/oooi-planned.integration.mjs",
     "app/globals.css"
    ],
+   "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 48,
+   "id": "dashboard-cleanup-and-program-transition-placement-0.69.x",
+   "title": "إزالة إشعارات/أزرار لوحة القيادة والتحقق من ربط انتقال البرامج ونقل لوحة Vergleich",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "Removed 'جهّز شركتك وابدأ العمل' banner (19ce783), incomplete-aircraft notice (b5317cd), and dashboard 'تصدير البيانات'+'إضافة مهمة' actions (condition ['aircraft','task']) (14e50fb); customer-setup-ui test updated to navigate via Settings. Program transition linkage verified: embedded in Programs tab, data from /api/control and /api/program-transitions, permission edit_program, assemblies integration 108 checks pass, tsc 0, build pass, no code change. ProgramTransitions panel moved below program library (5c7dbd4). tsc 0 + build pass for all. pushed 19ce783/b5317cd/14e50fb/5c7dbd4.",
+   "testFiles": [
+    "app/page.tsx",
+    "app/components/Programs.tsx",
+    "tests/customer-setup-ui.integration.mjs",
+    "tests/assemblies.integration.mjs"
+   ],
+   "at": "2026-12-06T21:30:00.000Z",
+   "limitations": "No browser visual check of dashboard/program screens performed. Operational acceptance still pending.",
    "finalOperationalAcceptance": "pending"
   }
  ],

@@ -2439,3 +2439,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الإصلاح:** إضافة 34 عبارة عربية (تسميات currencies/repairOrderReasons/repairOutcomes/repairOrderStateLabels/poolTypes/loanDirections/poolStateLabels/loanStateLabels + رسائل «حدد نوع المجمع» و«عملة المجمع غير مدعومة» و«حدد اتجاه الإعارة» و«حدد سبب أمر الإصلاح» و«عملة التكلفة غير مدعومة» و«حدد نتيجة استلام الوحدة») إلى phraseBySource عبر tools/add_phrase.py؛ تغليف نقاط العرض في RepairPools.tsx (تسميات repair-order/pool/loan + رسائل أخطاء API) بـ t(lang,...)؛ تغليف setError(e.message) بـ t(currentLang(), e.message).
 - **التحقق:** npx tsc --noEmit = 0؛ npm run build = ناجح؛ node tests/repair-pools.test.mjs = 112 فحصًا؛ node tests/repair-pools.integration.mjs = 62 فحصًا؛ python tools/arabic_audit.py → files=0 hits=0.
 - **القيود:** شريحة واحدة فقط؛ مجموعات lib/ الأخرى (fleet-compliance, lease*, backup-format, …) تبقى. ESLint ratchet و operational acceptance remain open. finalClosure يبقى false.
+
+## 2026-12-06 — تنظيف لوحة القيادة + التحقق من ربط انتقال البرامج + نقل لوحة ProgramTransitions
+
+- **ال Commits (pushed):** 19ce783 (إزالة بانر «جهّز شركتك وابدأ العمل»)، b5317cd (إزالة إشعار 14 بطاقة غير مخطّطة)، 14e50fb (إزالة أزرار «تصدير البيانات» + «إضافة مهمة» من لوحة القيادة — condition ['aircraft','task'])، 5c7dbd4 (نقل ProgramTransitions إلى أسفل مكتبة البرامج).
+- **التعديلات:**
+  - app/page.tsx: حذف كتل JSX من dashboard view؛ company setup يبقى متاحًا عبر Settings.
+  - tests/customer-setup-ui.integration.mjs: تحديث التنقل عبر Settings (سطر 59) بعد إزالة البانر.
+  - app/components/Programs.tsx: نقل ProgramTransitions (مقارنة الإصدارات وخطة الانتقال) من أعلى الشاشة إلى أسفل بطاقات/تفاصيل البرنامج (خيار ب).
+- **التحقق من ربط انتقال البرامج:** مضمّن في تبويب program (Programs screen)، البيانات من /api/control و /api/program-transitions، صلاحية edit_program، assemblies integration 108 فحصًا ناجحًا، tsc 0، build ناجح؛ لا تغيير في الكود.
+- **التحقق (0.69.x):** npx tsc --noEmit = 0؛ npm run build = ناجح. لا فحص متصفح/Windows؛ finalClosure يبقى false.
+- **القيود:** .company-start-banner CSS غير مستخدم في app/globals.css؛ ESLint ratchet (3246/192) و operational acceptance remain open.
