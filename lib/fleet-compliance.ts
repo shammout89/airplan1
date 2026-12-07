@@ -66,6 +66,27 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  const subject=(typeof raw.subject==='string'?raw.subject.trim():'');
  if(!text(subject,5,500))throw Error('الموضوع مطلوب (5-500 حرف)');
  const applicableModels=Array.isArray(raw.applicableModels)?raw.applicableModels.filter((m:string)=>typeof m==='string'&&m.length<=100):[];
+ // 0.69.x — verified model master-data references. Each selected model may carry
+ // the catalog variant id it was chosen from, so effectivity follows the aircraft
+ // card's catalog reference and survives a variant rename. The key is written only
+ // when present, so records saved before this version keep their canonical form in
+ // the backup validator. A reference must point at a listed model; stray entries
+ // are refused instead of being stored silently.
+ const modelRefs:{id:string,name:string}[]=[];
+ if(raw.applicableModelRefs!=null){
+  if(!Array.isArray(raw.applicableModelRefs))throw Error('مراجع الطرازات المنطبقة غير صالحة');
+  if(raw.applicableModelRefs.length>100)throw Error('عدد مراجع الطرازات المنطبقة كبير جداً');
+  const seenRefs=new Set<string>();
+  for(const item of raw.applicableModelRefs){
+   if(!item||typeof item!=='object'||Array.isArray(item))throw Error('مرجع طراز منطبق غير صالح');
+   const id=typeof (item as any).id==='string'?(item as any).id.trim():'';
+   const name=typeof (item as any).name==='string'?(item as any).name.trim():'';
+   if(!text(id,1,100)||!text(name,1,100))throw Error('مرجع طراز منطبق غير صالح');
+   if(!applicableModels.includes(name))throw Error('مرجع الطراز يجب أن يطابق طرازاً منطبقاً محدداً');
+   if(seenRefs.has(id))continue;
+   seenRefs.add(id);modelRefs.push({id,name});
+  }
+ }
  const complianceMethod=(typeof raw.complianceMethod==='string'?raw.complianceMethod.trim():'');
  if(!text(complianceMethod,5,2000))throw Error('طريقة الامتثال مطلوبة (5-2000 حرف)');
  const deadline=raw.deadline||'';
@@ -77,6 +98,7 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  // provides it, so records stored by 0.17.1 (without these keys) still canonical-match the
  // backup validator unchanged.
  const result:{[k:string]:any}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
+ if(modelRefs.length)result.applicableModelRefs=modelRefs;
  // 0.55.0 — مستند المصدر المرفوع: مفاتيح نسخة الوثيقة وبياناتها، تُكتب فقط عند وجود ملف مرفوع
  // (مسار multipart). مرفوضة جزئياً أو مشوهة فشل واضح لا إسقاط صامت، حتى يبقى مطابقة
  // canonical في مدقق النسخ الاحتياطي صادقة للصفوف المخزنة فعلاً.
@@ -209,13 +231,27 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
  if(aircraftToken===dirToken)return true;
  return /[A-Z0-9]/.test(aircraftToken[dirToken.length]||'');
 }
-/** Model effectivity: an empty applicableModels list applies to the whole fleet. */
-export function directiveApplies(directive:any,aircraftModel:string,aircraftMsn?:string|number):boolean{
+/**
+ * Model effectivity: an empty applicableModels list applies to the whole fleet.
+ * 0.69.x — master-data effectivity: when the directive stores catalog variant
+ * references and the aircraft card carries its variant id, the reference decides
+ * the model match (a renamed variant keeps working, a different variant never
+ * matches by a stale name). Models selected without a catalog reference — and
+ * every record saved before this version — keep matching by model name.
+ */
+export function directiveApplies(directive:any,aircraftModel:string,aircraftMsn?:string|number,aircraftVariantId?:string):boolean{
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
  if(models.length){
+  const refs=Array.isArray(directive?.data?.applicableModelRefs)?directive.data.applicableModelRefs.filter((r:any)=>r&&typeof r.id==='string'&&typeof r.name==='string'):[];
+  const variantId=String(aircraftVariantId||'').trim();
+  const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
   const aircraftToken=modelToken(aircraftModel);
-  if(!aircraftToken)return false;
-  if(!models.some((m:string)=>familyMatch(modelToken(m),aircraftToken)))return false;
+  if(refs.length&&variantId&&refs.some((r:any)=>r.id===variantId)){
+   // Master-data match: the aircraft card points at this exact variant.
+  }else{
+   if(!aircraftToken)return false;
+   if(!nameOnly.some((m:string)=>familyMatch(modelToken(m),aircraftToken)))return false;
+  }
  }
  // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
  // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.
@@ -227,7 +263,7 @@ export function directiveApplies(directive:any,aircraftModel:string,aircraftMsn?
  return value>=range.from&&value<=range.to;
 }
 
-type AdScopeDirective={data?:{applicableModels?:string[];msnFrom?:unknown;msnTo?:unknown}}|null|undefined;
+type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:unknown;msnTo?:unknown}}|null|undefined;
 /** Numeric MSN window of a directive, or null when it applies to every serial. */
 export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|null{
  const from=directive?.data?.msnFrom,to=directive?.data?.msnTo;
@@ -248,10 +284,11 @@ export function adEffectivityLabel(directive:AdScopeDirective):string{
  * MSN (the tail has no serial recorded), so the screen can ask for a manual check
  * instead of silently claiming compliance or applicability.
  */
-export function adEffectivity(directive:AdScopeDirective,aircraft:{model?:unknown;msn?:unknown;data?:{model?:unknown;msn?:unknown}}|null|undefined):{applicable:boolean,unverified:boolean,reason:string}{
+export function adEffectivity(directive:AdScopeDirective,aircraft:{model?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>;data?:{model?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>}}|null|undefined):{applicable:boolean,unverified:boolean,reason:string}{
  const model=String(aircraft?.data?.model??aircraft?.model??'');
  const msn=String(aircraft?.data?.msn??aircraft?.msn??'').trim();
- if(!directiveApplies(directive,model))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
+ const variantId=String(aircraft?.data?.variantId??aircraft?.variantId??aircraft?.data?.catalogRefs?.variant??aircraft?.catalogRefs?.variant??'');
+ if(!directiveApplies(directive,model,undefined,variantId))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
  const range=adMsnRange(directive);
  if(!range)return{applicable:true,unverified:false,reason:''};
  if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'MSN غير مسجل — تحقق من الانطباق يدوياً'};
@@ -406,10 +443,12 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
  const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
  const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
+ // 0.69.x — نفس مرجع الطراز المستخدم في المصفوفة، حتى يطابق تقرير المنظم الشاشة.
+ const variantOf=(id:string)=>{const p=aircraftList.find((x:any)=>x.id===id) as any;const v=p?.data?.catalogRefs?.variant??p?.catalogRefs?.variant;return typeof v==='string'?v:''};
  // 0.60.0 — the regulator package states the effectivity verdict, not just the MSN value:
  // an out-of-scope tail must be auditable without re-deriving the model/MSN rule outside the system.
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
-  const verdict=adEffectivity(directive,{data:{model:modelOf(id),msn:serialOf(id)}});
+  const verdict=adEffectivity(directive,{data:{model:modelOf(id),msn:serialOf(id),variantId:variantOf(id)}});
   if(!verdict.applicable)return 'خارج النطاق — '+verdict.reason;
   return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
  };

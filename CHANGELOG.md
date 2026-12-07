@@ -14,6 +14,12 @@
 
 الأدلة: `npx tsc --noEmit` = 0؛ `tests/opening-balance-documents.integration.mjs` 112 فحصًا؛ `tests/aircraft.test.mjs` 70؛ `aircraft-form-save` 46؛ `aircraft-dropdown-dom` 47؛ `tests/i18n-english.test.mjs` 3710 نصًا 0 فشل؛ `npm run build` ناجح؛ `npm run check:consistency` = 0. لا فحص بصري/متصفح ولا قبول تشغيلي.
 
+### مُضاف — مزامنة «الطرازات المنطبقة» مع بيانات الطراز الأساسية
+- **نمط AMOS/TRAX:** الانطباق يُعرَّف على بيانات الطراز الأساسية (المصنّع ← العائلة ← الطراز الدقيق) لا على نص حر. خيارات «الطرازات المنطبقة» في نموذج التوجيه = طرازات الكتالوج المُدار غير المعطَّل ∪ طرازات الأسطول العامل ∪ الطرازات المحفوظة القديمة، بلا تكرار وبالاسم؛ وكل رقاقة من الكتالوج تحمل مرجع هويتها.
+- **`applicableModelRefs`:** حقل اختياري في `normalizeDirective` (حد 100، إزالة تكرار بالمعرّف، ورفض أي مرجع لا يطابق طرازًا محددًا)، لا يُكتب في السجل عند غيابه؛ فسجلات ما قبل الإصدار والنسخ الاحتياطية تبقى متطابقة بلا هجرة.
+- **المطابقة:** `directiveApplies(directive, model, msn, variantId)` و`adEffectivity` — إذا كان للتوجيه مراجع وللطائرة مرجع على بطاقتها (`data.catalogRefs.variant`) فالمرجع يحكم ولو تغيّر الاسم؛ والطرازات المختارة بلا مرجع تُطابق بالاسم؛ والطائرة بلا مرجع ترجع لمطابقة الاسم. `GET /api/airworthiness-directives/compliance` يُعيد `variantId`، وتستخدمه مصفوفة الامتثال ومراجعة الانطباق قبل الحفظ وتقرير CSV للمنظم.
+- **الأدلة:** `npx tsc --noEmit` = 0؛ `tests/airworthiness-directives.integration.mjs` ناجح (مطابقة المرجع تفوز على الاسم، مرجع مختلف لا يرث الانطباق من اسم قديم، الطراز بلا مرجع يبقى بالاسم، رفض/تنظيف المراجع، وغياب المفتاح في السجل القديم)؛ `tests/airworthiness-directives-modal.integration.mjs` 134 فحصًا (رقائق الكتالوج تصل، المعطَّل لا يُعرض، الرقاقة تحمل تلميح المرجع، والحفظ يحمل `applicableModelRefs`، والتعديل الذي لا يعيد الاختيار لا يخترع مراجع)؛ `tests/i18n-english.test.mjs` 3712 نصًا 0 فشل؛ `npm run check:consistency` = 0؛ `npm run build` ناجح.
+
 ---
 
 ## [0.68.0] — 2026-12-06

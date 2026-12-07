@@ -57,6 +57,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 const src=readFileSync(new URL('../app/components/AirworthinessDirectives.tsx',import.meta.url),'utf8');
 assert(src.includes('قفل المالك 0.57.0'),'owner lock comment present in the directive form source');
 assert(src.includes('tests/airworthiness-directives-modal.integration.mjs'),'lock comment pins this contract file');
+assert(src.includes('0.69.x'),'lock comment records the owner-approved 0.69.x model master-data change');
 
 const dirWithFile={
  id:'ad-2',kind:'ad_directive',code:'SYN-AD-DOC',state:'active',etag:'etag-2',
@@ -101,6 +102,11 @@ globalThis.fetch=async(url,init={})=>{
  posts.push({path:u.pathname,method:init.method||'GET',body:init.body&&typeof init.body.get==='function'?init.body:(init.body?JSON.parse(String(init.body)):null),contentType:headers.get('content-type')});
  if(init.method==='POST'&&u.pathname==='/api/airworthiness-directives')return Response.json({ok:true,id:'ad-new'});
  if(u.pathname==='/api/directive-authorities')return Response.json({authorities});
+ if(u.pathname==='/api/aircraft-references')return Response.json({items:[
+  {id:'var-320',effectiveActive:true,data:{type:'variant',name:'A320',parentId:'fam-a320'}},
+  {id:'var-321neo',effectiveActive:true,data:{type:'variant',name:'A321neo',parentId:'fam-a321'}},
+  {id:'var-a318',effectiveActive:false,data:{type:'variant',name:'A318',parentId:'fam-a318'}}
+ ]});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&init.method!=='POST')return Response.json(payload);
  return Response.json({});
 };
@@ -181,6 +187,13 @@ try{
  ok(modelChip&&modelChip.disabled,'fleet model chips disabled while «كل الأسطول» is checked');
  ok(dialog.textContent.includes('اختر «كل الأسطول» أو حدد الطرازات'),'fleet chips hint pinned');
  ok(!dialog.querySelector('input[placeholder="A320, A321"]'),'free-text comma models input is gone');
+ // 0.69.x — 0.69.x model master data: catalog variants join the fleet models, and a
+ // catalog chip carries the identity reference used for exact effectivity.
+ await waitFor(()=>[...chipsGroup.querySelectorAll('label')].some(l=>l.textContent.includes('A321neo')),'catalog variants arrive in the chip list');
+ ok(!chipsGroup.textContent.includes('A318'),'inactive catalog variants are not offered');
+ const catalogChipLabel=getByLabelText(chipsGroup,'الطراز A320').closest('label');
+ ok((catalogChipLabel.getAttribute('title')||'').includes('مرجع كتالوج الطراز'),'catalog chip is marked with its master-data reference');
+ ok(dialog.textContent.includes('الطرازات من الكتالوج المُدار تُطابق بهوية الطراز'),'catalog matching hint pinned');
 
  // 2d) 0.60.0 — MSN window fields + live effectivity review before saving
  const msnFromInput=getByLabelText(dialog,/مجال MSN — من/);
@@ -269,6 +282,7 @@ try{
  ok(mPayload.data.sourceReference==='ad-source.pdf','request reference becomes the file name');
  ok(mPayload.state==='active','state carried');
  ok(JSON.stringify(mPayload.data.applicableModels)===JSON.stringify(['A320']),'selected fleet model carried (explicit multi-select)');
+ ok(JSON.stringify(mPayload.data.applicableModelRefs)===JSON.stringify([{id:'var-320',name:'A320'}]),'selected catalog model carries its variant reference');
  ok(mPayload.data.msnFrom===2000&&mPayload.data.msnTo===3000,'MSN window carried numerically in the payload');
  ok(mBody.body.get('file')&&mBody.body.get('file').name==='ad-source.pdf','source document attached to the multipart body');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('modal still open')},'modal closes after multipart save');
@@ -297,6 +311,7 @@ try{
  ok(editBody.body.data.sourceReference==='ad-source.pdf','stored reference preserved');
  ok(editBody.body.data.authority==='SYNTHETIC AUTHORITY X','stored out-of-list authority preserved through the edit');
  ok(JSON.stringify(editBody.body.data.applicableModels)===JSON.stringify(['A320']),'stored models preserved through the edit');
+ ok(!('applicableModelRefs' in editBody.body.data),'an edit that does not re-pick the model keeps the canonical record shape (no invented references)');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('edit modal still open')},'edit modal closes after save');
 
  // 8) Edit mode for a legacy text-only directive: no attachment info, authority picked from the settings list

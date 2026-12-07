@@ -196,6 +196,26 @@ assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321'),false,'
 assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321neo'),false,'A321neo is a different model');
 assert.equal(directiveApplies({data:{applicableModels:['737']}},'737-800'),true,'base series covers numbered series');
 assert.equal(directiveApplies({data:{applicableModels:['737']}},'737MAX'),true,'base series covers MAX');
+// 0.69.x — انطباق مرجعي على بيانات الطراز الأساسية: مرجع الطراز المحفوظ في التوجيه
+// يقابله مرجع الطراز على بطاقة الطائرة، فتبقى المطابقة صحيحة بعد إعادة تسمية الطراز،
+// ولا يرث طراز مختلف الانطباق من اسم قديم. غياب المرجع يعود لمطابقة الاسم.
+const refBase=(extra={})=>normalizeDirective({directiveNumber:'AD-2026-90',directiveType:'ad',issueDate:'2026-01-01',subject:'انطباق مرجعي على بيانات الطراز',complianceMethod:'فحص وفق النشرة المعتمدة',sourceReference:'EASA AD 2026-0090',applicableModels:['A320','B737'],...extra},null);
+const refDirective=refBase({applicableModelRefs:[{id:'var-320',name:'A320'},{id:'var-320',name:'A320'},{id:'var-b737',name:'B737'}]});
+assert.deepEqual(refDirective.applicableModelRefs,[{id:'var-320',name:'A320'},{id:'var-b737',name:'B737'}],'model references deduped by id');
+assert.equal('applicableModelRefs' in refBase(),false,'records without references keep the canonical shape (backup compatibility)');
+assert.throws(()=>refBase({applicableModelRefs:[{id:'var-330',name:'A330'}]}),/يجب أن يطابق طرازاً/,'a reference must point at a listed model');
+assert.throws(()=>refBase({applicableModelRefs:'var-320'}),/غير صالحة/,'reference list must be an array');
+assert.throws(()=>refBase({applicableModelRefs:[{id:'',name:'A320'}]}),/غير صالح/,'reference id is required');
+const refWrapped={data:refDirective};
+assert.equal(directiveApplies(refWrapped,'RENAMED FAMILY',undefined,'var-320'),true,'the master-data reference decides even when the card name differs');
+assert.equal(directiveApplies(refWrapped,'A320',undefined,'var-999'),false,'a different variant id does not inherit effectivity from a stale name');
+assert.equal(directiveApplies(refWrapped,'A320'),true,'an aircraft without a variant id falls back to name matching');
+const mixedRefs={data:refBase({applicableModelRefs:[{id:'var-320',name:'A320'}]})};
+assert.equal(directiveApplies(mixedRefs,'B737',undefined,'var-999'),true,'models selected without a catalog reference still match by name');
+assert.equal(directiveApplies(mixedRefs,'B737',undefined,'var-320'),true,'a referenced model stays in scope for cards without a matching reference');
+assert.equal(adEffectivity(refWrapped,{data:{model:'A320',msn:'1500',catalogRefs:{variant:'var-320'}}}).applicable,true,'adEffectivity reads the aircraft card catalog reference');
+assert.equal(adEffectivity(mixedRefs,{data:{model:'B737',msn:'1500',catalogRefs:{variant:'var-999'}}}).applicable,true,'a name-only model still matches when the reference differs');
+assert.equal(adEffectivity({data:refBase({applicableModels:['A320'],applicableModelRefs:[{id:'var-320',name:'A320'}]})},{data:{model:'A320',msn:'1500',catalogRefs:{variant:'var-999'}}}).applicable,false,'fully referenced scope rejects another variant with the same name');
 assert.equal(directiveApplies({data:{applicableModels:['A320NEO']}},'A320'),false,'one-way: a narrower directive never widens to the plain model');
 assert.equal(directiveApplies({data:{applicableModels:['A320neo']}},'A320NEO'),true,'variant exact match after normalization');
 assert.equal(directiveApplies({data:{applicableModels:['A320','B737']}},'B737-900'),true,'any listed family may match');
