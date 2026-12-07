@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T08:42:00.000Z",
+ "updatedAt": "2026-12-07T09:20:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -25,6 +25,7 @@
   "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
+  "tests/aircraft-dates-dom.integration.mjs currently fails on its locked re-render assertion (serviceDate readOnly after rendering the probe with locked=true) independently of the 2026-12-07 next-airworthiness-review fix; the same failure reproduces on the pre-change HEAD and was not repaired.",
   "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06.",
   "i18n lib/API slice (0.69.x): lib/pool-labels.ts Arabic labels and error messages added to phraseBySource (34 new phrases); app/components/RepairPools.tsx render points wrapped with t(lang,...) for repair-order/pool/loan labels and API error messages; tsc, build, repair-pools tests (112+62) pass; app arabic_audit still 0 hits. Remaining lib/API groups: fleet-compliance, lease*, backup-format, etc."
  ],
@@ -3449,7 +3450,16 @@
    "evidence": "docker exec on aeroplan-app-1 (live 0.69.0 at 127.0.0.1:8080) read-back: records 19 aircraft -> 0, then tasks 3 -> 0, aircraft_certificate 2 -> 0, flights 1 -> 0, ad_compliance 1 -> 0, records total 5 -> 0; docker exec on aeroplan-qa (0.59.0 at 127.0.0.1:8090) read-back: aircraft 2 -> 0, records 4 -> 0, flights 3 -> 0, planning_items 4 -> 0, accomplishments 1 -> 0, approval_bindings 9 -> 0, program_revisions 1 -> 0, document_versions 2 -> 0, extension_items 162 -> 133 (reference catalogs kept); VACUUM INTO backups data/backups/aeroplan.pre-fleet-delete-2026-12-07T08-34-45-436Z.sqlite (19 aircraft), data/backups/aeroplan.pre-related-purge-2026-12-07T08-40-11Z.sqlite and data/backups/aeroplan-qa.pre-purge-2026-12-07T08-40-11Z.sqlite, all PRAGMA integrity_check = ok; /healthz on both containers returns ok with no error lines in docker logs",
    "delivered": "Removed every registered aircraft from the live system (19 rows, 17 company registrations and 2 synthetic), then removed the fleet-dependent rows that remained: 3 tasks, 2 aircraft certificates, 1 flight and 1 AD compliance record in aeroplan-app-1. Emptied the QA environment of operational data: all records, flights, planning items, accomplishments, approval bindings, program revisions, document versions, import batches and non-catalog extension items; kept accounts, workspace, members, the airport/aircraft-reference/directive-authority catalogs and settings. Raw SQLite snapshots were taken before each purge and copied into data/backups.",
    "notPerformed": "No browser/UI visual check was made after the purge; verification was database read-back plus container health. Deletions ran as direct SQL because the product has no bulk-delete path for aircraft, so these administrative deletions are not written to the signed audit chain. The stale local dev database data/aeroplan.sqlite (3 aircraft, last written 2026-12-05) was left untouched, and QA object-bucket blobs for the deleted document versions remain orphaned. Operational acceptance is unaffected and finalClosure stays false.",
-   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; the progress-file changes for this data action are uncommitted."
+   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; the progress files for this data action were committed in 7aa9e5f."
+  },
+  {
+   "id": "aircraft-next-review-future-date-0.69.1-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T09:20:00.000Z",
+   "evidence": "npx tsc --noEmit exit 0; node --import tsx --test lib/aircraft-date-input.test.ts 3/3 pass; tests/aircraft-dates-dom.integration.mjs runs the new next-airworthiness-review assertions before its pre-existing lock-render assertion: field max becomes 9999-12-31, 2027-06-15 is accepted into aircraft data and reports checkValidity true / aria-invalid false, impossible 2027-06-31 is still rejected and the accepted value is preserved; npm run build exit 0",
+   "delivered": "Fixed the aircraft form rejecting a future «next airworthiness review» date with «التاريخ لا يمكن أن يكون في المستقبل.». The shared aircraft date input was rendered without allowFuture, so the shared validator (and the native max attribute) treated nextAirworthinessReview as a past-only date. The form now passes allowFuture for that key only; manufactureDate, deliveryDate, operatorEntryDate, serviceDate and counterAsOf keep the past-only rule. Regression assertions were added to tests/aircraft-dates-dom.integration.mjs.",
+   "notPerformed": "No browser/visual check was made for this field, and the DOM suite still exits non-zero on a pre-existing assertion that runs after the new ones (serviceDate readOnly after a locked re-render); the same failure was reproduced on HEAD without this change, so it is not caused by it and was left untouched. Operational acceptance and finalClosure remain unchanged.",
+   "nextAction": "Decide whether to repair the pre-existing locked-render readOnly assertion in tests/aircraft-dates-dom.integration.mjs; this fix and its progress records were committed and pushed to origin/main."
   }
  ],
  "lastRecovery": {

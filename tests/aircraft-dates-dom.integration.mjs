@@ -46,6 +46,13 @@ try{
   await paste(field,'2025-02-29');eq(globalThis.__dateData[key],before);
   await change(field,'2024-02-29');eq(field.value,'2024-02-29');eq(globalThis.__dateData[key],'2024-02-29');eq(field.checkValidity(),true);
  }
+ // Next airworthiness review is future by definition: it must accept a future
+ // date while the past-only reference dates (manufactureDate etc.) still reject it.
+ const review=input('مراجعة الصلاحية القادمة (إن لزم)');
+ eq(review.max,'9999-12-31','future-dated review field allows future years');
+ await change(review,'2027-06-15');eq(globalThis.__dateData.nextAirworthinessReview,'2027-06-15','future review date accepted');eq(review.checkValidity(),true);eq(review.getAttribute('aria-invalid'),'false');
+ await paste(review,'2027-06-31');eq(globalThis.__dateData.nextAirworthinessReview,'2027-06-15','impossible future review date rejected');
+ await change(review,'2027-06-15');eq(review.checkValidity(),true,'accepted review date clears the rejected state');
  const counter=input(/مرجع الرصيد الافتتاحي — التاريخ والوقت UTC/);
  const timestamp=globalThis.__dateData.counterAsOf;
  await change(counter,'202600-09-30T10:30');eq(globalThis.__dateData.counterAsOf,timestamp);eq(counter.value,'2026-01-01T10:30');
