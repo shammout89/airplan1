@@ -1,7 +1,7 @@
 import {controlEntities} from './control-types';
 import {AccessError} from './permissions';
 import {baseFields,compare} from './flexibility';
-import {normalizeReasonList} from './correction-reasons';
+import {normalizeReasonList,normalizeCorrectionKindList} from './correction-reasons';
 import {normalizeCertificateTypeList} from './certificate-types';
 import {normalizeIssuingAuthorityList} from './issuing-authorities';
 import {normalizeLessorList} from './lessors';
@@ -16,6 +16,7 @@ export function normalizeSetting(kind:string,code:string,raw:any,fields:any[],pr
  else if(kind==='reliability'){if(code!=='thresholds')throw Error('إعداد اعتمادية غير معروف');d.recurrenceDays=Number(d.recurrenceDays);d.recurrenceThreshold=Number(d.recurrenceThreshold);if(!Number.isInteger(d.recurrenceDays)||d.recurrenceDays<1||d.recurrenceDays>365||!Number.isInteger(d.recurrenceThreshold)||d.recurrenceThreshold<2||d.recurrenceThreshold>100)throw Error('نافذة التكرار من 1–365 يومًا وحد البلاغات من 2–100');}
  else if(kind==='connector'){if(!['operations','inventory'].includes(code)||!d.name?.trim()||String(d.name).length>120)throw Error('أدخل اسم النظام الخارجي');d.mode='file_exchange';d.status='not_connected';delete d.url;delete d.token;}
  else if(kind==='correction_reasons'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeReasonList(raw,prior);}
+ else if(kind==='correction_kinds'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCorrectionKindList(raw,prior);}
  else if(kind==='certificate_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCertificateTypeList(raw,prior);}
  else if(kind==='issuing_authorities'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeIssuingAuthorityList(raw,prior);}
  else if(kind==='lessors'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeLessorList(raw,prior);}

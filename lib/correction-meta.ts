@@ -1,0 +1,171 @@
+// Correction request metadata — fields aligned with world-class CAMO/maintenance systems
+// (AMOS/TRAX/Swiss-AS style). All stored inside the existing `corrections.data` JSON
+// column (no schema migration), consistent with phases A/B/C and reasonCode.
+
+export type CorrectionPriority = 'normal' | 'high' | 'critical';
+export type CorrectionClassification = 'minor' | 'major' | 'critical';
+export type CorrectionDisposition = 'full' | 'partial';
+
+export interface RegulatoryNotification {
+  required: boolean;
+  reference: string;
+  notifiedAt: string;
+}
+
+export interface AirworthinessImpact {
+  affected: boolean;
+  reference: string;
+}
+
+export interface RelatedReference {
+  type: string; // defect | ad_sb | work_order | technical_record | occurrence | other
+  id: string;
+  label: string;
+}
+
+export interface CorrectionAttachment {
+  fileVersionId: string;
+  name: string;
+  type: string;
+  size: number;
+  digest: string;
+  uploadedBy: string;
+  uploadedAt: string;
+}
+
+export interface QualitySignOff {
+  userId: string;
+  at: string;
+}
+
+export interface CorrectionMeta {
+  // 1. effectivity point
+  effectiveAsOf: string; // flight reference / counter value / date (text)
+  // 2. root cause
+  rootCause: string;
+  // 3. priority
+  priority: CorrectionPriority;
+  // 4. regulatory notification
+  regulatoryNotification: RegulatoryNotification;
+  // 5. airworthiness impact
+  airworthinessImpact: AirworthinessImpact;
+  // 6. cross-references
+  relatedReferences: RelatedReference[];
+  // 7. corrective action link
+  correctiveActionRef: string;
+  // 8. attachments handled separately (fileVersionId kept for compat)
+  // 9. approval timestamps (set by server)
+  submittedAt: string;
+  reviewedAt: string;
+  approvedAt: string;
+  // 10. target record revision
+  targetRevision: string;
+  // 11. disposition
+  disposition: CorrectionDisposition;
+  partialFields: string[];
+  // 12. classification
+  classification: CorrectionClassification;
+  // 13. counter snapshot at effective point
+  counterSnapshotAtEffective: { hours: number | null; cycles: number | null };
+  // 14. quality sign-off
+  qualitySignOff: QualitySignOff | null;
+  // 15. rejection
+  rejectedBy: string;
+  rejectedAt: string;
+  rejectionReason: string;
+  // 16. superseding chain
+  supersedes: string;
+  supersededBy: string;
+}
+
+export const CORRECTION_PRIORITIES: CorrectionPriority[] = ['normal', 'high', 'critical'];
+export const CORRECTION_CLASSIFICATIONS: CorrectionClassification[] = ['minor', 'major', 'critical'];
+export const CORRECTION_DISPOSITIONS: CorrectionDisposition[] = ['full', 'partial'];
+export const RELATED_REFERENCE_TYPES = ['defect', 'ad_sb', 'work_order', 'technical_record', 'occurrence', 'other'];
+
+export function defaultCorrectionMeta(): CorrectionMeta {
+  return {
+    effectiveAsOf: '',
+    rootCause: '',
+    priority: 'normal',
+    regulatoryNotification: { required: false, reference: '', notifiedAt: '' },
+    airworthinessImpact: { affected: false, reference: '' },
+    relatedReferences: [],
+    correctiveActionRef: '',
+    submittedAt: '',
+    reviewedAt: '',
+    approvedAt: '',
+    targetRevision: '',
+    disposition: 'full',
+    partialFields: [],
+    classification: 'minor',
+    counterSnapshotAtEffective: { hours: null, cycles: null },
+    qualitySignOff: null,
+    rejectedBy: '',
+    rejectedAt: '',
+    rejectionReason: '',
+    supersedes: '',
+    supersededBy: '',
+  };
+}
+
+function str(v: any): string { return v == null ? '' : String(v).trim(); }
+function bool(v: any): boolean { return v === true || v === 'true' || v === 1; }
+function numOrNull(v: any): number | null {
+  if (v == null || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
+  const d = defaultCorrectionMeta();
+  if (!raw || typeof raw !== 'object') return d;
+  const priority = CORRECTION_PRIORITIES.includes(raw.priority) ? raw.priority : d.priority;
+  const classification = CORRECTION_CLASSIFICATIONS.includes(raw.classification) ? raw.classification : d.classification;
+  const disposition = CORRECTION_DISPOSITIONS.includes(raw.disposition) ? raw.disposition : d.disposition;
+  const rn = raw.regulatoryNotification && typeof raw.regulatoryNotification === 'object' ? raw.regulatoryNotification : {};
+  const ai = raw.airworthinessImpact && typeof raw.airworthinessImpact === 'object' ? raw.airworthinessImpact : {};
+  const cs = raw.counterSnapshotAtEffective && typeof raw.counterSnapshotAtEffective === 'object' ? raw.counterSnapshotAtEffective : {};
+  const qs = raw.qualitySignOff && typeof raw.qualitySignOff === 'object' ? raw.qualitySignOff : null;
+  const related = Array.isArray(raw.relatedReferences)
+    ? raw.relatedReferences
+        .filter((r: any) => r && typeof r === 'object')
+        .map((r: any) => ({ type: str(r.type) || 'other', id: str(r.id), label: str(r.label) }))
+        .filter((r: any) => r.id || r.label)
+        .slice(0, 50)
+    : [];
+  const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: any) => str(x)).filter(Boolean).slice(0, 50) : [];
+  return {
+    effectiveAsOf: str(raw.effectiveAsOf),
+    rootCause: str(raw.rootCause).slice(0, 2000),
+    priority,
+    regulatoryNotification: {
+      required: bool(rn.required),
+      reference: str(rn.reference).slice(0, 200),
+      notifiedAt: str(rn.notifiedAt),
+    },
+    airworthinessImpact: {
+      affected: bool(ai.affected),
+      reference: str(ai.reference).slice(0, 200),
+    },
+    relatedReferences: related,
+    correctiveActionRef: str(raw.correctiveActionRef).slice(0, 200),
+    submittedAt: str(raw.submittedAt),
+    reviewedAt: str(raw.reviewedAt),
+    approvedAt: str(raw.approvedAt),
+    targetRevision: str(raw.targetRevision).slice(0, 200),
+    disposition,
+    partialFields: partial,
+    classification,
+    counterSnapshotAtEffective: {
+      hours: numOrNull(cs.hours),
+      cycles: numOrNull(cs.cycles),
+    },
+    qualitySignOff: qs ? { userId: str(qs.userId), at: str(qs.at) } : null,
+    rejectedBy: str(raw.rejectedBy),
+    rejectedAt: str(raw.rejectedAt),
+    rejectionReason: str(raw.rejectionReason).slice(0, 2000),
+    supersedes: str(raw.supersedes),
+    supersededBy: str(raw.supersededBy),
+  };
+}

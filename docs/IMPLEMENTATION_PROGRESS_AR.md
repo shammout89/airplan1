@@ -2630,3 +2630,27 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **Observation (pending user decision):** RJ302 blockMinutes=190 but blockInTime=13:55 (should be 15:10 for 190 min); 190 min = 60 min taxi vs 115 min = 5 min taxi. Correction request pending (approved flight immutable except via approved correction).
 - **Limitations:** browser/visual checks, Windows/Docker target, operational acceptance not performed; `finalClosure` remains false.
 - **Next step:** block time correction decision for RJ302; then aircraft input screen visual/data-entry closure continuation; operational acceptance with real company data.
+
+---
+
+## 2026-12-07 — تصحيح موثق: 16 حقل metadata (world-class CAMO alignment)
+
+- **نطاق:** إضافة 16 حقل metadata لطلب التصحيح (نقطة التأثير، سبب جذري، أولوية، إشعار authority، أثر صلاحية الطيران، مراجع متقاطعة، رابط CAPA، طوابع اعتماد، نسخة السجل، disposition، classification، counter snapshot، quality sign-off، rejection reason، superseding chain) + attachments[] (forward-compat).
+- **تخزين:** جميعها في عمود `corrections.data` (JSON) — لا migration، consistent مع phases A/B/C. الأنواع في `lib/correction-meta.ts` (normalizeCorrectionMeta + defaults).
+- **خادم:** `app/api/operations/route.ts` — saveCorrection يقرأ `body.meta` (أو حقول فردية)، يطبّق normalize، يملأ counterSnapshotAtEffective/targetRevision تلقائياً، يبني `attachments[]` عند رفع ملف (backward-compat مع file/fileVersionId). أفعال submit/review/approve/return تحدّث طوابع submittedAt/reviewedAt/approvedAt (و qualitySignOff عند الاعتماد) داخل data. return يخزّن rejectionReason/rejectedBy/rejectedAt. superseding chain يحدّث التصحيح المُستبدل (supersededBy).
+- **واجهة:** `app/components/Operations.tsx` — قسم \"بيانات التدقيق (Metadata)\" في modal (effectiveAsOf, rootCause, priority, classification, disposition, correctiveActionRef, targetRevision, regulatoryNotification, airworthinessImpact, relatedReferences, supersedes) + counter snapshot display. form.meta initialized with defaults; save posts `meta` JSON.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 43/43؛ `node tests/correction-request-modal.integration.mjs` = 54/54 (contract preserved).
+- **القيود:** display of meta fields in correction detail view not yet wired (data persisted, input available); no dedicated DB columns (JSON only) — migration can be added later for queryability; rejection is modeled as \"return to draft with reason\" (no separate rejected state exists in workflow); attachments[] currently mirrors single file (multi-upload UI not added).
+- **finalClosure:** remains false.
+
+---
+
+## 2026-12-07 — تصحيح موثق: إكمال ربط + i18n + عرض metadata
+
+- **الربط (server):** priority='critical' → approvalLevel three_person (override per-kind). approve sets qualitySignOff تلقائياً لـ major/critical. (effectiveAsOf point-in-time في correctionPlan لا يزال future — التصحيح فوري.)
+- **i18n:** قسم metadata مغلّف بـ t() (16 تسمية) + phrases إنجليزية (15 إضافة، 1 موجودة). i18n test 3731+ (لا فشل).
+- **عرض:** لوحة التفاصيل (detail view) تعرض priority/classification/disposition/effectiveAsOf (Metadata line).
+- **UI:** partialFields (comma input) أُضيف إلى modal.
+- **القيود (لا يزال):** rejectionReason إدخال UI على action 'return' (server-supported, client not sending); effectiveAsOf point-in-time application; kind admin-manageable tab; DB columns/migration; multi-file upload.
+- **التحقق:** tsc 0; build complete; operations 43/43; correction integration 54/54; i18n 0 failures.
+- finalClosure remains false.

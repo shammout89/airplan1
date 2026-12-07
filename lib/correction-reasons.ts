@@ -60,3 +60,68 @@ export const correctionKindMeta:Record<string,CorrectionKindMeta>={
 export function kindReasonCodes(kind:string):string[]{return correctionKindMeta[kind]?.reasonCodes||Object.keys(correctionReasonCodes)}
 export function kindApprovalLevel(kind:string):ApprovalLevel{return correctionKindMeta[kind]?.approvalLevel||'two_person'}
 export function kindRegulatoryImpact(kind:string):string{return correctionKindMeta[kind]?.regulatoryImpact||'غير محدد'}
+
+// 0.55.0 — Correction kinds (types) managed via Settings (like reason codes).
+// Stored as setting kind='correction_kinds', code='list'.
+export interface CorrectionKindItem {
+  id: string;
+  code: string;          // kind key (e.g. counters)
+  label: string;
+  active: boolean;
+  builtin: boolean;
+  entityType: 'aircraft' | 'flight' | 'task' | 'component';
+  fields: string[];      // subset of fieldLabels keys
+  approvalLevel: ApprovalLevel;
+  regulatoryImpact: string;
+  reasonCodes: string[];
+  group: string;         // grouping label in the dropdown
+}
+
+export const defaultCorrectionKindItems: CorrectionKindItem[] = [
+  { id: 'builtin-counters', code: 'counters', label: 'عدادات طائرة', active: true, builtin: true, entityType: 'aircraft', fields: ['hours', 'cycles'], approvalLevel: 'two_person', regulatoryImpact: 'لا تأثير تنظيمي مباشر؛ تأثير على حسابات الاستحقاق', reasonCodes: ['data_entry', 'reading_error', 'maintenance_effect', 'audit_finding', 'system_migration', 'other'], group: 'طائرة' },
+  { id: 'builtin-identity', code: 'identity', label: 'هوية طائرة', active: true, builtin: true, entityType: 'aircraft', fields: ['msn', 'manufacturer', 'family', 'model', 'registrationCountry', 'authority'], approvalLevel: 'three_person', regulatoryImpact: '⚠️ إشعار الجهة الرقابية إلزامي', reasonCodes: ['data_entry', 'audit_finding', 'system_migration', 'other'], group: 'طائرة' },
+  { id: 'builtin-flight', code: 'flight', label: 'استخدام رحلة', active: true, builtin: true, entityType: 'flight', fields: ['durationMinutes', 'cycles', 'flightNumber', 'from', 'to', 'departure'], approvalLevel: 'two_person', regulatoryImpact: 'لا تأثير تنظيمي مباشر؛ تأثير على عدادات الاستخدام', reasonCodes: ['data_entry', 'audit_finding', 'system_migration', 'other'], group: 'رحلة' },
+  { id: 'builtin-completion', code: 'completion', label: 'تنفيذ معتمد', active: true, builtin: true, entityType: 'task', fields: ['date', 'hours', 'cycles', 'reference', 'performedBy', 'notes', 'exceptionReference'], approvalLevel: 'two_person', regulatoryImpact: 'لا تأثير تنظيمي مباشر؛ تأثير على حسابات الاستحقاق', reasonCodes: ['data_entry', 'maintenance_effect', 'audit_finding', 'other'], group: 'مهمة' },
+  { id: 'builtin-independent_counters', code: 'independent_counters', label: 'عدادات محرك/APU مستقلة', active: true, builtin: true, entityType: 'component', fields: ['totalHours', 'totalCycles'], approvalLevel: 'two_person', regulatoryImpact: 'لا تأثير تنظيمي مباشر؛ تأثير على عمر المكوّن', reasonCodes: ['reading_error', 'maintenance_effect', 'audit_finding', 'other'], group: 'مكوّن' },
+  { id: 'builtin-configuration', code: 'configuration', label: 'تكوين (تركيب مكوّن)', active: true, builtin: true, entityType: 'component', fields: ['installationAt', 'installationReference'], approvalLevel: 'three_person', regulatoryImpact: '⚠️ تحديث دليل الصيانة可能 مطلوب', reasonCodes: ['data_entry', 'audit_finding', 'system_migration', 'other'], group: 'مكوّن' },
+];
+
+export function normalizeCorrectionKindList(raw: any, prior?: any): { items: CorrectionKindItem[] } {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.items) || raw.items.length < 1 || raw.items.length > 60) throw Error('قائمة أنواع التصحيح غير صالحة');
+  const items: CorrectionKindItem[] = raw.items.map((it: any, n: number) => {
+    const code = String(it?.code || '').trim(), label = String(it?.label || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(code)) throw Error('مفتاح نوع التصحيح رقم ' + (n + 1) + ' غير صالح');
+    if (!label || label.length > 80) throw Error('تسمية نوع التص Corinth رقم ' + (n + 1) + ' مطلوبة بحد 80 حرفًا');
+    const entityType = ['aircraft', 'flight', 'task', 'component'].includes(it?.entityType) ? it.entityType : 'aircraft';
+    const approvalLevel: ApprovalLevel = it?.approvalLevel === 'three_person' ? 'three_person' : 'two_person';
+    const fields = Array.isArray(it?.fields) ? it.fields.map((x: any) => String(x).trim()).filter(Boolean).slice(0, 40) : [];
+    const reasonCodes = Array.isArray(it?.reasonCodes) ? it.reasonCodes.map((x: any) => String(x).trim()).filter(Boolean) : [];
+    return {
+      id: String(it?.id || 'kind-' + code),
+      code,
+      label,
+      active: it?.active !== false,
+      builtin: it?.builtin === true,
+      entityType,
+      fields,
+      approvalLevel,
+      regulatoryImpact: String(it?.regulatoryImpact || '').slice(0, 300),
+      reasonCodes,
+      group: String(it?.group || 'أخرى').slice(0, 40),
+    };
+  });
+  const codes = new Set<string>(), labels = new Set<string>();
+  for (const it of items) {
+    if (codes.has(it.code)) throw Error('مفتاح نوع التص Corinth مكرر: ' + it.code);
+    if (labels.has(it.label)) throw Error('تسمية نوع التص Corinth مكررة: ' + it.label);
+    codes.add(it.code); labels.add(it.label);
+  }
+  if (Array.isArray(prior?.items) && prior.items.length) {
+    for (const old of prior.items) {
+      const kept = items.find((i: CorrectionKindItem) => i.id === old.id || i.code === old.code);
+      if (!kept) throw Error('لا يمكن حذف نوع تصحيح قائم؛ استخدم التعطيل');
+      if (kept.code !== old.code) throw Error('لا يمكن تغيير المفتاح الثابت لنوع التصحيح');
+    }
+  }
+  return { items };
+}
