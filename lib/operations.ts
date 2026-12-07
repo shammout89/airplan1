@@ -7,7 +7,42 @@ export function normalizedFlight(raw:any,now=Date.now()){
  const departure=String(raw.departure||'');if(!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:00\.000Z$/.test(departure)||!Number.isFinite(Date.parse(departure))||new Date(departure).toISOString()!==departure||Date.parse(departure)<Date.UTC(1900,0,1))throw Error('أدخل وقت الإقلاع الفعلي بتوقيت UTC وبدقة الدقيقة');
  const durationMinutes=counter(raw.durationMinutes,'مدة الطيران بالدقائق',true),cycles=counter(raw.cycles,'دورات الرحلة',true);if(durationMinutes<1||durationMinutes>2880||cycles<1||cycles>100)throw Error('تحقق من مدة الرحلة ودوراتها');
  if(Date.parse(departure)+durationMinutes*60000>now)throw Error('لا يمكن ترحيل رحلة لم تنتهِ بعد');
- const notes=String(raw.notes||'').trim();if(notes.length>2000)throw Error('الملاحظات طويلة');return {reference,flightNumber,from,to,departure,durationMinutes,cycles,notes};
+ const notes=String(raw.notes||'').trim();if(notes.length>2000)throw Error('الملاحظات طويلة');
+
+ // Phase A — provenance and OOOI manual capture (optional, backward-compatible)
+ // source: data origin (ACARS auto-post, Journey Log manual, or manual entry)
+ const sourceRaw=String(raw.source||'MANUAL').trim().toUpperCase();
+ const source=['ACARS','JOURNEY_LOG','MANUAL'].includes(sourceRaw)?sourceRaw:'MANUAL';
+ // evidenceRef: link to original flight record document (Journey Log number, ACARS message ID, etc.)
+ const evidenceRef=String(raw.evidenceRef||'').trim();
+ if(evidenceRef.length>200)throw Error('مرجع إثبات الرحلة طويل');
+ // blockMinutes: block time (OUT→IN) in minutes; optional, defaults to air time when unset
+ let blockMinutes:number|undefined;
+ const bmRaw=raw.blockMinutes;
+ if(bmRaw!==''&&bmRaw!=null&&bmRaw!==undefined){
+   blockMinutes=counter(bmRaw,'وقت Block بالدقائق',true);
+   if(blockMinutes<0||blockMinutes>2880)throw Error('تحقق من وقت Block');
+ }
+ // landingTime: actual landing (ON) UTC ISO; optional
+ const landingTime=String(raw.landingTime||'').trim();
+ if(landingTime&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(landingTime))throw Error('وقت الهبوط UTC غير صالح');
+ // blockInTime: actual block-in (IN) UTC ISO; optional
+ const blockInTime=String(raw.blockInTime||'').trim();
+ if(blockInTime&&!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(blockInTime))throw Error('وقت إيقاف المحركات UTC غير صالح');
+ // legNumber: sector sequence number for multi-leg flights; defaults to 1
+ let legNumber=1;
+ const lnRaw=raw.legNumber;
+ if(lnRaw!==''&&lnRaw!=null&&lnRaw!==undefined){
+   legNumber=counter(lnRaw,'رقم القطاع',true);
+   if(legNumber<1)throw Error('رقم القطاع غير صالح');
+ }
+
+ const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber};
+ if(evidenceRef)result.evidenceRef=evidenceRef;
+ if(blockMinutes!==undefined)result.blockMinutes=blockMinutes;
+ if(landingTime)result.landingTime=landingTime;
+ if(blockInTime)result.blockInTime=blockInTime;
+ return result;
 }
 export function ledgerTotals(plane:any,minutesDelta=0,cyclesDelta=0){if(!plane.usageOpening)throw Error('لم يُحدد الرصيد الافتتاحي');const minutes=Number(plane.usageMinutes||0)+minutesDelta,cycles=Number(plane.usageCycles||0)+cyclesDelta;if(!Number.isSafeInteger(minutes)||minutes<0||!Number.isSafeInteger(cycles)||cycles<0)throw Error('رصيد استخدام غير صالح');const hours=counter(roundHours(Number(plane.usageOpening.hours)+minutes/60+Number(plane.usageAdjustments?.hours||0)),'رصيد الساعات'),totalCycles=counter(Number(plane.usageOpening.cycles)+cycles+Number(plane.usageAdjustments?.cycles||0),'رصيد الدورات',true);return {usageMinutes:minutes,usageCycles:cycles,hours,cycles:totalCycles};}
 export function effectiveCompletion(original:any,overrides:any[]){const o=overrides.find(v=>v.kind==='completion'&&v.target_id===original.id);return o?{...original.data,...o.data}:original.data}

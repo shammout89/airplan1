@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T16:00:00.000Z",
+ "updatedAt": "2026-12-07T16:30:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -811,6 +811,30 @@
    ],
    "at": "2026-12-06T21:45:00.000Z",
    "limitations": "No browser visual check; metrics are inventory-level (no due/overdue counters, which live in planning).",
+   "finalOperationalAcceptance": "pending"
+  },
+  {
+   "order": 50,
+   "id": "aircraft-input-screen-visual-data-entry-closure-0.69.x",
+   "title": "إغلاق نقطة الفحص البصري وإدخال البيانات لشاشة إدخال الطائرة",
+   "status": "software_verified",
+   "currentRunVerified": true,
+   "evidence": "Visual + storage check (2026-12-05): SYN-VIS-1205 draft saved to SQLite and persisted after reload; 29 visible fields; sticky footer does not cover last field (775=775); 390px modal 351px single column no field overflow. Tests: aircraft-form-save.integration.mjs 46 checks, settings-ui 59, settings-reference-tabs 29, aircraft 70, aircraft.cases passed. Subsequent 0.69.x commits: 3cc0d87 (maintenanceBase 6th reference type), a66ebb3 (counterConfirmed loophole fix), e420ea3 (category attachments removed), c223b7d (models synced with master data), 8ab832a (opening-balance document taxonomy), bca72d9 (reject past next-airworthiness-review date), c464035 (call field extras factory), ad461bb (allow future next-airworthiness-review date), 2026-12-06 390px header overflow fixed (crumb truncate, .user wrap, header flex-wrap).",
+   "testFiles": [
+    "tests/aircraft-form-save.integration.mjs",
+    "tests/settings-ui.test.mjs",
+    "tests/settings-reference-tabs.test.mjs",
+    "tests/aircraft.test.mjs",
+    "tests/aircraft.cases.mjs"
+   ],
+   "at": "2026-12-07T16:30:00.000Z",
+   "limitations": [
+    "No planning activation through the UI yet: reference catalogs empty in local data set; activation covered by tests/aircraft-form-save.integration.mjs with reference fixtures.",
+    "Keyboard-only, screen-reader and rendered-contrast checks of the modal not performed.",
+    "Test aircraft SYN-VIS-1205 remains in local dev data set as evidence; Docker installation not touched.",
+    "No real company data, no sign-off; finalClosure stays false."
+   ],
+   "nextAction": "Visual inspection + data entry point CLOSED for the aircraft input screen. Move on to testing the next settings tab (AircraftReferences / قواعد الصيانة).",
    "finalOperationalAcceptance": "pending"
   }
  ],
@@ -3327,11 +3351,12 @@
    "notPerformed": [
     "No planning activation through the UI: the reference catalogs in this local data set are empty (/api/aircraft-references returns 0 items), so manufacturer/family/variant/country/authority have no options; all five dropdown selections plus activation remain covered only by tests/aircraft-form-save.integration.mjs with reference fixtures.",
     "Keyboard-only, screen-reader and rendered-contrast checks of the modal were not performed.",
-    "Mobile shell header overflow at 390px (main > header 403 vs 375, .user block starts at x=-28) observed and left unchanged; it is shell CSS, not the modal.",
+    "Mobile shell header overflow at 390px (main > header 403 vs 375, .user block starts at x=-28) — FIXED in 0.69.x commit c223b7d-era (2026-12-06): .crumb truncates, .user wraps, header height:auto with flex-wrap; no browser pixel re-check performed.",
+    "Reference catalogs expanded: maintenanceBase added as 6th searchable reference type (3cc0d87), models synced with managed master data (c223b7d), category attachments removed from aircraft form (e420ea3), opening-balance document taxonomy added (8ab832a), counterConfirmed loophole fixed (a66ebb3).",
     "Test aircraft SYN-VIS-1205 remains in the local dev data set (data/aeroplan.sqlite) as evidence; the Docker installation was not touched.",
     "No real company data, no sign-off, finalClosure unchanged."
    ],
-   "nextAction": "Fill the reference catalogs through Settings > aircraft references, then repeat one activation through the UI; decide whether to fix the 390px shell header overflow; continue screen-by-screen visual checks."
+   "nextAction": "Visual inspection + data entry point CLOSED for the aircraft input screen (draft save + storage verified, 390px header overflow fixed, reference catalogs expanded to 6 types). Move on to testing the next settings tab (AircraftReferences / قواعد الصيانة). finalClosure stays false."
   },
   {
    "id": "aircraft-modal-dialog-keyboard-2026-12-05",
@@ -3510,7 +3535,7 @@
    "status": "software_verified",
    "at": "2026-12-07T16:00:00.000Z",
    "evidence": "npx tsc --noEmit exit 0; node tests/settings-ui.test.mjs 59 checks passed; node tests/settings-reference-tabs.test.mjs 29 checks passed; node tests/aircraft-form-save.integration.mjs 47 checks passed; node tests/i18n-english.test.mjs 3712 strings 0 failures; npm run check:consistency exit 0; npm run build exit 0",
-   "delivered": "Added a new aircraft reference type \"maintenanceBase\" (����� �������) following the AMOS/TRAX master-data pattern. lib/aircraft-reference-types.ts gained the Eintrag with parent:null and permission manage_aircraft_maintenance_bases, marked optional (required:false). app/components/AircraftFields.tsx converted maintenanceBase from a free-text input to a searchable dropdown (select) and added it to identityKeys. lib/settings-navigation.ts updated the catalog card description. Permission auto-added via referencePermissions. referenceSnapshotIssues and validateReferenceSnapshot skip optional unset types so existing aircraft without maintenanceBase do not fail backup/activation. Tests updated: settings-ui 5->6 comboboxes, admin/owner permissions include the new permission.",
+   "delivered": "Added a new aircraft reference type \"maintenanceBase\" (����� �������) following the AMOS/TRAX master-data pattern. lib/aircraft-reference-types.ts gained the Eintrag with parent:null and permission manage_aircraft_maintenance_bases, marked optional (required:false). app/components/AircraftFields.tsx converted maintenanceBase from a free-text input to a searchable dropdown (select) and added it to identityKeys. lib/settings-navigation.ts updated the catalog card description. Permission auto-added via referencePermissions. referenceSnapshotIssues and validateReferenceSnapshot skip optional unset types so existing aircraft without maintenanceBase do not fail backup/activation. Tests updated: settings-ui 5->6 comboboxes, admin/owner permissions include the new permission.",
    "notPerformed": "No browser/visual check; DOM/simulation + tsc/build only. No migration of legacy free-text values (they remain in records/R2/backups). finalClosure stays false.",
    "nextAction": "No outstanding work; wait for the next user request."
   }

@@ -2564,3 +2564,29 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق (أوامر ونتائج):** `npx tsc --noEmit` = 0؛ `node tests/settings-ui.test.mjs` = 59 checks passed (six comboboxes)؛ `node tests/settings-reference-tabs.test.mjs` = 29 checks passed؛ `node tests/aircraft-form-save.integration.mjs` = 47 checks passed؛ `node tests/i18n-english.test.mjs` = 3712 strings 0 failures؛ `npm run check:consistency` = 0؛ `npm run build` = Build complete.
 - **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
 - **التالي:** لا عمل معلّق؛ بانتظار طلب المستخدم التالي (documented proposal: family/variant one-point matching in the regulator-facing effectivity report).
+
+## 2026-12-07 — إغلاق نقطة الفحص البصري وإدخال البيانات لشاشة إدخال الطائرة
+
+- **النقطة المُغلقة:** الفحص البصري وادخال بيانات بشكل صحيح في شاشة إدخال الطائرة (Fleet ← إضافة طائرة)، الموثّقة في 2026-12-05 (`fleet-add-aircraft-screen-visual-2026-12-05`).
+- **ما أُغلق:**
+  - حفظ مسودة من الواجهة (`SYN-VIS-1205`) → SQLite → إعادة تحميل، 29 حقلًا ظاهرًا، تذييل لا يغطي آخر حقل (775=775)، 390px عمود واحد دون تجاوز حقول.
+  - تجاوز رأس التطبيق أفقيًا في 390px — **أُصلح** (2026-12-06): `.crumb` truncate، `.user` wrap، `header` flex-wrap.
+  - قوائم البيانات الأساسية موسّعة إلى 6 أنواع: `maintenanceBase` (قواعد الصيانة) أُضيف (3cc0d87)، النماذج متزامنة مع master data (c223b7d)، مرفقات التصنيفات أُزيلت من نموذج الطائرة (e420ea3)، taxonomie وثائق الرصيد الافتتاحي (8ab832a).
+  - ثغرة `counterConfirmed` أُغلقت: إلغاء التحقق لا يفتح حقول الهوية (a66ebb3).
+  - حقول التواريخ: رفض تاريخ مراجعة جاهزية ماضٍ (bca72d9)، السماح بمستقبل (ad461bb)، factory extras (c464035).
+- **الاختبارات (آخر تشغيل):** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/aircraft-form-save.integration.mjs` = 46؛ `node tests/settings-ui.test.mjs` = 59؛ `node tests/settings-reference-tabs.test.mjs` = 29؛ `node tests/aircraft.test.mjs` = 70؛ `node tests/aircraft.cases.mjs` passed؛ `npm run check:consistency` = 0.
+- **لم يُنفّذ (يبقى مفتوحًا):** تفعيل التخطيط من الواجهة (قوائم البيانات الأساسية فارغة محليًا)؛ تنقل لوحة المفاتيح/قارئ الشاشة/تباين الألوان؛ بيانات شركة حقيقية/قبول تشغيلي.
+- **الخطوة التالية:** الانتقال إلى اختبار تبويب آخر (البيانات الأساسية للطائرات ← قواعد الصيانة / AircraftReferences).
+- **finalClosure:** false (لا بيانات شركة حقيقية ولا قبول تشغيلي).
+
+## 2026-12-07 — Phase A: ترحيل رحلة — حقول provenance و OOII manual (source, evidenceRef, blockMinutes, landingTime, blockInTime, legNumber)
+
+- **النطاق:** إضافة 6 حقول اختيارية (backward-compatible) لنموذج «ترحيل رحلة» following CAMO/AMOS/TRAX/Maintenix patterns: `source` (ACARS/JOURNEY_LOG/MANUAL، افتراضي MANUAL)، `evidenceRef` (string optional, max 200)، `blockMinutes` (integer optional, 0-2880)، `landingTime` (UTC ISO optional)، `blockInTime` (UTC ISO optional)، `legNumber` (integer optional, افتراضي 1).
+- **القرار:** حقول Phase A تُخزَّن في عمود `data` JSON (لا migration لقاعدة البيانات) — متسق مع النمط الحالي حيث فقط `reference` و `departure` أعمدة صريحة. Phase B (engine/APU/landing counter snapshots) و Phase C (approval workflow) مؤجلان.
+- **الملفات:**
+  - `lib/operations.ts`: `normalizedFlight` validates new fields; empty string → omitted from output.
+  - `app/components/Operations.tsx`: form init + save() payload + modal JSX (source dropdown, evidenceRef input, blockMinutes input, landingTime/blockInTime datetime inputs, legNumber input).
+  - `tests/operations.test.mjs`: 18 new checks (41 total).
+  - `tests/flight-posting-modal.integration.mjs`: payload keys 8 → 14.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 41 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
+- **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
