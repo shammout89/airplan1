@@ -2602,3 +2602,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - `tests/flight-posting-modal.integration.mjs`: payload keys 14 → 15.
 - **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 43 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
 - **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
+
+## 2026-12-07 — Phase C: ترحيل رحلة — حالة الاعتماد (approvalStatus tracking)
+
+- **النطاق:** إضافة حقل `approvalStatus` (approved/auto/pending/rejected) لسجل الرحلة — tracking only، لا gate على الترحيل (immediate-post preserved). القيمة الافتراضية: ACARS → 'auto'، others → 'approved'. corrections system يعالج التغييرات ما بعد الترحيل.
+- **الملفات:**
+  - `lib/operations.ts`: `normalizedFlight` validates `approvalStatus` (optional, default based on source).
+  - `app/components/Operations.tsx`: save() payload + flight detail view displays approval status.
+  - `tests/flight-posting-modal.integration.mjs`: payload keys 15 → 16.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 43 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
+- **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.

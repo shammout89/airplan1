@@ -44,7 +44,13 @@ export function normalizedFlight(raw:any,now=Date.now()){
    landings=counter(lndRaw,'عدد الهبوطات',true);
    if(landings<1)throw Error('عدد الهبوطات غير صالح');
  }
- const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings};
+ // approvalStatus: Phase C — tracking only, no posting gate (immediate-post preserved)
+ // Default: ACARS -> 'auto', others -> 'approved'. Explicit value overrides if valid.
+ const rawStatus=String(raw.approvalStatus||'').trim().toLowerCase();
+ const validStatuses=['approved','auto','pending','rejected'];
+ const defaultStatus=source==='ACARS'?'auto':'approved';
+ const status=rawStatus&&validStatuses.includes(rawStatus)?rawStatus:defaultStatus;
+ const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
  if(evidenceRef)result.evidenceRef=evidenceRef;
  if(blockMinutes!==undefined)result.blockMinutes=blockMinutes;
  if(landingTime)result.landingTime=landingTime;
