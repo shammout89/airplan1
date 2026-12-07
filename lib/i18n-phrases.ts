@@ -3406,4 +3406,6 @@ export const phraseBySource: Record<string,string> = {
   "مرجع إثبات الرحلة": "Flight evidence reference",
   "رقم القطاع (Flight Leg)": "Sector number (Flight Leg)",
   "محسوب تلقائياً من الإقلاع/الهبوط — عدّل عند الحاجة": "Auto-calculated from takeoff/landing — edit if needed",
+  "الرحلة أقدم من آخر رحلة مُرحَّلة. يلزم ترتيب الترحيل زمنيًا.": "The flight is older than the last posted flight. Posting must be chronological.",
+  "الرحلة أقدم من الرصيد الافتتاحي. يلزم ترتيب الترحيل زمنيًا.": "The flight is older than the opening balance. Posting must be chronological.",
 };

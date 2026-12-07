@@ -2612,3 +2612,21 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - `tests/flight-posting-modal.integration.mjs`: payload keys 15 → 16.
 - **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 43 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
 - **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
+
+---
+
+## 2026-12-07 — AeroPlan Phases A/B/C + ترحيل رحلة UX (post-actual-flight)
+
+- **نطاق:** Phases A/B/C مخزّنة في عمود `data` (JSON) — لا هجرة. Phase A: provenance/OOOI manual (source, evidenceRef). Phase B: snapshots per-flight for engines/APU/landings (not cumulative); multi-sector = separate flight record with legNumber. Phase C: approval status tracking (approved/auto/pending/rejected); no posting gate — immediate-post preserved; ACARS auto-post unaffected.
+- **Phase B merge:** snapshots computed server-side, merged into `original` in `lib/flight-post.ts` (not via normalizedFlight).
+- **approvalStatus defaults:** ACARS→'auto', others→'approved'; explicit valid value overrides.
+- **i18n:** 14 English translations added to `phraseBySource` via `tools/add_phrase.py`; test 3731 strings, 0 failures.
+- **UI reorder:** modal "ترحيل رحلة" — 4 locked sections, 7 required marks, 16-key payload contract; legNumber moved to "هوية الرحلة"; usage fields order: durationMinutes, cycles, landings, blockMinutes, landingTime, blockInTime, source, evidenceRef.
+- **Auto-calc duration:** `durationMinutes` computed from departure+landingTime when empty; field stays editable; midnight crossing handled; functional state updates + recalc on change; manual override preserved.
+- **Evidence upload:** NOT implemented (per user "Do not implement until I tell you"). Kept `evidenceRef` as text reference only (Tech Log number pattern). Recommendation given and accepted.
+- **Chronological ordering:** by design — new flight departure must be ≥ last flight departure AND ≥ opening-balance `asOf`; overlap check separately rejects intersecting flights. UX improvement: split single chronological error into two specific messages ("أقدم من آخر رحلة مُرحَّلة" vs "أقدم من الرصيد الافتتاحي") with English entries; error display wrapped with `tr(currentLang(), e.message)` in `app/components/Operations.tsx`.
+- **Verification:** tsc 0 errors; build complete; operations 43/43; integration 22/22; i18n 3731/0.
+- **Operational test evidence (user instance):** RJ301 AMM→DXB departure 2026-12-07T08:00Z, 165 min, 2.75 FH, 1 FC. RJ302 DXB→AMM departure 2026-12-07T12:00Z, 110 min, 1.83 FH, 1 FC; approved; counters consistent (FH 1853.5→1855.333333, FC 921→922); cumulative 275 min / 2 cycles; no adjustments.
+- **Observation (pending user decision):** RJ302 blockMinutes=190 but blockInTime=13:55 (should be 15:10 for 190 min); 190 min = 60 min taxi vs 115 min = 5 min taxi. Correction request pending (approved flight immutable except via approved correction).
+- **Limitations:** browser/visual checks, Windows/Docker target, operational acceptance not performed; `finalClosure` remains false.
+- **Next step:** block time correction decision for RJ302; then aircraft input screen visual/data-entry closure continuation; operational acceptance with real company data.
