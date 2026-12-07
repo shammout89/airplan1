@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T09:20:00.000Z",
+ "updatedAt": "2026-12-07T10:05:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -25,7 +25,6 @@
   "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
   "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
   "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
-  "tests/aircraft-dates-dom.integration.mjs currently fails on its locked re-render assertion (serviceDate readOnly after rendering the probe with locked=true) independently of the 2026-12-07 next-airworthiness-review fix; the same failure reproduces on the pre-change HEAD and was not repaired.",
   "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06.",
   "i18n lib/API slice (0.69.x): lib/pool-labels.ts Arabic labels and error messages added to phraseBySource (34 new phrases); app/components/RepairPools.tsx render points wrapped with t(lang,...) for repair-order/pool/loan labels and API error messages; tsc, build, repair-pools tests (112+62) pass; app arabic_audit still 0 hits. Remaining lib/API groups: fleet-compliance, lease*, backup-format, etc."
  ],
@@ -3459,7 +3458,16 @@
    "evidence": "npx tsc --noEmit exit 0; node --import tsx --test lib/aircraft-date-input.test.ts 3/3 pass; tests/aircraft-dates-dom.integration.mjs runs the new next-airworthiness-review assertions before its pre-existing lock-render assertion: field max becomes 9999-12-31, 2027-06-15 is accepted into aircraft data and reports checkValidity true / aria-invalid false, impossible 2027-06-31 is still rejected and the accepted value is preserved; npm run build exit 0",
    "delivered": "Fixed the aircraft form rejecting a future «next airworthiness review» date with «التاريخ لا يمكن أن يكون في المستقبل.». The shared aircraft date input was rendered without allowFuture, so the shared validator (and the native max attribute) treated nextAirworthinessReview as a past-only date. The form now passes allowFuture for that key only; manufactureDate, deliveryDate, operatorEntryDate, serviceDate and counterAsOf keep the past-only rule. Regression assertions were added to tests/aircraft-dates-dom.integration.mjs.",
    "notPerformed": "No browser/visual check was made for this field, and the DOM suite still exits non-zero on a pre-existing assertion that runs after the new ones (serviceDate readOnly after a locked re-render); the same failure was reproduced on HEAD without this change, so it is not caused by it and was left untouched. Operational acceptance and finalClosure remain unchanged.",
-   "nextAction": "Decide whether to repair the pre-existing locked-render readOnly assertion in tests/aircraft-dates-dom.integration.mjs; this fix and its progress records were committed and pushed to origin/main."
+   "nextAction": "The locked-render failure found in this suite was a real form defect (spread of the finalExtra function instead of calling it), repaired in checkpoint aircraft-field-extra-props-0.69.1-2026-12-07."
+  },
+  {
+   "id": "aircraft-field-extra-props-0.69.1-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T10:05:00.000Z",
+   "evidence": "Root cause: app/components/AircraftFields.tsx declared finalExtra as a function ((lang)=>({...extra,...})) but the input helper spread it as {...finalExtra}, so spreading a function copied zero own properties and every extra prop was dropped for all text, number and date fields. After calling it: npx tsc --noEmit exit 0; node tests/aircraft-dates-dom.integration.mjs exit 0 (92 DOM/API checks plus 16 real API requests, including serviceDate and counterAsOf readOnly after the locked re-render); tests/aircraft-dropdown-dom.integration.mjs 47 checks, tests/opening-balance-documents.integration.mjs 58 checks, tests/settings-ui.test.mjs 56 checks and tests/aircraft-form-save.integration.mjs 46 mounted full-page form checks all exit 0; npm run build exit 0",
+   "delivered": "Called finalExtra(lang) in both the date and the text/number branches of the aircraft field helper, so planning and baseline locks (readOnly plus its lock reason) actually render on serviceDate, serviceHours, serviceCycles, counterSource and the other locked fields instead of being silently dropped. Intended extras such as LTR direction and maxLength overrides for name/msn/icaoType now reach the inputs too. No validation rule, field order or stored data changed.",
+   "notPerformed": "No browser/visual check was made of the locked aircraft form, so the read-only appearance and lock badge rendering were verified only through DOM simulation. No Windows/Docker or operational acceptance run. finalClosure stays false.",
+   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; this fix and its progress records were committed and pushed to origin/main."
   }
  ],
  "lastRecovery": {

@@ -2489,3 +2489,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** `npx tsc --noEmit` = 0؛ `node --import tsx --test lib/aircraft-date-input.test.ts` = 3/3؛ `npm run build` = ناجح؛ فحوص التاريخ الجديدة في اختبار DOM نُفّذت ونجحت.
 - **القيود:** لم يُفحص الحقل بصريًا في المتصفح. اختبار `tests/aircraft-dates-dom.integration.mjs` ما زال يخرج بفشل في تحقق سابق لاحق (قراءة `serviceDate` بعد إعادة تصيير مقفلة)، وقد أُعيد إنتاجه على HEAD قبل التعديل فهو قائم مسبقًا ولم يُعالج هنا. لا قبول تشغيلي؛ finalClosure يبقى false.
 - **التالي:** تقرير إصلاح فحص القفل المسبق في اختبار التواريخ؛ تعديلات الكود والتقدم لهذا الإصلاح مُودعة ومرفوعة إلى origin/main.
+
+## 2026-12-07 — إصلاح فقدان خصائص القفل في نموذج بيانات الطائرة (سبب فشل اختبار التواريخ)
+
+- **الطلب:** التحقق من فشل `tests/aircraft-dates-dom.integration.mjs` في تحقق قفل `serviceDate` بعد إعادة التصيير المقفلة، وتحديد هل الخلل في النموذج أم في الاختبار، ثم معالجة السبب وتشغيل الاختبار.
+- **السبب (في النموذج لا الاختبار):** في `app/components/AircraftFields.tsx` عُرّفت `finalExtra` كدالة `(lang)=>({...extra,...})` لكن مولّد الحقول كان يبسطها `{...finalExtra}`؛ وبسط دالة ينسخ خصائصها الخاصة فقط (لا شيء)، فكانت كل الخصائص الإضافية تُفقد لكل حقول النص والرقم والتاريخ: `readOnly` وسبب القفل `data-lock-reason`، وكذلك `dir='ltr'` لحدود LTR. لذلك كانت `serviceDate` تُعرض قابلة للتحرير رغم `baselineLocked`، وهو ما كشفه الاختبار.
+- **الإصلاح:** استدعاء الدالة `{...finalExtra(lang)}` في فرعي التاريخ والنص/الرقم. لم تتغير أي قاعدة تحقق أو ترتيب حقول أو بيانات مخزنة؛ أصبحت الأقفال تظهر فعليًا على `serviceDate` و`serviceHours` و`serviceCycles` و`counterSource` وغيرها.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `node tests/aircraft-dates-dom.integration.mjs` = ناجح (92 فحص DOM/API + 16 طلب API حقيقي، بما فيها قفل `serviceDate` و`counterAsOf` بعد إعادة التصيير المقفلة)؛ `tests/aircraft-dropdown-dom.integration.mjs` 47؛ `tests/opening-balance-documents.integration.mjs` 58؛ `tests/settings-ui.test.mjs` 56؛ `tests/aircraft-form-save.integration.mjs` 46 فحصًا بنموذج كامل موصول؛ `npm run build` = ناجح.
+- **القيود:** لم يُفحص النموذج المقفل بصريًا في المتصفح؛ التحقق من المظهر وشارة القفل عبر محاكاة DOM فقط. لا قبول تشغيلي؛ finalClosure يبقى false.
+- **التالي:** استئناف مزامنة «الطرازات المنطبقة» في نموذج التوجيه (أ ثم ب) بعد موافقة المستخدم؛ تعديلات الكود والتقدم لهذا الإصلاح مُودعة ومرفوعة إلى origin/main.
