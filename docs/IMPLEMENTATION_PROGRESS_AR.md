@@ -2590,3 +2590,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   - `tests/flight-posting-modal.integration.mjs`: payload keys 8 → 14.
 - **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 41 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
 - **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
+
+## 2026-12-07 — Phase B: ترحيل رحلة — لقطات عدادات المحرك/APU/الهبوطات (engineSnapshots, apuSnapshots, landings)
+
+- **النطاق:** إضافة لقطات عدادات المحرك وAPU (before/after) وعدد الهبوطات لسجل الرحلة — per-flight deltas (не cumulative; التراكمي محفوظ في المكوّنات). Phase C (approval workflow) مؤجل.
+- **الملفات:**
+  - `lib/flight-post.ts`: capture engine/APU component counters before posting; store `engineSnapshots`, `apuSnapshots`, `landings` in flight record original.
+  - `lib/operations.ts`: `normalizedFlight` validates `landings` (optional, default 1, min 1).
+  - `app/components/Operations.tsx`: form init + save() payload + modal input (landings); flight detail view displays engine/APU/landing counters.
+  - `tests/operations.test.mjs`: 43 checks (2 new for landings).
+  - `tests/flight-posting-modal.integration.mjs`: payload keys 14 → 15.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `npm run build` = Build complete؛ `node tests/operations.test.mjs` = 43 checks passed؛ `node tests/flight-posting-modal.integration.mjs` = 22 checks passed.
+- **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.

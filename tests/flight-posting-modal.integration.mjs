@@ -137,14 +137,14 @@ try{
  assert.equal(body.aircraftId,'plane-1','aircraft id at body level');checks++;
  assert.equal(body.aircraftRevision,'r1','stale-write guard revision sent');checks++;
  assert.equal(body.confirmOpening,true,'opening attestation at body level');checks++;
- assert.deepEqual(Object.keys(body.data).sort(),['blockInTime','blockMinutes','cycles','departure','durationMinutes','evidenceRef','flightNumber','from','landingTime','legNumber','notes','reference','source','to'],'data carries exactly the fourteen normalized keys (Phase A)');checks++;
+ assert.deepEqual(Object.keys(body.data).sort(),['blockInTime','blockMinutes','cycles','departure','durationMinutes','evidenceRef','flightNumber','from','landingTime','landings','legNumber','notes','reference','source','to'],'data carries exactly the fifteen normalized keys (Phase A+B)');checks++;
  assert.equal(body.data.departure,'2026-11-22T08:00:00.000Z','departure converted to UTC');checks++;
  assert.equal(body.data.flightNumber,'RJ101');assert.equal(body.data.from,'AMM');assert.equal(body.data.to,'AQJ');assert.equal(body.data.durationMinutes,'90');assert.equal(body.data.notes,'رحلة تجريبية موحدة');assert.ok(body.data.reference,'sector reference auto-generated');checks++;
  assert.ok(!('confirmOpening' in body.data)&&!('openingAsOf' in body.data)&&!('acknowledgeDefectWarnings' in body.data),'attestation gates never leak into data');checks++;
  await waitFor(()=>assert.equal(queryByRole(win.document,'dialog'),null,'modal closes after successful posting'));checks++;
 
  console.log(
-  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes and each star inline with its field name (fl-labeltext, 0.53.1), bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the fourteen normalized keys (Phase A) and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
+  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes and each star inline with its field name (fl-labeltext, 0.53.1), bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the fifteen normalized keys (Phase A+B) and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
  );
 }finally{
  try{root.unmount()}catch{}

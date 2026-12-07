@@ -37,7 +37,14 @@ export function normalizedFlight(raw:any,now=Date.now()){
    if(legNumber<1)throw Error('رقم القطاع غير صالح');
  }
 
- const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber};
+ // landings: per-flight landing count (Phase B, default 1)
+ let landings=1;
+ const lndRaw=raw.landings;
+ if(lndRaw!==''&&lndRaw!=null&&lndRaw!==undefined){
+   landings=counter(lndRaw,'عدد الهبوطات',true);
+   if(landings<1)throw Error('عدد الهبوطات غير صالح');
+ }
+ const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings};
  if(evidenceRef)result.evidenceRef=evidenceRef;
  if(blockMinutes!==undefined)result.blockMinutes=blockMinutes;
  if(landingTime)result.landingTime=landingTime;

@@ -26,6 +26,14 @@ export async function postActualFlight(db:any,a:any,body:any,now=new Date().toIS
  // reading); totalHours/totalCycles reflect the cumulative usage including this flight.
  // Only components installed on this aircraft before the flight departure are updated.
  const independentOnPlane=installedRows.filter((r:any)=>r.data.installation?.aircraftId===row.id&&['engine','apu'].includes(r.data.unitType)&&r.data.counterMode==='independent'&&data.departure>=r.data.installation.at);
+ // Phase B — capture per-flight engine/APU counter snapshots (before) for the flight record.
+ const engineSnapshotsBefore=independentOnPlane.filter((r:any)=>r.data.unitType==='engine').map((r:any)=>({id:r.id,before:{hours:Number(r.data.totalHours||0),cycles:Number(r.data.totalCycles||0)}}));
+ const apuSnapshotsBefore=independentOnPlane.filter((r:any)=>r.data.unitType==='apu').map((r:any)=>({id:r.id,before:{hours:Number(r.data.totalHours||0),cycles:Number(r.data.totalCycles||0)}}));
+ const engineSnapshots=engineSnapshotsBefore.map((s:any)=>({...s,after:{hours:roundHours(s.before.hours+data.durationMinutes/60),cycles:s.before.cycles+data.cycles}}));
+ const apuSnapshots=apuSnapshotsBefore.map((s:any)=>({...s,after:{hours:roundHours(s.before.hours+data.durationMinutes/60),cycles:s.before.cycles+data.cycles}}));
+ const landings=Number(data.landings||1);
+ // Merge Phase B snapshots into original
+ Object.assign(original,{engineSnapshots,apuSnapshots,landings});
  const componentStatements=independentOnPlane.map((r:any)=>{const newTotalHours=roundHours(Number(r.data.totalHours||0)+data.durationMinutes/60);const newTotalCycles=Number(r.data.totalCycles||0)+data.cycles;const newEtag=crypto.randomUUID();const newData={...r.data,totalHours:newTotalHours,totalCycles:newTotalCycles};return db.prepare('UPDATE planning_items SET data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind(JSON.stringify(newData),newEtag,now,r.id,a.scope,r.etag)});
  const result=await db.batch([db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND data=?').bind(JSON.stringify(after),now,row.id,a.scope,row.data),db.prepare('INSERT INTO flights(id,workspace_id,aircraft_id,reference,departure,data,posted_by,created) SELECT ?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM records WHERE id=? AND owner=? AND data=?)').bind(flightId,a.scope,row.id,data.reference,data.departure,JSON.stringify(original),a.userId,now,row.id,a.scope,JSON.stringify(after)),db.prepare('INSERT INTO audit(id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS(SELECT 1 FROM flights WHERE id=?)').bind(crypto.randomUUID(),a.scope,`${a.email} — ترحيل رحلة ${data.flightNumber} / ${data.reference}: ${data.durationMinutes} دقيقة / ${data.cycles} دورة`,now,flightId),...componentStatements]);
  if(!result[0].meta.changes)throw new AccessError('تغير الرصيد أثناء الترحيل. لم تُرحّل الرحلة',409);
