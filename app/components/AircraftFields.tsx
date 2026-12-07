@@ -2,7 +2,7 @@
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
-import {Lock,Upload,Trash2,FileText,Download,Loader2} from 'lucide-react';
+import {Lock,Upload,Trash2,FileText,Download,Eye,Loader2} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import SearchableSelect from './SearchableSelect';
 import AircraftDateInput from './AircraftDateInput';
@@ -10,6 +10,7 @@ import {useAircraftCatalog} from './AircraftCatalogProvider';
 import {aircraftReferenceOptions,refreshDraftAircraftReferences,aircraftCatalogSelectionIssues} from '../../lib/aircraft-catalog-view';
 import {referenceTypes,changeAircraftReference,type ReferenceType} from '../../lib/aircraft-reference-types';
 import {aircraftIssues,aircraftPlanningBlock,aircraftCriticalChanged,fleetStates} from '../../lib/aircraft';
+import {OPENING_BALANCE_DOC_TYPES,DEFAULT_OPENING_BALANCE_DOC_TYPE,missingOpeningBalanceTypes,openingBalanceCoverage,openingBalanceDocTypeLabel} from '../../lib/opening-balance-files';
 export default function AircraftFields({data,onChange,previous,id,readOnlyCounters=false,baselineLocked=false,order=[],onSaveDraft}:{data:any,onChange:(data:any)=>void,previous?:any,id?:string,readOnlyCounters?:boolean,baselineLocked?:boolean,order?:string[],onSaveDraft?:()=>Promise<string|undefined>}){const {lang}=useLanguage();
  // 0.40.2 — compute profileLocked early so sourceLocked/baselineLocked/effectiveReadOnly
  // can incorporate it. Previously these locked only when aircraftLocks had entries
@@ -36,6 +37,7 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
  const [evidenceLoading,setEvidenceLoading]=useState(false);
  const [evidenceUploading,setEvidenceUploading]=useState(false);
  const [evidenceError,setEvidenceError]=useState('');
+ const [evidenceTypeChoice,setEvidenceTypeChoice]=useState('');
  const fileInputRef=useRef<HTMLInputElement>(null);
  const reloadEvidence=async()=>{
   if(!id){setEvidenceFiles([]);return}
@@ -73,12 +75,12 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
   if(file.size>10*1024*1024){setEvidenceError(t(lang,"pec47233d","حجم الملف يتجاوز 10 ميجابايت"));return}
   setEvidenceUploading(true);
   try{
-   const fd=new FormData();fd.append('aircraftId',id);fd.append('file',file);
+   const fd=new FormData();fd.append('aircraftId',id);fd.append('file',file);fd.append('type',uploadDocType);
    const r=await apiFetch('/api/aircraft-opening-balance',{method:'POST',body:fd});
    const j:any=await r.json().catch(()=>null);
    if(!r.ok||!j?.ok){setEvidenceError(j?.error||t(lang,"pe1cf5f8c","تعذّر رفع الملف"));return}
-   const next=[...(data.counterEvidenceFileIds||[]),j.versionId];
-   onChange({...data,counterEvidenceFileIds:next,counterConfirmed:false});
+   const next=[...evidenceFileIds,j.versionId];
+   onChange({...data,counterEvidenceFileIds:next,counterEvidenceTypes:{...evidenceTypes,[j.versionId]:j.file?.docType||uploadDocType},counterConfirmed:false});
    setEvidenceFiles(prev=>[...prev,j.file]);
    if(fileInputRef.current)fileInputRef.current.value='';
   }catch(e:any){setEvidenceError(e?.message||t(lang,"pe1cf5f8c","تعذّر رفع الملف"))}
@@ -93,12 +95,29 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
    const r=await apiFetch('/api/aircraft-opening-balance',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({aircraftId:id,versionId})});
    const j:any=await r.json().catch(()=>null);
    if(!r.ok||!j?.ok){setEvidenceError(j?.error||t(lang,"p2f1b7795","تعذّر حذف الملف"));return}
-   const next=(data.counterEvidenceFileIds||[]).filter((vid:string)=>vid!==versionId);
-   onChange({...data,counterEvidenceFileIds:next,counterConfirmed:false});
+   const next=evidenceFileIds.filter((vid:string)=>vid!==versionId);
+   const nextTypes={...evidenceTypes};delete nextTypes[versionId];
+   onChange({...data,counterEvidenceFileIds:next,counterEvidenceTypes:nextTypes,counterConfirmed:false});
    setEvidenceFiles(prev=>prev.filter((f:any)=>f.id!==versionId));
   }catch(e:any){setEvidenceError(e?.message||t(lang,"p2f1b7795","تعذّر حذف الملف"))}
   finally{setEvidenceUploading(false)}
  };
+ // 0.69.x — opening-balance evidence taxonomy (see lib/opening-balance-files).
+ // The card carries {versionId: typeCode}; the server stores the type in the
+ // document row's note so the schema and backups need no migration. Two types
+ // (signed status statement + last ATL page) are required before activation
+ // whenever uploaded evidence exists; the rest are optional supporting records.
+ const evidenceTypes:Record<string,string>=data.counterEvidenceTypes&&typeof data.counterEvidenceTypes==='object'&&!Array.isArray(data.counterEvidenceTypes)?data.counterEvidenceTypes:{};
+ const evidenceFileIds:string[]=(Array.isArray(data.counterEvidenceFileIds)?data.counterEvidenceFileIds:[]).filter((vid:any)=>typeof vid==='string');
+ // Server-stored types (document note) fill gaps in the card map, so evidence
+ // uploaded before this version still shows its real type instead of «other».
+ const resolvedEvidenceTypes:Record<string,string>=Object.fromEntries(evidenceFileIds.map((vid:string)=>[vid,evidenceTypes[vid]||evidenceFiles.find((f:any)=>f.id===vid)?.docType||DEFAULT_OPENING_BALANCE_DOC_TYPE]));
+ const missingEvidenceTypes=missingOpeningBalanceTypes(resolvedEvidenceTypes,evidenceFileIds);
+ const evidenceCoverage=openingBalanceCoverage(resolvedEvidenceTypes,evidenceFileIds);
+ const docTypeLabel=(code:string)=>openingBalanceDocTypeLabel(code,lang==='en'?'en':'ar');
+ const uploadDocType=evidenceTypeChoice||missingEvidenceTypes[0]||DEFAULT_OPENING_BALANCE_DOC_TYPE;
+ const fileDocType=(f:any)=>evidenceTypes[f.id]||f.docType||DEFAULT_OPENING_BALANCE_DOC_TYPE;
+ const changeFileType=(versionId:string,code:string)=>onChange({...data,counterEvidenceTypes:{...evidenceTypes,[versionId]:code},counterConfirmed:false});
  const fmtSize=(b:number)=>b<1024?b+' B':b<1024*1024?(b/1024).toFixed(1)+' KB':(b/1024/1024).toFixed(1)+' MB';
  const fmtDate=(s:string)=>{try{return new Date(s).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman',year:'numeric',month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}catch{return s}};
  const identityKeys=['name','manufacturer','family','model','authority','msn','registrationCountry','manufactureDate','hours','cycles','counterAsOf','counterSource','counterEvidenceVersionId','counterEvidenceFileIds','serviceDate','serviceHours','serviceCycles','icaoType','engineModel','apuModel','mtow'];
@@ -168,6 +187,11 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
   <>
   <div className="aircraft-evidence-actions">
    <input ref={fileInputRef} type="file" accept=".pdf,.jpg,.jpeg,.png,.docx,.xlsx" disabled={sourceLocked||evidenceUploading} onChange={e=>{const f=e.target.files?.[0];if(f)void onUploadFile(f)}} style={{display:'none'}}/>
+   <label className="aircraft-evidence-type-pick">{t(lang,"p42e27271","نوع المستند")}
+    <select aria-label={t(lang,"p42e27271","نوع المستند")} value={uploadDocType} disabled={sourceLocked||evidenceUploading} onChange={e=>setEvidenceTypeChoice(e.target.value)}>
+     {OPENING_BALANCE_DOC_TYPES.map(ty=><option key={ty.code} value={ty.code}>{docTypeLabel(ty.code)}</option>)}
+    </select>
+   </label>
    <button type="button" className="aircraft-evidence-upload-btn" disabled={sourceLocked||evidenceUploading} onClick={()=>fileInputRef.current?.click()}>
     {evidenceUploading?<><Loader2 size={14} className="spin"/> {t(lang,"p5a3327aa","جارٍ الرفع…")}</>:<><Upload size={14}/> {t(lang,"p041cebc5","رفع مستند")}</>}
    </button>
@@ -176,6 +200,11 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
    {!id&&onSaveDraft&&<span className="aircraft-evidence-autosave-hint">{t(lang,"p299ebe96","سيُحفظ تلقائيًا كمسودة عند الرفع")}</span>}
   </div>
   {evidenceError&&<p className="aircraft-evidence-error" role="alert">{evidenceError}</p>}
+  <div className="aircraft-evidence-coverage">
+   <span className="aircraft-evidence-coverage-title">{t(lang,"peaba0acb","تغطية المستندات المطلوبة قبل التفعيل")}</span>
+   <ul>{evidenceCoverage.filter((c:any)=>c.required).map((c:any)=><li key={c.code} className={c.count>0?'done':'missing'}>{c.count>0?'✔':'✖'} <span>{docTypeLabel(c.code)}</span>{c.count>0&&<small>{c.count}</small>}</li>)}</ul>
+   {missingEvidenceTypes.length>0&&<p className="aircraft-evidence-missing" role="status">{t(lang,"pa8ac8b5f","ينقص مستند من نوع: ")+missingEvidenceTypes.map(docTypeLabel).join(lang==='en'?', ':'، ')}</p>}
+  </div>
   {evidenceFiles.length===0&&!evidenceLoading&&<p className="aircraft-evidence-empty">{t(lang,"p481cd907","لا توجد مستندات مرفوعة بعد. ارفع نسخة من السجل الفني أو تقرير الحالة أو بطاقة العمل الذي يثبت قيم العدادات عند تاريخ المرجع.")}</p>}
   {evidenceFiles.length>0&&(
    <ul className="aircraft-evidence-list">
@@ -186,6 +215,14 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
        <a className="aircraft-evidence-name" href={'/api/documents?version='+encodeURIComponent(f.id)} target="_blank" rel="noopener noreferrer" dir="ltr">{f.name}</a>
        <span className="aircraft-evidence-sub">{fmtSize(f.size)} · {fmtDate(f.uploadedAt)}</span>
       </span>
+      <select className="aircraft-evidence-type" aria-label={t(lang,"p7707b8db","نوع المستند ")+f.name} value={fileDocType(f)} disabled={sourceLocked||evidenceUploading} onChange={e=>changeFileType(f.id,e.target.value)}>
+       {OPENING_BALANCE_DOC_TYPES.map(ty=><option key={ty.code} value={ty.code}>{docTypeLabel(ty.code)}</option>)}
+      </select>
+      {/* 0.69.x — explicit view action: the stored bytes are served with
+          Content-Disposition:inline so PDF/PNG/JPG open in a browser tab
+          instead of being downloaded. DOCX/XLSX still download because
+          browsers cannot render them inline. */}
+      <a className="aircraft-evidence-view" href={'/api/documents?version='+encodeURIComponent(f.id)+'&disp=inline'} target="_blank" rel="noopener noreferrer" title={t(lang,"pcfa70b3d","المستند يُفتح في تبويب جديد")} aria-label={t(lang,"paccd4706","استعراض المستند ")+f.name}><Eye size={13}/> {t(lang,"p40222b56","استعراض")}</a>
       <button type="button" className="aircraft-evidence-del" disabled={sourceLocked||evidenceUploading} onClick={()=>onDeleteFile(f.id)} title={t(lang,"p4d755c10","حذف المستند")} aria-label={t(lang,"p9d80c5fb","حذف المستند ")+f.name}><Trash2 size={14}/></button>
      </li>
     ))}

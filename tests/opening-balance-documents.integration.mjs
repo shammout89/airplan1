@@ -27,6 +27,15 @@ await build({
     openingBalanceStorageKey,
     projectOpeningBalanceFile,
     assertUnderFileCap,
+    OPENING_BALANCE_DOC_TYPES,
+    OPENING_BALANCE_REQUIRED_TYPES,
+    DEFAULT_OPENING_BALANCE_DOC_TYPE,
+    openingBalanceDocTypeKnown,
+    openingBalanceDocTypeLabel,
+    openingBalanceNoteForType,
+    openingBalanceTypeFromNote,
+    missingOpeningBalanceTypes,
+    openingBalanceCoverage,
     ALLOWED_OPENING_BALANCE_FILE_TYPES,
     ALLOWED_OPENING_BALANCE_FILE_EXTENSIONS,
     MAX_OPENING_BALANCE_FILE_SIZE,
@@ -53,7 +62,16 @@ const {
  openingBalanceDocumentId,
  openingBalanceStorageKey,
  projectOpeningBalanceFile,
- assertUnderFileCap,
+assertUnderFileCap,
+ OPENING_BALANCE_DOC_TYPES,
+ OPENING_BALANCE_REQUIRED_TYPES,
+ DEFAULT_OPENING_BALANCE_DOC_TYPE,
+ openingBalanceDocTypeKnown,
+ openingBalanceDocTypeLabel,
+ openingBalanceNoteForType,
+ openingBalanceTypeFromNote,
+ missingOpeningBalanceTypes,
+ openingBalanceCoverage,
  ALLOWED_OPENING_BALANCE_FILE_TYPES,
  ALLOWED_OPENING_BALANCE_FILE_EXTENSIONS,
  MAX_OPENING_BALANCE_FILE_SIZE,
@@ -108,7 +126,36 @@ const projected=projectOpeningBalanceFile({
  id:'ver-9',file_name:'ATL-18422.pdf',content_type:'application/pdf',size:'1024',
  digest:'abc',uploaded_by:'eng@x.com',created:'2026-11-24T10:00:00Z',revision:'ver-9',
 });
-eq(projected,{id:'ver-9',name:'ATL-18422.pdf',size:1024,type:'application/pdf',uploadedBy:'eng@x.com',uploadedAt:'2026-11-24T10:00:00Z',revision:'ver-9'},'projection shape');
+eq(projected,{id:'ver-9',name:'ATL-18422.pdf',size:1024,type:'application/pdf',docType:'other',uploadedBy:'eng@x.com',uploadedAt:'2026-11-24T10:00:00Z',revision:'ver-9'},'projection shape');
+
+// ─── 4b. Document taxonomy for the opening-balance evidence bundle ──────────
+// Mirrors the handover pack used by approved CAMO systems: two required records
+// (signed status statement + last ATL page) and five optional supporting ones.
+eq(OPENING_BALANCE_REQUIRED_TYPES,['status_report','atl_page'],'two required document types');
+eq(OPENING_BALANCE_DOC_TYPES.length,7,'seven document types in the catalogue');
+eq(DEFAULT_OPENING_BALANCE_DOC_TYPE,'other','default type for unattributed files');
+ok(OPENING_BALANCE_DOC_TYPES.filter(t=>t.required).length===2,'only two types are required');
+for(const ty of OPENING_BALANCE_DOC_TYPES){ok(ty.ar.length>0&&ty.en.length>0,'bilingual label for '+ty.code);ok(openingBalanceDocTypeKnown(ty.code),'known code '+ty.code)}
+ok(!openingBalanceDocTypeKnown('exe'),'unknown type code rejected');
+eq(openingBalanceNoteForType('atl_page'),'opening_balance:atl_page','type stored in the document note');
+eq(openingBalanceNoteForType('not-a-type'),'opening_balance:other','unknown type normalises to other');
+eq(openingBalanceTypeFromNote('opening_balance:llp_status'),'llp_status','note round-trip');
+eq(openingBalanceTypeFromNote('مستند دليل الرصيد الافتتاحي'),'other','legacy free-text note reads as other');
+eq(openingBalanceTypeFromNote('opening_balance:bogus'),'other','unknown code falls back to other');
+eq(openingBalanceTypeFromNote(''),'other','empty note falls back to other');
+eq(openingBalanceDocTypeLabel('status_report','en'),'Signed status/delivery statement showing FH/FC at transfer','english label');
+ok(openingBalanceDocTypeLabel('atl_page','ar').includes('ATL'),'arabic label for ATL page');
+ok(openingBalanceDocTypeLabel('atl_page','en').includes('ATL'),'english label for ATL page');
+eq(missingOpeningBalanceTypes({},['v1']),['status_report','atl_page'],'empty map misses both required types');
+eq(missingOpeningBalanceTypes({'v1':'status_report'},['v1']),['atl_page'],'ATL page still missing');
+eq(missingOpeningBalanceTypes({'v1':'status_report','v2':'atl_page'},['v1','v2']),[],'required types covered');
+eq(missingOpeningBalanceTypes({'v1':'status_report','v2':'atl_page'},['v1']),['atl_page'],'a deleted file no longer covers its type');
+eq(missingOpeningBalanceTypes({'stray':'status_report','v2':'atl_page'},['v2']),['status_report'],'map entries outside the file list are ignored');
+eq(missingOpeningBalanceTypes(undefined,[]),['status_report','atl_page'],'legacy aircraft shows both types as missing');
+eq(missingOpeningBalanceTypes({'v1':'weight_balance'},['v1']),['status_report','atl_page'],'optional types do not satisfy a required one');
+const coverage=openingBalanceCoverage({'v1':'atl_page'},['v1','v2']);
+eq(coverage.filter((c)=>c.required).map((c)=>c.code+':'+c.count),['status_report:0','atl_page:1'],'coverage counts per required type');
+eq(coverage.find((c)=>c.code==='other').count,1,'unattributed file counts as other');
 
 // ─── 5. assertUnderFileCap ─────────────────────────────────────────────────
 assert.doesNotThrow(()=>assertUnderFileCap(0),'zero files allowed');
@@ -130,8 +177,8 @@ globalThis.fetch=async(url,init)=>{
  fetchCalls.push({url:String(url),method:init?.method||'GET'});
  if(String(url).includes('/api/aircraft-opening-balance')){
   return Response.json({aircraftId:'p1',files:[
-   {id:'ver-1',name:'ATL-18422.pdf',size:1024,type:'application/pdf',uploadedBy:'eng@x.com',uploadedAt:'2026-11-24T10:00:00Z',revision:'ver-1'},
-   {id:'ver-2',name:'ADSR-2026-46.png',size:204800,type:'image/png',uploadedBy:'eng@x.com',uploadedAt:'2026-11-23T08:30:00Z',revision:'ver-2'},
+   {id:'ver-1',name:'ATL-18422.pdf',size:1024,type:'application/pdf',docType:'status_report',uploadedBy:'eng@x.com',uploadedAt:'2026-11-24T10:00:00Z',revision:'ver-1'},
+   {id:'ver-2',name:'ADSR-2026-46.png',size:204800,type:'image/png',docType:'atl_page',uploadedBy:'eng@x.com',uploadedAt:'2026-11-23T08:30:00Z',revision:'ver-2'},
   ],allowedFileTypes:ALLOWED_OPENING_BALANCE_FILE_TYPES,allowedFileExtensions:['.pdf','.jpg','.jpeg','.png','.docx','.xlsx'],maxFileSize:MAX_OPENING_BALANCE_FILE_SIZE,maxFiles:MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT});
  }
  if(String(url).includes('/api/documents'))return Response.json({documents:[],versions:[]});
@@ -170,19 +217,43 @@ const link=win.document.querySelector('.aircraft-evidence-name');
 ok(link.href.includes('/api/documents?version=ver-1'),'download link points to documents API');
 eq(link.textContent,'ATL-18422.pdf','file name shown');
 ok(win.document.body.textContent.includes('KB')||win.document.body.textContent.includes('B'),'file size shown');
+// 0.69.x — explicit view action opens the stored bytes inline (not attachment).
+const viewLink=win.document.querySelector('.aircraft-evidence-view');
+ok(viewLink,'view button rendered per file');
+ok(viewLink.href.includes('/api/documents?version=ver-1')&&viewLink.href.includes('disp=inline'),'view button requests inline disposition');
+eq(viewLink.getAttribute('target'),'_blank','view button opens in a new tab');
+eq(viewLink.textContent.trim(),'استعراض','view button label');
+// 0.69.x — document taxonomy: per-file type picker, upload picker and coverage.
+// The card in this render carries no type map, so the server-stored types fill it.
+eq(win.document.querySelectorAll('.aircraft-evidence-type').length,2,'type picker per file');
+eq(win.document.querySelector('.aircraft-evidence-type').value,'status_report','file type select shows the stored type');
+const uploadPicker=win.document.querySelector('.aircraft-evidence-type-pick select');
+ok(uploadPicker,'upload type picker rendered');
+eq(uploadPicker.value,'other','upload type falls back to other when required types are covered');
+eq(win.document.querySelectorAll('.aircraft-evidence-coverage li.missing').length,0,'required coverage complete from stored types');
+ok(!win.document.querySelector('.aircraft-evidence-missing'),'no missing-type warning when coverage is complete');
+ok(win.document.body.textContent.includes('تغطية المستندات المطلوبة قبل التفعيل'),'coverage checklist title rendered');
+const typeSelect=win.document.querySelector('.aircraft-evidence-type');
+await act(async()=>{fireEvent.change(typeSelect,{target:{value:'llp_status'}})});
+ok(onChangeCalls.some(d=>d.counterEvidenceTypes&&d.counterEvidenceTypes['ver-1']==='llp_status'),'changing a file type updates counterEvidenceTypes');
+ok(onChangeCalls.some(d=>d.counterConfirmed===false),'changing a file type resets counterConfirmed');
 ok(win.document.querySelector('input[value="سجل الطائرة الفني ATL #18422"]')||win.document.body.textContent.includes('سجل الطائرة الفني ATL #18422'),'counterSource text field preserved alongside upload UI');
 
 // 6c. Delete button on each file + calls DELETE
 const delButtons=win.document.querySelectorAll('.aircraft-evidence-del');
 eq(delButtons.length,2,'delete button per file');
-let deleteCall=null;
+let deleteCall=null,postedType=null;
 globalThis.fetch=async(url,init)=>{
  fetchCalls.push({url:String(url),method:init?.method||'GET',body:init?.body});
  if(String(url).includes('/api/aircraft-opening-balance')&&init?.method==='DELETE'){
   deleteCall=JSON.parse(init.body);
   return Response.json({ok:true,aircraftId:'p1',versionId:'ver-1'});
  }
- if(String(url).includes('/api/aircraft-opening-balance'))return Response.json({aircraftId:'p1',files:[{id:'ver-2',name:'ADSR-2026-46.png',size:204800,type:'image/png',uploadedBy:'eng@x.com',uploadedAt:'2026-11-23T08:30:00Z',revision:'ver-2'}],maxFiles:10});
+ if(String(url).includes('/api/aircraft-opening-balance')&&init?.method==='POST'){
+  postedType=init.body?.get?.('type')??null;
+  return Response.json({ok:true,aircraftId:'p1',versionId:'ver-new',file:{id:'ver-new',name:'ATL-test.pdf',size:20,type:'application/pdf',docType:postedType,uploadedBy:'eng@x.com',uploadedAt:'2026-11-24T10:00:00Z',revision:'ver-new'}});
+ }
+ if(String(url).includes('/api/aircraft-opening-balance'))return Response.json({aircraftId:'p1',files:[{id:'ver-2',name:'ADSR-2026-46.png',size:204800,type:'image/png',docType:'atl_page',uploadedBy:'eng@x.com',uploadedAt:'2026-11-23T08:30:00Z',revision:'ver-2'}],maxFiles:10});
  if(String(url).includes('/api/aircraft-references'))return Response.json({items:[]});
  return Response.json({});
 };
@@ -247,6 +318,28 @@ Object.defineProperty(hiddenInput,'files',{value:[fakeFile],configurable:true});
 await act(async()=>{fireEvent.change(hiddenInput,{target:{files:[fakeFile]}})});
 await waitFor(()=>{onSaveDraftCalls>0},{timeout:3000});
 ok(onSaveDraftCalls>=1,'onSaveDraft called when user picks a file on an unsaved aircraft');
+await waitFor(()=>postedType!==null,{timeout:3000});
+eq(postedType,'status_report','upload posts the selected document type');
+
+// 6g. Evidence attached without any known type: both required types are
+//     reported missing, so activation is blocked and the user is told what to
+//     attach (legacy files read as «other»).
+globalThis.fetch=async(url,init)=>{
+ fetchCalls.push({url:String(url),method:init?.method||'GET'});
+ if(String(url).includes('/api/aircraft-opening-balance'))return Response.json({aircraftId:'p1',files:[{id:'ver-9',name:'LEGACY.pdf',size:900,type:'application/pdf',docType:'other',uploadedBy:'eng@x.com',uploadedAt:'2026-11-20T09:00:00Z',revision:'ver-9'}],maxFiles:10});
+ if(String(url).includes('/api/documents'))return Response.json({documents:[],versions:[]});
+ if(String(url).includes('/api/aircraft-references'))return Response.json({items:[]});
+ return Response.json({});
+};
+await act(async()=>{root.render(React.createElement(AircraftCatalogProvider,{identity:'admin',epoch:'test'},React.createElement(AircraftFields,{
+ data:{name:'JY-LEGACY',counterSource:'',hours:10,cycles:5,counterAsOf:'2026-11-20T00:00:00Z',fleetStatus:'active',counterEvidenceFileIds:['ver-9']},
+ onChange:()=>{},
+ id:'p1',
+})))});
+await waitFor(()=>win.document.querySelector('.aircraft-evidence-type'),{timeout:3000});
+eq(win.document.querySelectorAll('.aircraft-evidence-coverage li.missing').length,2,'both required types reported missing');
+eq(win.document.querySelector('.aircraft-evidence-type-pick select').value,'status_report','upload type defaults to the first missing required type');
+ok(win.document.querySelector('.aircraft-evidence-missing').textContent.includes('ينقص مستند من نوع'),'missing-type warning names the requirement');
 
 console.log('opening-balance-documents.integration.mjs — '+checks+' checks passed');
 process.exit(0);

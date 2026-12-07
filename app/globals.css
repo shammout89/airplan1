@@ -526,6 +526,18 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 .aircraft-evidence-name{color:var(--color-blue-51);font-size:13px;font-weight:500;text-decoration:none;overflow-wrap:anywhere}
 .aircraft-evidence-name:hover{text-decoration:underline}
 .aircraft-evidence-sub{color:var(--color-blue-9);font-size:11px}
+.aircraft-evidence-type-pick{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--color-blue-25)}
+.aircraft-evidence-type-pick select{font-size:12px;padding:5px 8px;border:1px solid var(--color-blue-30);border-radius:6px;background:var(--color-neutral-1);color:var(--color-blue-51);max-width:300px}
+.aircraft-evidence-type{font-size:11px;padding:4px 6px;border:1px solid var(--color-blue-30);border-radius:6px;background:var(--color-neutral-1);color:var(--color-blue-51);max-width:240px;flex:none}
+.aircraft-evidence-coverage{margin:4px 0 8px;padding:8px 10px;border:1px solid var(--color-blue-30);border-radius:8px;background:var(--color-neutral-1)}
+.aircraft-evidence-coverage-title{font-size:11px;font-weight:600;color:var(--color-blue-50)}
+.aircraft-evidence-coverage ul{list-style:none;margin:4px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.aircraft-evidence-coverage li{font-size:11px;display:flex;gap:6px;align-items:baseline;color:var(--color-blue-25)}
+.aircraft-evidence-coverage li.done{color:var(--color-teal-12)}
+.aircraft-evidence-coverage li.missing{color:var(--color-amber-2)}
+.aircraft-evidence-missing{font-size:11px;color:var(--color-amber-2);margin:6px 0 0}
+.aircraft-evidence-view{display:inline-flex;align-items:center;gap:5px;flex:none;font-size:12px;font-weight:600;color:var(--color-blue-51);text-decoration:none;background:var(--color-neutral-1);border:1px solid var(--color-blue-30);border-radius:6px;padding:4px 9px}
+.aircraft-evidence-view:hover{background:var(--color-blue-126)}
 .aircraft-evidence-del{display:inline-flex;align-items:center;background:transparent;border:none;color:var(--color-red-16);cursor:pointer;padding:4px;border-radius:6px;flex:none}
 .aircraft-evidence-del:hover:not(:disabled){background:var(--color-red-26)}
 .aircraft-evidence-del:disabled{color:var(--color-neutral-8);cursor:not-allowed}

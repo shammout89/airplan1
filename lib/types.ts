@@ -57,6 +57,11 @@ export interface AircraftData{
  // published library document) so direct uploads work even before the library
  // document workflow is completed.
  counterEvidenceFileIds?:string[];
+ // 0.69.x — document type per uploaded evidence file: versionId → type code
+ // from OPENING_BALANCE_DOC_TYPES in lib/opening-balance-files. Optional on
+ // purpose: cards verified before this version carry no mapping and keep their
+ // status; the form asks for types before their next activation.
+ counterEvidenceTypes?:Record<string,string>;
  fleetStatus?:FleetStatus;
  profileStatus?:ProfileStatus;
  profileVerifiedAt?:string;

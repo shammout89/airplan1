@@ -3,6 +3,7 @@ import {validDate,programToday} from './program';
 import {counter} from './recurrence';
 import {AccessError} from './permissions';
 import {type Lang} from './i18n';
+import {missingOpeningBalanceTypes,openingBalanceDocTypeKnown,openingBalanceDocTypeLabel} from './opening-balance-files';
 export const aircraftProfileVersion='aircraft-card-v1';
 export const fleetStates:Record<string,string>={in_service:'ضمن الأسطول',maintenance:'تحت الصيانة',stored:'مخزنة',retired:'خارج الأسطول'};
 export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات',icaoType:'رمز ICAO',engineModel:'طراز المحرك',apuModel:'طراز APU'};
@@ -25,9 +26,9 @@ const dateLabel=(lang:Lang,key:string)=>lang==='en'?(dateFieldsEn[key]||key):air
 // - mtow: number, normalized separately (optional positive integer).
 // - counterEvidenceFileIds: array of versionId strings from
 //   /api/aircraft-opening-balance; normalized to a deduped string array.
-export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','fleetStatus','mtow','nextAirworthinessReview'];
+export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','counterEvidenceTypes','fleetStatus','mtow','nextAirworthinessReview'];
 export const aircraftIdentityFields=['name','manufacturer','family','model','msn','registrationCountry','manufactureDate'];
-const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterConfirmed','counterEvidenceVersionId'];
+const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterConfirmed','counterEvidenceVersionId','counterEvidenceTypes'];
 const blank=(v:any)=>v===null||v===undefined||String(v).trim()==='';
 const normalizedText=(v:any,label:string,max=150,lang:'ar'|'en'='ar')=>{if(v==null)return '';if(typeof v!=='string'||v.trim().length>max||(label==='ملاحظات'?/[\u0000-\u0008\u000b-\u001f\u007f]/:/[\u0000-\u001f\u007f]/).test(v))throw Error(lang==='en'?'Check '+label:'تحقق من '+label);return v.normalize('NFC').trim()};
 const keyText=(v:any)=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
@@ -44,6 +45,15 @@ export function aircraftIssues(data:any,lang:Lang='ar'){
  for(const [key,label,integer] of [['hours','ساعات الهيكل FH',false],['cycles','دورات الهيكل FC',true]] as const){try{counter(data?.[key],label,integer)}catch{issues.push(en?'Complete '+(counterFieldsEn[key]||key)+' with a confirmed balance':'أكمل '+label+' برصيد مؤكد')}}
  const asOf=data?.counterAsOf;if(typeof asOf!=='string'||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString()!==asOf||Date.parse(asOf)>Date.now())issues.push(en?'Enter a valid counter reference date and time in UTC':'أكمل تاريخ ووقت مرجع العدادات الصحيح بتوقيت UTC');
  if(data?.counterConfirmed!==true)issues.push(en?'Confirm the identity and balance data against its source':'أكد مراجعة بيانات الهوية والرصيد مع مصدرها');if(!Object.hasOwn(fleetStates,data?.fleetStatus||''))issues.push(en?'Choose the aircraft status in fleet management':'اختر حالة الطائرة في إدارة الأسطول');
+ // 0.69.x — opening-balance evidence taxonomy. When the card carries uploaded
+ // evidence (and the type map that comes with it), the two required documents
+ // must be attached before planning can be activated. Cards verified before
+ // this version have no map and are left untouched so existing data and
+ // backups keep validating; the form asks for types at their next activation.
+ if(data?.counterEvidenceTypes&&typeof data.counterEvidenceTypes==='object'&&!Array.isArray(data.counterEvidenceTypes)&&(data.counterEvidenceFileIds||[]).length){
+  const missing=missingOpeningBalanceTypes(data.counterEvidenceTypes,data.counterEvidenceFileIds||[]);
+  if(missing.length)issues.push((en?'Attach the required opening-balance document: ':'أرفق مستند الرصيد الافتتاحي المطلوب: ')+missing.map(code=>openingBalanceDocTypeLabel(code,lang)).join(en?', ':'، '));
+ }
  for(const key of Object.keys(aircraftDateFields))if(data?.[key]&&(!validDate(data[key])||data[key]>programToday()))issues.push((en?'Check ':'تحقق من ')+dateLabel(lang,key));
  if(data?.nextAirworthinessReview&&(!validDate(data.nextAirworthinessReview)||data.nextAirworthinessReview<programToday()))issues.push(en?'The next airworthiness review cannot be in the past':'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي');
  for(const key of ['deliveryDate','operatorEntryDate','serviceDate'])if(data?.manufactureDate&&data?.[key]&&data[key]<data.manufactureDate)issues.push(en?fieldLabel(lang,key)+' cannot predate the manufacture date':'لا يسبق '+aircraftDateFields[key]+' تاريخ التصنيع');
@@ -81,10 +91,22 @@ export function normalizeAircraft(raw:any,previous:any=null,options:{activate?:b
  if(Array.isArray(data.counterEvidenceFileIds)){
   const seen=new Set<string>();data.counterEvidenceFileIds=data.counterEvidenceFileIds.filter((id:any)=>{if(typeof id!=='string'||!id.trim()||seen.has(id))return false;seen.add(id);return true}).slice(0,10);
  }else if(data.counterEvidenceFileIds==null){data.counterEvidenceFileIds=[]}else{throw Error(en?'Invalid opening-balance evidence document list':'قائمة مستندات الرصيد الافتتاحي غير صحيحة')}
+ // counterEvidenceTypes: {versionId: docType}. Only entries that reference a
+ // listed file and a known type code are kept; anything else is dropped so a
+ // stale or crafted value cannot claim coverage for a type.
+ if(data.counterEvidenceTypes!=null){
+  if(typeof data.counterEvidenceTypes!=='object'||Array.isArray(data.counterEvidenceTypes))throw Error(en?'Invalid opening-balance document types':'أنواع مستندات الرصيد الافتتاحي غير صحيحة');
+  const mapped:Record<string,string>={};
+  for(const [versionId,code] of Object.entries(data.counterEvidenceTypes as Record<string,unknown>)){
+   if(!data.counterEvidenceFileIds.includes(versionId)||!openingBalanceDocTypeKnown(code))continue;
+   mapped[versionId]=String(code);
+  }
+  data.counterEvidenceTypes=mapped;
+ }
  if(previous?.storagePlanId&&data.fleetStatus!==previous.fleetStatus)throw Error(en?'A stored aircraft status changes through a return-to-service action':'حالة الطائرة المخزنة تتغير بإجراء عودة للخدمة');const changed=aircraftCriticalChanged(previous,data);if(previous?.profileStatus==='verified'&&changed&&!String(options.reason||'').trim())throw Error(en?'Enter a reason for editing previously verified data':'أدخل سبب تعديل بيانات سبق التحقق منها');data.profileStatus=previous?.profileVersion===aircraftProfileVersion&&previous.profileStatus==='verified'&&!changed?'verified':'draft';
  for(const key of ['profileVerifiedBy','profileVerifiedEmail','profileVerifiedAt','counterSnapshot','counterEvidenceSnapshot']){if(previous?.[key]!==undefined)data[key]=previous[key];else delete data[key]}
  if(data.profileStatus!=='verified'){delete data.profileVerifiedBy;delete data.profileVerifiedEmail;delete data.profileVerifiedAt}
  if(options.activate){if(raw.counterConfirmed!==true)throw Error(en?'Confirming the identity and counter review is required to activate planning':'تأكيد مراجعة الهوية والعدادات مطلوب لتفعيل التخطيط');const issues=aircraftIssues(data,lang);if(issues.length)throw Error(issues.join(en?'; ':'؛ '));data.profileStatus='verified';data.profileVerifiedBy=options.userId;data.profileVerifiedEmail=options.email;data.profileVerifiedAt=new Date().toISOString();data.counterSnapshot={hours:data.hours,cycles:data.cycles,asOf:data.counterAsOf,reference:data.counterSource}}
  return data;
 }
-export function aircraftAudit(previous:any,next:any,reason=''){const labels:any={...aircraftTextFields,...aircraftDateFields,hours:'FH',cycles:'FC',serviceHours:'FH بدء الخدمة',serviceCycles:'FC بدء الخدمة',fleetStatus:'حالة الأسطول',counterAsOf:'مرجع العدادات UTC',counterConfirmed:'تأكيد المصدر',profileStatus:'حالة التحقق',counterEvidenceVersionId:'إصدار دليل العدادات'};const changes=Object.keys(labels).filter(k=>String(previous?.[k]??'')!==String(next[k]??'')).map(k=>labels[k]+': '+String(previous?.[k]??'غير مسجل')+' ← '+String(next[k]??'غير مسجل'));return 'بطاقة الطائرة '+next.name+' — '+changes.join('؛ ')+(reason?' — السبب: '+reason:'')}
+export function aircraftAudit(previous:any,next:any,reason=''){const labels:any={...aircraftTextFields,...aircraftDateFields,hours:'FH',cycles:'FC',serviceHours:'FH بدء الخدمة',serviceCycles:'FC بدء الخدمة',fleetStatus:'حالة الأسطول',counterAsOf:'مرجع العدادات UTC',counterConfirmed:'تأكيد المصدر',profileStatus:'حالة التحقق',counterEvidenceVersionId:'إصدار دليل العدادات',counterEvidenceTypes:'أنواع مستندات الرصيد'};const changes=Object.keys(labels).filter(k=>String(previous?.[k]??'')!==String(next[k]??'')).map(k=>labels[k]+': '+String(previous?.[k]??'غير مسجل')+' ← '+String(next[k]??'غير مسجل'));return 'بطاقة الطائرة '+next.name+' — '+changes.join('؛ ')+(reason?' — السبب: '+reason:'')}

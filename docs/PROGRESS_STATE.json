@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T11:10:00.000Z",
+ "updatedAt": "2026-12-07T13:20:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "oooi-planned-sector-reconciliation-0.69.0",
+ "currentPhase": "aircraft-opening-balance-doc-types-0.69.x",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -3477,6 +3477,15 @@
    "delivered": "Future-only rule for nextAirworthinessReview in the form and on the server: today or later is accepted, an earlier date is refused on the field with 'التاريخ لا يمكن أن يكون في الماضي.' and by the API with 'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي'. No other date field changed; the other reference dates keep past-only.",
    "notPerformed": "No browser/visual check of the field, so the native picker range and the red error styling were verified only through DOM simulation. No Windows/Docker or operational acceptance run. Behaviour change to note: an existing aircraft whose stored review date is already past can no longer be saved until the date is corrected or cleared, and flight posting still refuses expired reviews (legacy guard kept). finalClosure stays false.",
    "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; this fix and its progress records were committed and pushed to origin/main."
+  },
+  {
+   "id": "aircraft-opening-balance-doc-types-0.69.x-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T13:20:00.000Z",
+   "evidence": "npx tsc --noEmit exit 0; node tests/opening-balance-documents.integration.mjs -> 112 checks (catalogue, note round-trip, coverage/missing logic, upload type in the multipart body, per-file type picker, legacy free-text note -> other); node tests/aircraft.test.mjs -> 70 checks (required-type gate blocks activation, unknown codes and stray map entries dropped, non-object map refused, type change invalidates verification, legacy card without a map not blocked); tests/aircraft-form-save.integration.mjs 46, tests/aircraft-dropdown-dom.integration.mjs 47, tests/i18n-english.test.mjs 3710 strings 0 failures, npm run check:consistency exit 0, npm run build exit 0",
+   "delivered": "Opening-balance evidence now uses a seven-type taxonomy modelled on the handover/entry-into-service pack: a signed status/delivery statement showing FH/FC at transfer and the last ATL page are required; AD/SB status, LLP status, weight & balance, work card and other are optional. The type is stored in document_versions.note as opening_balance:<code>, so there is no migration and the backup format is unchanged. The upload API refuses an unknown type with 422 and records the type in the audit trail on upload and delete; GET returns the catalogue and the required codes. The aircraft form shows a type picker per file, an upload picker defaulting to the first missing required type, a coverage checklist and a missing-type warning; counterEvidenceTypes is a critical field, so changing a type resets counterConfirmed. aircraftIssues and normalizeAircraft block activation when uploaded evidence does not cover the required types, while cards verified before this version carry no map and keep validating so existing data and backups are not broken. A per-file View action opens the stored bytes inline (disp=inline) and the default download path is unchanged.",
+   "notPerformed": "No browser/visual check of the type pickers, coverage checklist or inline viewer; the UI evidence is DOM simulation and the new type field was not exercised against a running Worker. No Windows/Docker or operational acceptance run. Recorded scope decision: activation with no uploaded evidence at all (text reference or a published library document only) is still allowed, so the stricter 'evidence is mandatory' policy stays an owner decision. finalClosure stays false.",
+   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; this change and its progress records were committed and pushed to origin/main."
   }
  ],
  "lastRecovery": {

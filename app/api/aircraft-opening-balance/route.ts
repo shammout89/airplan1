@@ -24,6 +24,13 @@ import {
  openingBalanceStorageKey,
  projectOpeningBalanceFile,
  assertUnderFileCap,
+ openingBalanceDocTypeKnown,
+ openingBalanceDocTypeLabel,
+ openingBalanceNoteForType,
+ openingBalanceTypeFromNote,
+ OPENING_BALANCE_DOC_TYPES,
+ OPENING_BALANCE_REQUIRED_TYPES,
+ DEFAULT_OPENING_BALANCE_DOC_TYPE,
  ALLOWED_OPENING_BALANCE_FILE_TYPES,
  MAX_OPENING_BALANCE_FILE_SIZE,
  MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT,
@@ -46,6 +53,8 @@ export async function GET(req:Request){try{
  return Response.json({
   aircraftId,
   files,
+  types:OPENING_BALANCE_DOC_TYPES,
+  requiredTypes:OPENING_BALANCE_REQUIRED_TYPES,
   allowedFileTypes:ALLOWED_OPENING_BALANCE_FILE_TYPES,
   allowedFileExtensions:['.pdf','.jpg','.jpeg','.png','.docx','.xlsx'],
   maxFileSize:MAX_OPENING_BALANCE_FILE_SIZE,
@@ -81,6 +90,12 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const documentId=openingBalanceDocumentId(aircraftId);
  const existing=(await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND document_id=?').bind(a.scope,documentId).all()).results;
  assertUnderFileCap(existing.length);
+ // Document type comes from the form's type picker. An unknown non-empty value
+ // is refused instead of being stored, so the taxonomy cannot drift; a missing
+ // value falls back to «other» for older clients.
+ const requestedType=String(form.get('type')||'').trim();
+ if(requestedType&&!openingBalanceDocTypeKnown(requestedType))throw new AccessError('نوع المستند غير معروف',422);
+ const docType=requestedType||DEFAULT_OPENING_BALANCE_DOC_TYPE;
  // Validate name/extension/content-type/size.
  const validated=validateOpeningBalanceFile({name:file.name,type:file.type,size:file.size});
  // Read bytes and verify magic bytes (renamed-extension defense).
@@ -103,17 +118,17 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const now=new Date().toISOString();
  try{
   await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-   .bind(versionId,a.scope,documentId,versionId,storageKey,validated.name,file.type,String(bytes.byteLength),digest,'مستند دليل الرصيد الافتتاحي',a.userId,now,now).run();
+   .bind(versionId,a.scope,documentId,versionId,storageKey,validated.name,file.type,String(bytes.byteLength),digest,openingBalanceNoteForType(docType),a.userId,now,now).run();
  }catch(e){
   // Roll back the bucket write if the row insert failed (orphan guard).
   await bucket.delete(storageKey).catch(()=>{});
   throw e;
  }
  await db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)')
-  .bind(crypto.randomUUID(),a.scope,`${a.email} — رفع مستند دليل رصيد افتتاحي للطائرة ${aircraftId}: ${validated.name} (${bytes.byteLength} بايت)`,now).run();
+  .bind(crypto.randomUUID(),a.scope,`${a.email} — رفع مستند دليل رصيد افتتاحي للطائرة ${aircraftId}: ${validated.name} [${openingBalanceDocTypeLabel(docType)}] (${bytes.byteLength} بايت)`,now).run();
  const projected=projectOpeningBalanceFile({
   id:versionId,file_name:validated.name,content_type:file.type,size:String(bytes.byteLength),
-  digest,uploaded_by:a.userId,created:now,revision:versionId,
+  digest,note:openingBalanceNoteForType(docType),uploaded_by:a.userId,created:now,revision:versionId,
  });
  return Response.json({ok:true,aircraftId,versionId,file:projected});
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
@@ -139,7 +154,7 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  await bucketDelete(bucket,storageKey).catch(()=>{});
  await db.batch([
   db.prepare('DELETE FROM document_versions WHERE id=? AND workspace_id=?').bind(versionId,a.scope),
-  db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف مستند دليل رصيد افتتاحي للطائرة ${aircraftId}: ${row.file_name}`,new Date().toISOString()),
+  db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف مستند دليل رصيد افتتاحي للطائرة ${aircraftId}: ${row.file_name} [${openingBalanceDocTypeLabel(openingBalanceTypeFromNote(row.note))}]`,new Date().toISOString()),
  ]);
  return Response.json({ok:true,aircraftId,versionId});
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
