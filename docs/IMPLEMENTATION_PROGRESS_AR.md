@@ -2498,3 +2498,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** `npx tsc --noEmit` = 0؛ `node tests/aircraft-dates-dom.integration.mjs` = ناجح (92 فحص DOM/API + 16 طلب API حقيقي، بما فيها قفل `serviceDate` و`counterAsOf` بعد إعادة التصيير المقفلة)؛ `tests/aircraft-dropdown-dom.integration.mjs` 47؛ `tests/opening-balance-documents.integration.mjs` 58؛ `tests/settings-ui.test.mjs` 56؛ `tests/aircraft-form-save.integration.mjs` 46 فحصًا بنموذج كامل موصول؛ `npm run build` = ناجح.
 - **القيود:** لم يُفحص النموذج المقفل بصريًا في المتصفح؛ التحقق من المظهر وشارة القفل عبر محاكاة DOM فقط. لا قبول تشغيلي؛ finalClosure يبقى false.
 - **التالي:** استئناف مزامنة «الطرازات المنطبقة» في نموذج التوجيه (أ ثم ب) بعد موافقة المستخدم؛ تعديلات الكود والتقدم لهذا الإصلاح مُودعة ومرفوعة إلى origin/main.
+
+## 2026-12-07 — منع تاريخ ماضٍ في «مراجعة الصلاحية القادمة (إن لزم)»
+
+- **الطلب:** ألا يقبل هذا الحقل تاريخًا في الماضي، مع إصلاح السبب ورفع التحديث.
+- **التغيير:** أُضيفت قاعدة `notPast` في `lib/aircraft-date-input.ts` (رسالة «التاريخ لا يمكن أن يكون في الماضي.»)، ويُمرَّر لها حقل المراجعة وحده من `app/components/AircraftFields.tsx`؛ صار `min` للحقل `programToday()` بدل `1900-01-01` مع بقاء `max` = `9999-12-31` للتواريخ المستقبلية. حُدّث نص التلميح ليذكر القاعدة.
+- **الخادم:** `normalizeAircraft` في `lib/aircraft.ts` يرفض قيمة ماضية («تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي»)، و`aircraftIssues` يمنع التفعيل بها، فلا يمكن تجاوز القاعدة من الواجهة أو الـAPI.
+- **التحقق:** `npx tsc --noEmit` = 0؛ `lib/aircraft-date-input.test.ts` 4/4؛ `tests/aircraft-dates-dom.integration.mjs` ناجح (96 فحص DOM/API + 17 طلب API حقيقي: `min` = اليوم، رفض `2020-01-01` مع `aria-invalid=true`، قبول `2027-06-15`، ورفض الخادم 400 لتاريخ ماضٍ)؛ `tests/aircraft.test.mjs` 64؛ `aircraft-form-save` 46؛ `aircraft-dropdown-dom` 47؛ `opening-balance-documents` 58؛ `settings-ui` 56؛ `npm run build` ناجح.
+- **أثر على البيانات القائمة:** الطائرة التي تاريخ مراجعتها المخزَّن ماضٍ لن تُحفظ بطاقتها حتى يُصحَّح التاريخ أو يُفرَّغ؛ ويبقى منع ترحيل الرحلات عند انتهاء المراجعة حارسًا للسجلات القديمة. لم يُنفَّذ أي ترحيل بيانات.
+- **القيود:** لا فحص بصري في المتصفح لنطاق المنتقي ورسالة الخطأ؛ لا قبول تشغيلي؛ finalClosure يبقى false.

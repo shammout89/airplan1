@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T10:05:00.000Z",
+ "updatedAt": "2026-12-07T11:10:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3467,6 +3467,15 @@
    "evidence": "Root cause: app/components/AircraftFields.tsx declared finalExtra as a function ((lang)=>({...extra,...})) but the input helper spread it as {...finalExtra}, so spreading a function copied zero own properties and every extra prop was dropped for all text, number and date fields. After calling it: npx tsc --noEmit exit 0; node tests/aircraft-dates-dom.integration.mjs exit 0 (92 DOM/API checks plus 16 real API requests, including serviceDate and counterAsOf readOnly after the locked re-render); tests/aircraft-dropdown-dom.integration.mjs 47 checks, tests/opening-balance-documents.integration.mjs 58 checks, tests/settings-ui.test.mjs 56 checks and tests/aircraft-form-save.integration.mjs 46 mounted full-page form checks all exit 0; npm run build exit 0",
    "delivered": "Called finalExtra(lang) in both the date and the text/number branches of the aircraft field helper, so planning and baseline locks (readOnly plus its lock reason) actually render on serviceDate, serviceHours, serviceCycles, counterSource and the other locked fields instead of being silently dropped. Intended extras such as LTR direction and maxLength overrides for name/msn/icaoType now reach the inputs too. No validation rule, field order or stored data changed.",
    "notPerformed": "No browser/visual check was made of the locked aircraft form, so the read-only appearance and lock badge rendering were verified only through DOM simulation. No Windows/Docker or operational acceptance run. finalClosure stays false.",
+   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; this fix and its progress records were committed and pushed to origin/main."
+  },
+  {
+   "id": "aircraft-next-review-no-past-0.69.1-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T11:10:00.000Z",
+   "evidence": "User rule change: the next-airworthiness-review field must not accept a past date. UI: min is programToday() for that field only, the blur/type/paste checks add a notPast rule in lib/aircraft-date-input.ts, and the section hint states the rule. Server: normalizeAircraft rejects a past value and aircraftIssues blocks activation. Verified: npx tsc --noEmit exit 0; node --import tsx --test lib/aircraft-date-input.test.ts 4/4 pass; node tests/aircraft-dates-dom.integration.mjs exit 0 (96 DOM/API checks plus 17 real API requests, including min=today, 2020-01-01 rejected with aria-invalid=true, 2027-06-15 accepted, server 400 for a past date); node tests/aircraft.test.mjs 64 checks; tests/aircraft-form-save.integration.mjs 46, tests/aircraft-dropdown-dom.integration.mjs 47, tests/opening-balance-documents.integration.mjs 58, tests/settings-ui.test.mjs 56 all exit 0; npm run build exit 0",
+   "delivered": "Future-only rule for nextAirworthinessReview in the form and on the server: today or later is accepted, an earlier date is refused on the field with 'التاريخ لا يمكن أن يكون في الماضي.' and by the API with 'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي'. No other date field changed; the other reference dates keep past-only.",
+   "notPerformed": "No browser/visual check of the field, so the native picker range and the red error styling were verified only through DOM simulation. No Windows/Docker or operational acceptance run. Behaviour change to note: an existing aircraft whose stored review date is already past can no longer be saved until the date is corrected or cleared, and flight posting still refuses expired reviews (legacy guard kept). finalClosure stays false.",
    "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; this fix and its progress records were committed and pushed to origin/main."
   }
  ],

@@ -45,6 +45,7 @@ export function aircraftIssues(data:any,lang:Lang='ar'){
  const asOf=data?.counterAsOf;if(typeof asOf!=='string'||!Number.isFinite(Date.parse(asOf))||new Date(asOf).toISOString()!==asOf||Date.parse(asOf)>Date.now())issues.push(en?'Enter a valid counter reference date and time in UTC':'أكمل تاريخ ووقت مرجع العدادات الصحيح بتوقيت UTC');
  if(data?.counterConfirmed!==true)issues.push(en?'Confirm the identity and balance data against its source':'أكد مراجعة بيانات الهوية والرصيد مع مصدرها');if(!Object.hasOwn(fleetStates,data?.fleetStatus||''))issues.push(en?'Choose the aircraft status in fleet management':'اختر حالة الطائرة في إدارة الأسطول');
  for(const key of Object.keys(aircraftDateFields))if(data?.[key]&&(!validDate(data[key])||data[key]>programToday()))issues.push((en?'Check ':'تحقق من ')+dateLabel(lang,key));
+ if(data?.nextAirworthinessReview&&(!validDate(data.nextAirworthinessReview)||data.nextAirworthinessReview<programToday()))issues.push(en?'The next airworthiness review cannot be in the past':'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي');
  for(const key of ['deliveryDate','operatorEntryDate','serviceDate'])if(data?.manufactureDate&&data?.[key]&&data[key]<data.manufactureDate)issues.push(en?fieldLabel(lang,key)+' cannot predate the manufacture date':'لا يسبق '+aircraftDateFields[key]+' تاريخ التصنيع');
  if(data?.counterAsOf&&[data.manufactureDate,data.serviceDate].some(v=>v&&data.counterAsOf.slice(0,10)<v))issues.push(en?'The counter reference cannot predate manufacture or service entry':'مرجع العدادات لا يسبق التصنيع أو بدء الخدمة');
  if(['serviceDate','serviceHours','serviceCycles'].some(k=>!blank(data?.[k]))){if(!validDate(data.serviceDate||'')||data.serviceDate>programToday())issues.push(en?'Enter a valid service entry date':'أكمل تاريخ بدء الخدمة الصحيح');for(const key of ['serviceHours','serviceCycles']){try{const n=counter(data?.[key],key,key==='serviceCycles');if(!blank(data?.[key==='serviceHours'?'hours':'cycles'])&&n>Number(data[key==='serviceHours'?'hours':'cycles']))issues.push(en?'Service entry counters exceed the current counters':'عدادات بدء الخدمة تتجاوز العدادات الحالية')}catch{issues.push(en?'Complete the service entry reference counters':'أكمل عدادات مرجع بدء الخدمة')}}}
@@ -73,6 +74,8 @@ export function normalizeAircraft(raw:any,previous:any=null,options:{activate?:b
  // is by definition upcoming). Empty → ''. Invalid format → error.
  data.nextAirworthinessReview=blank(data.nextAirworthinessReview)?'':String(data.nextAirworthinessReview).slice(0,10);
  if(data.nextAirworthinessReview&&!/^\d{4}-\d{2}-\d{2}$/.test(data.nextAirworthinessReview))throw Error(en?'Invalid next airworthiness review date':'تاريخ مراجعة الصلاحية القادمة غير صحيح');
+ // 0.69.x — the next review is an upcoming due date: a past value is rejected.
+ if(data.nextAirworthinessReview&&data.nextAirworthinessReview<programToday())throw Error(en?'The next airworthiness review cannot be in the past':'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي');
  // counterEvidenceFileIds: dedupe + filter to non-empty strings. Capped at 10
  // (matches MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT in lib/opening-balance-files).
  if(Array.isArray(data.counterEvidenceFileIds)){

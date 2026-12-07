@@ -50,8 +50,10 @@ try{
  // date while the past-only reference dates (manufactureDate etc.) still reject it.
  const review=input('مراجعة الصلاحية القادمة (إن لزم)');
  eq(review.max,'9999-12-31','future-dated review field allows future years');
+ eq(review.min,new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman'}).format(new Date()),'review field starts at today, so a past date is out of range');
  await change(review,'2027-06-15');eq(globalThis.__dateData.nextAirworthinessReview,'2027-06-15','future review date accepted');eq(review.checkValidity(),true);eq(review.getAttribute('aria-invalid'),'false');
  await paste(review,'2027-06-31');eq(globalThis.__dateData.nextAirworthinessReview,'2027-06-15','impossible future review date rejected');
+ await change(review,'2020-01-01');eq(globalThis.__dateData.nextAirworthinessReview,'2027-06-15','past review date rejected');eq(review.checkValidity(),false,'past review date marks the field invalid');eq(review.getAttribute('aria-invalid'),'true');
  await change(review,'2027-06-15');eq(review.checkValidity(),true,'accepted review date clears the rejected state');
  const counter=input(/مرجع الرصيد الافتتاحي — التاريخ والوقت UTC/);
  const timestamp=globalThis.__dateData.counterAsOf;
@@ -69,6 +71,8 @@ try{
  const stored=JSON.parse((await f.db.prepare("SELECT data FROM records WHERE kind='aircraft'").first()).data);eq(stored.manufactureDate,'2024-02-29');eq(stored.counterAsOf,'2026-01-01T10:30:00.000Z');eq(stored.notes,'SYN NOTES PRESERVED');
  for(const [key] of labels)for(const value of ['202600-09-31','2026-09-31','2025-02-29'])await f.call('planner','data',{kind:'aircraft',data:{name:'SYN-INVALID-DATE',[key]:value}},400);
  for(const value of ['202600-09-30T10:30:00.000Z','2026-09-31T10:30:00.000Z','+202600-09-30T10:30:00.000Z'])await f.call('planner','data',{kind:'aircraft',data:{name:'SYN-INVALID-UTC',counterAsOf:value}},400);
+ // The server applies the same rule: a past next-airworthiness-review date is refused.
+ await f.call('planner','data',{kind:'aircraft',data:{name:'SYN-REVIEW-PAST',nextAirworthinessReview:'2020-01-01'}},400);
  await act(async()=>{root.render(React.createElement(Probe,{locked:true}))});eq(input('تاريخ بدء الخدمة — مرجع الفحص الأول').readOnly,true);eq(input(/مرجع الرصيد الافتتاحي — التاريخ والوقت UTC/).readOnly,true);
  const lockedService=globalThis.__dateData.serviceDate,lockedCounter=globalThis.__dateData.counterAsOf;await change(input('تاريخ بدء الخدمة — مرجع الفحص الأول'),'2024-03-01');await change(input(/مرجع الرصيد الافتتاحي — التاريخ والوقت UTC/),'2026-01-02T10:30');eq(globalThis.__dateData.serviceDate,lockedService);eq(globalThis.__dateData.counterAsOf,lockedCounter);
  console.log(`${checks} aircraft date DOM/API checks plus ${f.checks} real API requests passed: overlong years and impossible pasted dates rejected without rollover; native date controls, leap day, UTC, clear, read-only locks, submit blocking and saved aircraft/non-date values preserved. DOM simulation; no browser pixel or segmented-keyboard claim.`);

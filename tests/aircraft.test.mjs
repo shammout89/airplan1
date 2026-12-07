@@ -28,6 +28,9 @@ eq(Array.isArray(minimal.counterEvidenceFileIds)&&minimal.counterEvidenceFileIds
 for(const bad of [{mtow:'abc'},{mtow:-1},{mtow:1.5},{mtow:2_000_000}])reject(()=>normalizeAircraft({...full,...bad},null,options));
 // Reject invalid nextAirworthinessReview format
 reject(()=>normalizeAircraft({...full,nextAirworthinessReview:'2027/06/01'},null,options));
+// The next review is an upcoming due date: a past date is rejected, a future one accepted.
+reject(()=>normalizeAircraft({...full,nextAirworthinessReview:'2020-01-01'},null,options));
+reject(()=>normalizeAircraft({...full,nextAirworthinessReview:'2020-01-01'},null,{...options,activate:false}));
 // Reject non-array counterEvidenceFileIds
 reject(()=>normalizeAircraft({...full,counterEvidenceFileIds:'not-an-array'},null,options));
 for(const bad of [{hours:null},{cycles:''},{manufacturer:''},{msn:''},{counterSource:''},{counterConfirmed:false},{counterAsOf:'2999-01-01T00:00:00.000Z'},{serviceDate:'2020-01-01'},{serviceDate:'2020-01-01',serviceHours:1,serviceCycles:0}])reject(()=>normalizeAircraft({...full,...bad},null,options));
