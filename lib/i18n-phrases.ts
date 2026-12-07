@@ -3405,4 +3405,5 @@ export const phraseBySource: Record<string,string> = {
   "ACARS / تليمترية": "ACARS / telemetry",
   "مرجع إثبات الرحلة": "Flight evidence reference",
   "رقم القطاع (Flight Leg)": "Sector number (Flight Leg)",
+  "محسوب تلقائياً من الإقلاع/الهبوط — عدّل عند الحاجة": "Auto-calculated from takeoff/landing — edit if needed",
 };
