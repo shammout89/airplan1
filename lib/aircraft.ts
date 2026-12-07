@@ -28,7 +28,7 @@ const dateLabel=(lang:Lang,key:string)=>lang==='en'?(dateFieldsEn[key]||key):air
 //   /api/aircraft-opening-balance; normalized to a deduped string array.
 export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','counterEvidenceTypes','fleetStatus','mtow','nextAirworthinessReview'];
 export const aircraftIdentityFields=['name','manufacturer','family','model','msn','registrationCountry','manufactureDate'];
-const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterConfirmed','counterEvidenceVersionId','counterEvidenceTypes'];
+const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterEvidenceVersionId','counterEvidenceTypes'];
 const blank=(v:any)=>v===null||v===undefined||String(v).trim()==='';
 const normalizedText=(v:any,label:string,max=150,lang:'ar'|'en'='ar')=>{if(v==null)return '';if(typeof v!=='string'||v.trim().length>max||(label==='ملاحظات'?/[\u0000-\u0008\u000b-\u001f\u007f]/:/[\u0000-\u001f\u007f]/).test(v))throw Error(lang==='en'?'Check '+label:'تحقق من '+label);return v.normalize('NFC').trim()};
 const keyText=(v:any)=>String(v||'').trim().replace(/\s+/g,' ').toUpperCase();
