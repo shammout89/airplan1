@@ -2548,3 +2548,19 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق (أوامر ونتائج):** `npx tsc --noEmit` = 0؛ `tests/aircraft-form-save.integration.mjs` ناجح مع فحص جديد `the saved aircraft modal must not render category attachments` (غياب `.lease-attachments` في نموذج طائرة محفوظة، عبر الصفحة الكاملة وAPI الحقيقي وSQLite)؛ `tests/i18n-english.test.mjs` 3712 نصًا 0 فشل؛ `npm run check:consistency` = 0؛ `npm run build` = Build complete.
 - **القيود:** لا فحص بصري في المتصفح لنموذجي الطائرة والمهمة؛ لا فحص Windows/Docker ولا Worker حي ولا قبول تشغيلي؛ `finalClosure` يبقى false.
 - **التالي:** لا عمل معلّق؛ بانتظار طلب المستخدم التالي (المقترح الموثّق: مطابقة عائلة/طراز دقيق من نقطة واحدة في تقرير الانطباق للمنظم).
+
+## 2026-12-07 — «قاعدة الصيانة» كقائمة مرجعية قابلة للبحث (0.69.x)
+
+- **الطلب:** تحويل حقل «قاعدة الصيانة» (maintenanceBase) من حقل نص自由 إلى قائمة منسدلة قابلة للبحث (SearchableSelect)، وإضافة تبويب «قواعد الصيانة» في شاشة الإعدادات «البيانات الأساسية للطائرات» متزامن مع القائمة — وفق نمط AMOS/TRAX (مقفل مالكيًا، master data).
+- **ما نُفِّذ:**
+  - `lib/aircraft-reference-types.ts`: إضافة نوع مرجع جديد `maintenanceBase` (label/singular/singularEn/field/parent/permission) مع `required:false` (اختياري)، وإضافة الخاصية `required` لجميع الأنواع.
+  - `app/components/AircraftFields.tsx`: `{input('maintenanceBase',...)}` → `{select('maintenanceBase')}`؛ وإضافة `maintenanceBase` إلى `identityKeys` (إعادة تعيين counterConfirmed).
+  - `lib/settings-navigation.ts`: تحديث وصف بطاقة «البيانات الأساسية» لتشمل «وقواعد الصيانة».
+  - `lib/aircraft-references.ts`: `validateReferenceSnapshot` يتجاوز الأنواع الاختيارية غير المضبوطة.
+  - `lib/aircraft-reference-types.ts`: `referenceSnapshotIssues` يتجاوز الأنواع الاختيارية غير المضبوطة (حتى لا تفشل الطائرات القائمة والتفعيل).
+  - الصلاحية `manage_aircraft_maintenance_bases` تُضاف تلقائيًا عبر `referencePermissions` (admin/owner).
+  - `IDENTITY_LOCKED_KEYS` يتضمن maintenanceBase (مقفل بعد التحقق) — كان موجودًا مسبقًا.
+- **البيانات القديمة (نص حر):** تُعرض legacy (disabled) — نفس سلوك الحقول الأخرى. لا ترحيل (migration): القيم القديمة تبقى في السجلات/R2/النسخ الاحتياطية.
+- **التحقق (أوامر ونتائج):** `npx tsc --noEmit` = 0؛ `node tests/settings-ui.test.mjs` = 59 checks passed (six comboboxes)؛ `node tests/settings-reference-tabs.test.mjs` = 29 checks passed؛ `node tests/aircraft-form-save.integration.mjs` = 47 checks passed؛ `node tests/i18n-english.test.mjs` = 3712 strings 0 failures؛ `npm run check:consistency` = 0؛ `npm run build` = Build complete.
+- **القيود:** لا فحص بصري في المتصفح؛ لا Windows/Docker؛ `finalClosure` يبقى false.
+- **التالي:** لا عمل معلّق؛ بانتظار طلب المستخدم التالي (documented proposal: family/variant one-point matching in the regulator-facing effectivity report).

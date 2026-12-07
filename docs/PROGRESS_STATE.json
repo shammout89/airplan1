@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T15:00:00.000Z",
+ "updatedAt": "2026-12-07T16:00:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
   "syntheticEvidenceIsCompanyAcceptance": false,
   "promiseOfNoFutureDefects": false
  },
- "currentPhase": "aircraft-form-category-attachments-removed-0.69.x-2026-12-07",
+ "currentPhase": "aircraft-maintenance-base-reference-type-0.69.x-2026-12-07",
  "finalClosure": false,
  "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
   "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -3504,6 +3504,15 @@
    "delivered": "Owner decision: the aircraft card keeps only its dedicated opening-balance evidence mechanism, so the generic 'Attachments (defined categories)' block is no longer rendered in the aircraft modal (app/page.tsx mounts AttachmentCategoriesField only when modal.kind==='task'). Nothing of that block appears for aircraft even when category attachments already exist on the record. The component, /api/attachments, the 'aircraft' key in ATTACHMENT_MODELS and the System Setup attachment-categories tab are unchanged on purpose: dropping the key would make normalizeSetting reject saved settings rows with code='aircraft' and break settings reads and backup restore. No deletion or migration: legacy category attachments stay in records.data.attachments, in backups and in R2 objects, but are not reachable from the aircraft form. The empty-state sentence change made earlier in this session was reverted because the block remains in the task form where the opening-balance wording does not apply.",
    "notPerformed": "No browser/visual check of the aircraft or task modal, so the evidence is the mounted DOM suite plus source inspection. No Windows/Docker, live Worker or operational acceptance run. Existing aircraft category attachments are intentionally no longer visible in the UI; they were not inspected in a live database. finalClosure stays false.",
    "nextAction": "No outstanding work; wait for the next user request (documented proposal: family/variant one-point matching in the regulator-facing effectivity report)."
+  },
+  {
+   "id": "aircraft-maintenance-base-reference-type-0.69.x-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T16:00:00.000Z",
+   "evidence": "npx tsc --noEmit exit 0; node tests/settings-ui.test.mjs 59 checks passed; node tests/settings-reference-tabs.test.mjs 29 checks passed; node tests/aircraft-form-save.integration.mjs 47 checks passed; node tests/i18n-english.test.mjs 3712 strings 0 failures; npm run check:consistency exit 0; npm run build exit 0",
+   "delivered": "Added a new aircraft reference type \"maintenanceBase\" (ÞæÇÚÏ ÇáÕíÇäÉ) following the AMOS/TRAX master-data pattern. lib/aircraft-reference-types.ts gained the Eintrag with parent:null and permission manage_aircraft_maintenance_bases, marked optional (required:false). app/components/AircraftFields.tsx converted maintenanceBase from a free-text input to a searchable dropdown (select) and added it to identityKeys. lib/settings-navigation.ts updated the catalog card description. Permission auto-added via referencePermissions. referenceSnapshotIssues and validateReferenceSnapshot skip optional unset types so existing aircraft without maintenanceBase do not fail backup/activation. Tests updated: settings-ui 5->6 comboboxes, admin/owner permissions include the new permission.",
+   "notPerformed": "No browser/visual check; DOM/simulation + tsc/build only. No migration of legacy free-text values (they remain in records/R2/backups). finalClosure stays false.",
+   "nextAction": "No outstanding work; wait for the next user request."
   }
  ],
  "lastRecovery": {

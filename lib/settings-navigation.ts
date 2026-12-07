@@ -2,7 +2,7 @@ import {referencePermissions} from './aircraft-reference-types';
 export const settingsSections=[
  {id:'company',title:'بيانات الشركة وبدء الاستخدام',description:'تعريف الشركة وخطوات تجهيز الفريق والأسطول وبرامج الصيانة والتحقق من التشغيل.',permissions:[],ownerOnly:true},
  {id:'policy',title:'سياسة الاعتماد',description:'مسارا اعتماد التخطيط حسب نوع التغيير، مع حفظ سياسة كل طلب وسجل القرارات.',permissions:['configure','review','approve']},
- {id:'catalog',title:'البيانات الأساسية للطائرات',description:'الشركات المصنّعة وعائلات الطراز والطرازات الدقيقة وبلدان التسجيل والجهات الرقابية.',permissions:referencePermissions},
+ {id:'catalog',title:'البيانات الأساسية للطائرات',description:'الشركات المصنّعة وعائلات الطراز والطرازات الدقيقة وبلدان التسجيل والجهات الرقابية وقواعد الصيانة.',permissions:referencePermissions},
  // 0.60.1 — «المطارات» و«الجهات المصدرة للتوجيهات» انتقلت إلى داخل «تهيئة النظام»
  // (مصفوفة topics في Configuration.tsx) بدل قسمين مستقلين في صالة الإعدادات.
  {id:'ingest',title:'استقبال OOOI',description:'رموز استقبال آمنة من بوابات ACARS وقمرة القيادة، ونطاق الرسائل المقبولة.',permissions:['configure']},
