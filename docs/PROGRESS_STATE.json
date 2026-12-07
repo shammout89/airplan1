@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-07T08:20:03.490Z",
+ "updatedAt": "2026-12-07T08:42:00.000Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3441,6 +3441,15 @@
    "delivered": "Removed dead code superseded by newer implementations: app/chatgpt-auth.ts (starter ChatGPT-auth helper, unused after local session auth; its obsolete section removed from docs/DEVELOPMENT_STARTER.md); lib/airport-seed-data.ts (byte-identical 105-airport seed already inlined in selfhost/migrate.mjs); lib/connectors.ts, lib/connector-errors.mts and components/connector-error.tsx (unwired connector layer with no product consumer); plus dead exports in live files: useSession/useTab/useSection (lib/nav-store.ts), prefetch (app/data-cache.ts), maxProgramTasks (lib/program-store.ts), isInFlight (lib/offline-sync-core.ts) and taskLimitIssue (lib/task-validation.ts). Net: 5 files and roughly 2.5k lines/characters removed, no runtime behaviour changed.",
    "notPerformed": "No browser, Windows/Docker or operational acceptance check was run for this deletion-only change. lint:gate remains red from pre-existing debt (318 errors/46 warnings above baseline), not from this diff. Legacy data-compatibility paths (catalogVersion!==1 records, saved reference names after rename/disable) were deliberately kept because they are active, not dead. AcarsManager.tsx stays although unwired (it is the only documented ACARS UI), and the unused components/ui scaffold stays as an intentional component library.",
    "nextAction": "Continue the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; no commit or push was made for this cleanup."
+  },
+  {
+   "id": "fleet-data-purge-0.69.1-2026-12-07",
+   "status": "operational_data_action",
+   "at": "2026-12-07T08:42:00.000Z",
+   "evidence": "docker exec on aeroplan-app-1 (live 0.69.0 at 127.0.0.1:8080) read-back: records 19 aircraft -> 0, then tasks 3 -> 0, aircraft_certificate 2 -> 0, flights 1 -> 0, ad_compliance 1 -> 0, records total 5 -> 0; docker exec on aeroplan-qa (0.59.0 at 127.0.0.1:8090) read-back: aircraft 2 -> 0, records 4 -> 0, flights 3 -> 0, planning_items 4 -> 0, accomplishments 1 -> 0, approval_bindings 9 -> 0, program_revisions 1 -> 0, document_versions 2 -> 0, extension_items 162 -> 133 (reference catalogs kept); VACUUM INTO backups data/backups/aeroplan.pre-fleet-delete-2026-12-07T08-34-45-436Z.sqlite (19 aircraft), data/backups/aeroplan.pre-related-purge-2026-12-07T08-40-11Z.sqlite and data/backups/aeroplan-qa.pre-purge-2026-12-07T08-40-11Z.sqlite, all PRAGMA integrity_check = ok; /healthz on both containers returns ok with no error lines in docker logs",
+   "delivered": "Removed every registered aircraft from the live system (19 rows, 17 company registrations and 2 synthetic), then removed the fleet-dependent rows that remained: 3 tasks, 2 aircraft certificates, 1 flight and 1 AD compliance record in aeroplan-app-1. Emptied the QA environment of operational data: all records, flights, planning items, accomplishments, approval bindings, program revisions, document versions, import batches and non-catalog extension items; kept accounts, workspace, members, the airport/aircraft-reference/directive-authority catalogs and settings. Raw SQLite snapshots were taken before each purge and copied into data/backups.",
+   "notPerformed": "No browser/UI visual check was made after the purge; verification was database read-back plus container health. Deletions ran as direct SQL because the product has no bulk-delete path for aircraft, so these administrative deletions are not written to the signed audit chain. The stale local dev database data/aeroplan.sqlite (3 aircraft, last written 2026-12-05) was left untouched, and QA object-bucket blobs for the deleted document versions remain orphaned. Operational acceptance is unaffected and finalClosure stays false.",
+   "nextAction": "Resume the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; the progress-file changes for this data action are uncommitted."
   }
  ],
  "lastRecovery": {
