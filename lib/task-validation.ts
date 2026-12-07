@@ -15,7 +15,3 @@ export function taskLimits(raw:Record<string,unknown>,required=true):TaskLimits 
   if(required&&!date&&hours===''&&cycles==='')throw Error('حدد حد استحقاق واحدًا على الأقل');
   return {date,hours,cycles};
 }
-
-export function taskLimitIssue(raw:Record<string,unknown>):string|null {
-  try{taskLimits(raw);return null}catch(e){return e instanceof Error?e.message:'حدود المهمة غير صالحة'}
-}

@@ -2457,3 +2457,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التعديل (app/components/Programs.tsx):** استبدال شريط 3 مقاييس بـ 14 بطاقة KPI (برامج، إصدارات معتمدة/مسودات/قيد المراجعة/تمت مراجعتها/مستبدلة، إجمالي الإصدارات، برامج بدون طائرات، تعريفات المهام، تعريفات بدون مرجع/ATA، طائرات مشمولة/بدون برنامج، مهام تشترط بطاقة عمل). مشتقة من revisions + aircraft (بدون fetch إضافي). تخطيط wrap.
 - **i18n:** lib/i18n-phrases.ts +13 عبارة عبر tools/add_phrase.py.
 - **التحقق:** npx tsc --noEmit = 0؛ npm run build = ناجح. لا فحص متصفح/Windows؛ finalClosure يبقى false.
+
+## 2026-12-07 — تنظيف الكود القديم/الميت بعد بحث مرجعي شامل
+
+- **الطلب:** «اعمل على ازالة الكود القديم من النظام واعمل بحث دقيق لازالة اي كود قديم في النظام تم تطوير كود ليحل محله دون التاثير على تقدمنا».
+- **البحث:** فحص آلي لكل ملفات app/lib/components/hooks/db/worker (354 ملفًا) لتصديرات بلا مستهلك وملفات بلا مستورد، ثم تحقق يدوي عبر كل المستودع (بما فيها tests/scripts/selfhost) وتاريخ Git لكل مرشح.
+- **حُذف (بلا أي مستهلك):** app/chatgpt-auth.ts (مساعد مصادقة ChatGPT من قالب البداية، استُبدل بمصادقة الجلسات المحلية)؛ lib/airport-seed-data.ts (نسخة حرفية لـ105 مطارات منسوخة في selfhost/migrate.mjs)؛ lib/connectors.ts وlib/connector-errors.mts وcomponents/connector-error.tsx (طبقة موصلات غير مربوطة بأي شاشة أو مسار).
+- **تصديرات ميتة أُزيلت من ملفات حيّة:** useSession/useTab/useSection من lib/nav-store.ts؛ prefetch من app/data-cache.ts؛ maxProgramTasks من lib/program-store.ts؛ isInFlight من lib/offline-sync-core.ts؛ taskLimitIssue من lib/task-validation.ts.
+- **وثيقة:** حُذف قسم «Optional Dispatch-Owned ChatGPT Sign-In» وبند الملف من docs/DEVELOPMENT_STARTER.md.
+- **لم يُحذف عمدًا:** مسارات توافق البيانات القديمة (catalogVersion≠1، القيم النصية المحفوظة، إعادة التسمية/التعطيل) لأنها فعّالة وليست كودًا ميتًا؛ AcarsManager.tsx غير موصول لكنه مكوّن ميزة ACARS الوحيد وموثّق؛ components/ui/* سقالة غير مستخدمة لكنها مكتبة مقصودة.
+- **التحقق:** npx tsc --noEmit = 0؛ check:consistency = 0؛ check:tokens = 0؛ npm run build = ناجح؛ مقارنة lint:gate قبل/بعد = 3566/239 ← 3565/239 (الأساس 3247/193، دين قديم سابق غير ناتج عن الحذف)؛ بحث مرجعي أخير = لا إشارات متبقية.
+- **القيود:** لا فحص متصفح/Windows/قبول تشغيلي؛ lint:gate أحمر مسبقًا؛ لم يُنشأ commit/push لهذا التنظيف؛ finalClosure يبقى false.
+- **التالي:** استئناف مزامنة «الطرازات المنطبقة» في نموذج التوجيه (المرحلة أ ثم ب) بعد موافقة المستخدم.

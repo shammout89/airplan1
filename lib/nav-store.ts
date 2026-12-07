@@ -45,8 +45,3 @@ export const useNavStore=create<NavSessionState>((set)=>({
  setOnlyMyTasks:(v)=>set({onlyMyTasks:v}),
  resetNavFilters:()=>set({query:'',filter:'all',onlyMyTasks:false,settingsSection:null}),
 }));
-
-// Convenience selectors for components that need just one value.
-export const useSession=()=>useNavStore(s=>s.session);
-export const useTab=()=>useNavStore(s=>s.tab);
-export const useSection=()=>useNavStore(s=>s.section);

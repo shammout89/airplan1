@@ -39,10 +39,6 @@ export function defaultBackoffMs(attempts: number): number {
   return Math.min(30000, 1000 * Math.pow(2, Math.max(0, attempts - 1)));
 }
 
-export function isInFlight(entry: QueueEntry, now: number): boolean {
-  return !(entry.nextRetry && entry.nextRetry > now);
-}
-
 export async function enqueueEntry(store: QueueStore, entry: QueueEntry): Promise<string> {
   const existing = await store.getAll();
   const dup = existing.find((e) => e.idempotencyKey && e.idempotencyKey === entry.idempotencyKey);

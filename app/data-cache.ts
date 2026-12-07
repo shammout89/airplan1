@@ -45,6 +45,3 @@ export function invalidateCache(pattern?:string){
  if(!pattern){cache.clear();return}
  for(const key of cache.keys())if(key.includes(pattern))cache.delete(key);
 }
-
-/** Prefetch a URL into the cache without returning the data (fire-and-forget). */
-export function prefetch(url:string,ttl=30000):void{void cachedGet(url,ttl).catch(()=>{})}

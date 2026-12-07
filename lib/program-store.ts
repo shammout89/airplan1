@@ -2,7 +2,6 @@ import {AccessError} from './permissions';
 import {normalizeProgram} from './program';
 import {canonical,sha256} from './backup-format';
 
-export const maxProgramTasks=10000;
 export async function programData(db:any,scope:string,row:any){
  const data=typeof row.data==='string'?JSON.parse(row.data):row.data;
  if(data.taskStorage!=='definitions-v1')return data;

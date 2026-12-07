@@ -2,7 +2,7 @@
  "schemaVersion": 1,
  "project": "AeroPlan",
  "release": "0.69.0",
- "updatedAt": "2026-12-06T21:45:00.000Z",
+ "updatedAt": "2026-12-07T08:20:03.490Z",
  "displayTimeZone": "Asia/Amman",
  "runtime": "v24.2.0 / Windows / SQLite",
  "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -806,7 +806,9 @@
    "status": "software_verified",
    "currentRunVerified": true,
    "evidence": "app/components/Programs.tsx: replaced 3-metric strip with 14 KPI cards (programs, approved/draft/submitted/reviewed/superseded, total revisions, programs without aircraft, task definitions, defs without ref/ATA, aircraft covered/without program, tasks requiring work card). Derived from revisions+aircraft props (no extra fetch). lib/i18n-phrases.ts: 13 new phrases via tools/add_phrase.py. tsc 0, build pass, pushed 3ab15b1.",
-   "testFiles": ["app/components/Programs.tsx"],
+   "testFiles": [
+    "app/components/Programs.tsx"
+   ],
    "at": "2026-12-06T21:45:00.000Z",
    "limitations": "No browser visual check; metrics are inventory-level (no due/overdue counters, which live in planning).",
    "finalOperationalAcceptance": "pending"
@@ -3430,6 +3432,15 @@
     "No operational acceptance or sign-off; finalClosure stays false."
    ],
    "nextAction": "Package 3 now covers rate limiting, expiry and mandatory canonical signatures. Next: scheduled-sector matching remains blocked on a missing flight schedule source; the remaining unproven ground is operational acceptance with a real gateway and a browser/Windows drill on a second machine."
+  },
+  {
+   "id": "dead-code-cleanup-0.69.1-2026-12-07",
+   "status": "software_verified",
+   "at": "2026-12-07T08:20:03.490Z",
+   "evidence": "npx tsc --noEmit exit 0; npm run check:consistency exit 0; npm run check:tokens exit 0; npm run build exit 0 (all routes built); repo-wide reference search (app/lib/components/hooks/db/worker plus tests/scripts/selfhost) found no consumers for the removed files or exports; git-stash comparison of lint:gate before vs after cleanup: 3566 errors/239 warnings before, 3565/239 after (baseline 3247/193, pre-existing debt unchanged by this diff)",
+   "delivered": "Removed dead code superseded by newer implementations: app/chatgpt-auth.ts (starter ChatGPT-auth helper, unused after local session auth; its obsolete section removed from docs/DEVELOPMENT_STARTER.md); lib/airport-seed-data.ts (byte-identical 105-airport seed already inlined in selfhost/migrate.mjs); lib/connectors.ts, lib/connector-errors.mts and components/connector-error.tsx (unwired connector layer with no product consumer); plus dead exports in live files: useSession/useTab/useSection (lib/nav-store.ts), prefetch (app/data-cache.ts), maxProgramTasks (lib/program-store.ts), isInFlight (lib/offline-sync-core.ts) and taskLimitIssue (lib/task-validation.ts). Net: 5 files and roughly 2.5k lines/characters removed, no runtime behaviour changed.",
+   "notPerformed": "No browser, Windows/Docker or operational acceptance check was run for this deletion-only change. lint:gate remains red from pre-existing debt (318 errors/46 warnings above baseline), not from this diff. Legacy data-compatibility paths (catalogVersion!==1 records, saved reference names after rename/disable) were deliberately kept because they are active, not dead. AcarsManager.tsx stays although unwired (it is the only documented ACARS UI), and the unused components/ui scaffold stays as an intentional component library.",
+   "nextAction": "Continue the planned applicable-models sync in the airworthiness-directive modal (phase A then B) after user approval; no commit or push was made for this cleanup."
   }
  ],
  "lastRecovery": {
