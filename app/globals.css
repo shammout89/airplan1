@@ -642,6 +642,9 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .modal .formgrid .cert-section-heading{grid-column:1/-1;font-size:12px;font-weight:bold;color:var(--color-green-9);border-bottom:1px solid var(--color-blue-19);padding-bottom:8px;margin-bottom:2px}
 .cert-inline-error{color:var(--color-red-8);font-weight:600}
 .cert-file-upload.dragover{border-color:var(--color-teal-2);background:var(--color-green-7)}
+.corr-file-list{list-style:none;margin:8px 25px 0;padding:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--color-blue-3)}
+.corr-file-list li{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0}
+.corr-file-list .link{font-size:12px;padding:0}
 /* Aircraft certificates summary strip (clickable stat cards = status filters) */
 .cert-summary{grid-template-columns:repeat(5,1fr);padding:0 23px}
 .cert-summary button.stat{text-align:start;justify-content:flex-start;display:block;width:100%;padding:15px 18px;font:inherit;color:inherit}

@@ -2679,3 +2679,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** tsc 0؛ build complete؛ operations 43/43؛ correction integration 54/54؛ flight-posting 22/22؛ i18n 0 failures؛ storage PASS؛ فحص ترحيل مباشر (SQLite عبر `LocalDatabase`): 28 عمودًا، 3 فهارس موجودة، وتنفيذ INSERT/UPDATE بنفس شكل عبارات الـAPI نجح، و`EXPLAIN QUERY PLAN` يستخدم `corrections_priority`.
 - **ملاحظة اختبار قائم مسبقًا (ليس من هذا التغيير):** `tests/access.integration.mjs` يفشل عند بطاقة الطائرة برسالة «اختر قاعدة الصيانة من البيانات الأساسية في الإعدادات» — أُعيد إنتاجه على الالتزام السابق `5b57e25` بنفس الفشل (اعتماد على كتالوج إعدادات في الـfixture)، ولم يُعدّل.
 - **لا يزال:** لا توجد قراءة/فلترة من الواجهة تعتمد على الأعمدة بعد (متاحة عبر SQL/GET `SELECT *`)؛ multi-file الكامل؛ generalizing correctionPlan للأنواع المخصّصة. finalClosure remains false.
+
+---
+
+## 2026-12-08 — مستندات مؤيدة متعددة (البند 3)
+
+- **الخادم:** `POST /api/operations` يستقبل كل ملفات `file` (حتى 5) عبر `fd.getAll('file')`، يتحقق من كل ملف بنفس قواعد `validateCertFile` قبل أي كتابة، ويحسب بصمة SHA-256 لكل ملف. ثم يرفع كل ملف إلى `BUCKET` بمفتاح مستقل `corrections/<scope>/<id>/<name>`، وينشئ/يحدّث صف `document_versions` بإصدار مستقل (1..n)، ويحذف صفوف الإصدارات الزائدة عند تقليل عدد الملفات. `data.attachments[]` يحمل كل الملفات (fileVersionId/name/type/size/digest/uploadedBy/uploadedAt)؛ `fileVersionId`/`file` يبقيان للملف الأول للتوافق.
+- **الواجهة:** حقل الملف صار `multiple` مع قائمة الملفات المختارة وزر إزالة لكل ملف، وحد أقصى 5؛ نص «الملف المختار:» و«اسحب وأفلت» والتحقق من النوع/الحجم كما هي (عقد 0.54.0 محفوظ).
+- **العرض:** تفاصيل الطلب تعرض رابط المستند الأساسي كما كان، وتضيف «مستندات مؤيدة إضافية» بأسماء بقية الملفات.
+- **i18n:** 3 عبارات إنجليزية (إزالة / حد 5 مستندات / مستندات إضافية). i18n: 3755 سلسلة، 0 فشل.
+- **الاختبار:** وُسّع `tests/technical.cases.mjs` (وبديل `callMultipart` في `tests/access.integration.mjs` يقبل مصفوفة ملفات) بسيناريو متعدد الملفات: ملفان → صفّا إصدار (1,2) وكائنا تخزين، ثم التقليل إلى ملف واحد يحذف الإصدار الزائد. **113 سيناريو تقني ناجح**.
+- **التحقق:** tsc 0؛ build complete؛ correction modal contract 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 0 فشل.
+- **ملاحظة (قائمة مسبقًا):** `tests/access.integration.mjs` يستمر في الفشل بعد السيناريوهات التقنية عند بطاقة الطائرة («اختر قاعدة الصيانة…») — أُعيد إنتاجه على `5b57e25` سابقًا؛ خارج نطاق هذا البند.
+- **لا يزال:** generalizing correctionPlan للأنواع المخصّصة؛ إدخال rejectionReason في UI (حاليًا prompt)؛ ledger versioning الكامل. finalClosure remains false.
