@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T14:00:00Z",
+  "updatedAt": "2026-12-08T15:00:00Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -850,6 +850,21 @@
         "tests/i18n-english.test.mjs"
       ],
       "at": "2026-12-08T07:30:00Z",
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 43,
+      "id": "correction-browser-testing-d1-migration-fix",
+      "title": "اختبار المتصفح لجميع أنواع التصحيح + إصلاح migrations D1 (0013-0020)",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "Browser test: all 6 correction kinds tested with dummy data on http://127.0.0.1:5173/. Identity fields verified as dropdowns (combobox), installationAt and notifiedAt as Date inputs, no duplicate reason-code select. D1 migrations 0013-0020 applied to local SQLite (counter_versions table created). Corrections page loads without D1_ERROR. tsc 0 errors, build pass, correction-request-modal pass, correction-new-features 35 checks pass.",
+      "testFiles": [
+        "tests/correction-request-modal.integration.mjs",
+        "tests/correction-new-features.integration.mjs"
+      ],
+      "at": "2026-12-08T15:00:00Z",
+      "limitations": "No screenshot visual check (verified via accessibility tree only). 401 from /api/data?view=workspace unrelated (different endpoint). finalClosure false (no real operational acceptance with live data). D1 migration applied locally only (gitignored .wrangler/state).",
       "finalOperationalAcceptance": "pending"
     }
   ],

@@ -2835,3 +2835,32 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **Browser visual check**: dev server started and verified (dashboard loads). Corrections tab requires authentication.
 - **التحقق**: tsc 0؛ correction modal contract pass؛ access 944 checks pass؛ build complete.
 - **القيود**: finalClosure false (لا اعتماد تشغيلي ببيانات حقيقية).
+
+## 2026-12-08 — 0.70.x: اختبار المتصفح لجميع أنواع التصحيح + إصلاح migrations D1 (0013-0020)
+
+- **الطلب:** «من خلا المتصفح الداخلي اعمل على اختبار طلب التصحيح باختبار جميع انواع التصحيح بادخال بيانات وهميه ومراقبة تصرف النظام» + «Run the database migrations to create the missing counter_versions table».
+- **اختبار المتصفح (http://127.0.0.1:5173/):** تم تسجيل الدخول كـ seedy@sites.test (مدير النظام). نموذج «طلب تصحيح موثق» فُتح واختُبرت **جميع 6 أنواع التصحيح**:
+  1. عدادات طائرة (counters) — FH/FC spinbuttons، تاريخ الإشعار Date input ✓
+  2. هوية طائرة (identity) — MSN text + 5 dropdowns (manufacturer/family/model/country/supervision) ✓
+  3. استخدام رحلة (flight) — duration/cycles spinbuttons، تاريخ الإشعار Date input ✓
+  4. تكوين (configuration) — installationAt Date input ✓ + reference text، تاريخ الإشعار Date input ✓
+  5. تنفيذ معتمد (completion) — executionDate Date input ✓ + hours/cycles/reference/executor/notes، تاريخ الإشعار Date input ✓
+  6. عدادات محرك/APU مستقلة (engine/APU counters) — FH/FC spinbuttons، تاريخ الإشعار Date input ✓
+- **التحقق من الإصلاحات:**
+  - حقول هوية الطائرة → قوائم منسدلة (combobox) ✓ (5 حقول)
+  - تاريخ التركيب المصحح → حقل تاريخ (Date input) ✓
+  - تاريخ الإشعار → حقل تاريخ (Date input) ✓ (في جميع الأنواع)
+  - إزالة التكرار: قسم «التوثيق والسبب» يحتوي textarea واحدة (سبب التصحيح) — لا قائمة منسدلة مكررة ✓
+- **إصلاح D1 migrations:** قاعدة البيانات المحلية (`.wrangler/state/...sqlite`) كانت تفتقد migrations 0013-0020. تم تطبيق 8 migrations:
+  - 0013: فهارس records extracted
+  - 0014: إضافة `expires_at` إلى `ingest_tokens`
+  - 0015: إنشاء جدول `ingest_rate`
+  - 0016: إضافة `require_signature` إلى `ingest_tokens`
+  - 0017: إضافة 16 عمود metadata إلى `corrections` + 3 فهارس
+  - 0018: إنشاء جدول `counter_versions` + 2 فهارس
+  - 0019: إضافة `component_id` و `target_kind` إلى `counter_versions` + فهرس
+  - 0020: إضافة `reverses` + فهرس فريد إلى `counter_versions`
+- **التحقق بعد migrations:** صفحة «التصحيحات المعتمدة» تُحمّل بدون `D1_ERROR`؛ لوحة المقاييس تُعرض (0 طلبات)؛ لا أخطاء JavaScript/React في الكونسول (فقط WebSocket HMR failures — متوقعة).
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0 أخطاء؛ `npm run build` → ناجح؛ `tests/correction-request-modal.integration.mjs` → pass؛ `tests/correction-new-features.integration.mjs` → 35 checks pass.
+- **الحدود:** لا فحص بصري (screenshots) للصفحة (تم التحقق عبر accessibility tree فقط)؛ 401 من `/api/data?view=workspace` غير متعلق (endpoint آخر)؛ `finalClosure` false (لا اعتماد تشغيلي ببيانات حقيقية).
+- **التحديث:** migrations مطبّقة محليًا (gitignored)؛ migration SQL files موجودة في `drizzle/` (مُرسَلة مسبقًا).
