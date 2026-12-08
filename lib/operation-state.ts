@@ -8,7 +8,19 @@ import {counter,normalizeAccomplishment,calculateLimits} from './recurrence';
 import {normalizedFlight,ledgerTotals,roundHours,effectiveCompletion} from './operations';
 import {AccessError} from './permissions';
 export async function operationContext(db:any,scope:string){const rec=await db.prepare('SELECT * FROM records WHERE owner=?').bind(scope).all();const comp=await db.prepare("SELECT * FROM accomplishments WHERE workspace_id=? AND state='approved'").bind(scope).all();const eff=await db.prepare('SELECT * FROM effective_values WHERE workspace_id=?').bind(scope).all();const flight=await db.prepare('SELECT * FROM flights WHERE workspace_id=?').bind(scope).all();return {records:rec.results.map((r:any)=>({...r,raw:r.data,data:JSON.parse(r.data)})),completions:comp.results.map((r:any)=>({...r,data:JSON.parse(r.data)})),overrides:eff.results.map((r:any)=>({...r,data:JSON.parse(r.data)})),flights:flight.results.map((r:any)=>({...r,data:JSON.parse(r.data)}))}}
-export async function correctionPlan(db:any,scope:string,kind:string,targetId:string,raw:any,bucket?:any){
+export function resolveEffectiveAsOf(c:any,plane:any,kind:string,target:any,input:any,impacts:any[]=[]):string|null{
+ const effInput=input;let effectiveAt:string|null=null;
+ if(effInput!=null&&String(effInput).trim()!==''){
+ const es=String(effInput).trim();
+ if(/^\d{4}-\d{2}-\d{2}(T|$)/.test(es)){const t=Date.parse(es);if(!Number.isFinite(t))throw Error('تاريخ السريان غير صالح');effectiveAt=new Date(t).toISOString();}
+ else{const f=(c?.flights||[]).find((x:any)=>x.aircraft_id===plane.id&&(x.id===es||x.reference===es||x.data?.reference===es));if(!f)throw Error('مرجع الرحلة للسريان غير موجود');effectiveAt=String(f.departure);}
+ if(Date.parse(effectiveAt)>Date.now())throw Error('لا يمكن تطبيق تصحيح بتاريخ سريان مستقبلي');
+ if(kind==='flight'&&target?.departure&&Date.parse(effectiveAt)>Date.parse(target.departure))throw Error('تاريخ السريان بعد الرحلة المصححة — يتعارض مع ترتيب السجل');
+ impacts.push({effectiveAsOf:effectiveAt,message:`يُطبَّق التصحيح اعتبارًا من ${effectiveAt} وينعكس تراكميًا على الرحلات اللاحقة`});
+ }
+ return effectiveAt;
+}
+export async function correctionPlan(db:any,scope:string,kind:string,targetId:string,raw:any,bucket?:any,opts?:{effectiveAsOf?:string}){
  const c=await operationContext(db,scope);let target:any,before:any,plane:any,after:any;const updates:any[]=[];const impacts:any[]=[];
  if(kind==='counters'){target=c.records.find((r:any)=>r.kind==='aircraft'&&r.id===targetId);plane=target;before=target?{hours:Number(target.data.hours),cycles:Number(target.data.cycles)}:null;}
  else if(kind==='flight'){target=c.flights.find((r:any)=>r.id===targetId);const override=c.overrides.find((v:any)=>v.kind==='flight'&&v.target_id===targetId);before=override?.data||target?.data;plane=c.records.find((r:any)=>r.id===target?.aircraft_id&&r.kind==='aircraft');}
@@ -20,6 +32,8 @@ export async function correctionPlan(db:any,scope:string,kind:string,targetId:st
  else throw Error('نوع تصحيح غير صالح');
  if(!target||!plane)throw new AccessError('هدف التصحيح غير موجود ضمن الدائرة',404);
  requireAircraftReady(plane.data);let planeAfter={...plane.data};
+ // 0.56.0 — effectiveAsOf: نقطة التأثير (تراكمي من تاريخ/رحلة)
+ resolveEffectiveAsOf(c,plane,kind,target,opts?.effectiveAsOf,impacts);
  if(kind==='counters'){
  const hours=counter(raw.hours,'الساعات المصححة'),cycles=counter(raw.cycles,'الدورات المصححة',true);if(hours!==roundHours(hours))throw Error('دقة الساعات المدعومة ست منازل عشرية');after={hours,cycles};planeAfter={...planeAfter,...after};
  if(plane.data.usageOpening)planeAfter.usageAdjustments={hours:roundHours(Number(plane.data.usageAdjustments?.hours||0)+hours-Number(plane.data.hours)),cycles:Number(plane.data.usageAdjustments?.cycles||0)+cycles-Number(plane.data.cycles)};

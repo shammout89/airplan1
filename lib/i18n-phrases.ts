@@ -3424,4 +3424,12 @@ export const phraseBySource: Record<string,string> = {
   "supersedes (correction id)": "Supersedes (correction id)",
   "Metadata:": "Metadata:",
   "سبب الإرجاع (اختياري)": "Return reason (optional)",
+  "تاريخ السريان غير صالح": "Effective date is invalid",
+  "مرجع الرحلة للسريان غير موجود": "Effective-as-of flight reference not found",
+  "لا يمكن تطبيق تصحيح بتاريخ سريان مستقبلي": "A correction cannot take effect in the future",
+  "تاريخ السريان بعد الرحلة المصححة — يتعارض مع ترتيب السجل": "Effective date is after the corrected flight — conflicts with ledger order",
+  "أنواع التصحيح": "Correction kinds",
+  "أنواع التصحيح (Correction kinds) المعتمدة في «طلب تصحيح موثق». أضف نوعًا يصلك من دائرة الـ CAMO فيظهر فورًا في النموذج لجميع المستخدمين. لا حذف — التعطيل فقط لحماية الطلبات السابقة، وكل حفظ ينشئ إصدارًا موثقًا. المفاتيح (code) ثابتة بعد الإنشاء؛ الربط بالحقول المحررة (fields) ومسار الموافقة (approvalLevel) وتأثير تنظيمي (regulatoryImpact) تُدار من هنا. الأنواع الافتراضية الستة تحتفظ بسلوكها (correctionPlan مرتبط بها)؛ الأنواع المضافة تظهر في القائمة ولكن correctionPlan يجب تمديده (future).": "Correction kinds approved for the documented correction request. Add a kind received from the CAMO circle and it appears immediately in the form for all users. No deletion — deactivation only, to protect previous requests, and each save creates a documented revision. Codes are fixed after creation; the bound editable fields, approval path (approvalLevel) and regulatory impact (regulatoryImpact) are managed here. The six built-in kinds keep their behavior (correctionPlan is bound to them); added kinds appear in the list but correctionPlan must be extended (future).",
+  "تسمية نوع التصحيح": "Correction kind label",
+  "أنواع مُهيّأة": "Configured kinds",
 };

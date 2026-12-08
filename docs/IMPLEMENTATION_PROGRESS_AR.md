@@ -2654,3 +2654,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **القيود (لا يزال):** rejectionReason إدخال UI على action 'return' (server-supported, client not sending); effectiveAsOf point-in-time application; kind admin-manageable tab; DB columns/migration; multi-file upload.
 - **التحقق:** tsc 0; build complete; operations 43/43; correction integration 54/54; i18n 0 failures.
 - finalClosure remains false.
+
+---
+
+## 2026-12-08 — effectiveAsOf: تطبيق نقطة التأثير في correctionPlan (البند 1)
+
+- **جديد:** `resolveEffectiveAsOf(c,plane,kind,target,input,impacts)` مُصدَّر من `lib/operation-state.ts`، ويُستدعى داخل `correctionPlan` بعد التحقق من الهدف/الطائرة.
+- **السلوك:** يقبل تاريخ ISO (`YYYY-MM-DD…`) أو مرجع رحلة (id/رقم مرجعي) داخل نطاق الطائرة؛ يرفض التاريخ غير الصالح، والمرجع غير الموجود، والتاريخ المستقبلي، ولنوع flight إذا كان تاريخ السريان بعد الرحلة المصححة. يضيف أثرًا صريحًا في `impacts`: «يُطبَّق التصحيح اعتبارًا من … وينعكس تراكميًا على الرحلات اللاحقة».
+- **الربط (server):** `correctionPlan(...,opts)` جديد اختياري؛ `POST /api/operations` يمرّر `effectiveAsOf` من `body.effectiveAsOf` أو `meta.effectiveAsOf` عبر `correctionEffectiveAsOf(body)` عند الحفظ، ومن `storedMeta.effectiveAsOf` عند submit/review/approve.
+- **إصلاح تدفّق:** مسار multipart كان يُسقط `meta` بالكامل (كان يُرسَل من العميل `fd.append('meta',…)` ولا يُقرأ)؛ أُضيف `meta` إلى جسم الطلب — الآن كل حقول الـ16 (ومنها effectiveAsOf) تُحفظ فعليًا مع المرفقات.
+- **i18n:** 4 رسائل خطأ إنجليزية جديدة + 4 مفاتيح صفحة أنواع التصحيح (إصلاح فشل مفاتيح pkcorrkind)، i18n 3752 سلسلة / 0 فشل.
+- **التحقق:** tsc 0؛ build complete؛ operations 43/43؛ correction integration 54/54؛ flight-posting 22/22؛ اختبار وحدوي مباشر لـ resolveEffectiveAsOf 10/10؛ i18n 0 failures.
+- **لا يزال:** التطبيق التراكمي لا يعيد كتابة الرحلات السابقة (مقصود)؛ ledger versioning الكامل (نسخ تاريخية للعدادات) غير منفّذ. finalClosure remains false.
