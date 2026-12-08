@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T06:26:48Z",
+  "updatedAt": "2026-12-08T06:45:22Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3547,6 +3547,15 @@
       "delivered": "Step 11 fixed the two long-standing blockers in tests/access.integration.mjs. (1) The synthetic reference fixture (tests/reference-fixture.mjs) now seeds the sixth aircraft reference type maintenanceBase, so an aircraft card carrying a maintenance base can be activated by the fixture like the other five lists. (2) lib/backup-format.ts validated every correction target with only counters/flight/completion sets, so approved component corrections (independent_counters and configuration) and custom configured kinds failed a create-backup with \"مرجع مفقود: هدف التصحيح\"; it now maps each correction to its target set through its engine (data.baseKind or the built-in kind) — aircraft, component planning item, flight or completion — and rejects an unknown engine explicitly.",
       "notPerformed": "No browser/visual check was run for this change; verification is the full API/backup test suites plus tsc, build and consistency. The reported restore/backup failure was reproduced only through the integration suite, not against a production instance. finalClosure stays false.",
       "nextAction": "No outstanding work for step 11; wait for the next user request."
+    },
+    {
+      "id": "correction-audit-panel-0.69.x-2026-12-08",
+      "status": "software_verified",
+      "at": "2026-12-08T06:45:22.329Z",
+      "evidence": "npx tsc --noEmit exit 0; node tests/correction-request-modal.integration.mjs passed (now also asserts the metadata audit panel and its absence for a legacy request); node tests/i18n-english.test.mjs 3797 wrapped strings, 0 failures (was 3777); node tests/operations.test.mjs 43/43; npm run build exit 0.",
+      "delivered": "Closed the last open implementation gap of the documented correction request screen: the detail panel now renders every stored metadata field instead of a one-line summary. lib/correction-meta.ts data is normalised in the component and shown as an audit grid: root cause, CAPA reference, target revision, effectivity point, classification, disposition, partial fields, regulatory notification (required/reference/date or not required), airworthiness impact (affected/reference), cross-references, counter snapshot at the effectivity point, approval timestamps (submitted/reviewed/approved), quality sign-off, return reason with actor and date, and the supersession chain. Only non-empty rows render, so legacy requests keep their previous compact view. 20 English phrases added via tools/add_phrase.py; two CSS rules added for the panel.",
+      "notPerformed": "No browser/visual check of the new panel; verification is the JSDOM contract test, tsc and the production build. Screen-reader and computed-contrast checks were not performed. finalClosure stays false.",
+      "nextAction": "No outstanding implementation item remains for the correction request screen; the next step is a browser/visual acceptance pass of the correction screen and the counter ledger panels with real company data."
     }
   ],
   "lastRecovery": {

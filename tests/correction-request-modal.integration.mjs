@@ -49,7 +49,8 @@ const correction={
   aircraftId:'plane-1',
   before:{hours:121.5,cycles:46},
   proposed:{hours:130,cycles:48},
-  impacts:[{message:'يتغير المتبقي للاستحقاق؛ حدود الصيانة نفسها لا تتغير',before:{hours:121.5,cycles:46},after:{hours:130,cycles:48}}]
+  impacts:[{message:'يتغير المتبقي للاستحقاق؛ حدود الصيانة نفسها لا تتغير',before:{hours:121.5,cycles:46},after:{hours:130,cycles:48}}],
+  meta:{effectiveAsOf:'2026-11-20',rootCause:'Synthetic root cause',priority:'high',classification:'major',disposition:'partial',partialFields:['hours'],correctiveActionRef:'CAPA-TEST-1',targetRevision:'rev-9',regulatoryNotification:{required:true,reference:'GCAA-NOTIF-1',notifiedAt:'2026-11-21'},airworthinessImpact:{affected:true,reference:'AW-1'},relatedReferences:[{type:'defect',id:'DEF-1',label:'Synthetic defect'}],counterSnapshotAtEffective:{hours:121.5,cycles:46},submittedAt:'2026-11-22T08:00:00.000Z',reviewedAt:'',approvedAt:'',qualitySignOff:null,rejectionReason:'',rejectedBy:'',rejectedAt:'',supersedes:'corr-old',supersededBy:''}
  }
 };
 const legacyCorrection={id:'corr-0',kind:'counters',state:'draft',etag:'e0',target_id:'plane-1',data:{reference:'COR-TEST-000',reason:'مسودة قديمة قبل إضافة رمز السبب',aircraftId:'plane-1',before:{hours:121.5,cycles:46},proposed:{hours:122,cycles:46},impacts:[]}};
@@ -94,11 +95,17 @@ try{
  assert(win.document.body.textContent.includes('+2 FC'),'compare table shows FC delta chip');
  assert(win.document.body.textContent.includes('الأثر على الأصل عند الاعتماد فقط'),'detail describes independent approval');
 
+ // 1a) بيانات التدقيق: كل حقول الـmetadata المحفوظة تظهر في لوحة العرض لا في سطر ملخص فقط.
+ const audit=win.document.querySelector('.corr-audit');
+ assert(audit,'audit metadata panel renders for a correction carrying meta');
+ for(const [label,value] of [['السبب الجذري (Root cause)','Synthetic root cause'],['مرجع إجراء تصحيحي (CAPA)','CAPA-TEST-1'],['مرجع السجل المستهدف (target revision)','rev-9'],['نقطة التأثير (effective as of)','2026-11-20'],['الحقول الجزئية','hours'],['إشعار الجهة الرقابية','GCAA-NOTIF-1'],['أثر صلاحية الطيران','AW-1'],['المراجع المتقاطعة','defect:DEF-1:Synthetic defect'],['لقطة العدادات عند نقطة التأثير','FH 121.5'],['طوابع الاعتماد','2026-11-22T08:00:00.000Z'],['سلسلة الاستبدال','corr-old']])assert(audit.textContent.includes(label)&&audit.textContent.includes(value),'audit panel shows '+label);
+
  // 1b) 0.54.0 — المستند المؤيد: رابط في تفاصيل الطلبات المرفقة، وغيابه عن الطلبات القديمة النصية.
  const metaLink=[...win.document.querySelectorAll('.corr-detail-meta a')].find(a=>a.getAttribute('href')==='/api/documents?version=ver-1');
  assert(metaLink&&metaLink.textContent==='audit-report.pdf','detail meta links the attached supporting document');
  await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[1])});
  assert(![...win.document.querySelectorAll('.corr-detail-meta a')].some(a=>a.textContent==='audit-report.pdf'),'legacy text-only correction shows no attachment link');
+ assert(!win.document.querySelector('.corr-audit'),'legacy correction without meta renders no audit panel');
 
  // 2) New correction request modal: sectioned form opens with live context
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/طلب تصحيح/}))});
@@ -204,7 +211,7 @@ try{
  await act(async()=>{fireEvent.click(cancel2)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal after configured render');
 
- console.log('Correction request modal contract checks passed (owner-locked 0.54.0): approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution), mandatory supporting-document UPLOAD drop zone with no text/link field, client-side type rejection and mandatory-attachment gate, multipart save payload with the attached file, and the detail-meta attachment link absent on legacy text-only requests.');
+ console.log('Correction request modal contract checks passed (owner-locked 0.54.0): approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution), mandatory supporting-document UPLOAD drop zone with no text/link field, client-side type rejection and mandatory-attachment gate, multipart save payload with the attached file, and the detail-meta attachment link absent on legacy text-only requests, and the full metadata audit panel (root cause, CAPA, target revision, effectivity point, partial fields, regulatory notification, airworthiness impact, cross-references, counter snapshot, approval timestamps, supersession chain).');
 }finally{
  await act(async()=>root.unmount());
  win.close();

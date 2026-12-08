@@ -954,6 +954,10 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .corr-detail-meta{padding:12px 23px 0;display:flex;flex-wrap:wrap;gap:8px 22px;font-size:10px;color:var(--color-blue-14)}
 .corr-detail-meta strong{font-weight:600;color:var(--color-blue-1)}
 .corr-detail-meta .mono{font-size:10px}
+.corr-audit{padding:12px 23px 0}
+.corr-audit h3{margin:0 0 8px;font-size:11px;font-weight:600;color:var(--color-blue-1)}
+.corr-audit-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:8px 22px;font-size:10px;color:var(--color-blue-14)}
+.corr-audit-grid strong{display:block;font-weight:600;color:var(--color-blue-1);overflow-wrap:anywhere;white-space:pre-wrap}
 @media(max-width:760px){.correction-modal .modalfoot,.flight-modal .modalfoot{padding:14px 16px}.correction-modal .modalfoot>button,.flight-modal .modalfoot>button{flex:1 1 auto;min-height:42px}.corr-target-card{gap:10px 18px}.corr-steps{padding:14px 16px 0}.corr-detail-meta{padding:10px 16px 0}.corr-form,.flight-form{padding:14px 16px 20px}}
 @media print{.overlay:has(.flight-detail-modal){display:flex!important}.overlay:not(:has(.flight-detail-modal)){display:none!important}aside,header,footer,.opactions,.toolbar,.airgrid{display:none!important}.flight-detail-modal{width:100%!important;box-shadow:none!important}.flight-detail-body{max-height:none!important;overflow:visible!important}.legtimeline,.legmetrics,.legcounterflow{break-inside:avoid}}
 /* Correction reason codes settings (0.22.0) — admin-managed list editor */
