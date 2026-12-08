@@ -2716,3 +2716,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الاختبار:** سيناريو تقني جديد يتحقق من فلترة الأعمدة: `GET ?priority=normal&kind=custom_fh` يعيد طلب النوع المخصّص فقط. **120 سيناريو تقني ناجح**.
 - **التحقق:** tsc 0؛ build complete؛ correction modal contract 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 3760/0؛ check:consistency PASS؛ storage PASS (مرة ثانية — الأولى فشلت فقط في حذف مجلد temp على Windows: ENOTEMPTY بعد نجاح كل التأكيدات).
 - **قيود:** ledger versioning الكامل (نسخ تاريخية للعدادات) غير منفّذ؛ الفحص البصري للفلاتر/إدخال الإرجاع لم يُجرَ في المتصفح؛ `access.integration` يفشل عند بطاقة الطائرة كما قبل (قائم مسبقًا). `finalClosure` false.
+
+---
+
+## 2026-12-08 — الخطوة 5: ledger versioning (عدادات قابلة لإعادة البناء تاريخيًا)
+
+- **الجدول:** `drizzle/0018_counter_versions.sql` — `counter_versions(id, workspace_id, aircraft_id, correction_id, effective_as_of, delta_hours, delta_cycles, hours_after, cycles_after, created)` مع فهرس فريد `(workspace_id, correction_id)` وفهرس `(workspace_id, aircraft_id, effective_as_of)`؛ أُعيد توليد سكيما PostgreSQL (26 جدولًا، 34 فهرسًا مترجمًا).
+- **الكتابة:** عند اعتماد تصحيح من نوع `counters` أو `flight` يُدرج صف نسخة عداد غير قابل للتعديل داخل نفس دفعة SQL المشروطة بـ `approvedGuard`، بدلتا `planeAfter − plane.data` وبـ `effective_as_of` = تاريخ السريان (أو وقت الاعتماد)، مع `ON CONFLICT … DO NOTHING`.
+- **القراءة:** `lib/counter-ledger.ts` (`counterAt`) يعيد بناء الرصيد في أي لحظة = رصيد افتتاحي + رحلات حتى التاريخ (مع تجاوزات `effective_values`) + دلتا التصحيحات المعتمدة حتى ذلك التاريخ. `GET /api/operations?counterAsOf=…` يعيد `usageAsOf` لكل طائرة و`counterVersions`.
+- **الواجهة:** في تبويب الاستخدام أُضيف حقل «الكشف كما في تاريخ»، وبطاقة كل طائرة تعرض سطر الرصيد المحسوب لذلك التاريخ عند اختياره.
+- **الاختبار:** سيناريو تقني جديد: تصحيح عدادات بتاريخ سريان ← إرسال ← اعتماد؛ يتحقق من صف `counter_versions` (تاريخ السريان + دلتا موجبة)، ومن `?counterAsOf=` (إعادة بناء رقمية + إرجاع النسخ). **127 سيناريو تقني ناجح** (كان 120).
+- **التحقق:** tsc 0؛ build complete؛ correction modal 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 3762/0؛ storage PASS؛ check:consistency PASS.
+- **قيود:** إعادة البناء تعتمد على `usageOpening` + الرحلات + دلتا التصحيحات؛ التصحيحات المعتمدة قبل هذا الترحيل لا تملك صفوف نسخ (تبقى مطوية في `usageAdjustments`)، ولا يوجد بعد تراجع/إلغاء نسخة أو تقارير تاريخية مجدولة. الفحص البصري لحقل «كما في تاريخ» لم يُجرَ في المتصفح. `finalClosure` false.

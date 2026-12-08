@@ -3440,4 +3440,6 @@ export const phraseBySource: Record<string,string> = {
   "كل الأولويات": "All priorities",
   "تصفية حسب التصنيف": "Filter by classification",
   "كل التصنيفات": "All classifications",
+  "الكشف كما في تاريخ": "Balances as of a date",
+  "الكشف كما في {a}: FH {b} / FC {c}": "{a} balances: FH {b} / FC {c}",
 };

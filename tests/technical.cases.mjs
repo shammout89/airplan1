@@ -43,5 +43,14 @@ export async function runTechnical({api,call,callMultipart,bucket,db,owner,revie
  const filtered=await api.operations(new Request('https://test.local/api/operations?priority=normal&kind=custom_fh'));const fj=await filtered.json();assert(fj.corrections.length>0&&fj.corrections.every((c)=>c.kind==='custom_fh'),'metadata columns filter corrections by kind/priority');assert(fj.corrections.some(c=>c.id===custom.id),'filtered list contains the custom-kind request');count++;
  await assert.rejects(()=>test(p,'operate',{action:'saveCorrection',kind:'no_such_kind',targetId:plane.id,proposed:{msn:'X'},reason:'Synthetic unknown kind correction',reference:'CUSTOM-KIND-UNKNOWN'}),/غير معروف|400/,'unknown configured kind is rejected');count++;
 
+ // 0.57.0 — ledger versioning: approved usage corrections are stored as dated deltas and counters can be rebuilt as-of a date
+ const effDate=new Date(Date.now()-60000).toISOString();
+ const lc=await test(p,'operate',{action:'saveCorrection',kind:'counters',targetId:plane.id,proposed:{hours:99999,cycles:99999},reason:'Synthetic ledger versioning correction',reference:'LEDGER-VERSION-TEST',meta:JSON.stringify({effectiveAsOf:effDate})});
+ const lcRow=async()=>(await test(owner,'operations')).corrections.find(x=>x.id===lc.id);
+ await test(p,'operate',{action:'submit',id:lc.id,etag:(await lcRow()).etag});await test(approver,'operate',{action:'approve',id:lc.id,etag:(await lcRow()).etag});
+ const cvAny=await db.prepare('SELECT * FROM counter_versions WHERE correction_id=?').bind(lc.id).first();
+ assert(cvAny,'approved usage correction writes a counter version row');assert.equal(cvAny.effective_as_of,effDate,'counter version keeps the effective date');assert(Number(cvAny.delta_hours)>0,'counter version records the hours delta');count++;
+ globalThis.__testHeaders=new Headers({'oai-authenticated-user-id':owner.id,'oai-authenticated-user-email':owner.email});
+ const asOfRes=await api.operations(new Request('https://test.local/api/operations?counterAsOf='+encodeURIComponent(effDate)));const asOfBody=await asOfRes.json();assert(asOfBody.usageAsOf&&typeof asOfBody.usageAsOf[plane.id]?.hours==='number','counters are reconstructed as-of the requested date');assert(Array.isArray(asOfBody.counterVersions)&&asOfBody.counterVersions.length>0,'counter versions are exposed to the client');count++;
 console.log(`${count} technical requirement scenarios passed: source versions, independent approvals, aircraft/component scope, applicability, execution evidence, stale corrections, identity changes, revision gaps and the multipart supporting-document upload path (store, digest verification, same-row replacement).`);
 }

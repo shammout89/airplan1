@@ -261,6 +261,18 @@ CREATE TABLE IF NOT EXISTS "ingest_rate" (
   "window_start" text NOT NULL,
   "count" integer NOT NULL
 );
+CREATE TABLE IF NOT EXISTS "counter_versions" (
+  "id" text PRIMARY KEY NOT NULL,
+  "workspace_id" text NOT NULL,
+  "aircraft_id" text NOT NULL,
+  "correction_id" text NOT NULL,
+  "effective_as_of" text NOT NULL,
+  "delta_hours" real NOT NULL,
+  "delta_cycles" real NOT NULL,
+  "hours_after" real,
+  "cycles_after" real,
+  "created" text NOT NULL
+);
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");
 CREATE INDEX IF NOT EXISTS "program_revisions_data_gin" ON "program_revisions" USING gin ("data");
@@ -310,3 +322,5 @@ CREATE INDEX IF NOT EXISTS "planning_component_aircraft" ON "planning_items" ("w
 CREATE INDEX IF NOT EXISTS "corrections_priority" ON "corrections" ("workspace_id", "priority");
 CREATE INDEX IF NOT EXISTS "corrections_effective_as_of" ON "corrections" ("workspace_id", "effective_as_of");
 CREATE INDEX IF NOT EXISTS "corrections_superseded_by" ON "corrections" ("workspace_id", "superseded_by");
+CREATE UNIQUE INDEX IF NOT EXISTS "counter_version_correction" ON "counter_versions" ("workspace_id", "correction_id");
+CREATE INDEX IF NOT EXISTS "counter_version_asof" ON "counter_versions" ("workspace_id", "aircraft_id", "effective_as_of");

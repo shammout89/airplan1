@@ -1,0 +1,25 @@
+// 0.57.0 — ledger versioning: counters as-of a point in time.
+// Approved corrections that touch usage are stored as immutable deltas keyed by their
+// effective date, so balances can be reconstructed for any past instant without
+// rewriting earlier flights.
+export interface CounterVersion{effectiveAsOf:string;deltaHours:number;deltaCycles:number}
+const round6=(n:number)=>Math.round(n*1e6)/1e6;
+export function counterAt(opening:{hours:number;cycles:number}|null,flights:any[],overrides:Map<string,any>,versions:CounterVersion[],at:string){
+  const t=Date.parse(at);
+  if(!Number.isFinite(t))throw Error('تاريخ إعادة بناء العدادات غير صالح');
+  let hours=Number(opening?.hours||0),cycles=Number(opening?.cycles||0);
+  for(const f of flights){
+    const data=overrides.get(f.id)||f.data||{};
+    const dep=Date.parse(String(f.departure||data.departure||''));
+    if(!Number.isFinite(dep)||dep>t)continue;
+    hours+=Number(data.durationMinutes||0)/60;
+    cycles+=Number(data.cycles||0);
+  }
+  for(const v of versions){
+    const eff=Date.parse(v.effectiveAsOf);
+    if(!Number.isFinite(eff)||eff>t)continue;
+    hours+=Number(v.deltaHours||0);
+    cycles+=Number(v.deltaCycles||0);
+  }
+  return {hours:round6(hours),cycles:round6(cycles)};
+}
