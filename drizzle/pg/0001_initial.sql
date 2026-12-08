@@ -273,7 +273,8 @@ CREATE TABLE IF NOT EXISTS "counter_versions" (
   "cycles_after" real,
   "created" text NOT NULL,
   "component_id" text,
-  "target_kind" text DEFAULT 'aircraft'
+  "target_kind" text DEFAULT 'aircraft',
+  "reverses" text
 );
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");
@@ -327,3 +328,4 @@ CREATE INDEX IF NOT EXISTS "corrections_superseded_by" ON "corrections" ("worksp
 CREATE UNIQUE INDEX IF NOT EXISTS "counter_version_correction" ON "counter_versions" ("workspace_id", "correction_id");
 CREATE INDEX IF NOT EXISTS "counter_version_asof" ON "counter_versions" ("workspace_id", "aircraft_id", "effective_as_of");
 CREATE INDEX IF NOT EXISTS "counter_version_component" ON "counter_versions" ("workspace_id", "component_id", "effective_as_of");
+CREATE UNIQUE INDEX IF NOT EXISTS "counter_version_reversal" ON "counter_versions" ("workspace_id", "reverses") WHERE reverses IS NOT NULL;

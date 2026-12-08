@@ -3450,4 +3450,11 @@ export const phraseBySource: Record<string,string> = {
   "مطابقة العدادات ({a})": "Counter reconciliation ({a})",
   "{a}: مخزَّن FH {b} / FC {c} — مُعاد FH {d} / FC {e} — انحراف {f} / {g}": "{a}: stored FH {b} / FC {c} — rebuilt FH {d} / FC {e} — drift {f} / {g}",
   "تصدير سجل العدادات (CSV)": "Export counter ledger (CSV)",
+  "تراجع": "Reverse",
+  "— قيد عكسي": "— reversal entry",
+  "تراجع إداري عن نسخة عداد": "Administrative counter version reversal",
+  "سيُسجَّل قيد عكسي موثّق ويُعاد ضبط عدادات الهدف، مع إبقاء النسخة الأصلية في السجل. السبب إلزامي.": "A documented offsetting entry will be recorded and the target counters adjusted; the original stays in the ledger. A reason is required.",
+  "سبب التراجع (10 أحرف على الأقل)": "Reversal reason (at least 10 characters)",
+  "تنفيذ التراجع": "Apply reversal",
+  "تم تسجيل التراجع": "Reversal recorded",
 };

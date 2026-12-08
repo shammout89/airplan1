@@ -47,7 +47,39 @@ const fd=await req.formData();for(const f of fd.getAll('file')){if(f&&typeof f==
  const {integrationProof,...manualBody}=body;return Response.json(await postActualFlight(db,a,manualBody,now));
  }
  const old:any=body.id?await db.prepare('SELECT * FROM corrections WHERE id=? AND workspace_id=?').bind(body.id,a.scope).first():null;if(body.id&&!old)throw new AccessError('طلب التصحيح غير موجود',404);
- if(body.action==='backfillCounterVersions'){// 0.58.0 — استكمال سجل نسخ العدادات للتصحيحات المعتمدة سابقًا
+ if(body.action==='reverseCounterVersion'){// 0.62.0 — تراجع إداري موثّق عن نسخة عداد
+ requirePermission(a,'configure');
+ const version=await db.prepare('SELECT * FROM counter_versions WHERE workspace_id=? AND correction_id=?').bind(a.scope,String(body.reversalOf||'')).first() as any;
+ if(!version)throw new AccessError('نسخة العدادات غير موجودة',404);
+ if(await db.prepare('SELECT id FROM counter_versions WHERE workspace_id=? AND reverses=?').bind(a.scope,version.correction_id).first())throw new AccessError('سبق التراجع عن هذه النسخة',409);
+ const reason=String(body.reason||'').trim();if(reason.length<10)throw new AccessError('سبب التراجع مطلوب (10 أحرف على الأقل)',400);
+ const dh=-Number(version.delta_hours||0),dc=-Number(version.delta_cycles||0);
+ const now=new Date().toISOString(),revCorrection=String(version.correction_id)+'#reversal',revRow=crypto.randomUUID(),token=crypto.randomUUID();
+ const round6=(n:number)=>Math.round(n*1e6)/1e6;
+ const stmts:any[]=[];
+ if(version.component_id){
+  const comp=await db.prepare("SELECT * FROM planning_items WHERE workspace_id=? AND id=? AND kind='component'").bind(a.scope,version.component_id).first() as any;
+  if(!comp)throw new AccessError('المكوّن غير موجود',404);
+  const cd=JSON.parse(comp.data),h=round6(Number(cd.totalHours||0)+dh),c=round6(Number(cd.totalCycles||0)+dc);
+  if(h<0||c<0)throw new AccessError('التراجع يجعل عدادات المكوّن سالبة',400);
+  stmts.push(db.prepare('INSERT INTO counter_versions(id,workspace_id,aircraft_id,correction_id,effective_as_of,delta_hours,delta_cycles,hours_after,cycles_after,created,component_id,target_kind,reverses) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(revRow,a.scope,version.aircraft_id,revCorrection,now,dh,dc,h,c,now,version.component_id,'component',version.correction_id));
+  stmts.push(db.prepare('UPDATE planning_items SET data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND EXISTS(SELECT 1 FROM counter_versions WHERE id=? AND workspace_id=?)').bind(JSON.stringify({...cd,totalHours:h,totalCycles:c}),crypto.randomUUID(),now,version.component_id,a.scope,revRow,a.scope));
+ }else{
+  const rec=await db.prepare("SELECT * FROM records WHERE owner=? AND id=? AND kind='aircraft'").bind(a.scope,version.aircraft_id).first() as any;
+  if(!rec)throw new AccessError('الطائرة غير موجودة',404);
+  const pd=JSON.parse(rec.data),h=round6(Number(pd.hours||0)+dh),c=round6(Number(pd.cycles||0)+dc);
+  if(h<0||c<0)throw new AccessError('التراجع يجعل عدادات الطائرة سالبة',400);
+  const adj=pd.usageAdjustments||{hours:0,cycles:0};
+  const next={...pd,hours:h,cycles:c,usageAdjustments:{hours:round6(Number(adj.hours||0)+dh),cycles:round6(Number(adj.cycles||0)+dc)},_revision:token,lastCorrectionId:revCorrection};
+  stmts.push(db.prepare('INSERT INTO counter_versions(id,workspace_id,aircraft_id,correction_id,effective_as_of,delta_hours,delta_cycles,hours_after,cycles_after,created,component_id,target_kind,reverses) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING').bind(revRow,a.scope,version.aircraft_id,revCorrection,now,dh,dc,h,c,now,null,'aircraft',version.correction_id));
+  stmts.push(db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND EXISTS(SELECT 1 FROM counter_versions WHERE id=? AND workspace_id=?)').bind(JSON.stringify(next),now,version.aircraft_id,a.scope,revRow,a.scope));
+ }
+ stmts.push(db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — تراجع عن نسخة العدادات ${version.correction_id}: ${reason}`.slice(0,2000),now));
+ const res=await db.batch(stmts);
+ if(!res[0].meta.changes)throw new AccessError('سبق التراجع عن هذه النسخة',409);
+ return Response.json({ok:true,reversal:{correctionId:revCorrection,deltaHours:dh,deltaCycles:dc}});
+}
+if(body.action==='backfillCounterVersions'){// 0.58.0 — استكمال سجل نسخ العدادات للتصحيحات المعتمدة سابقًا
  requirePermission(a,'configure');
  const rows=(await db.prepare("SELECT id,data,kind,updated FROM corrections WHERE workspace_id=? AND state='approved' AND kind IN ('counters','flight','independent_counters')").bind(a.scope).all()).results as any[];
  const existing=new Set(((await db.prepare('SELECT correction_id FROM counter_versions WHERE workspace_id=?').bind(a.scope).all()).results as any[]).map((r:any)=>String(r.correction_id)));
