@@ -271,7 +271,9 @@ CREATE TABLE IF NOT EXISTS "counter_versions" (
   "delta_cycles" real NOT NULL,
   "hours_after" real,
   "cycles_after" real,
-  "created" text NOT NULL
+  "created" text NOT NULL,
+  "component_id" text,
+  "target_kind" text DEFAULT 'aircraft'
 );
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");
@@ -324,3 +326,4 @@ CREATE INDEX IF NOT EXISTS "corrections_effective_as_of" ON "corrections" ("work
 CREATE INDEX IF NOT EXISTS "corrections_superseded_by" ON "corrections" ("workspace_id", "superseded_by");
 CREATE UNIQUE INDEX IF NOT EXISTS "counter_version_correction" ON "counter_versions" ("workspace_id", "correction_id");
 CREATE INDEX IF NOT EXISTS "counter_version_asof" ON "counter_versions" ("workspace_id", "aircraft_id", "effective_as_of");
+CREATE INDEX IF NOT EXISTS "counter_version_component" ON "counter_versions" ("workspace_id", "component_id", "effective_as_of");

@@ -3444,4 +3444,6 @@ export const phraseBySource: Record<string,string> = {
   "الكشف كما في {a}: FH {b} / FC {c}": "{a} balances: FH {b} / FC {c}",
   "استكمال سجل نسخ العدادات": "Backfill counter versions",
   "نسخة عداد {a}: {b} FH ({c})": "Counter version {a}: {b} FH ({c})",
+  "عدادات المكوّنات كما في {a}": "Component counters as of {a}",
+  "{a} — TSN {b} / CSN {c}": "{a} — TSN {b} / CSN {c}",
 };

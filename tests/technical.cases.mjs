@@ -52,6 +52,15 @@ export async function runTechnical({api,call,callMultipart,bucket,db,owner,revie
  assert(cvAny,'approved usage correction writes a counter version row');assert.equal(cvAny.effective_as_of,effDate,'counter version keeps the effective date');assert(Number(cvAny.delta_hours)>0,'counter version records the hours delta');count++;
  globalThis.__testHeaders=new Headers({'oai-authenticated-user-id':owner.id,'oai-authenticated-user-email':owner.email});
  const asOfRes=await api.operations(new Request('https://test.local/api/operations?counterAsOf='+encodeURIComponent(effDate)));const asOfBody=await asOfRes.json();assert(asOfBody.usageAsOf&&typeof asOfBody.usageAsOf[plane.id]?.hours==='number','counters are reconstructed as-of the requested date');assert(Array.isArray(asOfBody.counterVersions)&&asOfBody.counterVersions.length>0,'counter versions are exposed to the client');count++;
+ // 0.59.0 — component counters get their own ledger snapshots and as-of reconstruction
+ const comp0=await db.prepare("SELECT * FROM planning_items WHERE kind='component' AND state='approved' LIMIT 1").first();
+ if(comp0){const cd=JSON.parse(comp0.data);
+  const propH=Number(cd.totalHours||0)+1,propC=Number(cd.totalCycles||0)+1;
+  const cc=await test(p,'operate',{action:'saveCorrection',kind:'independent_counters',targetId:comp0.id,proposed:{totalHours:propH,totalCycles:propC},reason:'Synthetic component counter correction',reference:'COMP-LEDGER-TEST'});
+  const crow=async()=>(await test(owner,'operations')).corrections.find(x=>x.id===cc.id);
+  await test(p,'operate',{action:'submit',id:cc.id,etag:(await crow()).etag});await test(approver,'operate',{action:'approve',id:cc.id,etag:(await crow()).etag});
+  const cv=await db.prepare('SELECT * FROM counter_versions WHERE correction_id=?').bind(cc.id).first();assert(cv,'component correction writes a counter version');assert.equal(cv.target_kind,'component','version is tagged as a component snapshot');assert.equal(cv.component_id,comp0.id,'version points at the component');assert.equal(Number(cv.delta_hours),1,'component hours delta');
+  const casof=await api.operations(new Request('https://test.local/api/operations?counterAsOf='+encodeURIComponent(new Date(Date.now()+86400000).toISOString())));const cb=await casof.json();assert(cb.componentUsageAsOf&&Number(cb.componentUsageAsOf[comp0.id]?.hours)===propH,'component counters are reconstructed as-of the requested date');count++}
  // 0.58.0 — backfill counter versions for corrections approved before versioning existed
  await db.prepare('DELETE FROM counter_versions WHERE correction_id=?').bind(lc.id).run();
  const bf=await test(owner,'operate',{action:'backfillCounterVersions'});assert(bf.ok&&bf.inserted>=1,'backfill reports the inserted rows');

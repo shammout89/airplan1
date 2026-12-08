@@ -2738,3 +2738,17 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الاختبار:** سيناريو تقني: حذف صف النسخة ثم backfill ← يعيد إنشاء الصف بتاريخ السريان نفسه ودلتا موجبة، والنداء الثاني يعيد `inserted=0`. **130 سيناريو تقني ناجح** (كان 127).
 - **التحقق:** tsc 0؛ build complete؛ correction modal 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 3764/0؛ storage PASS.
 - **قيود:** backfill يشتق دلتا التصحيحات القديمة من بياناتها المحفوظة فقط (لا يعيد تقييم أثرها على العدادات)؛ التصحيحات التي لا تحمل `aircraftId` تُتجاهل؛ لا يوجد تراجع/إلغاء نسخة؛ الفحص البصري للزر/السطر لم يُجرَ. `finalClosure` false.
+
+---
+
+## 2026-12-08 — الخطوة 7: سجل عدادات المكوّنات (TSN/CSN) + كشف تاريخي للمكوّنات
+
+- **الترحيل:** `drizzle/0019_component_counter_versions.sql` يضيف `component_id` و`target_kind` إلى `counter_versions` وفهرس `(workspace_id, component_id, effective_as_of)`؛ أُعيد توليد سكيما PostgreSQL (35 فهرسًا).
+- **الكتابة:** اعتماد تصحيح `independent_counters` يكتب نسخة عداد بوسم `target_kind='component'` و`component_id` = المكوّن، بدلتا TSN/CSN وبقيمة `hours_after/cycles_after` المطلقة، داخل نفس الدفعة المشروطة بحالة الاعتماد.
+- **الاستكمال:** `backfillCounterVersions` يشمل الآن `independent_counters` (دلتا من `totalHours/totalCycles`) ويضع وسم المكوّن تلقائيًا.
+- **القراءة:** `componentAt()` في `lib/counter-ledger.ts`: الرصيد كما في تاريخ = آخر لقطة معتمدة ≤ التاريخ، وإلا القيمة الحالية مطروحًا منها دلتا التصحيحات اللاحقة. `GET /api/operations?counterAsOf=` يعيد `componentUsageAsOf` (ساعات/دورات/مرجع) لكل مكوّن.
+- **الواجهة:** عند اختيار تاريخ «الكشف كما في»، تظهر لوحة «عدادات المكوّنات كما في …» بأسطر TSN/CSN لكل مكوّن.
+- **إصلاح جانبي لازم:** حارس التزامن في مسار الاعتماد أصبح يتخطى لقطة الصف عند غيابها (`raw == null`) بدل تمرير `undefined` إلى D1 — كان تصحيح `independent_counters` يفشل بـ`D1_TYPE_ERROR` عند الإرسال/الاعتماد.
+- **الاختبار:** سيناريو تقني: تصحيح عدادات مكوّن ← إرسال ← اعتماد ← نسخة عدادات بوسم `component` ودلتا 1 ← `?counterAsOf=` يعيد TSN المطلوب. **136 سيناريو تقني ناجح** (كان 130).
+- **التحقق:** tsc 0؛ build complete؛ correction modal 0.54.0؛ operations 43/43؛ flight-posting 22/22؛ i18n 3765/0؛ storage PASS؛ check:consistency PASS.
+- **قيود:** لا تراجع/إلغاء نسخة مكوّن؛ الرحلات لا تُراكم على عدادات المكوّنات (تُعتمد على لقطات التصحيح فقط)؛ التقارير المجدولة غير مشمولة؛ الفحص البصري للوحة لم يُجرَ. `finalClosure` false.
