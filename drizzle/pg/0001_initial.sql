@@ -74,7 +74,22 @@ CREATE TABLE IF NOT EXISTS "corrections" (
   "reviewed_by" text,
   "approved_by" text,
   "created" text NOT NULL,
-  "updated" text NOT NULL
+  "updated" text NOT NULL,
+  "effective_as_of" text,
+  "root_cause" text,
+  "priority" text,
+  "classification" text,
+  "disposition" text,
+  "corrective_action_ref" text,
+  "target_revision" text,
+  "regulatory_notification_required" integer,
+  "regulatory_notification_reference" text,
+  "supersedes" text,
+  "superseded_by" text,
+  "quality_signoff_by" text,
+  "quality_signoff_at" text,
+  "rejection_reason" text,
+  "partial_fields" text
 );
 CREATE TABLE IF NOT EXISTS "effective_values" (
   "id" text PRIMARY KEY NOT NULL,
@@ -292,3 +307,6 @@ CREATE INDEX IF NOT EXISTS "records_task_status" ON "records" ("owner", ((data::
 CREATE INDEX IF NOT EXISTS "audit_owner_created" ON "audit" ("owner", "created" DESC);
 CREATE INDEX IF NOT EXISTS "extension_task_lookup" ON "extension_items" ("workspace_id", "kind", ((data::jsonb->>'taskId'))) WHERE (data::jsonb->>'taskId') IS NOT NULL;
 CREATE INDEX IF NOT EXISTS "planning_component_aircraft" ON "planning_items" ("workspace_id", "state", ((data::jsonb->'installation'->>'aircraftId'))) WHERE kind='component' AND (data::jsonb->'installation'->>'aircraftId') IS NOT NULL;
+CREATE INDEX IF NOT EXISTS "corrections_priority" ON "corrections" ("workspace_id", "priority");
+CREATE INDEX IF NOT EXISTS "corrections_effective_as_of" ON "corrections" ("workspace_id", "effective_as_of");
+CREATE INDEX IF NOT EXISTS "corrections_superseded_by" ON "corrections" ("workspace_id", "superseded_by");

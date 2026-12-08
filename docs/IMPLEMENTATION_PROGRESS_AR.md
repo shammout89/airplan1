@@ -2666,3 +2666,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **i18n:** 4 رسائل خطأ إنجليزية جديدة + 4 مفاتيح صفحة أنواع التصحيح (إصلاح فشل مفاتيح pkcorrkind)، i18n 3752 سلسلة / 0 فشل.
 - **التحقق:** tsc 0؛ build complete؛ operations 43/43؛ correction integration 54/54؛ flight-posting 22/22؛ اختبار وحدوي مباشر لـ resolveEffectiveAsOf 10/10؛ i18n 0 failures.
 - **لا يزال:** التطبيق التراكمي لا يعيد كتابة الرحلات السابقة (مقصود)؛ ledger versioning الكامل (نسخ تاريخية للعدادات) غير منفّذ. finalClosure remains false.
+
+---
+
+## 2026-12-08 — الحقول الـ16 كأعمدة استعلام في قاعدة البيانات (البند 2)
+
+- **الترحيل:** `drizzle/0017_correction_meta_columns.sql` — 15 عمودًا جديدًا على `corrections` (`effective_as_of`, `root_cause`, `priority`, `classification`, `disposition`, `corrective_action_ref`, `target_revision`, `regulatory_notification_required`, `regulatory_notification_reference`, `supersedes`, `superseded_by`, `quality_signoff_by`, `quality_signoff_at`, `rejection_reason`, `partial_fields`) + 3 فهارس: `corrections_priority`, `corrections_effective_as_of`, `corrections_superseded_by` (كلها على `workspace_id` + الحقل).
+- **الكتابة (server):** `app/api/operations/route.ts` يبني القوائم من `CORRECTION_META_COLUMNS`/`CORRECTION_META_SET`/`correctionMetaValues()` ويكتبها في: إنشاء المسودة (INSERT)، تعديل المسودة (UPDATE … state='draft')، وكل انتقالات الحالة (submit/review/approve/return). سلسلة supersede تُحدّث عمود `superseded_by` للطلب المُستبدَل مباشرة.
+- **التوافق:** `data` JSON يبقى مصدر الحقيقة الكامل (كل الحقول محفوظة هناك)؛ الأعمدة مرآة للاستعلام/الفهرسة فقط، فلا يعتمد عليها أي قارئ قديم.
+- **PostgreSQL:** أُعيد توليد `drizzle/pg/0001_initial.sql` (`node scripts/pg-schema.mjs`) — 25 جدولًا، 32 فهرسًا مترجمًا، 15 GIN؛ الأعمدة الجديدة وصلت للسكيما المولّدة.
+- **النسخ الاحتياطي/الاستعادة:** لا تغيير مطلوب — النسخ الاحتياطي ينسخ ملف قاعدة البيانات كاملًا (`selfhost/full-backup.mjs`)، والاختبار `selfhost/storage.test.mjs` (نسخ مستقلة + حراسة الترحيل) ناجح.
+- **التحقق:** tsc 0؛ build complete؛ operations 43/43؛ correction integration 54/54؛ flight-posting 22/22؛ i18n 0 failures؛ storage PASS؛ فحص ترحيل مباشر (SQLite عبر `LocalDatabase`): 28 عمودًا، 3 فهارس موجودة، وتنفيذ INSERT/UPDATE بنفس شكل عبارات الـAPI نجح، و`EXPLAIN QUERY PLAN` يستخدم `corrections_priority`.
+- **ملاحظة اختبار قائم مسبقًا (ليس من هذا التغيير):** `tests/access.integration.mjs` يفشل عند بطاقة الطائرة برسالة «اختر قاعدة الصيانة من البيانات الأساسية في الإعدادات» — أُعيد إنتاجه على الالتزام السابق `5b57e25` بنفس الفشل (اعتماد على كتالوج إعدادات في الـfixture)، ولم يُعدّل.
+- **لا يزال:** لا توجد قراءة/فلترة من الواجهة تعتمد على الأعمدة بعد (متاحة عبر SQL/GET `SELECT *`)؛ multi-file الكامل؛ generalizing correctionPlan للأنواع المخصّصة. finalClosure remains false.
