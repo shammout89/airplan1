@@ -3434,4 +3434,10 @@ export const phraseBySource: Record<string,string> = {
   "أنواع مُهيّأة": "Configured kinds",
   "الحد الأقصى 5 مستندات مؤيدة للطلب": "A request can have at most 5 supporting documents",
   "مستندات مؤيدة إضافية:": "Additional supporting documents:",
+  "محرّك التصحيح الأساسي": "Base correction engine",
+  "تاريخ السريان يسبق الرصيد الافتتاحي — يتعارض مع سجل العدادات": "The effective date precedes the opening balance — conflicts with the counter ledger",
+  "تصفية حسب الأولوية": "Filter by priority",
+  "كل الأولويات": "All priorities",
+  "تصفية حسب التصنيف": "Filter by classification",
+  "كل التصنيفات": "All classifications",
 };

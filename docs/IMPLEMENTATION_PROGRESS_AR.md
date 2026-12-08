@@ -2692,3 +2692,27 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** tsc 0؛ build complete؛ correction modal contract 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 0 فشل.
 - **ملاحظة (قائمة مسبقًا):** `tests/access.integration.mjs` يستمر في الفشل بعد السيناريوهات التقنية عند بطاقة الطائرة («اختر قاعدة الصيانة…») — أُعيد إنتاجه على `5b57e25` سابقًا؛ خارج نطاق هذا البند.
 - **لا يزال:** generalizing correctionPlan للأنواع المخصّصة؛ إدخال rejectionReason في UI (حاليًا prompt)؛ ledger versioning الكامل. finalClosure remains false.
+
+---
+
+## 2026-12-08 — تعميم correctionPlan للأنواع المخصّصة (البند 4)
+
+- **المحرّك:** `CorrectionKindItem` صار يحمل `baseKind` (أحد الستة المدمجة)، و`normalizeCorrectionKindList` يستنتجه من `entityType` عند غيابه، والأصناف المدمجة تحمل `baseKind = code`، وأُضيفت دوال `correctionBaseKindOf/correctionApprovalLevelOf/correctionRegulatoryImpactOf/correctionReasonCodesOf`.
+- **الخادم:** `correctionKindConfig()` في `POST /api/operations` يقرأ `correction_kinds` ويتحقق من وجود النوع وأنه غير معطّل، ثم يشغّل محرّك `baseKind` على الهدف نفسه ويحفظ `kind` الأصلي + `data.baseKind`؛ مسار submit/review/approve يستخدم `stored.baseKind` ومستوى الموافقة المضبوط في الإعدادات.
+- **الواجهة:** `baseKindOf/kindCfgOf/kindImpact/kindApproval/kindReasons` تُستخدم في قائمة الهدف وشريط القيم المقترحة والبطاقة والتلميحات وترشيح رموز السبب؛ الأنواع المخصّصة تعرض حقولها من `CORR_FIELD_DEFS[baseKind]` مقيّدة بـ `fields` المضبوطة؛ وشاشة تهيئة الأنواع فيها الآن اختيار «محرّك التصحيح الأساسي».
+- **إصلاح نص:** رسائل التحقق في `correction-reasons.ts` كانت مشوّهة («التص Corinth») وأُعيدت إلى «التصحيح».
+- **الاختبار:** سيناريو تقني جديد: تهيئة نوع مخصّص `custom_fh` بـ `baseKind=identity`، حفظ طلب تصحيح به → `kind` محفوظ كما هو، `data.baseKind` مضبوط، وأثر مُسجّل؛ ونوع غير معروف يُرفض. **119 سيناريو تقني ناجح** (كان 113).
+- **التحقق:** tsc 0؛ build complete؛ correction modal contract 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 3756/0؛ storage PASS.
+- **محدودية:** الفحص البصري لنموذج النوع المخصّص (اختيار الحقول/المحرّك من الواجهة) لم يُجرَ في المتصفح؛ وما زال مفتوحًا: إدخال rejectionReason في الواجهة، وledger versioning الكامل. `finalClosure` false.
+
+---
+
+## 2026-12-08 — إكمال متبقيات المراحل 1–4 + فلترة الأعمدة + إرجاع بسبب مكتوب
+
+- **المرحلة 1 (effectiveAsOf):** حارس جديد في `resolveEffectiveAsOf`: تاريخ السريان لا يسبق `usageOpening.asOf` («تاريخ السريان يسبق الرصيد الافتتاحي — يتعارض مع سجل العدادات») + الترجمة الإنجليزية.
+- **المرحلة 2 (أعمدة الاستعلام):** `GET /api/operations` صار يفلتر الطلبات على الأعمدة الجديدة: `priority`, `classification`, `kind`, `effectiveFrom`, `effectiveTo`. الواجهة (تبويب طلبات التصحيح) فيها الآن قائمتا تصفية (الأولوية/التصنيف) تجلبان القائمة من الخادم مع abort controller.
+- **المرحلة 3:** لا متبقٍّ وظيفي (رفع متعدد + استبدال + حذف إصدارات زائدة مكتمل).
+- **المرحلة 4:** تعميم `baseKind` مكتمل؛ وأُضيف **إدخال سبب الإرجاع في الواجهة** (input داخل شريط الإجراءات) بدل `window.prompt`، ويُرسل مع `action:'return'`، مع الحفاظ على شرط الصلاحية/الحالة.
+- **الاختبار:** سيناريو تقني جديد يتحقق من فلترة الأعمدة: `GET ?priority=normal&kind=custom_fh` يعيد طلب النوع المخصّص فقط. **120 سيناريو تقني ناجح**.
+- **التحقق:** tsc 0؛ build complete؛ correction modal contract 0.54.0 ناجح؛ operations 43/43؛ flight-posting 22/22؛ i18n 3760/0؛ check:consistency PASS؛ storage PASS (مرة ثانية — الأولى فشلت فقط في حذف مجلد temp على Windows: ENOTEMPTY بعد نجاح كل التأكيدات).
+- **قيود:** ledger versioning الكامل (نسخ تاريخية للعدادات) غير منفّذ؛ الفحص البصري للفلاتر/إدخال الإرجاع لم يُجرَ في المتصفح؛ `access.integration` يفشل عند بطاقة الطائرة كما قبل (قائم مسبقًا). `finalClosure` false.

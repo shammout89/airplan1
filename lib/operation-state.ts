@@ -15,6 +15,7 @@ export function resolveEffectiveAsOf(c:any,plane:any,kind:string,target:any,inpu
  if(/^\d{4}-\d{2}-\d{2}(T|$)/.test(es)){const t=Date.parse(es);if(!Number.isFinite(t))throw Error('تاريخ السريان غير صالح');effectiveAt=new Date(t).toISOString();}
  else{const f=(c?.flights||[]).find((x:any)=>x.aircraft_id===plane.id&&(x.id===es||x.reference===es||x.data?.reference===es));if(!f)throw Error('مرجع الرحلة للسريان غير موجود');effectiveAt=String(f.departure);}
  if(Date.parse(effectiveAt)>Date.now())throw Error('لا يمكن تطبيق تصحيح بتاريخ سريان مستقبلي');
+ if(plane?.data?.usageOpening?.asOf&&Date.parse(effectiveAt)<Date.parse(plane.data.usageOpening.asOf))throw Error('تاريخ السريان يسبق الرصيد الافتتاحي — يتعارض مع سجل العدادات');
  if(kind==='flight'&&target?.departure&&Date.parse(effectiveAt)>Date.parse(target.departure))throw Error('تاريخ السريان بعد الرحلة المصححة — يتعارض مع ترتيب السجل');
  impacts.push({effectiveAsOf:effectiveAt,message:`يُطبَّق التصحيح اعتبارًا من ${effectiveAt} وينعكس تراكميًا على الرحلات اللاحقة`});
  }
