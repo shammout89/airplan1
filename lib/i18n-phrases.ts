@@ -3442,4 +3442,6 @@ export const phraseBySource: Record<string,string> = {
   "كل التصنيفات": "All classifications",
   "الكشف كما في تاريخ": "Balances as of a date",
   "الكشف كما في {a}: FH {b} / FC {c}": "{a} balances: FH {b} / FC {c}",
+  "استكمال سجل نسخ العدادات": "Backfill counter versions",
+  "نسخة عداد {a}: {b} FH ({c})": "Counter version {a}: {b} FH ({c})",
 };

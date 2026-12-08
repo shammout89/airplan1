@@ -31,6 +31,20 @@ const fd=await req.formData();for(const f of fd.getAll('file')){if(f&&typeof f==
  const {integrationProof,...manualBody}=body;return Response.json(await postActualFlight(db,a,manualBody,now));
  }
  const old:any=body.id?await db.prepare('SELECT * FROM corrections WHERE id=? AND workspace_id=?').bind(body.id,a.scope).first():null;if(body.id&&!old)throw new AccessError('طلب التصحيح غير موجود',404);
+ if(body.action==='backfillCounterVersions'){// 0.58.0 — استكمال سجل نسخ العدادات للتصحيحات المعتمدة سابقًا
+ requirePermission(a,'configure');
+ const rows=(await db.prepare("SELECT id,data,kind,updated FROM corrections WHERE workspace_id=? AND state='approved' AND kind IN ('counters','flight')").bind(a.scope).all()).results as any[];
+ const existing=new Set(((await db.prepare('SELECT correction_id FROM counter_versions WHERE workspace_id=?').bind(a.scope).all()).results as any[]).map((r:any)=>String(r.correction_id)));
+ const now2=new Date().toISOString();const stmts:ReturnType<typeof db.prepare>[]=[];let inserted=0;
+ for(const r of rows){if(existing.has(String(r.id)))continue;let d:any;try{d=JSON.parse(r.data)}catch{continue}const b=d?.before||{},pr=d?.proposed||{},m=d?.meta||{};const aircraftId=String(d?.aircraftId||'');if(!aircraftId)continue;
+  const dh=r.kind==='flight'?(Number(pr.durationMinutes||0)-Number(b.durationMinutes||0))/60:(Number(pr.hours||0)-Number(b.hours||0));
+  const dc=r.kind==='flight'?Number(pr.cycles||0)-Number(b.cycles||0):Number(pr.cycles||0)-Number(b.cycles||0);
+  const eff=(m.effectiveAsOf&&Number.isFinite(Date.parse(m.effectiveAsOf)))?new Date(m.effectiveAsOf).toISOString():String(d.approvedAt||r.updated||now2);
+  const ah=r.kind==='counters'&&Number.isFinite(Number(pr.hours))?Number(pr.hours):null;const ac=r.kind==='counters'&&Number.isFinite(Number(pr.cycles))?Number(pr.cycles):null;
+  stmts.push(db.prepare('INSERT INTO counter_versions(id,workspace_id,aircraft_id,correction_id,effective_as_of,delta_hours,delta_cycles,hours_after,cycles_after,created) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(workspace_id,correction_id) DO NOTHING').bind(crypto.randomUUID(),a.scope,aircraftId,String(r.id),eff,Math.round(dh*1e6)/1e6,Math.round(dc*1e6)/1e6,ah,ac,now2));inserted++}
+ if(stmts.length)await db.batch(stmts);
+ return Response.json({ok:true,inserted});
+ }
  if(body.action==='saveCorrection'){
  requirePermission(a,'request_correction');if(old&&old.state!=='draft')throw new AccessError('طلب التصحيح مقفل للمراجعة أو معتمد');if(old&&body.etag!==old.etag)throw new AccessError('تغير طلب التصحيح',409);
  const kind=old?.kind||body.kind,targetId=old?.target_id||body.targetId;const kindCfg=old?null:await correctionKindConfig(db,a.scope,kind);const baseKind=kindCfg?.baseKind||kind;const plan=await correctionPlan(db,a.scope,baseKind,targetId,body.proposed,env.BUCKET,{effectiveAsOf:correctionEffectiveAsOf(body)});requireAircraftInScope(a,{id:plan.plane.id,...JSON.parse(plan.plane.raw)});const reason=String(body.reason||'').trim();let reference=String(body.reference||'').trim();let fileVersionId:string|null=null,fileMeta:{name:string;size:number;type:string;digest:string}|null=null;const corrMetaList:any[]=[];if(corrFiles.length){// كل التحققات قبل أي كتابة للملف أو السجل حتى لا يبقى كائن يتيم عند الرفض

@@ -52,5 +52,10 @@ export async function runTechnical({api,call,callMultipart,bucket,db,owner,revie
  assert(cvAny,'approved usage correction writes a counter version row');assert.equal(cvAny.effective_as_of,effDate,'counter version keeps the effective date');assert(Number(cvAny.delta_hours)>0,'counter version records the hours delta');count++;
  globalThis.__testHeaders=new Headers({'oai-authenticated-user-id':owner.id,'oai-authenticated-user-email':owner.email});
  const asOfRes=await api.operations(new Request('https://test.local/api/operations?counterAsOf='+encodeURIComponent(effDate)));const asOfBody=await asOfRes.json();assert(asOfBody.usageAsOf&&typeof asOfBody.usageAsOf[plane.id]?.hours==='number','counters are reconstructed as-of the requested date');assert(Array.isArray(asOfBody.counterVersions)&&asOfBody.counterVersions.length>0,'counter versions are exposed to the client');count++;
+ // 0.58.0 — backfill counter versions for corrections approved before versioning existed
+ await db.prepare('DELETE FROM counter_versions WHERE correction_id=?').bind(lc.id).run();
+ const bf=await test(owner,'operate',{action:'backfillCounterVersions'});assert(bf.ok&&bf.inserted>=1,'backfill reports the inserted rows');
+ const back=await db.prepare('SELECT * FROM counter_versions WHERE correction_id=?').bind(lc.id).first();assert(back,'backfill recreates the missing version row');assert.equal(back.effective_as_of,effDate,'backfill keeps the stored effective date');assert(Number(back.delta_hours)>0,'backfill derives the hours delta');
+ const bf2=await test(owner,'operate',{action:'backfillCounterVersions'});assert.equal(bf2.inserted,0,'backfill is idempotent');count++;
 console.log(`${count} technical requirement scenarios passed: source versions, independent approvals, aircraft/component scope, applicability, execution evidence, stale corrections, identity changes, revision gaps and the multipart supporting-document upload path (store, digest verification, same-row replacement).`);
 }
