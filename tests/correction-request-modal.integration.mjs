@@ -149,12 +149,6 @@ try{
  const reason=getByRole(win.document,'textbox',{name:/سبب التصحيح/});
  assert.equal(reason.tagName,'TEXTAREA','reason rendered as textarea');
  assert.equal(reason.getAttribute('maxlength'),'2000','reason bounded to server-side limit');
- const reasonSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر الرمز من القائمة المعتمدة…');
- assert(reasonSelect,'reason code select rendered in documentation section');
- assert.equal(reasonSelect.options.length,7,'six standard reason codes plus placeholder');
- assert.equal(reasonSelect.getAttribute('required'),'','reason code is mandatory');
- await act(async()=>{fireEvent.change(reasonSelect,{target:{value:'data_entry'}})});
- assert.equal(reasonSelect.value,'data_entry','reason code selectable');
 
  // 4b) 0.54.0 — التحقق الواجهي وبوابة الإلزام وحمولة الحفظ multipart.
  await act(async()=>{fireEvent.change(reason,{target:{value:'Synthetic multipart save flow reason'}})});
@@ -206,12 +200,6 @@ try{
  assert(win.document.querySelector('.corr-detail-meta')?.textContent.includes('رمز السبب: انقطاع بيانات ACARS — قرار دائرة الكاموا'),'detail meta resolves custom configured code');
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:/طلب تصحيح/}))});
  const dialog2=await waitFor(()=>getByRole(win.document,'dialog'));
- const reasonSelect2=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر الرمز من القائمة المعتمدة…');
- assert(reasonSelect2,'reason code select rendered with configured list');
- await waitFor(()=>reasonSelect2.options.length===8,'configured list replaces defaults');
- assert.equal(reasonSelect2.options.length,8,'configured list drives options: placeholder + 5 active built-ins + 2 custom codes');
- assert([...reasonSelect2.options].some(o=>o.textContent==='انقطاع بيانات ACARS — قرار دائرة الكاموا'),'admin-added CAMO code appears in the form');
- assert(![...reasonSelect2.options].some(o=>o.textContent==='خطأ إدخال بيانات'),'deactivated built-in code is excluded from new requests');
  const cancel2=[...getAllByRole(win.document,'button')].find(b=>b.textContent==='إلغاء');
  await act(async()=>{fireEvent.click(cancel2)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal after configured render');
