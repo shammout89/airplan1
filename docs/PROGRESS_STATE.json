@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T06:45:22Z",
+  "updatedAt": "2026-12-08T07:30:00Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -835,6 +835,21 @@
         "No real company data, no sign-off; finalClosure stays false."
       ],
       "nextAction": "Visual inspection + data entry point CLOSED for the aircraft input screen. Move on to testing the next settings tab (AircraftReferences / قواعد الصيانة).",
+      "finalOperationalAcceptance": "pending"
+    },
+    {
+      "order": 51,
+      "id": "rejected-state-alignment-0.69.x",
+      "title": "محاذاة حالة «مرفوض» مع الممارسة العالمية: حالة rejected مستقلة + reopen",
+      "status": "software_verified",
+      "currentRunVerified": true,
+      "evidence": "operations/programs/planning routes: return→rejected (reason>=5) + reopen→draft; UI: Operations/Programs/Planning; tests: access 944 checks, tsc 0, i18n 3801, correction modal pass, build complete.",
+      "testFiles": [
+        "tests/access.integration.mjs",
+        "tests/correction-request-modal.integration.mjs",
+        "tests/i18n-english.test.mjs"
+      ],
+      "at": "2026-12-08T07:30:00Z",
       "finalOperationalAcceptance": "pending"
     }
   ],

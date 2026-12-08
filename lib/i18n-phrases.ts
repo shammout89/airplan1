@@ -3477,4 +3477,8 @@ export const phraseBySource: Record<string,string> = {
   "يستبدل": "Supersedes",
   "استُبدل بـ": "Superseded by",
   "سلسلة الاستبدال": "Supersession chain",
+  "سبب الرفض (5 أحرف على الأقل)": "Rejection reason (at least 5 characters)",
+  "رفض الطلب": "Reject request",
+  "إعادة فتح الطلب للمسودة": "Reopen request as draft",
+  "الطلب مرفوض — أعد فتحه للمسودة لتعديله وإعادة إرساله.": "Request rejected — reopen as draft to edit and resubmit.",
 };

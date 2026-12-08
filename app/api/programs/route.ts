@@ -35,7 +35,9 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  if(!row)throw new AccessError('الإصدار غير موجود',404);if(body.etag!==row.etag)throw new AccessError('تغير الإصدار. حدّث الصفحة وأعد العملية',409);
  let state:string,submitted=row.submitted_by,reviewed=row.reviewed_by,approved=row.approved_by;
  if(body.action==='return'){
- requirePermission(a,'edit_program');const data=await programData(db,a.scope,row);for(const aid of data.aircraftIds||[])await requireAircraftIdInScope(a,aid);if(!['submitted','reviewed'].includes(row.state))throw new AccessError('لا يمكن إعادة هذا الإصدار للمسودة',409);state='draft';submitted=null;reviewed=null;approved=null;
+ requirePermission(a,'edit_program');const data=await programData(db,a.scope,row);for(const aid of data.aircraftIds||[])await requireAircraftIdInScope(a,aid);if(!['submitted','reviewed'].includes(row.state))throw new AccessError('لا يمكن رفض هذا الإصدار في حالته الحالية',409);const rejectionReason=String(body.rejectionReason||'').trim();if(rejectionReason.length<5||rejectionReason.length>2000)throw new AccessError('أدخل سبب الرفض (5 أحرف على الأقل)',400);state='rejected';submitted=null;reviewed=null;approved=null;
+ }else if(body.action==='reopen'){
+ requirePermission(a,'edit_program');if(row.state!=='rejected')throw new AccessError('لا يمكن إعادة فتح إصدار غير مرفوض',409);state='draft';submitted=null;reviewed=null;approved=null;
  }else{
  if(!['submit','review','approve'].includes(body.action))throw Error('إجراء غير صالح');
  const data=await programData(db,a.scope,row);normalizeProgram(data,aircraft.results.map((x:any)=>x.id));for(const aid of data.aircraftIds)await requireAircraftIdInScope(a,aid);await pinScheduleEvidence(db,env.BUCKET!,a.scope,data,true);

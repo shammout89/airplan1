@@ -2804,3 +2804,9 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الاختبار:** `tests/correction-request-modal.integration.mjs` (JSDOM حقيقي) أُضيف إليه: وجود لوحة التدقيق لكل حقل (11 تأكيدًا)، وغيابها لطلب قديم بلا `meta`. عقد النموذج المقفل 0.54.0 محفوظ كما هو (لم تُمس بنية النموذج أو الرفع أو الحمولة).
 - **التحقق:** tsc 0؛ correction modal contract ناجح؛ i18n 3797/0؛ operations 43/43؛ build complete.
 - **قيود:** لا فحص بصري في المتصفح للوحة الجديدة ولا فحص قارئ شاشة/تباين محسوب؛ لا اعتماد تشغيلي ببيانات حقيقية؛ الحالة «مرفوض» ما زالت ممثّلة بإعادة للمسودة مع سبب (قرار تصميمي). `finalClosure` false.
+
+## 0.69.x — حالة «مرفوض» مستقلة (محاذاة الممارسة العالمية)
+
+- **التنفيذ**: return → `rejected` (سبب إلزامي ≥5 أحرف) + `reopen` → مسودة في routes: operations (corrections)، programs، planning. تحديث UI (Operations/Programs/Planning) وإضافة `rejected` إلى labels. التدقيق (audit panel) يعرض سبب الرفض/الجهة/التاريخ.
+- **التحقق**: `npx tsc --noEmit` 0؛ `node tests/access.integration.mjs` 944 checks؛ `node tests/i18n-english.test.mjs` 3801/0؛ `node tests/correction-request-modal.integration.mjs` pass؛ `npm run build` complete.
+- **القيود**: فحص بصري/متصفح غير منفّذ؛ finalClosure يبقى false.

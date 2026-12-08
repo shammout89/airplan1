@@ -25,5 +25,5 @@ export function normalizeProgram(raw:any,aircraftIds:string[]):Program{
 export function applies(program:Program,task:Definition,aircraftId:string){return (!task.targetType)&&program.aircraftIds.includes(aircraftId)&&(task.allAircraft||task.aircraftIds.includes(aircraftId))}
 const departmentDateFormatter=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Amman',year:'numeric',month:'2-digit',day:'2-digit'});
 export function programToday(){return departmentDateFormatter.format(new Date())}
-export const programStateLabels:Record<string,string>={draft:'مسودة',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'معتمد داخليًا',superseded:'إصدار سابق'};
+export const programStateLabels:Record<string,string>={draft:'مسودة',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'معتمد داخليًا',superseded:'إصدار سابق',rejected:'مرفوض'};
 export function describeLimit(l:Limit){const values=[];if(l.hours!==null)values.push(`${l.hours} FH`);if(l.cycles!==null)values.push(`${l.cycles} FC`);if(l.calendar!==null)values.push(`${l.calendar} ${l.unit==='months'?'شهر':'يوم'}`);return values.join(' / ')||'مرة واحدة — دون تكرار'}

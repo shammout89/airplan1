@@ -1,7 +1,7 @@
 import {normalizeUnitProfile,overhaulLife} from './power-units';
 import {counter} from './recurrence';
 import {validDate,programToday} from './program';
-export const planningStateLabels:Record<string,string>={draft:'مسودة',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'معتمد داخليًا',active:'نشط',started:'قيد التنفيذ',completed:'مكتمل',cancelled:'ملغى',revoked:'مسحوب بتصريح معتمد'};
+export const planningStateLabels:Record<string,string>={draft:'مسودة',submitted:'بانتظار المراجعة',reviewed:'بانتظار الاعتماد',approved:'معتمد داخليًا',active:'نشط',started:'قيد التنفيذ',completed:'مكتمل',cancelled:'ملغى',revoked:'مسحوب بتصريح معتمد',rejected:'مرفوض'};
 export const resourceTypes:Record<string,string>={manpower:'أفراد',tool:'أداة',part:'قطع غيار للتخطيط',bay:'موقع / حظيرة'};
 export function shortText(v:any,label:string,max=200,required=true){if(typeof v!=='string'||v.trim().length>max||(required&&!v.trim()))throw Error('تحقق من '+label);return v.trim()}
 export function daysBetween(a:string,b:string){return Math.round((Date.parse(a+'T00:00:00Z')-Date.parse(b+'T00:00:00Z'))/86400000)}
