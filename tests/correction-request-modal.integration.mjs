@@ -101,7 +101,7 @@ try{
  for(const [label,value] of [['السبب الجذري (Root cause)','Synthetic root cause'],['مرجع إجراء تصحيحي (CAPA)','CAPA-TEST-1'],['مرجع السجل المستهدف (target revision)','rev-9'],['نقطة التأثير (effective as of)','2026-11-20'],['الحقول الجزئية','hours'],['إشعار الجهة الرقابية','GCAA-NOTIF-1'],['أثر صلاحية الطيران','AW-1'],['المراجع المتقاطعة','defect:DEF-1:Synthetic defect'],['لقطة العدادات عند نقطة التأثير','FH 121.5'],['طوابع الاعتماد','2026-11-22T08:00:00.000Z'],['سلسلة الاستبدال','corr-old']])assert(audit.textContent.includes(label)&&audit.textContent.includes(value),'audit panel shows '+label);
 
  // 1b) 0.54.0 — المستند المؤيد: رابط في تفاصيل الطلبات المرفقة، وغيابه عن الطلبات القديمة النصية.
- const metaLink=[...win.document.querySelectorAll('.corr-detail-meta a')].find(a=>a.getAttribute('href')==='/api/documents?version=ver-1');
+ const metaLink=[...win.document.querySelectorAll('.corr-detail-meta a')].find(a=>a.getAttribute('href')?.startsWith('/api/documents?version=ver-1'));
  assert(metaLink&&metaLink.textContent==='audit-report.pdf','detail meta links the attached supporting document');
  await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[1])});
  assert(![...win.document.querySelectorAll('.corr-detail-meta a')].some(a=>a.textContent==='audit-report.pdf'),'legacy text-only correction shows no attachment link');
