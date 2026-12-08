@@ -3446,4 +3446,7 @@ export const phraseBySource: Record<string,string> = {
   "نسخة عداد {a}: {b} FH ({c})": "Counter version {a}: {b} FH ({c})",
   "عدادات المكوّنات كما في {a}": "Component counters as of {a}",
   "{a} — TSN {b} / CSN {c}": "{a} — TSN {b} / CSN {c}",
+  "مطابقة العدادات": "Reconcile counters",
+  "مطابقة العدادات ({a})": "Counter reconciliation ({a})",
+  "{a}: مخزَّن FH {b} / FC {c} — مُعاد FH {d} / FC {e} — انحراف {f} / {g}": "{a}: stored FH {b} / FC {c} — rebuilt FH {d} / FC {e} — drift {f} / {g}",
 };
