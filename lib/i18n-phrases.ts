@@ -3449,4 +3449,5 @@ export const phraseBySource: Record<string,string> = {
   "مطابقة العدادات": "Reconcile counters",
   "مطابقة العدادات ({a})": "Counter reconciliation ({a})",
   "{a}: مخزَّن FH {b} / FC {c} — مُعاد FH {d} / FC {e} — انحراف {f} / {g}": "{a}: stored FH {b} / FC {c} — rebuilt FH {d} / FC {e} — drift {f} / {g}",
+  "تصدير سجل العدادات (CSV)": "Export counter ledger (CSV)",
 };
