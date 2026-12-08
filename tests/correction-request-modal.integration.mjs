@@ -115,9 +115,8 @@ try{
  assert(dialog.textContent.includes('نطاق التصحيح والسجل المستهدف'),'scope section heading');
  assert(dialog.textContent.includes('القيم المقترحة — تُقارن بالقيمة الحالية تلقائيًا'),'values section heading');
  assert(dialog.textContent.includes('التوثيق والسبب'),'documentation section heading');
- assert(dialog.textContent.includes('الطائرة المستهدفة'),'target context card');
- assert(dialog.textContent.includes('121.5 FH · 46 FC'),'current balance shown in target card');
- assert(dialog.textContent.includes('الحالي: 121.5'),'current value line under hours field');
+ // 0.70.x — السجل المستهدف لا يُختار تلقائياً؛ يجب على المستخدم اختياره صراحة
+ assert(!dialog.textContent.includes('الطائرة المستهدفة'),'no target auto-selected on open (target card absent until explicit selection)');
  assert(win.document.querySelector('.correction-modal'),'wide modal class applied');
 
  // 2b) 0.54.0 قفل المالك — حقل المستند المؤيد منطقة رفع حقيقية (استبدال كامل للنص/الربط).
@@ -130,11 +129,17 @@ try{
  assert(dialog.textContent.includes('اختر ملف المستند المؤيد (PDF/JPG/PNG، حد أقصى 10 ميجابايت)'),'drop zone label pinned');
  assert(dialog.textContent.includes('أو اسحب الملف وأفلته هنا'),'drag-and-drop hint pinned');
 
- // 3) Live delta chips while editing proposed values
+ // 3) Live delta chips while editing proposed values — select target explicitly first (no auto-pick)
+ const targetSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر السجل…');
+ assert(targetSelect,'target select rendered with empty placeholder');
+ await act(async()=>{fireEvent.change(targetSelect,{target:{value:'plane-1'}})});
+ await waitFor(()=>dialog.textContent.includes('الطائرة المستهدفة'),'target card appears after explicit selection');
+ assert(dialog.textContent.includes('121.5 FH · 46 FC'),'current balance shown in target card after selection');
  const spins=getAllByRole(win.document,'spinbutton');
  const hoursInput=spins.find(i=>String(i.value)==='121.5');
  const cyclesInput=spins.find(i=>String(i.value)==='46');
- assert(hoursInput&&cyclesInput,'proposed hours/cycles inputs prefilled with current values');
+ assert(hoursInput&&cyclesInput,'proposed hours/cycles inputs populated after target selection');
+ assert(dialog.textContent.includes('الحالي: 121.5'),'current value line under hours field after selection');
  await act(async()=>{fireEvent.change(hoursInput,{target:{value:'130'}})});
  await waitFor(()=>dialog.textContent.includes('+8.5 FH'),'live FH delta appears while typing');
  await act(async()=>{fireEvent.change(cyclesInput,{target:{value:'48'}})});
