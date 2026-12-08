@@ -119,15 +119,15 @@ try{
  assert(!dialog.textContent.includes('الطائرة المستهدفة'),'no target auto-selected on open (target card absent until explicit selection)');
  assert(win.document.querySelector('.correction-modal'),'wide modal class applied');
 
- // 2b) 0.54.0 قفل المالك — حقل المستند المؤيد منطقة رفع حقيقية (استبدال كامل للنص/الربط).
- const dropZone=dialog.querySelector('.cert-file-upload');assert(dropZone,'certificate-style drop zone present');
- const fileInput=dropZone.querySelector('input[type=file]');assert(fileInput,'file input present');const acc=fileInput.getAttribute('accept')||'';assert(acc.includes('.pdf')&&acc.includes('application/pdf')&&acc.includes('.png'),'accept pins PDF/JPG/PNG');
+ // 2b) 0.57.0 — حقل المستند المؤيد: dropdown نوع المستند + زر رفع (محاذاة نموذج إضافة طائرة) + قائمة ملفات مع نوع لكل ملف.
+ const evActions=dialog.querySelector('.aircraft-evidence-actions');assert(evActions,'evidence actions container present');
+ const fileInput=evActions.querySelector('input[type=file]');assert(fileInput,'file input present');const acc=fileInput.getAttribute('accept')||'';assert(acc.includes('.pdf')&&acc.includes('application/pdf')&&acc.includes('.png'),'accept pins PDF/JPG/PNG');
  assert.equal(fileInput.getAttribute('aria-label'),'المستند المؤيد للتصحيح','accessible name pinned');
+ const uploadBtn=[...dialog.querySelectorAll('button')].find(b=>b.textContent.includes('رفع مستند'));assert(uploadBtn,'upload button present');
+ const typeSelects=[...evActions.querySelectorAll('select')];assert(typeSelects.length>=1,'document-type select present');
  assert(!dialog.querySelector('.doc-ref-field'),'text/link field fully replaced');
  assert(![...dialog.querySelectorAll('button')].some(b=>b.textContent.includes('ربط')),'library link button removed');
  assert(!dialog.querySelector('input[placeholder*="اكتب مرجعاً"]'),'no free-text reference input');
- assert(dialog.textContent.includes('اختر ملف المستند المؤيد (PDF/JPG/PNG، حد أقصى 10 ميجابايت)'),'drop zone label pinned');
- assert(dialog.textContent.includes('أو اسحب الملف وأفلته هنا'),'drag-and-drop hint pinned');
 
  // 3) Live delta chips while editing proposed values — select target explicitly first (no auto-pick)
  const targetSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر السجل…');
@@ -162,7 +162,7 @@ try{
  await act(async()=>{Object.defineProperty(fileInput,'files',{value:[new File(['hello'],'note.txt',{type:'text/plain'})],configurable:true});fireEvent.change(fileInput)});
  assert(win.document.body.textContent.includes('نوع الملف غير مسموح'),'non-PDF/JPG/PNG rejected client-side');
  await act(async()=>{Object.defineProperty(fileInput,'files',{value:[new File(['%PDF-1.4 synthetic evidence'],'audit-report.pdf',{type:'application/pdf'})],configurable:true});fireEvent.change(fileInput)});
- assert(dialog.textContent.includes('الملف المختار: audit-report.pdf'),'chosen file name shown in the drop zone');
+ assert(dialog.textContent.includes('audit-report.pdf'),'chosen file name shown in the file list');
  await act(async()=>{fireEvent.click(submitBtn)});
  await waitFor(()=>{if(posts.length===prePosts)throw Error('multipart save not captured yet')});
  const mBody=posts[posts.length-1];assert(mBody instanceof FormData,'save posts multipart FormData');

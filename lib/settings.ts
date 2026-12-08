@@ -2,6 +2,7 @@ import {controlEntities} from './control-types';
 import {AccessError} from './permissions';
 import {baseFields,compare} from './flexibility';
 import {normalizeReasonList,normalizeCorrectionKindList} from './correction-reasons';
+import {normalizeCorrectionDocList} from './correction-documents';
 import {normalizeCertificateTypeList} from './certificate-types';
 import {normalizeIssuingAuthorityList} from './issuing-authorities';
 import {normalizeLessorList} from './lessors';
@@ -17,6 +18,7 @@ export function normalizeSetting(kind:string,code:string,raw:any,fields:any[],pr
  else if(kind==='connector'){if(!['operations','inventory'].includes(code)||!d.name?.trim()||String(d.name).length>120)throw Error('أدخل اسم النظام الخارجي');d.mode='file_exchange';d.status='not_connected';delete d.url;delete d.token;}
  else if(kind==='correction_reasons'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeReasonList(raw,prior);}
  else if(kind==='correction_kinds'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCorrectionKindList(raw,prior);}
+ else if(kind==='correction_document_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCorrectionDocList(raw,prior);}
  else if(kind==='certificate_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCertificateTypeList(raw,prior);}
  else if(kind==='issuing_authorities'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeIssuingAuthorityList(raw,prior);}
  else if(kind==='lessors'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeLessorList(raw,prior);}
