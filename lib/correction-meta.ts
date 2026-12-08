@@ -76,6 +76,21 @@ export interface CorrectionMeta {
   // 16. superseding chain
   supersedes: string;
   supersededBy: string;
+  // 17. SLA (0.70.x)
+  reviewDueAt: string;
+  approvedDueAt: string;
+  // 18. risk score (0.70.x)
+  riskScore: number;
+  riskLevel: string;
+  // 19. electronic seal (0.70.x)
+  electronicSeal: string;
+  sealAlgorithm: string;
+  sealedAt: string;
+  sealBy: string;
+  // 20. delegation (0.70.x)
+  delegateTo: string;
+  delegatedBy: string;
+  delegatedAt: string;
 }
 
 export const CORRECTION_PRIORITIES: CorrectionPriority[] = ['normal', 'high', 'critical'];
@@ -106,6 +121,17 @@ export function defaultCorrectionMeta(): CorrectionMeta {
     rejectionReason: '',
     supersedes: '',
     supersededBy: '',
+    reviewDueAt: '',
+    approvedDueAt: '',
+    riskScore: 0,
+    riskLevel: 'low',
+    electronicSeal: '',
+    sealAlgorithm: '',
+    sealedAt: '',
+    sealBy: '',
+    delegateTo: '',
+    delegatedBy: '',
+    delegatedAt: '',
   };
 }
 
@@ -167,5 +193,16 @@ export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
     rejectionReason: str(raw.rejectionReason).slice(0, 2000),
     supersedes: str(raw.supersedes),
     supersededBy: str(raw.supersededBy),
+    reviewDueAt: str(raw.reviewDueAt),
+    approvedDueAt: str(raw.approvedDueAt),
+    riskScore: typeof raw.riskScore === 'number' ? raw.riskScore : 0,
+    riskLevel: str(raw.riskLevel) || 'low',
+    electronicSeal: str(raw.electronicSeal),
+    sealAlgorithm: str(raw.sealAlgorithm),
+    sealedAt: str(raw.sealedAt),
+    sealBy: str(raw.sealBy),
+    delegateTo: str(raw.delegateTo),
+    delegatedBy: str(raw.delegatedBy),
+    delegatedAt: str(raw.delegatedAt),
   };
 }

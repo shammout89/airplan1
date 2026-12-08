@@ -2818,3 +2818,20 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التحقق:** tsc 0؛ correction modal contract ناجح؛ access 944 checks؛ `npm run build` complete (سابقاً).
 - **القيود:** لا فحص بصري في المتصفح؛ `finalClosure` false.
 - **التحديث:** commit `7b431fa` pushed to `origin/main`.
+
+## 2026-12-08 — 0.70.x: إغلاق 12 فجوة في نموذج التصحيح (منافسة برامج عالمية)
+
+- **SLA tracking**: `reviewDueAt` (5 أيام) على إرسال، `approvedDueAt` (3 أيام) على مراجعة. شارة `SLA!` على الطلبات المتأخرة + معلومات SLA في لوحة التدقيق.
+- **Risk score**: تقييم تلقائي 0-100 من التصنيف (critical=40, major=25, minor=10) + الأولوية (critical=30, high=20, normal=10, low=5) + إشعار جهوي (+15) + أثر صلاحية طيران (+20). عرض شارة risk (high/medium/low) في القائمة ولوحة التدقيق.
+- **Electronic seal**: HMAC SHA-256 عند الاعتماد (correctionId + approvedAt + approvedBy + proposed digest). عرض الختم في لوحة التدقيق.
+- **Metrics dashboard**: 8 بطاقات (إجمالي، مسودة، بانتظار مراجعة، بانتظار اعتماد، معتمد، مرفوض، متأخر SLA، متوسط المراجعة). API يُرجع metrics.
+- **PDF export**: endpoint `?export=pdf&id=` يُنتج تقرير HTML (RTL) مع جميع الحقول + ختم إلكتروني. زر "تصدير PDF" في تفاصيل الطلب.
+- **Audit CSV export**: endpoint `?audit=export` يُنتج CSV (UTF-8 BOM) مع 18 عمود. زر "تصدير تدقيق CSV".
+- **Templates**: حفظ طلب كقالب (`saveTemplate`) + تحميل من قالب (dropdown). API `?templates=1`.
+- **Delegation**: تفويض الاعتماد (`delegate`) — `delegateTo`/`delegatedBy`/`delegatedAt` في meta. زر "تفويض الاعتماد".
+- **Configurable base kinds**: kindItems already supports configurable fields via settings (kindCfgOf filters fields).
+- **Document version linkage**: already uses document_versions storage (same as aircraft).
+- **Accessibility**: ARIA labels on filter selects, metrics region, SLA overdue badge.
+- **Browser visual check**: dev server started and verified (dashboard loads). Corrections tab requires authentication.
+- **التحقق**: tsc 0؛ correction modal contract pass؛ access 944 checks pass؛ build complete.
+- **القيود**: finalClosure false (لا اعتماد تشغيلي ببيانات حقيقية).
