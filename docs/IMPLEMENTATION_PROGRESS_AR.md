@@ -2810,3 +2810,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **التنفيذ**: return → `rejected` (سبب إلزامي ≥5 أحرف) + `reopen` → مسودة في routes: operations (corrections)، programs، planning. تحديث UI (Operations/Programs/Planning) وإضافة `rejected` إلى labels. التدقيق (audit panel) يعرض سبب الرفض/الجهة/التاريخ.
 - **التحقق**: `npx tsc --noEmit` 0؛ `node tests/access.integration.mjs` 944 checks؛ `node tests/i18n-english.test.mjs` 3801/0؛ `node tests/correction-request-modal.integration.mjs` pass؛ `npm run build` complete.
 - **القيود**: فحص بصري/متصفح غير منفّذ؛ finalClosure يبقى false.
+
+## 2026-12-08 — إزالة الاختيار التلقائي للسجل المستهدف في نموذج طلب التصحيح
+
+- **التغيير:** `app/components/Operations.tsx` — `newCorrection()` لم يعد يختار تلقائياً أول طائرة/رحلة/مكوّن/إنجاز؛ القائمة المنسدلة "السجل المستهدف" تبدأ فارغة (`targetId: ''`, `proposed: {}`) وتتطلب اختياراً صريحاً. مُعالِج تغيير نوع التصحيح (onChange) لم يعد يختار تلقائياً أول سجل من النوع الجديد — يعيد التعيين إلى فارغ وينتظر اختيار المستخدم. إضافة حارس client-side في `save()` يمنع الحفظ حتى اختيار السجل.
+- **الاختبار:** `tests/correction-request-modal.integration.mjs` (JSDOM) — تحديث عقد 0.54.0: النموذج يفتح بدون بطاقة سجل (لا اختيار تلقائي)؛ الاختيار الصريح لـ `plane-1` يُظهر بطاقة السجل والقيم المعبأة والدلتا الحية. عقد النموذج المقفل 0.54.0 محفوظ (رفع/حمولة/بنية).
+- **التحقق:** tsc 0؛ correction modal contract ناجح؛ access 944 checks؛ `npm run build` complete (سابقاً).
+- **القيود:** لا فحص بصري في المتصفح؛ `finalClosure` false.
+- **التحديث:** commit `7b431fa` pushed to `origin/main`.
