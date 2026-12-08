@@ -1,6 +1,6 @@
 // Controlled catalogue values for existing synthetic scenarios. Never used by application code.
 import {randomUUID} from 'node:crypto';
-const types=[['manufacturer','manufacturer',null],['family','family','manufacturer'],['variant','model','family'],['country','registrationCountry',null],['authority','authority','country']];
+const types=[['manufacturer','manufacturer',null],['family','family','manufacturer'],['variant','model','family'],['country','registrationCountry',null],['authority','authority','country'],['maintenanceBase','maintenanceBase',null]];
 const key=s=>String(s||'').normalize('NFKC').trim().replace(/\s+/g,' ').toLocaleUpperCase('en-US');
 export async function fixtureAircraft(db,scope,raw){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))return raw;const d={...raw};if(!d.manufacturer&&!d.model&&!d.registrationCountry)return d;

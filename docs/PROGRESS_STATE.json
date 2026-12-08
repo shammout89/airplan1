@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T06:02:54Z",
+  "updatedAt": "2026-12-08T06:26:48Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3538,6 +3538,15 @@
       "delivered": "Added a new aircraft reference type \"maintenanceBase\" (����� �������) following the AMOS/TRAX master-data pattern. lib/aircraft-reference-types.ts gained the Eintrag with parent:null and permission manage_aircraft_maintenance_bases, marked optional (required:false). app/components/AircraftFields.tsx converted maintenanceBase from a free-text input to a searchable dropdown (select) and added it to identityKeys. lib/settings-navigation.ts updated the catalog card description. Permission auto-added via referencePermissions. referenceSnapshotIssues and validateReferenceSnapshot skip optional unset types so existing aircraft without maintenanceBase do not fail backup/activation. Tests updated: settings-ui 5->6 comboboxes, admin/owner permissions include the new permission.",
       "notPerformed": "No browser/visual check; DOM/simulation + tsc/build only. No migration of legacy free-text values (they remain in records/R2/backups). finalClosure stays false.",
       "nextAction": "No outstanding work; wait for the next user request."
+    },
+    {
+      "id": "correction-target-backup-validation-0.69.x-2026-12-08",
+      "status": "software_verified",
+      "at": "2026-12-08T06:26:48.856Z",
+      "evidence": "node tests/access.integration.mjs reached the end for the first time: 123 extension + 145 technical + aircraft card + 935 API checks, exit 0; npx tsc --noEmit exit 0; npm run build exit 0; npm run check:consistency exit 0; node tests/operations.test.mjs 43/43; node selfhost/full-backup.test.mjs 35/35.",
+      "delivered": "Step 11 fixed the two long-standing blockers in tests/access.integration.mjs. (1) The synthetic reference fixture (tests/reference-fixture.mjs) now seeds the sixth aircraft reference type maintenanceBase, so an aircraft card carrying a maintenance base can be activated by the fixture like the other five lists. (2) lib/backup-format.ts validated every correction target with only counters/flight/completion sets, so approved component corrections (independent_counters and configuration) and custom configured kinds failed a create-backup with \"مرجع مفقود: هدف التصحيح\"; it now maps each correction to its target set through its engine (data.baseKind or the built-in kind) — aircraft, component planning item, flight or completion — and rejects an unknown engine explicitly.",
+      "notPerformed": "No browser/visual check was run for this change; verification is the full API/backup test suites plus tsc, build and consistency. The reported restore/backup failure was reproduced only through the integration suite, not against a production instance. finalClosure stays false.",
+      "nextAction": "No outstanding work for step 11; wait for the next user request."
     }
   ],
   "lastRecovery": {
