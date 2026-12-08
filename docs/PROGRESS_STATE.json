@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T14:48:39Z",
+  "updatedAt": "2026-12-08T18:13:03.802801+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3595,6 +3595,15 @@
       "delivered": "Improved the 'Match Counters' (Ù…Ø·Ø§Ø¨Ù‚Ø© Ø§Ù„Ø¹Ø¯Ø§Ø¯Ø§Øª) button result in Operations.tsx usage mode: replaced small <small> text lines with a full table (aircraft, stored FH/FC, rebuilt FH/FC, drift FH/FC, versions, status badge), color-coded rows (red for drift, green for match), status badges (Ø§Ù†Ø­Ø±Ø§Ù/Ù…Ø·Ø§Ø¨Ù‚), prominent warning/success message, close button, and Scale icon on trigger button. Removed unused AlertTriangle import.",
       "notPerformed": "No automated UI test for the reconcile panel; verification is tsc + production build + browser snapshot.",
       "nextAction": "No further action required."
+    },
+    {
+      "id": "correction-workflow-approval-buttons-inline-refresh-0.69.x-2026-12-08",
+      "status": "software_verified",
+      "at": "2026-12-08T18:13:03.802801+00:00",
+      "evidence": "npx tsc --noEmit exit 0; node tests/correction-request-modal.integration.mjs passed; browser preview (127.0.0.1:5173) confirmed dynamic approval buttons (two_person shows 'ÇÚÊãÇÏ æÊØÈíÞ' on submitted) and attachment link with &disp=inline; git push main -> origin/main (commits 92b1815, 089080b).",
+      "delivered": "Fixed correction approval workflow in Operations.tsx + operations/route.ts: (1) detail-view buttons now depend on kindApproval(active.kind) + priority='critical' — two_person: submit->approve (combined)+reject+delegate; three_person: submit->review->approve+reject (was always showing review button -> 409 in two_person); (2) backend approve path sets reviewedAt/reviewedBy when not already set for two_person consistency; (3) attachment links use disp=inline so PDF/images open directly without download-then-open; (4) after any workflow action the corrections list is re-fetched via corrRefresh so detail state updates without manual screen refresh. Integration test matcher updated to startsWith.",
+      "notPerformed": "End-to-end multi-account approval (owner->reviewer->approver) not executed in dev (single mock user seedy); must be validated on user's machine with independent accounts. No browser pixel/contrast audit.",
+      "nextAction": "User validates approval flow on their machine with gm@ruminsurance.com / gm@dimasqa.com and a reviewer account; then continue i18n lib/API groups."
     }
   ],
   "lastRecovery": {

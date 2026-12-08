@@ -2885,3 +2885,30 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `npm run build` → ناجح
 - متصفح (preview): اللوحة الجديدة تُعرض بشكل صحيح مع الترميز اللوني والجدول
 - Commit: 50f8928 — pushed to origin/main
+
+## إصلاح سير العمل — طلب التصحيح (Approval buttons + inline attachments + auto-refresh) — 2026-12-08
+
+### المشكلة
+في نموذج الموافقة (two_person vs three_person) لطلب التصحيح، كانت أزرار التفاصيل ثابتة (إرسال → تأكيد مراجعة → اعتماد) بغض النظر عن `approvalLevel`، ففي وضع شخصين (two_person) كان زر «تأكيد المراجعة» يُرسل `review` ويُرفض بـ 409 («هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة»)، ولم يظهر زر «اعتماد» للموافق. Additionally، viewing attachments required download-then-open, and state did not refresh after approve without manual screen reload.
+
+### الإصلاح (`app/components/Operations.tsx` + `app/api/operations/route.ts`)
+- **أزرار ديناميكية** (detail view): `twoPerson = priority !== 'critical' && kindApproval(active.kind) === 'two_person'`
+  - two_person: draft → «إرسال للمراجعة» (submit) → submitted → «اعتماد وتطبيق التصحيح» (approve, combined) + reject + delegate
+  - three_person: draft → «إرسال للمراجعة» (submit) → submitted → «تأكيد المراجعة» (review) → reviewed → «اعتماد وتطبيق» (approve) + reject
+  - `priority='critical'` forces three_person (matches backend)
+- **Backend** (`route.ts` approve path): set `reviewedAt`/`reviewedBy` when not already set (two_person consistency, doesn't overwrite three_person's separate review timestamp)
+- **Attachments inline**: links now use `&disp=inline` (matches AircraftFields pattern) so PDF/images open directly in browser
+- **Auto-refresh**: added `corrRefresh` state incremented in `request()` after `onChanged()`; included in corrections `useEffect` deps → re-fetch → detail state updates without manual reload
+
+### التحقق
+- `npx tsc --noEmit` → 0 أخطاء
+- `node tests/correction-request-modal.integration.mjs` → pass (matcher updated to `startsWith` for inline disp)
+- Browser preview (127.0.0.1:5173): two_person submitted shows «اعتماد وتطبيق التصحيح» + «رفض الطلب» + «تفويض الاعتماد»; attachment link shows `&disp=inline`; no console errors; HMR loaded
+- Commits pushed: `92b1815` (approval buttons), `089080b` (inline + auto-refresh) → origin/main
+
+### الحدود
+- End-to-end multi-account approval (owner → reviewer → approver) not executed in dev (single mock user `seedy`); backend independence check blocks self-approval. Must be validated on user's machine with independent accounts (gm@ruminsurance.com / gm@dimasqa.com + reviewer).
+- No browser pixel/contrast audit; no screen-reader check.
+
+### الخطوة التالية
+المستخدم يتحقق من سير الموافقة على جهازه مع حسابات مستقلة؛ ثم متابعة i18n lib/API groups (lib/fleet-compliance.ts labels + error messages, then lease*, backup-format).
