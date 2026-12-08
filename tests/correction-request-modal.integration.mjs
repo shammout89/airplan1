@@ -145,13 +145,15 @@ try{
  await act(async()=>{fireEvent.change(cyclesInput,{target:{value:'48'}})});
  await waitFor(()=>dialog.textContent.includes('+2 FC'),'live FC delta appears while typing');
 
- // 4) Reason field is a bounded textarea, structured reason code select is mandatory
- const reason=getByRole(win.document,'textbox',{name:/سبب التصحيح/});
- assert.equal(reason.tagName,'TEXTAREA','reason rendered as textarea');
- assert.equal(reason.getAttribute('maxlength'),'2000','reason bounded to server-side limit');
+ // 4) Reason is a dropdown synchronized with the correction kind (reason code), mandatory
+ const reasonSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر الرمز من القائمة المعتمدة…');
+ assert(reasonSelect,'reason code select rendered in documentation section');
+ assert.equal(reasonSelect.getAttribute('required'),'','reason code is mandatory');
+ await act(async()=>{fireEvent.change(reasonSelect,{target:{value:'data_entry'}})});
+ assert.equal(reasonSelect.value,'data_entry','reason code selectable');
 
  // 4b) 0.54.0 — التحقق الواجهي وبوابة الإلزام وحمولة الحفظ multipart.
- await act(async()=>{fireEvent.change(reason,{target:{value:'Synthetic multipart save flow reason'}})});
+ await act(async()=>{fireEvent.change(reasonSelect,{target:{value:'data_entry'}})});
  const submitBtn=[...dialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');assert(submitBtn,'primary save button inside the modal footer');
  const prePosts=posts.length;
  await act(async()=>{fireEvent.click(submitBtn)});
@@ -167,7 +169,8 @@ try{
  assert.equal(mBody.get('action'),'saveCorrection','action flag in multipart body');
  assert.equal(mBody.get('kind'),'counters','kind carried');
  assert.equal(mBody.get('targetId'),'plane-1','targetId carried');
- assert(String(mBody.get('reason')).includes('Synthetic multipart'),'reason carried');
+ assert.equal(mBody.get('reasonCode'),'data_entry','reason code carried');
+ assert(String(mBody.get('reason')).includes('خطأ إدخال بيانات'),'reason carried');
  assert(mBody.get('file')&&mBody.get('file').name==='audit-report.pdf','supporting document attached to the multipart body');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('modal still open')},'modal closes after multipart save');
 
@@ -204,7 +207,7 @@ try{
  await act(async()=>{fireEvent.click(cancel2)});
  assert.equal(queryByRole(win.document,'dialog'),null,'cancel closes modal after configured render');
 
- console.log('Correction request modal contract checks passed (owner-locked 0.54.0): approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason code select, live current/proposed deltas, bounded reason textarea, cancel closes, admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution), mandatory supporting-document UPLOAD drop zone with no text/link field, client-side type rejection and mandatory-attachment gate, multipart save payload with the attached file, and the detail-meta attachment link absent on legacy text-only requests, and the full metadata audit panel (root cause, CAPA, target revision, effectivity point, partial fields, regulatory notification, airworthiness impact, cross-references, counter snapshot, approval timestamps, supersession chain).');
+ console.log('Correction request modal contract checks passed (owner-locked 0.54.0): approval path stepper, delta chips in compare table, structured reason code badge with legacy fallback, detail meta reason code, sectioned request modal with mandatory reason select synchronized with correction kind, live current/proposed deltas, cancel closes, admin-managed configured code list synchronization (custom CAMO codes in, deactivated codes out, custom label resolution), mandatory supporting-document UPLOAD drop zone with no text/link field, client-side type rejection and mandatory-attachment gate, multipart save payload with the attached file, and the detail-meta attachment link absent on legacy text-only requests, and the full metadata audit panel (root cause, CAPA, target revision, effectivity point, partial fields, regulatory notification, airworthiness impact, cross-references, counter snapshot, approval timestamps, supersession chain).');
 }finally{
  await act(async()=>root.unmount());
  win.close();
