@@ -337,6 +337,14 @@ try{
  ok(compDialog.querySelector('.doc-ref-field'),'compliance modal keeps the shared text/link field');
  ok(compDialog.textContent.includes('مرجع الامتثال'),'compliance reference label intact');
  ok([...compDialog.querySelectorAll('button')].some(b=>b.textContent.includes('ربط')),'compliance library link button intact');
+ // applicability justification gate: not-applicable without reason is blocked client-side
+ await act(async()=>{fireEvent.click(getByLabelText(win.document,'تفاصيل الامتثال SYN-AD-DOC للطائرة JY-TEST'))});
+ const appDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ const appSelect=getByLabelText(appDialog,/قرار الانطباق/);
+ await act(async()=>{fireEvent.change(appSelect,{target:{value:'not_applicable'}})});
+ await act(async()=>{fireEvent.click(getByRole(appDialog,'button',{name:'حفظ حالة الامتثال'}))});
+ ok(appDialog.textContent.includes('مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»'),'not-applicable without justification is blocked');
+ await act(async()=>{fireEvent.keyDown(win.window,{key:'Escape'})});
  ok(![...compDialog.querySelectorAll('label')].some(l=>l.textContent.includes('ساعات الطائرة عند الامتثال')&&l.querySelector('.required-mark')),'no mandatory star on readings for non-hourly directives');
  await act(async()=>{fireEvent.keyDown(win.window,{key:'Escape'})});
  ok(queryByRole(win.document,'dialog')===null,'escape closes the compliance dialog');
