@@ -2912,3 +2912,142 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 
 ### الخطوة التالية
 المستخدم يتحقق من سير الموافقة على جهازه مع حسابات مستقلة؛ ثم متابعة i18n lib/API groups (lib/fleet-compliance.ts labels + error messages, then lease*, backup-format).
+
+---
+
+## 2026-12-09 — إغلاق شاشة سياسة الاعتماد للإعادة بناء (0.69.x)
+
+- **الطلب:** إغلاق جميع شاشات البرنامج except شاشة سياسة الاعتماد، حذف كود سياسة الاعتماد بالكامل، ثم إعادة بنائه. المستخدم اختار "Delete code" (الكود) و"Delete all approval-related code everywhere".
+- **ما نُفِّذ:**
+  - حُذف `app/components/TaskApprovalPolicy.tsx` (كود الشاشة القديم).
+  - أُزيل dynamic import والعرض في `app/page.tsx`؛ استُبدل بعنصر نائب "قيد إعادة البناء".
+  - أُخفيت أقسام التنقل (nav) except "الإعدادات"؛ افتراضيًا تُفتح الإعدادات → سياسة الاعتماد.
+  - **أُبقي** `lib/approval-policy.ts` ومسار `/api/task-approval-policy` وتدفقات الاعتماد (مهمة/برنامج/تصحيح) لأن حذفها يكسر التطبيق وتدفقات الاعتماد الحالية. يُعاد البناء لاحقًا.
+- **الأدلة:** `npx tsc --noEmit` نظيف (0 errors)؛ `npm run build` ناجح. فرع أمان: `backup-before-approval-rebuild`.
+- **الحدود:** البناء الجديد (N-level, delegation, notifications, audit export, analytics) لم يُنفَّذ بعد. "إغلاق الشاشات" نُفِّذ بإخفاء التنقل (reversible)، وليس حذف كود الشاشات (لتجنب كسر التطبيق).
+- **التالي:** awaiting user spec for new approval screen (modules dropdown, approvers multi-select, reorder arrows, notifications start-to-end).
+
+---
+
+## 2026-12-09 — إعادة بناء شاشة سياسة الاعتماد (Phase 1: شاشة + تخزين) (0.69.x)
+
+- **ما نُفِّذ:**
+  - أُعيد إنشاء `app/components/TaskApprovalPolicy.tsx` (شاشة موحدة).
+  - قائمة منسدلة للموديولات (task, program, correction, execution, package, component, movement, document, material, stock_move, technical_revision, applicability, technical_execution, unit_*, deferral*, defect_extension, rectification, + controlEntities).
+  - اختيار متعدد للمستخدمين (approvers) من `/api/team` مع أسهم ↑/↓ لإعادة الترتيب + إزالة.
+  - mode (two_person/three_person)، requireDocument، procedureReference، changeReason.
+  - حفظ عبر `/api/settings` (kind=approval, code=module) أو `/api/task-approval-policy` (task).
+  - `lib/settings.ts`: normalizeSetting يقبل `approvers: string[]` (ordered user IDs).
+- **الأدلة:** `npx tsc --noEmit` نظيف؛ `npm run build` ناجح؛ dev server 200.
+- **الحدود:** الإشعارات (start-to-end) لم تُربط بعد. N-level/quorum/delegation/audit export/analytics لم تُنفَّذ. Engine (state machine) لا يزال 2/3-person. 
+- **التالي:** ربط الإشعارات (notification_job لكل approver عند الحفظ)، ثم N-level engine.
+
+---
+
+## 2026-12-09 — سياسة اعتماد الموديول + المعتمدون بالترتيب + الإشعارات (0.69.x)
+
+- **الطلب:** «اكمل التنفيذ» بعد مراجعة شاشة سياسة الاعتماد.
+- **المشكلة المكتشفة:** إعادة البناء غير المُودعة كانت قد استبدلت محرر السياسة الكامل (المهام/البرامج) بشاشة مبسطة، فأسقطت وظائف قائمة وكسرت 3 اختبارات انحدار: `program-approval-policy` و`role-matrix` و`task-approval-ui`. كما أن `tests/i18n-english.test.mjs` كان يفشل على 33 عبارة عربية غير مترجمة في `Configuration.tsx` و`Operations.tsx`.
+- **ما نُفِّذ:**
+  - استُعيد محرر سياسة المهام والبرامج الكامل (أوضاع إداري/فني، أدوار المراجعة والاعتماد، إلزام المستند، مرجع الإجراء، سبب التغيير، تأكيد مسار الشخصين، سجل الإصدارات، عرض فقط لغير المالك، `aria-readonly`).
+  - أُضيفت لوحة «سياسة اعتماد الموديول»: قائمة منسدلة للموديولات، اختيار متعدد للمستخدمين المعتمدين، أسهم ↑/↓ لإعادة الترتيب، إزالة، إلزام مستند، مرجع إجراء، وسبب تغيير.
+  - الحفظ عبر `/api/settings` (kind=approval). `normalizeSetting` يحفظ `approvers` كمصفوفة معرّفات مرتبة.
+  - عند الحفظ يُنشئ مسار الإعدادات: `alert_incident` واحد + `notification_job` (queued) لكل معتمد. إعادة الترتيب تُحفظ وتُنشئ دورة إشعار جديدة.
+  - أُضيفت الترجمات الإنجليزية للوحة الجديدة وللـ33 عبارة الخاصة بالتصحيح.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0 أخطاء؛ `npm run build` → Build complete؛ `program-approval-policy` 23؛ `role-matrix` 93؛ `task-approval-ui` 72؛ `task-approval-policy` 204؛ `settings-ui` 59؛ `reason-code-settings` 24؛ `correction-request-modal` pass؛ `correction-new-features` 35؛ `i18n-english` 3850 سلسلة 0 فشل؛ `approval-policy-module` 11 (اختبار جديد).
+- **الحدود:** لم يُنفَّذ تسليم بريد فعلي (SMTP) ولا فحص بصري؛ محرك الاعتماد لا يزال 2/3-person بالأدوار، وقائمة المعتمدين المرتبة لا تحكم آلة الحالة بعد (N-level engine).
+- **التالي:** تنفيذ N-level: تسلسل الاعتماد حسب ترتيب المعتمدين وإشعار كل خطوة، ثم فحص متعدد الحسابات في المتصفح.
+
+---
+
+## 2026-12-09 — قائمة المعتمدين المرتبة تحكم سير الاعتماد + إشعار كل خطوة (0.69.x)
+
+- **الطلب:** «Make the ordered approver list actually control the workflow: the next approver in the list must act before the request advances, and each step should notify the next person.»
+- **ما نُفِّذ:**
+  - `lib/approval-policy.ts`: دالة `orderedApproverGate` تحسب المعتمد التالي من الحالة و`reviewed_by` وترفض أي مستخدم آخر (403). `policyGate` يجمّد القائمة عند الإرسال ويعيد هدف الإشعار التالي. `approvalStepWrite` يكتب تنبيهًا واحدًا لكل طلب، ومهمة إشعار واحدة للمعتمد التالي، ويلغي مهمة الخطوة السابقة، ويغلق التنبيه عند الاعتماد النهائي.
+  - `lib/permissions.ts`: `workflowTransition` يقبل قائمة المعتمدين: معتمد واحد يعتمد في خطوة؛ أكثر من واحد يراجع كل منهم بالترتيب ثم يعتمد الأخير (submitted → reviewed → approved)، مع فحص الاستقلال.
+  - رُبط المحرك في: programs، planning، execution، corrections، assemblies، control، defects، documents، inventory، schedule-variations، technical، units، etl.
+  - `lib/notifications.ts`: تنبيهات `approval-step:` تبقى نشطة أثناء الطلب.
+  - تحديث نص لوحة الموديول ليشرح التسلسل.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `approval-policy-ordered` 26 (اختبار جديد)؛ `program-approval-policy` 23؛ `planning.test` 89؛ `access.integration` 944؛ `correction-new-features` 35؛ `i18n-english` 3850/0؛ `approval-policy-module` 11؛ `role-matrix` 93؛ `task-approval-ui` 72؛ `task-approval-policy` 204؛ `assemblies` 108؛ `quality` 73؛ `correction-request-modal` pass.
+- **الحدود:** لم يُختبر تسليم البريد الفعلي (SMTP) ولا فحص متعدد الحسابات في المتصفح. سياسة المهام تحتفظ بمسارها المستقل. ما زال المستخدم يحتاج صلاحية submit/review/approve للتنفيذ.
+- **التالي:** فحص متعدد الحسابات في المتصفح (المالك يختار المعتمدين، الإرسال، ثم كل معتمد بدوره) والتحقق من تسليم المهام عبر عامل البريد.
+
+### 2026-12-09 — سجل توقيع كل خطوة وعرض الإشعارات على شاشة السياسة
+
+- **سجل التوقيع:** كل إرسال أو مراجعة أو اعتماد يضيف `{userId, action, at}` إلى بيانات ربط الاعتماد المجمّدة (`approval_bindings`) باستخدام `json_set`/`json_insert` مع حارس بصمة السجل. صار المسار المرتب كاملًا موثقًا، لا آخر مراجع فقط.
+- **عرض الإشعارات:** شاشة السياسة تعرض آخر مهام إشعار لموديول مختار، بحالات عربية/إنجليزية واضحة، وتتحدث بعد كل حفظ. تعرض أيضًا تنبيهًا أن غياب المعتمدين يعني المسار الافتراضي بالأدوار.
+- **الأدلة:** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `approval-policy-ordered` 31 (يشمل سجل التوقيع)؛ `approval-policy-module` 11؛ `role-matrix` 93؛ `task-approval-ui` 72؛ `task-approval-policy` 204؛ `i18n-english` 3854/0؛ `PROGRESS_STATE.json` يُحلّل.
+- **الحدود:** لا فحص متعدد الحسابات في المتصفح ولا تسليم SMTP فعلي. الشاشات الأخرى ما زالت مخفية.
+
+---
+
+## 2026-12-09 — إعادة بناء شاشة سياسة الاعتماد من الصفر + مركز إشعارات لكل مستخدم (0.69.x)
+
+- **الطلب:** حذف كل ما بُني في شاشة سياسة الاعتماد، وإعادة بنائها بالطريقة الجديدة فقط: قائمة منسدلة لكل الموديولات والإجراءات، قائمة يختار منها مدير النظام أي مستخدم، أسهم للترتيب، مع تفعيل مركز إشعارات (جرس + قائمة + غير مقروء) لكل حركة تتطلب تدخل المستخدم.
+- **ما نُفِّذ:**
+  - حُذف محتوى الشاشة القديم بالكامل: محرر المهام، محرر البرامج، صناديق الأدوار، مرجع الإجراء، سبب التغيير، سجل الإصدارات، ولوحة الموديول السابقة.
+  - `TaskApprovalPolicy.tsx` الجديد: قائمة موديول واحدة بأسماء عربية واضحة، قائمة معتمدين مرتبة تعرض كل المستخدمين النشطين، أسهم ↑/↓، إزالة، وزر حفظ واحد. لا يوجد فلتر أدوار.
+  - `lib/approval-labels.ts` لأسماء الموديولات والإجراءات.
+  - الحفظ عبر `/api/settings` (kind=approval) مع `approvers` مرتبة.
+  - السماح للمستخدم المسمى في القائمة بالتنفيذ حتى لو لم يملك صلاحية الدور، مع إبقاء فحص الاستقلال.
+  - مركز إشعارات: جرس في الرأس، عدّاد غير مقروء، قائمة، وتحديد الكل كمقروء. كل خطوة اعتماد تكتب `user_notification` في نفس دفعة قاعدة البيانات، وتُغلق خطوة السابق، وتُحفظ حالة القراءة في `notification_read`.
+  - الجرس يعرض أيضًا الإجراءات التي تحتاج المستخدم من البيانات المحمّلة.
+- **الأدلة:** `npx tsc --noEmit` 0؛ `npm run build` Build complete؛ `approval-policy-ordered` 35؛ `approval-policy-module` 11؛ `role-matrix` 88؛ `task-approval-ui` 68؛ `program-approval-policy` 20؛ `task-approval-policy` 204؛ `i18n-english` 3835 سلسلة 0 فشل. المتصفح: الصفحة 200، الشاشة الجديدة ظاهرة، قائمة الموديولات بأسماء عربية، صف المعتمد مع الأسهم، ولوحة الجرس الفارغة.
+- **الحدود:** لا فحص بحسابين ولا تسليم SMTP فعلي. عناصر الجرس غير الخاصة بالاعتماد تعتمد على البيانات المحمّلة في الشاشة الحالية. الشاشات الأخرى ما زالت مخفية.
+
+---
+
+## 2026-12-09 — إظهار أزرار الاعتماد للمستخدم المسمى في القائمة المرتبة (0.69.x)
+
+- **الطلب:** «Make the approval buttons and actions visible to the user named in the ordered approver list even when their role lacks the review or approve permission, so any picked user can complete their step. Check the main modules that use this policy.»
+- **ما نُفِّذ:**
+  - `lib/approval-policy.ts`: دالة جديدة `myApprovalSteps` تقرأ آخر `approval_bindings` لكل كيان+هدف، وتُبقي السجلات التي تضم قائمتها المعتمد الحالي، وتقرأ الحالة و`reviewed_by` من جدول السجل، وتحسب الخطوة المتوقعة، وتعيد `{targetId, action}` حيث `action` هي `review` أو `approve` للخطوة الأخيرة.
+  - `GET /api/approvals/mine` جديد يعيد مفاتيح المستخدم الحالي.
+  - `app/components/ApprovalAccess.tsx`: `ApprovalAccessProvider` و`useApprovalAccess(permissions)` بمفتاح `targetId|action`، وتُغلف الصفحة به، ويُطلق `refresh()` حدث `approval-access-refresh` لتحديث المفاتيح بعد كل إجراء.
+  - رُبط `canAct` في الموديولات: programs، planning (packages/components/movements)، execution، corrections، technical، documents، inventory، opening status، control عبر `WorkflowActions` (assemblies، defects، registers، future planning، program transitions، unit tasks)، repair pools، damage map، electronic technical log.
+  - الخادم يظل يفحص الخطوة نفسها؛ التغيير يعرض الأزرار فقط.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `approval-policy-ordered` 43 فحصًا ناجحًا (8 فحوص جديدة للمسار الجديد)؛ بعد طباعة النتائج رمى تنظيف المجلد المؤقت في الاختبار ENOTEMPTY على Windows (مشكلة في أداة الاختبار لا في الفحص)؛ `curl /api/approvals/mine` → 401 بلا تسجيل دخول أي أن المسار مخدوم.
+- **الحدود:** لم يُفحص في المتصفح بحساب دوره بلا صلاحية review/approve، فلم تُرَ الأزرار على الشاشة. لا فحص بحسابين. سياسة اعتماد المهام لها مسارها المستقل ولم تتغير.
+- **التالي:** تسجيل الدخول كمستخدم مسمى بدور viewer/planner وتنفيذ خطوته على سجل مُرسل في المتصفح.
+
+---
+
+## 2026-12-09 — التأكد من ربط كل الموديولات ومرور الطلب على كل المعتمدين (0.69.x)
+
+- **الطلب:** «تأكد من أن كل الموديولات مرتبطة بالموافقات وأنها تمر على جميع المستخدمين الموجودين في الموافقات للوصول إلى الموافقة النهائية.»
+- **ما نُفِّذ:**
+  - فحص كل أكواد الموديولات في قائمة السياسة (53 كودًا) مقابل مسار الخادم الذي يعالجها.
+  - إصلاح `opening-status`: كان يستدعي `workflowTransition` بدون قائمة المعتمدين، فيتجاهل السلسلة ويرفض المعتمد المسمى الذي لا يملك صلاحية الدور. صار يمرر `pending?.policy?.approvers`.
+  - إصلاح `operations` (التصحيحات): صار يستخدم الربط المجمد `pendingPolicy` بدل قراءة الإعدادات الحالية، وأُزيلت كتابة إشعار خطوة مكررة.
+  - واجهة: خطاف `usePendingApproval` يعرض زر الاعتماد على سجل «مُرسل» عندما يكون المستخدم الحالي هو المعتمد الأخير أو الوحيد، في: Technical، Documents، Planning، Programs، Inventory، Opening Status، Execution، Damage Map، Repair Pools، Leasing، و`WorkflowActions` المشترك.
+  - اختبار جديد: كل كود في قائمة السياسة مقبول من مسار الإعدادات، وفحص مصدري يؤكد أن كل استدعاء `workflowTransition` في `app/api` يمرر قائمة المعتمدين.
+  - اختبار سلسلة مستخدم واحد: يرى زر الاعتماد، والمراجعة المنفصلة تُرفض 409، والاعتماد يصل إلى «معتمد».
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `approval-policy-ordered` 48؛ `approval-policy-module` 66؛ `correction-new-features` 35؛ `program-approval-policy` 20.
+- **الحدود:** لم يُنفَّذ فحص كامل في المتصفح على سجل حقيقي ولا بحسابين، ولا تسليم SMTP فعلي. فحص المصدر يثبت شكل الاستدعاء لا تشغيل كل الموديولات الـ53. سياسة اعتماد المهام مستقلة.
+- **التالي:** حفظ سياسة بمستخدمين على موديول واحد، إرسال سجل، والتأكد أن كل مستخدم يرى خطوته وينفذها بالترتيب في المتصفح.
+
+---
+
+## 2026-12-09 — التحقق من مركز الإشعارات: المستخدم المعني فقط (0.69.x)
+
+- **الطلب:** «تأكد من أن مركز الإشعارات يعمل ويرسل إشعارات إلى المستخدم المعني بالحدث ولا يرسل الإشعار إلى مستخدمين ليسوا معنيين.»
+- **ما نُفِّذ:**
+  - قراءة صندوق الإشعارات مُقيّدة أصلًا بـ`userId` للمستخدم الحالي (`GET /api/notifications/inbox`).
+  - `POST` صار يكتب علامة القراءة فقط إذا كان الإشعار يخص صاحب الطلب، فلا يستطيع مستخدم تعليم إشعار غيره كمقروء.
+  - الجرس لا يعرض عناصر الاعتماد الحيّة المستندة إلى الدور لسجل له قائمة معتمدين مسمّاة إلا إذا كانت الخطوة خطوة المستخدم الحالي (قائمة `managed` جديدة من `/api/approvals/mine`).
+  - الجرس لا يعرض خطوتي مراجعة/اعتماد التنفيذ الحيّة، لأن الخادم يكتبهما إشعارًا لكل مستخدم معني. تبقى عناصر الإرسال والاستحقاق.
+  - اختبارات جديدة: صندوق المعتمد التالي يحوي السجل فقط، المعتمد الثاني ومستخدم خارج القائمة يحصلان على صفر عناصر، الخطوة غير مقروءة لصاحبها فقط، ومستخدم آخر لا يستطيع تعليمها مقروءة، والخطوة تنتقل للمعتمد الثاني بعد الأول.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `approval-policy-ordered` 59؛ `approval-policy-module` 66؛ إعادة تحميل الصفحة بلا خطأ، و`/api/approvals/mine` و`/api/notifications/inbox` ترجعان 200، والجرس يظهر 0.
+- **الحدود:** لا فحص في المتصفح بحسابين حقيقيين، والاختبارات تعمل على قاعدة SQLite اصطناعية. لا تسليم SMTP فعلي. فلتر الجرس لم يُفحص بالنقر بحسابين.
+- **التالي:** فحص بحسابين: إرسال سجل، والتأكد أن جرس المعتمد التالي وحده يعرضه، وأن مستخدمًا خارج القائمة لا يرى شيئًا.
+
+---
+
+## 2026-12-09 — إغلاق لوحة الإشعارات عند النقر خارجها (0.69.x)
+
+- **الطلب:** «عند الضغط على مركز الإشعارات والضغط على أي مكان في الشاشة تبقى شاشة الإشعارات موجودة ولا تختفي.»
+- **ما نُفِّذ:** `NotificationBell` يحتفظ بمرجع للغلاف، ويضيف مستمعي `mousedown` و`keydown` أثناء فتح اللوحة فقط، ويغلقهما عند الإغلاق. النقر خارج اللوحة أو زر Escape يغلقها.
+- **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ في المتصفح: فتح الجرس (aria-expanded=true واللوحة ظاهرة)، النقر على عنوان الصفحة (اللوحة اختفت وaria-expanded=false)، ثم فتحها وضغط Escape (اختفت). المحاولة الأولى فشلت لأن service worker قديم قدّم الحزمة القديمة؛ بعد إلغاء تسجيله ومسح الكاش نجح الفحص.
+- **الحدود:** لا لقطة شاشة ولا فحص بحسابين. لم يُنقر داخل اللوحة منفصلًا لأن محدد العنوان طابق أكثر من عنصر.
+- **التالي:** متابعة فحص الإشعارات بحسابين.

@@ -7,6 +7,7 @@ import {Plus, X, MapPin, Crosshair} from 'lucide-react';
 import {damageAssessmentLabels, damageTypes, damageViews} from '../../lib/field-protocol';
 import {planningStateLabels} from '../../lib/planning';
 import {EvidenceList} from './OperationalForm';
+import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import DamageFormFields, {damagePayloadFromDraft, draftFromFinding, newDamageDraft, utcInput} from './DamageFormFields';
 
 const assessmentBadge = (status: string) => (status === 'exceeded' ? 'overdue' : status === 'within' ? 'ok' : 'unknown');
@@ -38,6 +39,8 @@ function Airframe({view}: {view: string}) {
 
 export default function DamageMap({permissions, onChanged, prefill, onPrefillUsed}: {permissions: string[]; onChanged?: () => Promise<void>; prefill?: any; onPrefillUsed?: () => void}) {const {lang}=useLanguage();
   const can = (p: string) => permissions.includes(p);
+  const canAct = useApprovalAccess(permissions);
+  const pending = usePendingApproval();
   const [data, setData] = useState<any>({items: [], aircraft: [], evidence: [], total: 0});
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState('left');
@@ -148,7 +151,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       </div>
       <div className="programactions">
         {active.state === 'draft' && can('manage_technical') && <button type="button" className="secondary" disabled={busy} onClick={() => setForm(draftFromFinding(active))}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
-        {[['submit', 'draft', t(lang,"pedf29691","إرسال للمراجعة")], ['review', 'submitted', t(lang,"p3b31078d","تأكيد المراجعة")], ['approve', 'reviewed', t(lang,"p63c79e83","اعتماد هندسي")]].filter(([permission, state]) => can(permission) && active.state === state).map(([permission, , label]) => <button key={permission} type="button" className="primary" disabled={busy} onClick={() => request({action: permission, id: active.id, etag: active.etag})}>{label}</button>)}
+        {[['submit', 'draft', t(lang,"pedf29691","إرسال للمراجعة")], ['review', 'submitted', t(lang,"p3b31078d","تأكيد المراجعة")], ['approve', 'reviewed', t(lang,"p63c79e83","اعتماد هندسي")]].filter(([permission, state]) => canAct(permission, active.id) && (active.state === state || (permission === 'approve' && pending(active.id, 'approve')))).map(([permission, , label]) => <button key={permission} type="button" className="primary" disabled={busy} onClick={() => request({action: permission, id: active.id, etag: active.etag})}>{label}</button>)}
         {can('manage_technical') && ['submitted', 'reviewed'].includes(active.state) && <button type="button" className="secondary" disabled={busy} onClick={() => request({action: 'return', id: active.id, etag: active.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
       </div>
       <EvidenceList rows={active.data.evidenceSnapshot || []}/>

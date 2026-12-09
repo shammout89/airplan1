@@ -120,7 +120,7 @@ try{
  }
  globalThis.IS_REACT_ACT_ENVIRONMENT=true;
  const {createRoot}=await import('react-dom/client');
- const {queryByRole,waitFor}=await import('@testing-library/dom');
+ const {queryByRole,waitFor,fireEvent}=await import('@testing-library/dom');
  let canEdit=false;
  const policyPayload=()=>({
   current:{id:'policy-current',created:'2026-01-01T00:00:00.000Z',data:{routineMode:'two_person',technicalMode:'three_person',reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,procedureReference:'POL-GATE',changeReason:'SYNTHETIC POLICY GATE CHECK'}},
@@ -130,7 +130,8 @@ try{
  });
  globalThis.fetch=async url=>{
   const path=new URL(String(url),'https://test.local').pathname;
-  if(path==='/api/task-approval-policy')return Response.json(policyPayload());
+  if(path==='/api/settings')return Response.json({canEdit,settings:[{id:'policy-correction',kind:'approval',code:'correction',data:{approvers:['reviewer']}}]});
+  if(path==='/api/team')return Response.json({members:[{userId:'reviewer',email:'reviewer@example.test',role:'reviewer',state:'active'},{userId:'approver',email:'approver@example.test',role:'approver',state:'active'}]});
   if(path==='/api/documents')return Response.json({documents:[],versions:[]});
   throw Error('Unexpected policy-screen fetch '+path);
  };
@@ -138,33 +139,28 @@ try{
  const renderPolicy=async(editable)=>{
   canEdit=editable;
   await act(async()=>{root.render(React.createElement(mod.Policy,{key:String(editable)}))});
-  await waitFor(()=>{
-   ok(win.document.body.textContent.includes('الإصدار الحالي'));
-   if(editable)ok(queryByRole(win.document,'button',{name:'حفظ إصدار السياسة'}),'owner save button rendered');
-   else ok(win.document.body.textContent.includes('عرض فقط. تعديل السياسة متاح لمالك النظام.'),'reviewer notice rendered');
-  });
+  await waitFor(()=>ok(win.document.querySelector('.approval-field select')&&win.document.body.textContent.includes('سياسة الاعتماد')));
+  if(editable){
+   await act(async()=>{fireEvent.change(win.document.querySelector('.approval-field select'),{target:{value:'correction'}})});
+   await waitFor(()=>ok(queryByRole(win.document,'button',{name:'حفظ سياسة الاعتماد'}),'owner save button rendered'));
+  }else{
+   ok(win.document.body.textContent.includes('عرض فقط. تعديل سياسة الاعتماد متاح لمالك النظام.'),'reviewer notice rendered');
+  }
   return {
-   controls:[...win.document.querySelectorAll('.task-policy-settings form input,.task-policy-settings form select,.task-policy-settings form textarea')],
-   saveTask:queryByRole(win.document,'button',{name:'حفظ إصدار السياسة'}),
-   saveProgram:queryByRole(win.document,'button',{name:'حفظ مسار برامج الصيانة'}),
-   readOnly:win.document.querySelector('.task-policy-settings form')?.getAttribute('aria-readonly'),
-   notice:win.document.body.textContent.includes('عرض فقط. تعديل السياسة متاح لمالك النظام.')
+   module:win.document.querySelector('.approval-field select'),
+   save:queryByRole(win.document,'button',{name:'حفظ سياسة الاعتماد'}),
+   notice:win.document.body.textContent.includes('عرض فقط. تعديل سياسة الاعتماد متاح لمالك النظام.')
   };
  };
  try{
   const readOnlyView=await renderPolicy(false);
-  ok(readOnlyView.controls.length>=8,`policy controls rendered for reviewer (${readOnlyView.controls.length})`);
-  ok(readOnlyView.controls.every(control=>control.disabled===true),'every policy control is explicitly disabled for a reviewer');
-  eq(readOnlyView.saveTask,null,'no task-policy save button for a reviewer');
-  eq(readOnlyView.saveProgram,null,'no program-policy save button for a reviewer');
-  eq(readOnlyView.readOnly,'true','policy form exposes aria-readonly for a reviewer');
+  ok(readOnlyView.module&&readOnlyView.module.disabled===true,'module selector is disabled for a reviewer');
+  eq(readOnlyView.save,null,'no policy save button for a reviewer');
   ok(readOnlyView.notice,'read-only notice is shown to a reviewer');
 
   const ownerView=await renderPolicy(true);
-  ok(ownerView.controls.some(control=>control.disabled===false),'owner controls are enabled');
-  ok(ownerView.saveTask,'owner sees the task-policy save button');
-  ok(ownerView.saveProgram,'owner sees the program-policy save button');
-  eq(ownerView.readOnly,null,'owner form is not marked read-only');
+  ok(ownerView.module&&ownerView.module.disabled===false,'owner can choose a module');
+  ok(ownerView.save,'owner sees the policy save button');
   ok(!ownerView.notice,'owner does not see the read-only notice');
  }finally{
   await act(async()=>root.unmount());

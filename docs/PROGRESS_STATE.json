@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-08T18:13:03.802801+00:00",
+  "updatedAt": "2026-12-10T01:30:00.000000+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "aircraft-maintenance-base-reference-type-0.69.x-2026-12-07",
+  "currentPhase": "notification-panel-dismiss-0.69.x-2026-12-09",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "i18n lib/API messages: continue with scoped module groups (next: lib/fleet-compliance.ts labels + error messages, then lease*, backup-format), wrapping render points with t(lang,...)/tr(lang,...) and adding phrases via tools/add_phrase.py; keep app arabic_audit at 0 hits. ESLint ratchet and operational acceptance remain open.",
+  "nextAction": "Verify the rebuilt approval policy and the per-user notification center with at least two real browser accounts (owner sets two approvers, submit, each approver opens the bell and acts in turn), then run a real mail-worker delivery. Non-approval action items in the bell are derived from the data loaded on the current screen; a full server-side inbox for every module remains open.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3600,10 +3600,82 @@
       "id": "correction-workflow-approval-buttons-inline-refresh-0.69.x-2026-12-08",
       "status": "software_verified",
       "at": "2026-12-08T18:13:03.802801+00:00",
-      "evidence": "npx tsc --noEmit exit 0; node tests/correction-request-modal.integration.mjs passed; browser preview (127.0.0.1:5173) confirmed dynamic approval buttons (two_person shows 'ÇÚÊãÇÏ æÊØÈíÞ' on submitted) and attachment link with &disp=inline; git push main -> origin/main (commits 92b1815, 089080b).",
-      "delivered": "Fixed correction approval workflow in Operations.tsx + operations/route.ts: (1) detail-view buttons now depend on kindApproval(active.kind) + priority='critical' — two_person: submit->approve (combined)+reject+delegate; three_person: submit->review->approve+reject (was always showing review button -> 409 in two_person); (2) backend approve path sets reviewedAt/reviewedBy when not already set for two_person consistency; (3) attachment links use disp=inline so PDF/images open directly without download-then-open; (4) after any workflow action the corrections list is re-fetched via corrRefresh so detail state updates without manual screen refresh. Integration test matcher updated to startsWith.",
+      "evidence": "npx tsc --noEmit exit 0; node tests/correction-request-modal.integration.mjs passed; browser preview (127.0.0.1:5173) confirmed dynamic approval buttons (two_person shows 'ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½' on submitted) and attachment link with &disp=inline; git push main -> origin/main (commits 92b1815, 089080b).",
+      "delivered": "Fixed correction approval workflow in Operations.tsx + operations/route.ts: (1) detail-view buttons now depend on kindApproval(active.kind) + priority='critical' ï¿½ two_person: submit->approve (combined)+reject+delegate; three_person: submit->review->approve+reject (was always showing review button -> 409 in two_person); (2) backend approve path sets reviewedAt/reviewedBy when not already set for two_person consistency; (3) attachment links use disp=inline so PDF/images open directly without download-then-open; (4) after any workflow action the corrections list is re-fetched via corrRefresh so detail state updates without manual screen refresh. Integration test matcher updated to startsWith.",
       "notPerformed": "End-to-end multi-account approval (owner->reviewer->approver) not executed in dev (single mock user seedy); must be validated on user's machine with independent accounts. No browser pixel/contrast audit.",
       "nextAction": "User validates approval flow on their machine with gm@ruminsurance.com / gm@dimasqa.com and a reviewer account; then continue i18n lib/API groups."
+    },
+    {
+      "id": "approval-policy-module-approvers-notifications-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-09T12:00:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/program-approval-policy.integration.mjs 23 checks; tests/role-matrix.integration.mjs 93 checks; tests/task-approval-ui.integration.mjs 72 checks; tests/task-approval-policy.integration.mjs 204 checks; tests/settings-ui.test.mjs 59; tests/reason-code-settings.test.mjs 24; tests/correction-request-modal.integration.mjs pass; tests/correction-new-features.integration.mjs 35; tests/i18n-english.test.mjs 3850 strings 0 failures; tests/approval-policy-module.integration.mjs 11 checks.",
+      "delivered": "Restored the full task/program policy editor that the uncommitted rebuild had replaced, and added a module policy panel: module dropdown, ordered approver multi-select with up/down/remove, requireDocument, procedure reference and change reason. Save goes through /api/settings (kind=approval); normalizeSetting keeps approvers as an ordered string array; the settings POST creates one alert_incident plus one queued notification_job per approver. Reordering approvers persists and queues a new cycle. Added English phrases for the new panel and the previously untranslated correction labels.",
+      "notPerformed": "No browser pixel or multi-account delivery check: notification jobs are created and queued but SMTP delivery was not executed. The correction and task engines still enforce the existing two/three-person role paths; the ordered approver list does not yet gate the state machine (N-level engine).",
+      "nextAction": "Implement ordered-approver enforcement (N-level sequential approvals and per-step notifications) in policyGate/workflowTransition, then run a multi-account browser check."
+    },
+    {
+      "id": "approval-policy-ordered-approver-engine-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-09T14:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 26 checks; tests/program-approval-policy.integration.mjs 23; tests/planning.test.mjs 89; tests/access.integration.mjs 944; tests/correction-new-features.integration.mjs 35; tests/i18n-english.test.mjs 3850 strings 0 failures; tests/approval-policy-module.integration.mjs 11; tests/role-matrix.integration.mjs 93; tests/task-approval-ui.integration.mjs 72; tests/task-approval-policy.integration.mjs 204; tests/assemblies.integration.mjs 108; tests/quality.integration.mjs 73; tests/correction-request-modal.integration.mjs pass.",
+      "delivered": "Ordered approvers now control the workflow. lib/approval-policy.ts orderedApproverGate computes the next expected user from state and reviewed_by and rejects any other actor; policyGate freezes the ordered list at submit and returns the next notification target; lib/permissions.ts workflowTransition accepts the ordered list and advances submitted -> reviewed per approver -> approved by the last one (one named approver approves in a single step). Each step writes one alert_incident per entity+target and one queued notification_job for the next person, cancels the previous queued job, and resolves the incident on final approval; evaluateNotifications keeps approval-step incidents active. Wired through programs, planning, execution, corrections and the generic policy-gated routes (assemblies, control, defects, documents, inventory, schedule-variations, technical, units, etl). The policy screen hint now states the sequence.",
+      "notPerformed": "No real SMTP delivery run and no multi-account browser check. The task planning policy keeps its own separate N-step path. Users still need the submit/review/approve permission for the action, so a named viewer cannot act.",
+      "nextAction": "Run a multi-account browser check (owner sets approvers, submit, each approver acts in turn) and verify the queued jobs are delivered by the configured mail worker."
+    },
+    {
+      "id": "approval-policy-signoff-and-notification-view-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-09T16:10:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 31 checks (adds sign-off trail assertions); tests/approval-policy-module.integration.mjs 11; tests/role-matrix.integration.mjs 93; tests/task-approval-ui.integration.mjs 72; tests/task-approval-policy.integration.mjs 204; tests/i18n-english.test.mjs 3854 strings 0 failures; docs/PROGRESS_STATE.json parses.",
+      "delivered": "Added a permanent sign-off log: each submit/review/approve appends {userId, action, at} to the frozen approval_bindings data with json_set/json_insert, guarded by the record proof, so the full ordered chain is recorded and not only the last reviewer. The policy screen now lists the latest approval notification jobs for the selected module with localized state labels, shows a hint that no approvers means the default role-based path, and refreshes the list after each save.",
+      "notPerformed": "No browser pixel check and no real SMTP delivery run. Screens other than settings stay hidden by the earlier instruction.",
+      "nextAction": "Multi-account browser check and mail-worker delivery verification; then continue to the next policy capability (delegation or SLA) if requested."
+    },
+    {
+      "id": "approval-policy-simple-rebuild-and-notification-center-0.69.x-2026-12-09",
+      "status": "software_verified_browser_checked",
+      "at": "2026-12-09T18:00:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 35 checks (adds in-app notification rows per step); tests/approval-policy-module.integration.mjs 11; tests/role-matrix.integration.mjs 88 (new simple policy read-only checks); tests/task-approval-ui.integration.mjs 68 (new policy screen checks); tests/program-approval-policy.integration.mjs 20; tests/task-approval-policy.integration.mjs 204; tests/i18n-english.test.mjs 3835 strings 0 failures; docs/PROGRESS_STATE.json parses.",
+      "delivered": "Rebuilt app/components/TaskApprovalPolicy.tsx from zero: one module dropdown with clear Arabic names for every supported approval entity, one ordered approver list that offers every active user (no role filter), up/down arrows, remove, and one save button. Removed the task editor, program editor, role checkboxes, document/requirement fields, change reason, history and the old notification list. Added lib/approval-labels.ts. A named approver may now act even without the role permission (policyGate/workflowTransition keep independence checks). Added a per-user in-app notification center: header bell, unread count, list, mark read and mark all read, backed by extension_items kind user_notification written atomically at each ordered approval step, with previous steps closed and Read state stored in notification_read rows. The bell also lists the actions that need the user from the loaded rows. Verified the dev server page: the simple screen, clear module names, ordered row, add-user select and the empty bell panel render after the stale service worker was unregistered.",
+      "notPerformed": "No multi-account browser run and no real SMTP delivery. The bell's non-approval items come from the data loaded on the current screen, not from a server-side inbox for every module. Screens other than settings stay hidden by the earlier instruction.",
+      "nextAction": "Run a two-account browser check of the ordered chain and the bell, then verify the mail worker delivers each queued step job."
+    },
+    {
+      "id": "approval-actions-visible-to-named-approvers-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-09T20:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 43 checks passed (8 new checks call GET /api/approvals/mine: first approver sees review, second has none, outsider has none, step advances, no action after final approval, middle and last approver in a three-step chain); the fixture temp-directory cleanup then threw ENOTEMPTY on Windows after the checks printed, which is a Windows temp race in the harness, not a failed check; curl http://127.0.0.1:5173/api/approvals/mine returned 401 unauthenticated, so the new route is served.",
+      "delivered": "Approval buttons and actions now show for the user named in the frozen ordered approver list even when their role lacks the review or approve permission. Added myApprovalSteps in lib/approval-policy.ts: it reads the latest approval_bindings row per entity+target, keeps the rows whose approvers include the current user, resolves the record state and reviewed_by from its table (program_revisions, accomplishments, corrections, planning_items, extension_items), computes the expected step, and returns {targetId, action} where action is review or approve for the last step. Added GET /api/approvals/mine. Added app/components/ApprovalAccess.tsx with ApprovalAccessProvider and useApprovalAccess(permissions) (key targetId|action) and wrapped the app in page.tsx; refresh() fires approval-access-refresh so the keys reload after every action. Wired canAct into the modules that use this policy: programs, planning packages/components/movements, execution, corrections, technical, documents, inventory, opening status, control via WorkflowActions (assemblies, defects, registers, future planning, program transitions, unit tasks), repair pools, damage map and the electronic technical log. The server still enforces the exact step.",
+      "notPerformed": "No browser run signed in as a user whose role lacks review/approve, so the visible-button change was not seen on screen. No two-account chain run. Task planning approvals use their own taskApproval policy and were not changed.",
+      "nextAction": "Sign in as a named approver with a viewer/planner role and act on a submitted module record in the browser."
+    },
+    {
+      "id": "approval-chain-all-modules-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-09T22:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 48 checks (adds the one-user chain: the single approver sees approve on submit, a separate review is rejected 409, approve reaches approved); tests/approval-policy-module.integration.mjs 66 checks (adds: every code in approvalModuleCodes is accepted by the approval settings route, and a source scan of app/api says no workflowTransition call omits the ordered approver list); tests/correction-new-features.integration.mjs 35; tests/program-approval-policy.integration.mjs 20.",
+      "delivered": "Audited every module in the policy dropdown against its route. All codes are accepted by the settings validator and every module route (programs, planning, execution, corrections, documents, inventory, technical, units, defects, control incl. lease/pools/fieldwork, assemblies, opening status, schedule variations, etl) now runs its review/approve transition with the frozen ordered list. Fixed opening-status route, which called workflowTransition without the approvers and so ignored the chain and rejected named approvers without the role. Corrections now use the frozen binding (pendingPolicy) instead of re-reading current settings, and no longer write a second approval notification for the same step. UI: usePendingApproval lets the approve button show on a submitted record when the current user is the last (or only) named approver, in Technical, Documents, Planning, Programs, Inventory, Opening Status, Execution, Damage Map, Repair Pools, Leasing and the shared WorkflowActions used by assemblies/defects/registers/future planning/program transitions/unit tasks.",
+      "notPerformed": "No browser run of a full chain on a live record and no multi-account run; no real SMTP delivery. Task planning approvals keep their own separate policy path. The source scan proves the call shape, not a live run of each of the 53 modules.",
+      "nextAction": "Save a two-user policy on one module, submit a record, and confirm each user sees and completes their step in order in the browser."
+    },
+    {
+      "id": "notification-center-recipient-check-0.69.x-2026-12-09",
+      "status": "software_verified",
+      "at": "2026-12-10T00:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/approval-policy-ordered.integration.mjs 59 checks (adds: only the next approver's inbox holds the step, the second approver and an outsider get 0 items, the step is unread only for its owner, another user cannot mark it read, the owner read state is stored, the step moves to the second approver after the first acts); tests/approval-policy-module.integration.mjs 66; dev server page reloaded with no parse error, /api/approvals/mine and /api/notifications/inbox return 200, bell shows 0 unread.",
+      "delivered": "Checked the notification center recipient rules. GET /api/notifications/inbox already filtered rows by json_extract(data,'$.userId')=current user; POST now inserts the read marker only when the notification belongs to the caller, so one user cannot mark another user's step read. The bell no longer shows live role-based review/approve items for records that carry a named approver list unless the action is the current user's step (new managed list from GET /api/approvals/mine), and it no longer shows live execution review/approve items, because those steps already arrive as a per-user server notification. The live submit/overdue items stay.",
+      "notPerformed": "No browser run with two signed-in accounts; the recipient checks run against the SQLite fixture, not two real sessions. No real SMTP delivery. The bell filter is covered by the source change and the managed endpoint test, not by clicking it in a browser with two users.",
+      "nextAction": "Two-account browser check: submit a record, confirm only the next approver's bell shows it, and confirm nothing shows for an outsider."
+    },
+    {
+      "id": "notification-panel-dismiss-0.69.x-2026-12-09",
+      "status": "software_verified_browser_checked",
+      "at": "2026-12-10T01:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; browser at http://127.0.0.1:5173/?settings=policy: opened the bell (aria-expanded=true, popover present), clicked the page heading (aria-expanded=false, popover gone), opened it again and pressed Escape (aria-expanded=false, popover gone). The first attempt failed because a stale service worker served the old bundle; after unregistering the worker and clearing the caches the new code loaded and both checks passed.",
+      "delivered": "The notification panel now closes on a click outside it and on Escape. NotificationBell holds a ref to its wrapper, adds mousedown and keydown listeners only while the panel is open, and removes them on close.",
+      "notPerformed": "No screenshot and no multi-account check. The inside-click behaviour was not clicked separately; the panel header locator matched more than one node.",
+      "nextAction": "Continue with the two-account notification check."
     }
   ],
   "lastRecovery": {

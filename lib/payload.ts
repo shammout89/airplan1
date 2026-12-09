@@ -150,6 +150,13 @@ export const notificationWriteSchema = z
   })
   .loose();
 
+/** POST /api/notifications/inbox — mark per-user inbox items as read. */
+export const notificationInboxSchema = z
+  .object({
+    ids: z.array(z.string().min(1).max(300)).min(1).max(100),
+  })
+  .strict();
+
 /** POST /api/company — company profile revision. */
 export const companyWriteSchema = z
   .object({

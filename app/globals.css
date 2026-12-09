@@ -1178,3 +1178,35 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .lease-attachments-legacy{margin-top:10px;padding-top:8px;border-top:1px dashed var(--color-neutral-4)}
 .lease-attachments-legacy small.hint{display:block;margin-bottom:6px}
 @media(max-width:640px){.lease-category-grid{grid-template-columns:1fr}}
+
+/* Simple approval policy + notification center */
+.notification-center{position:relative;display:inline-flex}
+.notification-bell{position:relative;min-height:34px;padding:6px 10px}
+.notification-count{position:absolute;top:-7px;inset-inline-end:-7px;min-width:18px;height:18px;border-radius:9px;background:#b42318;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;padding:0 4px}
+.notification-popover{position:absolute;z-index:60;inset-inline-end:0;top:calc(100% + 8px);width:min(400px,calc(100vw - 24px));max-height:min(70vh,520px);overflow:auto;background:var(--color-neutral-1);border:1px solid var(--color-teal-5);border-radius:10px;box-shadow:0 14px 34px var(--color-blue-22);text-align:start}
+.notification-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 14px;border-bottom:1px solid var(--color-blue-5);position:sticky;top:0;background:var(--color-neutral-1)}
+.notification-head strong{font-size:13px}
+.notification-head button{border:0;background:none;color:var(--color-teal-4);font-size:11px;padding:2px}
+.notification-list{display:flex;flex-direction:column}
+.notification-item{display:flex;gap:10px;padding:12px 14px;border:0;border-bottom:1px solid var(--color-blue-5);background:none;text-align:start;border-radius:0;justify-content:flex-start;align-items:flex-start;width:100%}
+.notification-item:hover{background:var(--color-blue-121)}
+.notification-item.unread{background:var(--color-green-7)}
+.notification-item .notification-dot{width:8px;height:8px;border-radius:50%;background:var(--color-teal-4);margin-top:6px;flex:none}
+.notification-item.read .notification-dot{background:var(--color-blue-32)}
+.notification-item div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.notification-item strong{font-size:12px}
+.notification-item small{font-size:11px;color:var(--color-blue-64)}
+.notification-item time{font-size:10px;color:var(--color-blue-82)}
+.notification-empty{padding:22px 14px;text-align:center;color:var(--color-blue-64);font-size:12px}
+.approval-policy-simple{max-width:760px}
+.approval-field{display:flex;flex-direction:column;gap:6px;font-size:12px;margin:14px 0}
+.approval-field select{max-width:440px}
+.approval-order{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+.approval-order-row{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--color-blue-5);border-radius:8px;background:var(--color-neutral-1)}
+.approval-step{width:24px;height:24px;border-radius:50%;background:var(--color-teal-2);color:#fff;display:flex;align-items:center;justify-content:center;font-size:11px;flex:none}
+.approval-person{display:flex;flex-direction:column;gap:2px;min-width:0;flex:1}
+.approval-person strong{font-size:12px;overflow-wrap:anywhere}
+.approval-person small{font-size:10px;color:var(--color-blue-64)}
+.approval-arrows{display:flex;gap:4px}
+.approval-arrows button{width:28px;height:28px;padding:0;background:var(--color-blue-36);border:1px solid var(--color-blue-96);border-radius:6px;color:var(--color-blue-60)}
+@media(max-width:760px){.notification-popover{position:fixed;inset-inline:12px;top:70px;width:auto}.approval-order-row{flex-wrap:wrap}}

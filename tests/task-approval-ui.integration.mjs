@@ -15,10 +15,12 @@ const identities={owner:'admin',planner:'planner',reviewer:'reviewer',approver:'
 const session=who=>({userId:who,role:identities[who],permissions:rolePermissions[identities[who]],isOwner:who==='owner'});
 globalThis.fetch=async(url,init={})=>{
  const currentActor=actor,u=new URL(String(url),'https://test.local'),body=init.body?JSON.parse(init.body):null;
- if(failRead&&!body&&u.pathname==='/api/task-approval-policy')return Response.json({error:'SYNTHETIC offline error'},{status:503});
+ if(failRead&&!body&&u.pathname==='/api/settings')return Response.json({error:'SYNTHETIC offline error'},{status:503});
  if(hold&&body)await hold;
  globalThis.__headers=new Headers({'oai-authenticated-user-id':currentActor,'oai-authenticated-user-email':currentActor+'@example.test'});
  const request=new Request(u,{...init,headers:{origin:'https://test.local',...Object.fromEntries(new Headers(init.headers))}});
+ if(u.pathname==='/api/settings'){const response=body?Response.json({id:'syn-ui-policy-'+writes.length,data:body.data}):Response.json({canEdit:currentActor==='owner',settings:[{id:'syn-policy',kind:'approval',code:'correction',data:{approvers:['reviewer']}}]});if(body)writes.push({actor:currentActor,path:u.pathname,body,status:response.status,result:await response.clone().json()});return response}
+ if(u.pathname==='/api/team')return Response.json({members:[{userId:'reviewer',email:'reviewer@example.test',role:'reviewer',state:'active'},{userId:'approver',email:'approver@example.test',role:'approver',state:'active'},{userId:'planner',email:'planner@example.test',role:'planner',state:'active'}]});
  const fn=u.pathname==='/api/task-approval-policy'?(body?api.taskPolicy:api.taskPolicyView):u.pathname==='/api/workflow'?api.workflow:null;
  if(!fn)throw Error('Unexpected UI route '+u.pathname);const response=await fn(request);if(body)writes.push({actor:currentActor,path:u.pathname,body,status:response.status,result:await response.clone().json()});return response;
 };
@@ -34,14 +36,13 @@ async function dialog(who,id,action=''){await render(()=>null);actor=who;await r
 try{
  // Settings card and route use one dedicated policy editor.
  await render(SettingsHub,{session:session('owner'),section:null,onSelect:()=>{}});ok(button('سياسة الاعتماد مسارا اعتماد التخطيط حسب نوع التغيير، مع حفظ سياسة كل طلب وسجل القرارات. فتح القسم ←'));
- await render(()=>null);failRead=true;await render(Policy);ok(getByRole(win.document,'alert').textContent.includes('SYNTHETIC offline'));failRead=false;await click(button('إعادة تحميل السياسة'));await waitFor(()=>assert(win.document.querySelector('select')));
- eq(getByLabelText(win.document,'الإنشاء والتعديلات الفنية').value,'three_person');await input('التعديلات الإدارية','two_person');await input('مرجع إجراء الشركة','SYN-UI-001');await input('سبب تغيير السياسة','SYNTHETIC UI administrative policy change');
- const acknowledge=getByRole(win.document,'checkbox',{name:/أؤكد أن إجراء الشركة/});eq(acknowledge.required,true);await click(acknowledge);
- hold=new Promise(resolve=>{releaseHold=resolve});await act(async()=>{await user.click(button('حفظ إصدار السياسة'))});eq(button('جارٍ الحفظ…').disabled,true);const before=writes.length;await act(async()=>{releaseHold();hold=null});await settled();await waitFor(()=>assert.equal(writes.length,before+1));eq(writes.at(-1).status,200);ok(getByRole(win.document,'status').textContent.includes('حُفظ إصدار جديد'));
- const saved=(await call('owner','taskPolicyView')).current;eq(saved.data.routineMode,'two_person');eq(saved.data.technicalMode,'three_person');ok(win.document.querySelector('details').textContent.includes('SYN-UI-001'));
- // A conflicting owner edit retains typed input and exposes a real CAS failure.
- await input('سبب تغيير السياسة','SYNTHETIC stale UI reason retained');await click(getByRole(win.document,'checkbox',{name:/أؤكد أن إجراء الشركة/}));await setPolicy({technicalMode:'three_person'});await click(button('حفظ إصدار السياسة'));eq(writes.at(-1).status,409);eq(getByLabelText(win.document,'سبب تغيير السياسة').value,'SYNTHETIC stale UI reason retained');ok(getByRole(win.document,'alert'));
- await render(()=>null);actor='reviewer';await render(Policy);await waitFor(()=>assert(win.document.querySelector('fieldset')));eq(win.document.querySelector('fieldset').disabled,true);eq(queryByRole(win.document,'button',{name:'حفظ إصدار السياسة'}),null);
+ await render(()=>null);failRead=true;await render(Policy);ok(getByRole(win.document,'alert').textContent.includes('SYNTHETIC offline'));failRead=false;await click(button('إعادة التحميل'));await waitFor(()=>assert(getByLabelText(win.document,'الموديول أو الإجراء')));
+ const moduleSelect=getByLabelText(win.document,'الموديول أو الإجراء');await act(async()=>{fireEvent.change(moduleSelect,{target:{value:'correction'}})});await settled();
+ ok(win.document.body.textContent.includes('reviewer@example.test'));
+ const addSelect=getByLabelText(win.document,'إضافة مستخدم للموافقة');await act(async()=>{fireEvent.change(addSelect,{target:{value:'approver'}})});await settled();
+ ok(win.document.body.textContent.includes('approver@example.test'));
+ const before=writes.length;await click(button('حفظ سياسة الاعتماد'));await waitFor(()=>assert.equal(writes.length,before+1));eq(writes.at(-1).path,'/api/settings');eq(writes.at(-1).status,200);eq(writes.at(-1).body.code,'correction');assert.deepEqual(writes.at(-1).body.data.approvers,['reviewer','approver']);checks++;ok(win.document.body.textContent.includes('حُفظت سياسة الاعتماد'));
+ await render(()=>null);actor='reviewer';await render(Policy);await waitFor(()=>assert(win.document.body.textContent.includes('عرض فقط')));eq(getByLabelText(win.document,'الموديول أو الإجراء').disabled,true);eq(queryByRole(win.document,'button',{name:'حفظ سياسة الاعتماد'}),null);
  // Combined approval requires all three confirmations and a substantive review note.
  await setPolicy();const id=await create('SYN-UI-COMBINED');await call('planner','workflow',{id,action:'submit'});
  const outside=win.document.getElementById('outside');outside.focus();win.document.documentElement.style.setProperty('overflow','auto','important');win.document.body.style.overflow='scroll';await dialog('approver',id,'approve');

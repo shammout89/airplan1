@@ -1,32 +1,126 @@
 'use client';
-import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
-import {approvalModes} from '../../lib/task-approval';
-import {roleLabels} from '../../lib/permissions';
-import {roleLabel} from '../../lib/i18n';
-import DocumentReferenceField from './DocumentReferenceField';
+import {useLanguage} from './LanguageProvider';
+import {t,roleLabel} from '../../lib/i18n';
+import {approvalModuleCodes,approvalModuleLabel} from '../../lib/approval-labels';
+import {ChevronUp,ChevronDown,X,Users} from 'lucide-react';
 
+// Simple approval policy: one module dropdown, one ordered approver list,
+// one save button. No task/program editors, no role checkboxes, no history.
 export default function TaskApprovalPolicy(){
  const {lang}=useLanguage();
- const [view,setView]=useState<any>(null),[form,setForm]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[programMode,setProgramMode]=useState<'two_person'|'three_person'>('three_person'),[programPrevId,setProgramPrevId]=useState<string|null>(null),[programBusy,setProgramBusy]=useState(false),[programMessage,setProgramMessage]=useState(''),[programError,setProgramError]=useState('');
- async function load(){setError('');try{const r=await apiFetch('/api/task-approval-policy'),j:any=await r.json();if(!r.ok)throw Error(j.error);setView(j);setForm({...j.current.data,changeReason:j.canEdit?'':j.current.data.changeReason,combinedAcknowledged:j.canEdit?false:j.current.data.combinedAcknowledged});if(j.programPolicy){setProgramMode(j.programPolicy.data?.mode==='two_person'?'two_person':'three_person');setProgramPrevId(j.programPolicy.id||null);}}catch(e:any){setError(e.message)}}
+ const [canEdit,setCanEdit]=useState(false);
+ const [users,setUsers]=useState<any[]>([]);
+ const [policies,setPolicies]=useState<Record<string,any>>({});
+ const [moduleSel,setModuleSel]=useState('');
+ const [approvers,setApprovers]=useState<string[]>([]);
+ const [previousId,setPreviousId]=useState<string|null>(null);
+ const [loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+
+ async function load(){
+  setLoading(true);setError('');
+  try{
+   const r=await apiFetch('/api/settings'),j:any=await r.json();
+   if(!r.ok)throw Error(j.error);
+   setCanEdit(!!j.canEdit);
+   const map:Record<string,any>={};
+   for(const s of (j.settings||[]))if(s.kind==='approval')map[s.code]=s;
+   setPolicies(map);
+   if(j.canEdit){
+    const u=await apiFetch('/api/team'),uj:any=await u.json();
+    setUsers(u.ok?(uj.members||[]).filter((m:any)=>m.userId&&m.state!=='disabled'):[]);
+   }else{
+    setUsers([]);
+   }
+  }catch(e:any){setError(e.message)}
+  finally{setLoading(false)}
+ }
  useEffect(()=>{load()},[]);
- const change=(key:string,value:any)=>{setForm((old:any)=>({...old,[key]:value}));setMessage('')};
- async function save(e:React.FormEvent){const lang=currentLang();e.preventDefault();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/task-approval-policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({previousId:view.current.id,data:form})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();setMessage(t(lang,"pcbac8ec0","حُفظ إصدار جديد. الطلبات المحفوظة والجارية تحتفظ بسياستها السابقة."));}catch(e:any){setError(e.message)}finally{setBusy(false)}}
- async function saveProgramPolicy(e:React.FormEvent){const lang=currentLang();e.preventDefault();setProgramBusy(true);setProgramError('');setProgramMessage('');try{const r=await apiFetch('/api/task-approval-policy',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target:'program',previousId:programPrevId,data:{mode:programMode}})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();setProgramMessage(t(lang,"pc119403e","حُفظ مسار اعتماد برامج الصيانة. الإصدارات المرسلة سابقًا تحتفظ بمسارها."));}catch(e:any){setProgramError(e.message)}finally{setProgramBusy(false)}}
- const roles=(key:string,choices:string[])=><div className="checksrow">{choices.map(role=><label className="check" key={role}><input type="checkbox" disabled={!view.canEdit} checked={form[key].includes(role)} onChange={e=>change(key,e.target.checked?[...form[key],role]:form[key].filter((r:string)=>r!==role))}/>{roleLabel(lang,role)}</label>)}</div>;
- return <div className="modulegrid task-policy-settings"><section className="panel modulepanel"><h2>{t(lang,"pb6765ae8","سياسة اعتماد خطة الصيانة")}</h2><p>{t(lang,"pd97a1125","المالك يحدد المسار، والخادم يطبّقه على كل طلب. تغيير السياسة لا يعيد كتابة الطلبات الجارية أو الموافقات السابقة.")}</p>
- {error&&<p className="error" role="alert">{error} <button type="button" className="secondary" disabled={busy} onClick={load}>{t(lang,"p0c8df88d","إعادة تحميل السياسة")}</button></p>}{message&&<p className="notice" role="status">{message}</p>}
- {!form?<p role="status">{t(lang,"peac8daa8","جارٍ تحميل السياسة…")}</p>:<><p>{t(lang,"pa259afef","الإصدار الحالي:")} <code>{view.current.id}</code>{view.current.created&&<> · {new Date(view.current.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</>}</p>{!view.canEdit&&<p className="notice" role="status">{t(lang,"pb837f109","عرض فقط. تعديل السياسة متاح لمالك النظام.")}</p>}
- <form onSubmit={save} aria-readonly={!view.canEdit||undefined}><fieldset disabled={!view.canEdit||busy}><div className="formgrid">{[['routineMode',t(lang,"p9635404a","التعديلات الإدارية")],['technicalMode',t(lang,"p882da1df","الإنشاء والتعديلات الفنية")]].map(([key,label])=><label key={key}>{label}<select disabled={!view.canEdit} value={form[key]} onChange={e=>change(key,e.target.value)}>{Object.entries(approvalModes).map(([value,title])=><option value={value} key={value}>{title}</option>)}</select></label>)}</div>
- <p className="hint">{t(lang,"p93ecb5cd","الإداري: الملاحظة الإدارية فقط بعد اعتماد سابق. الفني: إنشاء مهمة، أو تغيير اسم المهمة أو الطائرة أو المرجع أو الحدود أو البرنامج أو الحقول المخصصة. التغيير الفني يبقى فنيًا خلال دورة الطلب.")}</p>
- <h3>{t(lang,"pbdb95032","أدوار المراجعة الفنية في مسار الثلاثة أشخاص")}</h3>{roles('reviewerRoles',['admin','reviewer'])}<h3>{t(lang,"pc0d1c337","أدوار الاعتماد في كلا المسارين")}</h3>{roles('approverRoles',['admin','approver'])}
- <label className="check"><input type="checkbox" disabled={!view.canEdit} checked={form.requireDocument} onChange={e=>change('requireDocument',e.target.checked)}/>{t(lang,"p58382be7","إلزام مستند منشور مرتبط بالمهمة، مع تثبيت إصداره عند الإرسال")}</label>
- <div className="formgrid"><DocumentReferenceField label={t(lang,"p2219bfa8","مرجع إجراء الشركة")} required disabled={!view.canEdit} value={form.procedureReference||''} onChange={(text:string)=>change('procedureReference',text)}/><label>{t(lang,"p0ddb46d9","سبب تغيير السياسة")}<textarea disabled={!view.canEdit} required minLength={10} maxLength={1000} value={form.changeReason} onChange={e=>change('changeReason',e.target.value)}/></label></div>
- {[form.routineMode,form.technicalMode].includes('two_person')&&<label className="check notice"><input type="checkbox" disabled={!view.canEdit} required checked={form.combinedAcknowledged} onChange={e=>change('combinedAcknowledged',e.target.checked)}/>{t(lang,"p16db1198","أؤكد أن إجراء الشركة يسمح بمسار الشخصين، وأن المعتمد المستقل مسؤول عن المراجعة الفنية والاعتماد مع تسجيل نتيجة المراجعة.")}</label>}
- {view.canEdit&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p5058e4bd","حفظ إصدار السياسة")}</button>}</fieldset></form>
- <p className="hint">{t(lang,"p4667baf2","الأدوار وحالة الحساب تُدار من «المستخدمون والصلاحيات». تغيير الدور أو تعطيل الحساب يطبق على الإجراءات التالية فورًا. هذه السياسة تخص اعتماد التخطيط؛ اعتماد الإنجاز والإغلاق يحتفظ بمساره المستقل.")}</p></>}
- </section>{view&&<section className="panel modulepanel"><h3>{t(lang,"p394bddb0","سجل إصدارات السياسة")}</h3>{!view.history.length&&<p>{t(lang,"pf530c00c","السياسة الافتراضية: مسار ثنائي للمهام الإدارية (مُعدّ ← معتمد مستقل)، ومسار ثلاثي للفنية (مُعدّ ← مراجع فني ← معتمد مستقل).")}</p>}{view.history.map((h:any)=><details key={h.id}><summary>{new Date(h.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})} · {h.created_by} · <code>{h.id}</code></summary><p>{t(lang,"pec8be74a","إداري: {a}",{a:approvalModes[(h.data.routineMode||'three_person') as keyof typeof approvalModes]})}<br/>{t(lang,"p321b563b","فني: {a}",{a:approvalModes[(h.data.technicalMode||'three_person') as keyof typeof approvalModes]})}</p><p>{h.data.procedureReference} · {h.data.changeReason||t(lang,"p0d4b80ed","سياسة سابقة محفوظة")}</p><p>{t(lang,"pad3cc6a9","الإصدار السابق:")} <code>{h.previous_id||t(lang,"p950962ab","الافتراضي")}</code></p></details>)}</section>}{view?.programPolicy&&<section className="panel modulepanel"><h3>{t(lang,"p4f67097e","سياسة اعتماد برامج الصيانة")}</h3><p>{t(lang,"peaae9ce5","مفتاح مستقل لمسار اعتماد إصدارات برامج الصيانة فقط. لضبط أدوار البرامج وإلزام المستند انتقل إلى «تهيئة النظام ← الموافقات».")}</p>{programError&&<p className="error" role="alert">{programError}</p>}{programMessage&&<p className="notice" role="status">{programMessage}</p>}<form onSubmit={saveProgramPolicy} aria-readonly={!view.canEdit||undefined}><fieldset disabled={!view.canEdit||programBusy}><div className="formgrid"><label>{t(lang,"pfaa9f06f","مسار اعتماد برامج الصيانة")}<select disabled={!view.canEdit} value={programMode} onChange={e=>{setProgramMode(e.target.value==='two_person'?'two_person':'three_person');setProgramMessage('')}}>{Object.entries(approvalModes).map(([value,title])=><option value={value} key={value}>{title}</option>)}</select></label></div>{view.canEdit&&<button type="submit" className="primary" disabled={programBusy}>{programBusy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p147ce3f3","حفظ مسار برامج الصيانة")}</button>}</fieldset></form></section>}</div>;
+
+ function chooseModule(code:string){
+  setModuleSel(code);setMessage('');setError('');
+  const p=policies[code];
+  setApprovers(Array.isArray(p?.data?.approvers)?p.data.approvers:[]);
+  setPreviousId(p?.id||null);
+ }
+ function move(index:number,direction:number){
+  const next=[...approvers],to=index+direction;
+  if(to<0||to>=next.length)return;
+  [next[index],next[to]]=[next[to],next[index]];
+  setApprovers(next);setMessage('');
+ }
+ function remove(id:string){setApprovers(prev=>prev.filter(x=>x!==id));setMessage('')}
+ function add(id:string){if(!id||approvers.includes(id))return;setApprovers(prev=>[...prev,id]);setMessage('')}
+
+ async function save(e:React.FormEvent){
+  e.preventDefault();
+  if(!moduleSel)return;
+  setBusy(true);setError('');setMessage('');
+  try{
+   const data={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,approvers,mode:'three_person'};
+   const r=await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'approval',code:moduleSel,data,previousId})});
+   const j:any=await r.json();
+   if(!r.ok)throw Error(j.error);
+   setPreviousId(j.id);
+   setPolicies(prev=>({...prev,[moduleSel]:{...prev[moduleSel],id:j.id,data:{...prev[moduleSel]?.data,...data}}}));
+   setMessage(t(lang,'appr.saved','حُفظت سياسة الاعتماد. سيصل إشعار إلى كل مستخدم في مركز الإشعارات عند وصول دوره.'));
+  }catch(e:any){setError(e.message)}
+  finally{setBusy(false)}
+ }
+
+ const available=users.filter(u=>!approvers.includes(u.userId));
+ const person=(id:string)=>users.find(u=>u.userId===id);
+
+ if(loading)return <section className="panel modulepanel approval-policy-simple"><p role="status">{t(lang,'appr.loading','جارٍ تحميل سياسة الاعتماد…')}</p></section>;
+
+ return <section className="panel modulepanel approval-policy-simple">
+  <h2><Users size={20}/> {t(lang,'appr.title','سياسة الاعتماد')}</h2>
+  <p>{t(lang,'appr.desc','اختر الموديول أو الإجراء، ثم أضف المستخدمين بالترتيب. ينفّذ كل مستخدم خطوته بالترتيب، ويعتمد الأخير الطلب.')}</p>
+
+  {error&&<p className="error" role="alert">{error} <button type="button" className="secondary" onClick={load}>{t(lang,'appr.reload','إعادة التحميل')}</button></p>}
+  {message&&<p className="notice" role="status">{message}</p>}
+  {!canEdit&&<p className="notice" role="status">{t(lang,'appr.readonly','عرض فقط. تعديل سياسة الاعتماد متاح لمالك النظام.')}</p>}
+
+  <label className="approval-field">{t(lang,'appr.module','الموديول أو الإجراء')}
+   <select value={moduleSel} onChange={e=>chooseModule(e.target.value)} disabled={busy||!canEdit}>
+    <option value="">{t(lang,'appr.chooseModule','— اختر الموديول أو الإجراء —')}</option>
+    {approvalModuleCodes.map(code=><option value={code} key={code}>{approvalModuleLabel(code)}</option>)}
+   </select>
+  </label>
+
+  {moduleSel&&<form onSubmit={save}>
+   <h3>{t(lang,'appr.approvers','المستخدمون المعتمدون بالترتيب')}</h3>
+   <p className="hint">{t(lang,'appr.approversHint','الخطوة الأولى لأول مستخدم في القائمة، ثم التالي، والأخير يعتمد. المستخدم الوحيد يعتمد في خطوة واحدة.')}</p>
+
+   <div className="approval-order" role="list">
+    {approvers.map((id,index)=>{
+     const u=person(id);
+     return <div className="approval-order-row" role="listitem" key={id}>
+      <span className="approval-step">{index+1}</span>
+      <span className="approval-person">
+       <strong>{u?.email||id}</strong>
+       {u?.role&&<small>{roleLabel(lang,u.role)}</small>}
+      </span>
+      <span className="approval-arrows">
+       <button type="button" aria-label={t(lang,'appr.moveUp','تحريك لأعلى')} disabled={index===0||busy||!canEdit} onClick={()=>move(index,-1)}><ChevronUp size={16}/></button>
+       <button type="button" aria-label={t(lang,'appr.moveDown','تحريك لأسفل')} disabled={index===approvers.length-1||busy||!canEdit} onClick={()=>move(index,1)}><ChevronDown size={16}/></button>
+       <button type="button" aria-label={t(lang,'appr.remove','إزالة')} disabled={busy||!canEdit} onClick={()=>remove(id)}><X size={16}/></button>
+      </span>
+     </div>;
+    })}
+    {!approvers.length&&<p className="hint">{t(lang,'appr.noApprovers','لم تحدد معتمدين لهذا الموديول بعد.')}</p>}
+   </div>
+
+   <label className="approval-field">{t(lang,'appr.addUser','إضافة مستخدم للموافقة')}
+    <select value="" onChange={e=>add(e.target.value)} disabled={busy||!canEdit||!available.length}>
+     <option value="">{available.length?t(lang,'appr.chooseUser','— اختر مستخدمًا —'):t(lang,'appr.allAdded','كل المستخدمين مضافون')}</option>
+     {available.map(u=><option value={u.userId} key={u.userId}>{u.email} — {roleLabel(lang,u.role)}</option>)}
+    </select>
+   </label>
+   {!users.length&&canEdit&&<p className="hint">{t(lang,'appr.noUsers','لا يوجد مستخدمون نشطون. أضف المستخدمين من قسم المستخدمون والصلاحيات.')}</p>}
+
+   {canEdit&&<button type="submit" className="primary" disabled={busy} style={{marginTop:12}}>{busy?t(lang,'appr.saving','جارٍ الحفظ…'):t(lang,'appr.save','حفظ سياسة الاعتماد')}</button>}
+  </form>}
+ </section>;
 }

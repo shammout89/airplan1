@@ -4,6 +4,7 @@ import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,RefreshCw,Handshake,CircleAlert} from 'lucide-react';
+import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import {currencies,repairOrderReasons,repairOutcomes,repairOrderStateLabels,poolTypes,loanDirections,poolStateLabels,loanStateLabels} from '../../lib/pool-labels';
 import {planningStateLabels} from '../../lib/planning';
 
@@ -18,7 +19,7 @@ const emptyLoan=(poolId='',aircraftId='')=>({poolId,direction:'borrowed',aircraf
 const emptyReceipt=(orderId='')=>({orderId,receivedDate:'',outcome:'serviceable',certificateRef:'',workPerformed:'',hours:'',cycles:'',costActual:{amount:'',currency:'USD'},newSerialNumber:'',notes:'',evidenceVersionIds:[]});
 
 export default function RepairPools({permissions,onChanged}:{permissions:string[],onChanged?:()=>Promise<void>}){const {lang}=useLanguage();
- const can=(p:string)=>permissions.includes(p);
+ const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
  const [data,setData]=useState<any>({orders:[],pools:[],loans:[],receipts:[],aircraft:[],components:[],evidence:[]});
  const [report,setReport]=useState<any>(null);
  const [form,setForm]=useState<any>(null);
@@ -44,7 +45,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
  }
  const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&can('manage_technical')&&<button type="button" className="secondary" disabled={busy} onClick={()=>openOrder(row)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
-  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf8ad8d23","اعتماد")]].filter(([p,st])=>can(p)&&row.state===st).map(([p,st,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf8ad8d23","اعتماد")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,st,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
   {can('manage_technical')&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
  </div>;
  function openOrder(row?:any){

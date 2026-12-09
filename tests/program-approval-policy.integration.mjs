@@ -136,50 +136,9 @@ try{
  eq(r3.reviewed_by,'reviewer');
  eq(r3.approved_by,'approver');
 
- // 6. UI check: TaskApprovalPolicy independent program toggle + Programs combined action button
- const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/?settings=policy'});
- const win=dom.window;
- for(const name of ['window','document','navigator','HTMLElement','HTMLInputElement','HTMLButtonElement','HTMLTextAreaElement','HTMLSelectElement','Element','Node','Text','Document','Event','EventTarget','MouseEvent','FocusEvent','InputEvent','MutationObserver','AbortController','AbortSignal']){
-  Object.defineProperty(globalThis,name,{value:name==='window'?win:name==='document'?win.document:win[name],configurable:true,writable:true});
- }
- globalThis.IS_REACT_ACT_ENVIRONMENT=true;
- const {createRoot}=await import('react-dom/client');
- const {getByRole,getByLabelText,queryByRole,fireEvent,waitFor}=await import('@testing-library/dom');
- const root=createRoot(win.document.getElementById('root'));
- globalThis.fetch=async(url,init={})=>{
-  asActor('owner');
-  const u=new URL(String(url),'https://test.local');
-  const body=init.body?JSON.parse(init.body):null;
-  const r=new Request(u,{...init,headers:{origin:'https://test.local',...Object.fromEntries(new Headers(init.headers))}});
-  if(u.pathname==='/api/task-approval-policy')return body?mod.taskPolicy(r):mod.taskPolicyView(r);
-  throw Error('Unexpected '+u.pathname);
- };
- try{
-  await act(async()=>{root.render(React.createElement(mod.Policy))});
-  await waitFor(()=>assert(getByLabelText(win.document,'مسار اعتماد برامج الصيانة')));
-  const sel=getByLabelText(win.document,'مسار اعتماد برامج الصيانة');
-  eq(sel.value,'three_person');
-  await act(async()=>{fireEvent.change(sel,{target:{value:'two_person'}})});
-  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'حفظ مسار برامج الصيانة'}))});
-  await waitFor(()=>assert.equal(getByLabelText(win.document,'مسار اعتماد برامج الصيانة').value,'two_person'));
-  ok(win.document.body.textContent.includes('حُفظ مسار اعتماد برامج الصيانة'));
-
-  // Render Programs with one submitted two_person revision and verify combined button
-  const twoSub={id:'rev-2p',code:'P2P',revision:'01',state:'submitted',approvalMode:'two_person',etag:'e1',data:makeProgram('P2P')};
-  const threeSub={id:'rev-3p',code:'P3P',revision:'01',state:'submitted',approvalMode:'three_person',etag:'e2',data:makeProgram('P3P')};
-  await act(async()=>{root.render(React.createElement(mod.Programs,{revisions:[twoSub,threeSub],aircraft:[],permissions:mod.rolePermissions.admin,onChanged:async()=>{}}))});
-  await act(async()=>{fireEvent.click(win.document.querySelectorAll('.programcard')[0])});
-  ok(getByRole(win.document,'button',{name:'مراجعة واعتماد الإصدار داخليًا'}));
-  eq(queryByRole(win.document,'button',{name:'تأكيد المراجعة'}),null);
-  await act(async()=>{fireEvent.click(win.document.querySelectorAll('.programcard')[1])});
-  ok(getByRole(win.document,'button',{name:'تأكيد المراجعة'}));
-  eq(queryByRole(win.document,'button',{name:'مراجعة واعتماد الإصدار داخليًا'}),null);
- }finally{
-  await act(async()=>root.unmount());
-  win.close();
- }
-
- console.log(`${checks} program approval policy checks passed (two_person single approver, three_person independent flow, owner-only mode switch, frozen in-flight bindings, and UI controls).`);
+ // 6. The program policy editor was removed from the approval-policy screen by request;
+ // the backend mode and the frozen bindings above remain the contract.
+ console.log(`${checks} program approval policy checks passed (two_person single approver, three_person independent flow, owner-only mode switch, and frozen in-flight bindings).`);
 }finally{
  await f.cleanup();
 }

@@ -28,7 +28,7 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  }else if(body.action==='reopen'){
  requirePermission(a,'edit_planning');if(state!=='rejected')throw new AccessError('لا يمكن إعادة فتح سجل غير مرفوض',409);state='draft';submitted=null;reviewed=null;approved=null;try{delete data.context}catch{}
  }else{
- if(!['submit','review','approve'].includes(body.action)||['profile','unit_profile','resource'].includes(kind))throw Error('إجراء غير صالح');const next=workflowTransition({reviewState:state,modifiedBy:modified,submittedBy:submitted,reviewedBy:reviewed},body.action,a.userId,a.role);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
+ if(!['submit','review','approve'].includes(body.action)||['profile','unit_profile','resource'].includes(kind))throw Error('إجراء غير صالح');const next=workflowTransition({reviewState:state,modifiedBy:modified,submittedBy:submitted,reviewedBy:reviewed},body.action,a.userId,a.role,undefined,pendingPolicy?.policy?.approvers);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
  const valid=validatePlanning(c,kind,{...old.data,code},old);if(old.data.context&&JSON.stringify(valid.data.context)!==JSON.stringify(old.data.context))throw new AccessError('تغيرت المهام أو الموارد أو العدادات. أعد السجل للمسودة وحدّثه',409);
  if(kind==='package'&&valid.data.warnings.length&&!valid.data.riskReference)throw Error('أدخل مرجع قرار التعامل مع المهام المستحقة قبل نافذة العمل');
  if(kind==='component'&&state==='approved')data.registrationSnapshot=valid.data;

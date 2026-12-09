@@ -41,7 +41,7 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  }else{
  if(!['submit','review','approve'].includes(body.action))throw Error('إجراء غير صالح');
  const data=await programData(db,a.scope,row);normalizeProgram(data,aircraft.results.map((x:any)=>x.id));for(const aid of data.aircraftIds)await requireAircraftIdInScope(a,aid);await pinScheduleEvidence(db,env.BUCKET!,a.scope,data,true);
- const approvalMode=['review','approve'].includes(body.action)?await programApprovalMode(db,a.scope,row.id):'three_person';const next=workflowTransition({reviewState:row.state,submittedBy:row.submitted_by,reviewedBy:row.reviewed_by,modifiedBy:row.modified_by},body.action,a.userId,a.role,approvalMode);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
+ const approvalMode=['review','approve'].includes(body.action)?await programApprovalMode(db,a.scope,row.id):'three_person';const next=workflowTransition({reviewState:row.state,submittedBy:row.submitted_by,reviewedBy:row.reviewed_by,modifiedBy:row.modified_by},body.action,a.userId,a.role,approvalMode,pendingPolicy?.policy?.approvers);state=next.reviewState;submitted=next.submittedBy??submitted;reviewed=next.reviewedBy??reviewed;approved=next.approvedBy??approved;
  if(body.action==='approve')for(const id of data.aircraftIds){const p:any=aircraft.results.find((r:any)=>r.id===id);requireAircraftReady(p?JSON.parse(p.data):null);}
  if(body.action==='approve'&&(!data.approvalReference||data.effectiveDate>programToday()))throw Error('أدخل مرجع الموافقة، ويجب أن يكون تاريخ السريان قد حلّ قبل الاعتماد');
  }

@@ -9,6 +9,7 @@ import {planningStateLabels} from '../../lib/planning';
 import {lessorItemsFromSetting,type LessorItem} from '../../lib/lessors';
 import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 import {EvidenceList} from './OperationalForm';
+import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 
 const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 const basisLabel=(b:string)=>leaseReserveBases[b]||b;
@@ -22,7 +23,7 @@ type SettingsPayload={error?:string;settings?:{kind:string;code:string;data?:{it
 type LeasingPayload={error?:string;partial?:boolean;contracts?:unknown[];totals?:Record<string,unknown>;settlement?:SettlementSummaryUi};
 
 export default function Leasing({permissions,onChanged}:{permissions:string[],onChanged?:()=>Promise<void>}){const {lang}=useLanguage();
- const can=(p:string)=>permissions.includes(p);
+ const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
  const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{},settlement:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[attachmentCategories,setAttachmentCategories]=useState<AttachmentCategoryItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[settleForm,setSettleForm]=useState<any>(null),[focus,setFocus]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [leaseFileCategories,setLeaseFileCategories]=useState<string[]>([]);
  const [leaseCategoryErrors,setLeaseCategoryErrors]=useState<Record<string,string>>({});
@@ -100,7 +101,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const lessorChoices:string[]=[...activeLessors.map(l=>l.label),...(form?.lessor&&!activeLessors.some(l=>l.label===form.lessor)?[String(form.lessor)]:[])];
  const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
-  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf48d0189","اعتماد العقد")]].filter(([p,st])=>can(p)&&row.state===st).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf48d0189","اعتماد العقد")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
   {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
  </div>;
  // 0.61.0 — تركيز الشاشة على ما يحتاج إجراءً: نافذة إشعار الإرجاع، تسوية متأخرة، مطالبة غير مطابقة.
@@ -115,7 +116,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  });
  const settlementActions=(period:{settlement?:{id?:string}|null})=>{const record=settlementRows.find((r)=>r.id===period.settlement?.id);if(!record)return null;return <div className="programactions">
   {record.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(record.data.contractId,record.data.periodIndex,record)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
-  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"p110a1617","اعتماد التسوية")]].filter(([p,st])=>can(p)&&record.state===st).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"p110a1617","اعتماد التسوية")]].filter(([p,st])=>canAct(p,record.id)&&(record.state===st||(p==='approve'&&pending(record.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
  </div>};
  const settleContract=settleForm?contracts.find((r)=>r.id===settleForm.contractId):null;
  const settlePeriod=settleContract?((status(settleContract)?.settlements||[]) as SettlementPeriodUi[]).find((p)=>String(p.index)===String(settleForm.periodIndex)):null;

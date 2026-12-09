@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {useApprovalAccess} from './ApprovalAccess';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
@@ -12,6 +13,7 @@ const emptyOutbox:EtlOutboxSummary={total:0,pending:0,conflicts:0,failed:0};
 export default function ElectronicTechnicalLog({permissions,onChanged}:{permissions:string[],onChanged:()=>Promise<void>}){
   const {lang}=useLanguage();
   const can=permissions.includes('manage_technical');
+  const canAct=useApprovalAccess(permissions);
   const [items,setItems]=useState<any[]>([]);
   const [aircraft,setAircraft]=useState<any[]>([]);
   const [loading,setLoading]=useState(true);
@@ -122,7 +124,7 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
     </div>}
     {message&&!modal&&<div className="notice" role="status">{message}</div>}
     {error&&!modal&&<div className="error" role="alert">{error}</div>}
-    {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<div className="airgrid">{items.map((r:any)=><section className="panel aircard" key={r.id}><span className={'badge '+(r.state==='approved'?'ok':r.state==='reviewed'?'soon':'')}>{r.state}</span><h2>{r.data.flightReference}</h2><p>{aircraft.find(a=>a.id===r.data.aircraftId)?.data?.name||r.data.aircraftId} · {r.data.flightDate}</p><p>{t(lang,'etl.defects','أعطال')}: {r.data.defects?.length||0} · {t(lang,'etl.deferrals','تأجيلات')}: {r.data.deferrals?.length||0}</p>{r.data.rts&&<small>{t(lang,'etl.rts','إفراج')}: {r.data.rts.signer} @ {r.data.rts.signedAt}</small>}{can&&r.state!=='approved'&&<div className="opactions"><button type="button" className="secondary" onClick={()=>act(r,'submit')}>{t(lang,'common.submit','إرسال')}</button><button type="button" className="secondary" onClick={()=>act(r,'review')}>{t(lang,'common.review','مراجعة')}</button><button type="button" className="primary" onClick={()=>act(r,'approve')}>{t(lang,'common.approve','اعتماد')}</button></div>}</section>)}</div>}
+    {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<div className="airgrid">{items.map((r:any)=><section className="panel aircard" key={r.id}><span className={'badge '+(r.state==='approved'?'ok':r.state==='reviewed'?'soon':'')}>{r.state}</span><h2>{r.data.flightReference}</h2><p>{aircraft.find(a=>a.id===r.data.aircraftId)?.data?.name||r.data.aircraftId} · {r.data.flightDate}</p><p>{t(lang,'etl.defects','أعطال')}: {r.data.defects?.length||0} · {t(lang,'etl.deferrals','تأجيلات')}: {r.data.deferrals?.length||0}</p>{r.data.rts&&<small>{t(lang,'etl.rts','إفراج')}: {r.data.rts.signer} @ {r.data.rts.signedAt}</small>}{(can||canAct('review',r.id)||canAct('approve',r.id))&&r.state!=='approved'&&<div className="opactions"><button type="button" className="secondary" onClick={()=>act(r,'submit')}>{t(lang,'common.submit','إرسال')}</button><button type="button" className="secondary" onClick={()=>act(r,'review')}>{t(lang,'common.review','مراجعة')}</button><button type="button" className="primary" onClick={()=>act(r,'approve')}>{t(lang,'common.approve','اعتماد')}</button></div>}</section>)}</div>}
     {modal&&<div className="overlay"><div className="modal"><h3>{modal.row?t(lang,'etl.edit','تعديل eTL'):t(lang,'etl.new','إدخال eTL جديد')}</h3><form onSubmit={save}>
       <label>{t(lang,'etl.aircraft','الطائرة')}<select value={form.aircraftId} onChange={e=>setForm({...form,aircraftId:e.target.value})} required><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
       <label>{t(lang,'etl.flightRef','مرجع الرحلة')}<input value={form.flightReference} onChange={e=>setForm({...form,flightReference:e.target.value})} required/></label>
