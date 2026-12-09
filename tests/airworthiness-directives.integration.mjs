@@ -51,6 +51,46 @@ assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار مدة بلا تكرار للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',recurringIntervalDays:'30'},null),/تكراري/);
 assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار فئة غير صالحة للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',complianceCategory:'unknown'},null),/فئة الامتثال غير صالحة/);
 
+// 0.70.0: professional AD fields persist when provided and are omitted when not (backward compat)
+const profDirective=normalizeDirective({directiveNumber:'AD-2026-09',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار الحقول الاحترافية للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-09',effectiveDate:'2026-02-01',unsafeCondition:'تشقق في الوصلات الهيكلية',affectedComponents:'وصلات الجناح الرئيسي',partNumbers:'PN-123,PN-456',serialNumbers:'SN-001',serviceBulletinRef:'SB-2026-09',complianceRequirements:'فحص غير إتلافي كل 500 ساعة',initialComplianceDays:90,initialComplianceHours:500,initialComplianceCycles:300,initialComplianceDate:'2026-03-01',initialComplianceBasis:'counter',amoc:'AMOC-2026-09'},null);
+assert.equal(profDirective.effectiveDate,'2026-02-01');
+assert.equal(profDirective.unsafeCondition,'تشقق في الوصلات الهيكلية');
+assert.equal(profDirective.affectedComponents,'وصلات الجناح الرئيسي');
+assert.equal(profDirective.partNumbers,'PN-123,PN-456');
+assert.equal(profDirective.serialNumbers,'SN-001');
+assert.equal(profDirective.serviceBulletinRef,'SB-2026-09');
+assert.equal(profDirective.complianceRequirements,'فحص غير إتلافي كل 500 ساعة');
+assert.equal(profDirective.initialComplianceDays,90);
+assert.equal(profDirective.initialComplianceHours,500);
+assert.equal(profDirective.initialComplianceCycles,300);
+assert.equal(profDirective.initialComplianceDate,'2026-03-01');
+assert.equal(profDirective.initialComplianceBasis,'counter');
+assert.equal(profDirective.amoc,'AMOC-2026-09');
+// omitted professional fields do not appear on a plain directive
+const plainDirective=normalizeDirective({directiveNumber:'AD-2026-10',directiveType:'ad',issueDate:'2026-01-01',subject:'توجيه بدون حقول احترافية',complianceMethod:'فحص تفصيلي',sourceReference:'FAA AD 2026-10'},null);
+assert.equal(plainDirective.effectiveDate,undefined);
+assert.equal(plainDirective.unsafeCondition,undefined);
+assert.equal(plainDirective.amoc,undefined);
+// invalid effective date rejected
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-11',directiveType:'ad',issueDate:'2026-01-01',subject:'تاريخ سريان غير صالح',complianceMethod:'فحص',sourceReference:'FAA AD',effectiveDate:'bad'},null),/تاريخ السريان غير صالح/);
+assert.throws(()=>normalizeDirective({directiveNumber:'AD-2026-12',directiveType:'ad',issueDate:'2026-01-01',subject:'أساس حد أول غير صالح',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD',initialComplianceBasis:'bogus'},null),/أساس الحد الأول غير صالح/);
+
+// 0.70.0: per-aircraft applicability decision persists and validates
+const appComp=normalizeCompliance({status:'not_applicable',applicability:'not_applicable',applicabilityReason:'MSN خارج نطاق التوجيه',assessedBy:'planner-1',assessedAt:'2026-11-22'},null,{id:'ad-1'},{id:'plane-1'});
+assert.equal(appComp.applicability,'not_applicable');
+assert.equal(appComp.applicabilityReason,'MSN خارج نطاق التوجيه');
+assert.equal(appComp.assessedBy,'planner-1');
+assert.equal(appComp.assessedAt,'2026-11-22');
+const appComp2=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-1',applicability:'applicable'},null,{id:'ad-1'},{id:'plane-1'});
+assert.equal(appComp2.applicability,'applicable');
+assert.throws(()=>normalizeCompliance({status:'in_progress',applicability:'bogus'},null,{id:'ad-1'},{id:'plane-1'}),/قرار الانطباق غير صالح/);
+assert.throws(()=>normalizeCompliance({status:'in_progress',applicability:'not_applicable',applicabilityReason:'x'},null,{id:'ad-1'},{id:'plane-1'}),/مبرر عدم الانطباق مطلوب/);
+assert.throws(()=>normalizeCompliance({status:'in_progress',assessedBy:'x'.repeat(200)},null,{id:'ad-1'},{id:'plane-1'}),/المسؤول عن التقييم غير صالح/);
+assert.throws(()=>normalizeCompliance({status:'in_progress',assessedAt:'13/11/2026'},null,{id:'ad-1'},{id:'plane-1'}),/تاريخ التقييم غير صالح/);
+// pending default when applicability omitted
+const pendingComp=normalizeCompliance({status:'in_progress'},null,{id:'ad-1'},{id:'plane-1'});
+assert.equal(pendingComp.applicability,undefined);
+
 // 0.56.0: recurring by flight hours / cycles — the «الأصالة الكاملة» pattern (same three dimensions as lib/recurrence.ts)
 const hoursOnly=normalizeDirective({directiveNumber:'AD-2026-03',directiveType:'ad',issueDate:'2026-01-01',subject:'تكراري بالساعات فقط بلا أيام',complianceMethod:'فحص غير إتلافي كل 500 ساعة طيران',sourceReference:'FAA AD 2026-03',recurring:true,recurringIntervalHours:500},null);
 assert.equal(hoursOnly.recurringIntervalHours,500);
