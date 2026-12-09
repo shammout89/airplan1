@@ -3119,3 +3119,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة:** `npx tsc --noEmit` → 0؛ `node tests/correction-request-modal.integration.mjs` → passed.
 - **الحدود:** لم يُفحص في المتصفح.
 - **التالي:** متابعة فحص الإشعارات بحسابين.
+
+## تحقق مركز الإشعارات (حسابان حقيقيان) — 2026-12-10
+
+- **الطلب:** تحقق مركز الإشعارات مع مستخدمين معتمدين مرتبين (reviewer → outsider) على selfhost.
+- **الإعداد:** selfhost على port 8123 (data/aeroplan.sqlite). سياسة اعتماد مرتبة `[reviewer, outsider]` على موديول `correction` (من تحقق سابق). تصحيح `c7204ddc` (counters، syn-ac-001) بحالة submitted.
+- **المراجعة (reviewer@test.local):** POST /api/operations action=review → 200. أُنشئ إشعار step=1 للمعتمد (outsider) بعنوان «اعتماد مطلوب: طلبات التصحيح» (createdAt 2026-12-09T17:39:01.788Z).
+- **النطاق لكل مستخدم:** reviewer inbox = 3 عناصر / 1 غير مقروء؛ outsider inbox = 2 عناصر / 1 غير مقروء (بعد قراءة أحد العناصر).
+- **قراءة (mark-as-read):** POST /api/notifications/inbox ids=[...] → 200؛ unread outsider انخفض من 2 إلى 1.
+- **الملكية (ownership):** محاولة reviewer لقراءة إشعار outsider → 200 لكن unread outsider بقي 1 (الإدراج ignored).
+- **الأدلة (نُفِّذت فعلًا):** two-real-account verification على selfhost. TypeScript/Build لم يُعاد (لا تغيير برمجي).
+- **الحدود:** فحص API فقط. لم يُفحص UI (جرس الإشعارات في المتصفح) ولا Windows/Docker acceptance.
+- **التالي:** متابعة فحوصات UI/Windows-Docker/operational acceptance.

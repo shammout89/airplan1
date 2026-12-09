@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-10T13:30:00.000Z",
+  "updatedAt": "2026-12-10T14:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3712,6 +3712,15 @@
       "delivered": "Correction request modal no longer shows the counter snapshot hint, approval level indicator, or draft-only hint below the form.",
       "notPerformed": "Browser visual check not performed.",
       "nextAction": "Continue with two-account notification check."
+    },
+    {
+      "id": "notification-center-two-account-verify-0.69.x-2026-12-10",
+      "status": "software_verified",
+      "at": "2026-12-10T14:00:00.000Z",
+      "evidence": "Selfhost port 8123 (data/aeroplan.sqlite). Accounts reviewer@test.local and outsider@test.local. Verified: per-user inbox scoping (reviewer sees 3 items/1 unread after review, outsider sees 2 items/1 unread); review of correction c7204ddc created a step-1 notification for outsider with title \"اعتماد مطلوب\" (createdAt 2026-12-09T17:39:01.788Z); mark-as-read reduced outsider unread from 2 to 1; ownership enforced (reviewer marking outsider notification id left outsider unread unchanged at 1).",
+      "delivered": "Notification center verified for two ordered approvers: correct recipient targeting, unread counts, mark-as-read, and per-user ownership.",
+      "notPerformed": "Browser visual check of the notification bell UI not performed; admin notification for review completion not re-checked after this run.",
+      "nextAction": "Continue with browser/Windows/Docker/operational acceptance checks."
     }
   ],
   "lastRecovery": {
