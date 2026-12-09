@@ -63,6 +63,9 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(!adDirectiveTypes.some(t=>t.id===directiveType))throw Error('نوع التوجيه غير صالح');
  const issueDate=raw.issueDate;
  if(!text(issueDate,10,10))throw Error('تاريخ الإصدار مطلوب');
+ // 0.70.0 — تاريخ السريان (مختلف عن تاريخ الإصدار): اختياري، ISO 10 أحرف
+ let effectiveDate='';
+ if(raw.effectiveDate!=null&&String(raw.effectiveDate).trim()!==''){const v=String(raw.effectiveDate).trim();if(!text(v,10,10))throw Error('تاريخ السريان غير صالح');effectiveDate=v}
  const subject=(typeof raw.subject==='string'?raw.subject.trim():'');
  if(!text(subject,5,500))throw Error('الموضوع مطلوب (5-500 حرف)');
  const applicableModels=Array.isArray(raw.applicableModels)?raw.applicableModels.filter((m:string)=>typeof m==='string'&&m.length<=100):[];
@@ -93,12 +96,52 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(deadline&&!text(deadline,10,10))throw Error('تاريخ الموعد النهائي غير صالح');
  const sourceReference=(typeof raw.sourceReference==='string'?raw.sourceReference.trim():'');
  if(!text(sourceReference,3,200))throw Error('مرجع المصدر مطلوب (3-200 حرف)');
+ // 0.70.0 — حقول فنية إضافية (اختيارية، تُكتب فقط при توفرها)
+ const unsafeCondition=(typeof raw.unsafeCondition==='string'?raw.unsafeCondition.trim():'');
+ if(unsafeCondition&&!text(unsafeCondition,3,4000))throw Error('وصف الحالة غير الآمنة غير صالح (3-4000 حرف)');
+ const affectedComponents=(typeof raw.affectedComponents==='string'?raw.affectedComponents.trim():'');
+ if(affectedComponents&&!text(affectedComponents,1,500))throw Error('المكونات المتأثرة غير صالحة (1-500 حرف)');
+ const partNumbers=(typeof raw.partNumbers==='string'?raw.partNumbers.trim():'');
+ if(partNumbers&&!text(partNumbers,1,500))throw Error('أرقام القطع (P/N) غير صالحة (1-500 حرف)');
+ const serialNumbers=(typeof raw.serialNumbers==='string'?raw.serialNumbers.trim():'');
+ if(serialNumbers&&!text(serialNumbers,1,1000))throw Error('الأرقام التسلسلية (S/N) غير صالحة (1-1000 حرف)');
+ const serviceBulletinRef=(typeof raw.serviceBulletinRef==='string'?raw.serviceBulletinRef.trim():'');
+ if(serviceBulletinRef&&!text(serviceBulletinRef,1,200))throw Error('مرجع النشرة الفنية غير صالح (1-200 حرف)');
+ const complianceRequirements=(typeof raw.complianceRequirements==='string'?raw.complianceRequirements.trim():'');
+ if(complianceRequirements&&!text(complianceRequirements,3,8000))throw Error('متطلبات التنفيذ غير صالحة (3-8000 حرف)');
+ const amoc=(typeof raw.amoc==='string'?raw.amoc.trim():'');
+ if(amoc&&!text(amoc,3,4000))throw Error('AMOC غير صالح (3-4000 حرف)');
+ // initial compliance limits
+ const icDays=raw.initialComplianceDays==null||String(raw.initialComplianceDays).trim()===''?null:Number(raw.initialComplianceDays);
+ if(icDays!=null){if(!Number.isSafeInteger(icDays)||icDays<0||icDays>36500)throw Error('الحد الأول (أيام) غير صالح');}
+ const icHours=raw.initialComplianceHours==null||String(raw.initialComplianceHours).trim()===''?null:Number(raw.initialComplianceHours);
+ if(icHours!=null){if(!Number.isFinite(icHours)||icHours<0||icHours>AD_RECURRING_INTERVAL_MAX)throw Error('الحد الأول (ساعات) غير صالح');}
+ const icCycles=raw.initialComplianceCycles==null||String(raw.initialComplianceCycles).trim()===''?null:Number(raw.initialComplianceCycles);
+ if(icCycles!=null){if(!Number.isSafeInteger(icCycles)||icCycles<0||icCycles>AD_RECURRING_INTERVAL_MAX)throw Error('الحد الأول (دورات) غير صالح');}
+ let icDate='';
+ if(raw.initialComplianceDate!=null&&String(raw.initialComplianceDate).trim()!==''){const v=String(raw.initialComplianceDate).trim();if(!text(v,10,10))throw Error('تاريخ الحد الأول غير صالح');icDate=v}
+ const icBasis=(typeof raw.initialComplianceBasis==='string'?raw.initialComplianceBasis.trim():'');
+ if(icBasis&&!['effective_date','fixed_date','counter'].includes(icBasis))throw Error('أساس الحد الأول غير صالح');
  const state=adDirectiveStates.some(s=>s.id===stateOverride)?stateOverride:(old?.state||'active');
  // 0.18.0 optional management fields. Each key is included in the result only when the input
  // provides it, so records stored by 0.17.1 (without these keys) still canonical-match the
  // backup validator unchanged.
  const result:{[k:string]:any}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
  if(modelRefs.length)result.applicableModelRefs=modelRefs;
+ // 0.70.0 — حقول فنية إضافية تُكتب فقط عند توفرها
+ if(effectiveDate)result.effectiveDate=effectiveDate;
+ if(unsafeCondition)result.unsafeCondition=unsafeCondition;
+ if(affectedComponents)result.affectedComponents=affectedComponents;
+ if(partNumbers)result.partNumbers=partNumbers;
+ if(serialNumbers)result.serialNumbers=serialNumbers;
+ if(serviceBulletinRef)result.serviceBulletinRef=serviceBulletinRef;
+ if(complianceRequirements)result.complianceRequirements=complianceRequirements;
+ if(amoc)result.amoc=amoc;
+ if(icDays!=null)result.initialComplianceDays=icDays;
+ if(icHours!=null)result.initialComplianceHours=Math.round(icHours*1e6)/1e6;
+ if(icCycles!=null)result.initialComplianceCycles=icCycles;
+ if(icDate)result.initialComplianceDate=icDate;
+ if(icBasis)result.initialComplianceBasis=icBasis;
  // 0.55.0 — مستند المصدر المرفوع: مفاتيح نسخة الوثيقة وبياناتها، تُكتب فقط عند وجود ملف مرفوع
  // (مسار multipart). مرفوضة جزئياً أو مشوهة فشل واضح لا إسقاط صامت، حتى يبقى مطابقة
  // canonical في مدقق النسخ الاحتياطي صادقة للصفوف المخزنة فعلاً.
@@ -206,6 +249,11 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(cycles!=null)result.complianceCycles=cycles;
  if(typeof raw.plannedDate==='string'){const plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح');result.plannedDate=plannedDate}
  if(typeof raw.dueDate==='string'){const dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح');result.dueDate=dueDate}
+ // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)
+ if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
+ if(typeof raw.applicabilityReason==='string'){const ar=raw.applicabilityReason.trim();if(ar&&!text(ar,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=ar}
+ if(typeof raw.assessedBy==='string'){const ab=raw.assessedBy.trim();if(ab&&!text(ab,1,150))throw Error('المسؤول عن التقييم غير صالح');result.assessedBy=ab}
+ if(typeof raw.assessedAt==='string'){const aa=raw.assessedAt.trim();if(aa&&!validIsoDate(aa))throw Error('تاريخ التقييم غير صالح');result.assessedAt=aa}
  return result;
 }
 
