@@ -56,12 +56,14 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):null;
   const approvers=Array.isArray(policy?.approvers)?policy.approvers:[];
-  if(!approvers.length)return;
   const requesterId=row.submitted_by||source.submittedBy||source.submitted_by||null;
   const infoRecipients:string[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
   for(const id of approvers){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
-  return {entity,action,policy,settingId:policy?.settingId||'default',notify:{final:true,pendingRecipientId:null,pendingIndex:null,infoRecipients,action:'return',actorId:a.userId,allApproverIds:approvers}};
+  // Role-based approval (no named approvers): notify active members with reviewer role.
+  if(!approvers.length){try{const revs=await db.prepare("SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND role='reviewer' AND user_id IS NOT NULL").bind(a.scope).all();for(const m of (revs.results||[])){if(m.user_id!==a.userId&&!infoRecipients.includes(m.user_id))infoRecipients.push(m.user_id);}}catch{}}
+  if(!infoRecipients.length)return;
+  return {entity,action,policy:policy||{approvers:[]},settingId:policy?.settingId||'default',notify:{final:true,pendingRecipientId:null,pendingIndex:null,infoRecipients,action:'return',actorId:a.userId,allApproverIds:approvers}};
  }
 }
 
@@ -69,7 +71,7 @@ export async function routePolicy(db:any,a:any,entity:string,body:any){if(!['sub
  if(entity==='task')row=await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.id,a.scope).first();
  else if(entity==='execution')row=await db.prepare('SELECT * FROM accomplishments WHERE task_id=? AND workspace_id=?').bind(body.taskId,a.scope).first();
  else{const table=({program:'program_revisions',correction:'corrections',planning:'planning_items'} as any)[entity];row=await db.prepare(`SELECT * FROM ${table} WHERE id=? AND workspace_id=?`).bind(body.id,a.scope).first();if(entity==='planning')entity=row?.kind||'package'}
- return await policyGate(db,a,entity,row,body.action);
+ const _r=await policyGate(db,a,entity,row,body.action);if(_r?.notify&&body.action==='return'){(_r.notify as any).rejectionReason=String(body.rejectionReason||'').trim();}return _r;
 }
 
 // One incident per entity+target, one queued job for the next approver per step,
@@ -91,7 +93,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
      json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?),
      ?, 'system:approvals', ?, ?
     WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':'')+ (notify.action==='return'&&(notify as any).rejectionReason?' — '+(notify as any).rejectionReason:''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
   }
   return statements;
  }
@@ -121,7 +123,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':'')+ (notify.action==='return'&&(notify as any).rejectionReason?' — '+(notify as any).rejectionReason:''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
  }
  return statements;
 }
