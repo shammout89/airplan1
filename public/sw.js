@@ -1,4 +1,4 @@
-const CACHE = 'aeroplan-shell-v1';
+const CACHE = 'aeroplan-shell-v5';
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest'];
 const DB_NAME = 'aeroplan-offline';
 const STORE = 'flightQueue';
@@ -176,6 +176,20 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
+  // HTML / navigation: network first, so a new build's index shows immediately.
+  if (req.mode === 'navigate' || (req.headers.get('accept') || '').includes('text/html')) {
+    event.respondWith(
+      fetch(req, { cache: 'no-store' }).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+        }
+        return res;
+      }).catch(() => caches.match(req).then((r) => r || caches.match('/')))
+    );
+    return;
+  }
+  // Other assets: cache first, refresh in the background.
   event.respondWith(
     caches.match(req).then((cached) => {
       const net = fetch(req).then((res) => {
@@ -243,6 +257,14 @@ self.addEventListener('message', (event) => {
       case 'DRAIN': {
         await drain();
         reply({ type: 'DRAINED', queue: await getAll() });
+        break;
+      }
+      case 'SKIP_WAITING': {
+        self.skipWaiting();
+        break;
+      }
+      case 'GET_VERSION': {
+        reply({ type: 'VERSION', version: CACHE });
         break;
       }
       default:
