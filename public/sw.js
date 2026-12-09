@@ -1,4 +1,4 @@
-const CACHE = 'aeroplan-shell-v5';
+const CACHE = 'aeroplan-shell-v6';
 const SHELL = ['/', '/favicon.svg', '/manifest.webmanifest'];
 const DB_NAME = 'aeroplan-offline';
 const STORE = 'flightQueue';
@@ -189,18 +189,15 @@ self.addEventListener('fetch', (event) => {
     );
     return;
   }
-  // Other assets: cache first, refresh in the background.
+  // Other assets: network first, so a pulled update's CSS/JS shows immediately.
   event.respondWith(
-    caches.match(req).then((cached) => {
-      const net = fetch(req).then((res) => {
-        if (res && res.status === 200) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      }).catch(() => cached);
-      return cached || net;
-    })
+    fetch(req, { cache: 'no-store' }).then((res) => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE).then((c) => c.put(req, copy)).catch(() => {});
+      }
+      return res;
+    }).catch(() => caches.match(req))
   );
 });
 
