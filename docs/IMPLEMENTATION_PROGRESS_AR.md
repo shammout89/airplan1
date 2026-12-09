@@ -3092,3 +3092,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - اختبار تكاملي: tests/approval-policy-ordered.integration.mjs — 59/59 ناجح.
 - بناء الإنتاج: npm run build:docker — Build complete.
 - TypeScript: npx tsc --noEmit — 0.
+
+## تحقق تدفق اعتماد التصحيح (حسابان حقيقيان) — 2026-12-10
+
+- **الطلب:** التحقق من تدفق اعتماد التصحيح (correction) مع مستخدمين معتمدين مرتبين: ظهور زر المراجعة للمراجع، وعدم ظهور زر الاعتماد للمعتمد قبل اكتمال المراجعة، ومنع تجاوز المراجع.
+- **الإعداد:** سياسة اعتماد مرتبة `[reviewer, outsider]` على موديول `correction` (POST /api/settings 200). أُنشئ تصحيح counters على syn-ac-001 (POST /api/operations saveCorrection 200)، ثم أُرسل (submit 200).
+- **المراجع (reviewer@test.local):** GET /api/approvals/mine → `{keys:[{targetId, action:"review"}], managed:[...]}`. زر المراجعة ظاهر.
+- **المعتمد (outsider@test.local، دور viewer، مُسمّى في القائمة):** قبل المراجعة: GET /api/approvals/mine → `{keys:[], managed:[...]}`. لا زر اعتماد. بعد مراجعة المراجع: `{keys:[{targetId, action:"approve"}]}`. زر الاعتماد ظهر.
+- **منع التجاوز:** محاولة اعتماد المعتمد قبل المراجعة → HTTP 403 "الاعتماد بانتظار المعتمد التالي في الترتيب".
+- **الأدلة (نُفِّذت فعلًا):** two-real-account verification على selfhost (port 8123, data/aeroplan.sqlite). TypeScript: `npx tsc --noEmit` → 0. لا تغييرات برمجية (التحقق فقط).
+- **الحدود:** فحص API/DB فقط. لم يُفحص UI (زر في المتصفح) ولا Windows/Docker acceptance.
+- **التالي:** لا إجراء برمجي معلّق. متابعة فحوصات UI/Windows-Docker/operational acceptance.
