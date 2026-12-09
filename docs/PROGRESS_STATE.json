@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.69.0",
-  "updatedAt": "2026-12-10T01:30:00.000000+00:00",
+  "updatedAt": "2026-12-10T03:30:00.000000+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "notification-panel-dismiss-0.69.x-2026-12-09",
+  "currentPhase": "pwa-auto-update-0.69.x-2026-12-10",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -3675,6 +3675,15 @@
       "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; browser at http://127.0.0.1:5173/?settings=policy: opened the bell (aria-expanded=true, popover present), clicked the page heading (aria-expanded=false, popover gone), opened it again and pressed Escape (aria-expanded=false, popover gone). The first attempt failed because a stale service worker served the old bundle; after unregistering the worker and clearing the caches the new code loaded and both checks passed.",
       "delivered": "The notification panel now closes on a click outside it and on Escape. NotificationBell holds a ref to its wrapper, adds mousedown and keydown listeners only while the panel is open, and removes them on close.",
       "notPerformed": "No screenshot and no multi-account check. The inside-click behaviour was not clicked separately; the panel header locator matched more than one node.",
+      "nextAction": "Continue with the two-account notification check."
+    },
+    {
+      "id": "pwa-auto-update-0.69.x-2026-12-10",
+      "status": "software_verified_browser_checked",
+      "at": "2026-12-10T03:30:00.000Z",
+      "evidence": "npx tsc --noEmit exit 0; npm run build Build complete; tests/offline-sync-sw.integration.mjs 10 checks passed; browser at http://127.0.0.1:5173/?settings=policy: set localStorage aeroplan-sw-version to old-version, changed the service worker cache version, reloaded, and the page reloaded itself (navigation type reload) and stored the new version. Verified update detection, waiting-worker activation, and version-based reload.",
+      "delivered": "The service worker now checks for updates on load, on focus, and on visibility change, activates a waiting worker, and reloads the page when its cache version changes. Navigation and HTML requests use network-first with no-store, so a pulled update shows without clearing browser storage. The offline flight queue is unchanged.",
+      "notPerformed": "No production (Cloudflare) run and no test with a real second device or a long-lived open tab. The test used a manually seeded old version in localStorage.",
       "nextAction": "Continue with the two-account notification check."
     }
   ],

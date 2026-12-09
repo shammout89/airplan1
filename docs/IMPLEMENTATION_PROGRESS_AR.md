@@ -3051,3 +3051,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ في المتصفح: فتح الجرس (aria-expanded=true واللوحة ظاهرة)، النقر على عنوان الصفحة (اللوحة اختفت وaria-expanded=false)، ثم فتحها وضغط Escape (اختفت). المحاولة الأولى فشلت لأن service worker قديم قدّم الحزمة القديمة؛ بعد إلغاء تسجيله ومسح الكاش نجح الفحص.
 - **الحدود:** لا لقطة شاشة ولا فحص بحسابين. لم يُنقر داخل اللوحة منفصلًا لأن محدد العنوان طابق أكثر من عنصر.
 - **التالي:** متابعة فحص الإشعارات بحسابين.
+
+---
+
+## 2026-12-10 — تحديث service worker تلقائيًا (0.69.x)
+
+- **الطلب:** «Make the installed service worker update or unregister itself automatically after a new build, so pulled updates show without manually clearing browser storage.»
+- **ما نُفِّذ:** `public/sw.js`: اسم كاش جديد، طلبات HTML/التنقل network-first مع `cache: 'no-store'`، معالجة `GET_VERSION` و`SKIP_WAITING`. `PwaRegister`: فحص تحديثات عند التحميل والتركيز وتغيّر الرؤية، تفعيل worker منتظِر، إعادة تحميل الصفحة عند تغيّر إصدار الكاش (تخزين في localStorage).
+- **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `offline-sync-sw` 10/10؛ في المتصفح: ضبط localStorage على 'old-version'، تغيير إصدار الكاش، إعادة تحميل → navigation type 'reload' وتخزين الإصدار الجديد.
+- **الحدود:** لا فحص على Cloudflare real ولا جهاز ثانٍ nor long-lived tab. الفحص استخدم إصدارًا قديمًا مُدخلًا يدويًا في localStorage.
+- **التالي:** متابعة فحص الإشعارات بحسابين.
