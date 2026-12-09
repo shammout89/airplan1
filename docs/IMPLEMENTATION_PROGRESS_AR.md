@@ -3111,3 +3111,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة:** `npx tsc --noEmit` → 0؛ `node tests/correction-request-modal.integration.mjs` → passed.
 - **الحدود:** لم يُفحص в المتصفح. العقد (integration test) لم يُعدَّل (لا تغيير هيكلي مكسور).
 - **التالي:** متابعة فحص الإشعارات بحسابين.
+
+## 2026-12-10 — إزالة تلميحات إضافية من نموذج «طلب تصحيح موثق» (UX)
+
+- **الطلب:** إزالة نصوص أسفل النموذج: عدادات عند نقطة التأثير، مستوى الموافقة، والحفظ ينشئ مسودة فقط.
+- **ما نُفِّذ:** حذف three hint blocks من `app/components/Operations.tsx`: `<small>` عدادات عند نقطة التأثير، `<p>` مستوى الموافقة (Phase 4 indicator)، و`<p>` الحفظ ينشئ مسودة فقط.
+- **الأدلة:** `npx tsc --noEmit` → 0؛ `node tests/correction-request-modal.integration.mjs` → passed.
+- **الحدود:** لم يُفحص في المتصفح.
+- **التالي:** متابعة فحص الإشعارات بحسابين.
