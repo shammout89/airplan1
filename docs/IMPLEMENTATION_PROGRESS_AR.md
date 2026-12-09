@@ -3168,3 +3168,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة:** `npx tsc --noEmit` → 0؛ `npm run build` → نجح.
 - **الحدود:** لم يُفحص في المتصفح. إشعار الرفض (actorId) now shows email for new actions only; الإشعارات القديمة (actorId = userId) تبقى كما هي.
 - **التالي:** فحص بصري + Windows/Docker acceptance.
+
+## 2026-12-10 — إغلاق فجوات الرفض (دور الرافض، ملكية reopen، رمز سبب + تأكيد، audit)
+
+- **الطلب:** تخزين/عرض دور الرافض (وليس بريده فقط)، reopen لمنشئ الطلب فقط (ملكية، لا دور)، رمز سبب الرفض + نص حر + خطوة تأكيد، ونص سبب الرفض في إدخال `audit`.
+- **ما نُفِّذ:**
+  - `app/api/operations/route.ts`: تخزين `rejectedByRole` (top-level + meta) و`rejectionReasonCode`؛ reopen مقيد بـ `old.submitted_by === a.userId` (أو owner)؛ إدخال audit يضم نص السبب.
+  - `lib/approval-policy.ts`: إشعار الرفض يضم رمز السبب (prefix) في `rejectionReason`.
+  - `app/components/Operations.tsx`: قائمة رموز سبب الرفض + مربع تأكيد (ack) before reject؛ عرض `rejectedByRole` في صف «سبب الإرجاع».
+  - `app/api/programs/route.ts` و `app/api/planning/route.ts`: تخزين rejectionReason/rejectionReasonCode/rejectedBy/rejectedByEmail/rejectedByRole/rejectedAt في data؛ reopen مقيد بالمنشئ؛ audit يضم السبب.
+  - `app/components/Programs.tsx` و `app/components/Planning.tsx`: مربع تأكيد (ack) قبل الرفض.
+- **الأدلة:** `npx tsc --noEmit` → 0؛ `npm run build` → نجح؛ `correction-request-modal` → passed؛ `approval-policy-module` → 66 passed.
+- **الحدود:** لم يُفحص في المتصفح؛ Windows/Docker acceptance لا يزال pending. `finalClosure` false.
+- **التالي:** فحص بصري + Windows/Docker acceptance.

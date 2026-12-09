@@ -71,7 +71,7 @@ export async function routePolicy(db:any,a:any,entity:string,body:any){if(!['sub
  if(entity==='task')row=await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.id,a.scope).first();
  else if(entity==='execution')row=await db.prepare('SELECT * FROM accomplishments WHERE task_id=? AND workspace_id=?').bind(body.taskId,a.scope).first();
  else{const table=({program:'program_revisions',correction:'corrections',planning:'planning_items'} as any)[entity];row=await db.prepare(`SELECT * FROM ${table} WHERE id=? AND workspace_id=?`).bind(body.id,a.scope).first();if(entity==='planning')entity=row?.kind||'package'}
- const _r=await policyGate(db,a,entity,row,body.action);if(_r?.notify&&body.action==='return'){(_r.notify as any).rejectionReason=String(body.rejectionReason||'').trim();}return _r;
+ const _r=await policyGate(db,a,entity,row,body.action);if(_r?.notify&&body.action==='return'){const _reason=String(body.rejectionReason||'').trim();const _code=String(body.rejectionReasonCode||'').trim();(_r.notify as any).rejectionReason=_code?`${_code}: ${_reason}`:_reason;}return _r;
 }
 
 // One incident per entity+target, one queued job for the next approver per step,
