@@ -3071,3 +3071,24 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `offline-sync-sw` 10/10؛ في المتصفح بعد مسح service worker والكاش وإعادة التحميل: service worker على v6، stored version v6، لا waiting worker، عنصر aside موجود مع قاعدة CSS.
 - **الحدود:** لا لقطة شاشة. نافذة المعاينة 601px، لذا القائمة تظهر بشكل شريط علوي (تصميم mobile). لم يُلتقط عرض بعرض سطح مكتب.
 - **التالي:** متابعة فحص الإشعارات بحسابين.
+
+---
+
+## 2026-12-10 — القائمة الجانبية تُظهر كل الأقسام (0.69.x)
+
+- **الطلب:** «في الشاشة الجانبية لا يظهر سوى الإعدادات وباقي التبويبات غير ظاهره».
+- **السبب:** في `app/page.tsx` (line 225) كانت `navSections` مُفلترة بـ `.filter(s=>s.id==='settings')`، أُضيفت في commit `2da8dad` (feat(approvals)), مما أخفى كل أقسام الشريط (لوحة القيادة، الأسطول، خطة الصيانة، التنفيذ والجودة، الموارد والوثائق، التقارير والمتابعة، التكاملات). إضافةً إلى ذلك، default tab/section كانا 'settings'/'policy' (أُضيفا في نفس commit) بدل 'dashboard'.
+- **ما نُفِّذ:** أُزيلت الفلترة (`navSections` يُرجع كل الأقسام من `sectionNavigation`). أُعيد default tab/section إلى 'dashboard' (initial state + fallback في useEffect ×2). `settingsSection` initial → null.
+- **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ في المتصفح (1280×800): الشريط الجانبي يُظهر 8 أقسام (لوحة القيادة، الأسطول، خطة الصيانة، التنفيذ والجودة، الموارد والوثائق، التقارير والمتابعة، التكاملات، الإعدادات)، والصفحة تفتح على "الأسطول" (dashboard fallback).
+- **الحدود:** فحص dev server فقط. لم يُفحص PWA/إنتاج. لا لقطة شاشة محفوظة.
+- **التالي:** متابعة فحص الإشعارات بحسابين.
+
+## تحقق مركز الإشعارات (حسابان حقيقيان) — 2026-12-10
+
+- سياسة اعتماد مرتبة (reviewer → outsider) على موديول `program` (POST /api/settings 200).
+- إنشاء وتقديم إصدار برنامج (POST /api/programs save+submit 200).
+- صندوق reviewer (الموافق الأول): 1 إشعار (unread:1).
+- صندوق outsider (الموافق الثاني، قبل دوره): 0 إشعارات (unread:0).
+- اختبار تكاملي: tests/approval-policy-ordered.integration.mjs — 59/59 ناجح.
+- بناء الإنتاج: npm run build:docker — Build complete.
+- TypeScript: npx tsc --noEmit — 0.
