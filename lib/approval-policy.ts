@@ -31,7 +31,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=entity==='program'&&policy.mode==='two_person'?'two_person':entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person';
   const approvers=Array.isArray(policy.approvers)?policy.approvers:[];
-  return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify:approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.userId,allApproverIds:approvers}:null};
+  return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify:approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null};
  }
  if(action==='review'||action==='approve'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
@@ -44,7 +44,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
    const infoRecipients:string[]=[];
    if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
    for(const id of previous){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
-   return {entity,action,policy:{...policy,mode:'three_person'},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.userId,allApproverIds:approvers}};
+   return {entity,action,policy:{...policy,mode:'three_person'},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
   }
   requirePermission(a,action);
   if((entity==='program'||entity==='correction')&&policy.mode==='two_person'&&action==='review')throw new AccessError('هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة',409);
@@ -63,7 +63,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   // Role-based approval (no named approvers): notify active members with reviewer role.
   if(!approvers.length){try{const revs=await db.prepare("SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND role='reviewer' AND user_id IS NOT NULL").bind(a.scope).all();for(const m of (revs.results||[])){if(m.user_id!==a.userId&&!infoRecipients.includes(m.user_id))infoRecipients.push(m.user_id);}}catch{}}
   if(!infoRecipients.length)return;
-  return {entity,action,policy:policy||{approvers:[]},settingId:policy?.settingId||'default',notify:{final:true,pendingRecipientId:null,pendingIndex:null,infoRecipients,action:'return',actorId:a.userId,allApproverIds:approvers}};
+  return {entity,action,policy:policy||{approvers:[]},settingId:policy?.settingId||'default',notify:{final:true,pendingRecipientId:null,pendingIndex:null,infoRecipients,action:'return',actorId:a.email,allApproverIds:approvers}};
  }
 }
 
@@ -90,10 +90,10 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
   for(const rid of (notify.infoRecipients||[])){
    statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
     SELECT ?,?,?,?, 'open',
-     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?),
+     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
      ?, 'system:approvals', ?, ?
     WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':'')+ (notify.action==='return'&&(notify as any).rejectionReason?' — '+(notify as any).rejectionReason:''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
   }
   return statements;
  }
@@ -111,7 +111,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
   // One in-app notification for the user whose turn is next. The bell reads these rows.
   statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
    SELECT ?,?,?,?, 'open',
-    json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?),
+    json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),notify.pendingRecipientId,'اعتماد مطلوب: '+label,entity,targetId,notify.pendingIndex,now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
@@ -120,10 +120,10 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
  for(const rid of (notify.infoRecipients||[])){
   statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
    SELECT ?,?,?,?, 'open',
-    json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?),
+    json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':'')+ (notify.action==='return'&&(notify as any).rejectionReason?' — '+(notify as any).rejectionReason:''),entity,targetId,-1,now,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
  }
  return statements;
 }

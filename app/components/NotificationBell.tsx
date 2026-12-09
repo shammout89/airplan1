@@ -18,7 +18,7 @@ const TAB_BY_ENTITY:Record<string,string>={
  engineering_change:'technical',damage_finding:'fieldwork',repair_order:'repairpools',
 };
 
-type Entry={id:string,title:string,subtitle?:string,createdAt?:string,read:boolean,tab:string,action?:any};
+type Entry={id:string,title:string,subtitle?:string,rejectionReason?:string,createdAt?:string,read:boolean,tab:string,action?:any};
 
 export default function NotificationBell({session,liveItems,onAction,onNavigate}:{session:any,liveItems:any[],onAction:(item:any)=>void,onNavigate:(tab:string)=>void}){
  const {lang}=useLanguage();
@@ -51,7 +51,7 @@ export default function NotificationBell({session,liveItems,onAction,onNavigate}
    const r=await apiFetch('/api/notifications/inbox'),j:any=await r.json();
    if(!r.ok)throw Error(j.error);
    const read=new Set<string>(Array.isArray(j.readIds)?j.readIds:[]);
-   const server:Entry[]=(j.items||[]).map((x:any)=>({id:x.id,title:x.title,subtitle:x.entity?undefined:undefined,createdAt:x.createdAt,read:!!x.read||read.has(x.id),tab:TAB_BY_ENTITY[x.entity]||'dashboard',action:null}));
+   const server:Entry[]=(j.items||[]).map((x:any)=>({id:x.id,title:x.title,subtitle:x.entity?undefined:undefined,rejectionReason:x.rejectionReason||undefined,createdAt:x.createdAt,read:!!x.read||read.has(x.id),tab:TAB_BY_ENTITY[x.entity]||'dashboard',action:null}));
    const liveRaw=(liveItems||[]).slice(0,20).map((x:any)=>({id:'live:'+x.id,title:x.title,subtitle:x.subtitle,createdAt:undefined,read:read.has('live:'+x.id),tab:x.tab||'dashboard',action:x}));
    setItems([...liveRaw,...server]);
    setError('');
@@ -101,6 +101,7 @@ export default function NotificationBell({session,liveItems,onAction,onNavigate}
       <span className="notification-dot" aria-hidden="true"/>
       <div>
        <strong>{item.title}</strong>
+       {item.rejectionReason&&<small className="error-text notification-rejection">{item.rejectionReason}</small>}
        {item.subtitle&&<small>{item.subtitle}</small>}
        {item.createdAt&&<time>{new Date(item.createdAt).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</time>}
       </div>

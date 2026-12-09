@@ -8,7 +8,7 @@ export async function GET(){
  try{
   const a=await access(),db=env.DB!;
   const rows=(await db.prepare("SELECT id,state,data,created FROM extension_items WHERE workspace_id=? AND kind='user_notification' AND json_extract(data,'$.userId')=? ORDER BY created DESC,id DESC LIMIT 50").bind(a.scope,a.userId).all()).results as any[];
-  const items=rows.map((r:any)=>{const d=JSON.parse(r.data);return {id:r.id,title:d.title||'إشعار',entity:d.entity||'',targetId:d.targetId||'',step:d.step??0,createdAt:d.createdAt||r.created,read:r.state!=='open'}});
+  const items=rows.map((r:any)=>{const d=JSON.parse(r.data);return {id:r.id,title:d.title||'إشعار',entity:d.entity||'',targetId:d.targetId||'',step:d.step??0,rejectionReason:d.rejectionReason||'',createdAt:d.createdAt||r.created,read:r.state!=='open'}});
   const readRows=(await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='notification_read' AND json_extract(data,'$.userId')=?").bind(a.scope,a.userId).all()).results as any[];
   const readIds=readRows.map((r:any)=>JSON.parse(r.data).itemId);
   return Response.json({items,readIds,unread:items.filter((i:any)=>!i.read).length});

@@ -3154,3 +3154,17 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (نُفِّذت فعلًا):** two-real-account verification على selfhost. TypeScript/Build لم يُعاد (لا تغيير برمجي).
 - **الحدود:** فحص API فقط. لم يُفحص UI (جرس الإشعارات في المتصفح) ولا Windows/Docker acceptance.
 - **التالي:** متابعة فحوصات UI/Windows-Docker/operational acceptance.
+
+## 2026-12-10 — سبب الرفض باللون الأحمر + وضوح إشعار الرفض (UX + backend)
+
+- **الطلب:** إظهار سبب الرفض باللون الأحمر للتمييز السريع؛ توضيح من قام بالرفض في مركز الإشعارات.
+- **ما نُفِّذ:**
+  - CSS: إضافة قاعدة `.error-text { color: var(--color-red-3); font-weight: 600 }` (كان غير معرّف، لذا لم يظهر الأحمر).
+  - `Operations.tsx`: paragraph الرفض (error-text) يغلّف السبب في `<strong className="error-text">`؛ صف «سبب الإرجاع» في شبكة التدقيق يأخذ `error-text`؛ `rejectedBy` يعرض `rejectedByEmail` إن وُجد.
+  - `app/api/operations/route.ts`: تخزين `rejectedByEmail: a.email` (top-level + meta).
+  - `lib/approval-policy.ts`: `notify.actorId` بات `a.email` (بدلاً من `a.userId`) في submit/review/approve/return؛ إزالة السبب من عنوان الإشعار؛ إضافة حقل `rejectionReason` إلى بيانات `user_notification`.
+  - `app/api/notifications/inbox/route.ts`: إرجاع `rejectionReason`.
+  - `NotificationBell.tsx`: عرض `rejectionReason` في `<small className="error-text notification-rejection">` تحت العنوان.
+- **الأدلة:** `npx tsc --noEmit` → 0؛ `npm run build` → نجح.
+- **الحدود:** لم يُفحص في المتصفح. إشعار الرفض (actorId) now shows email for new actions only; الإشعارات القديمة (actorId = userId) تبقى كما هي.
+- **التالي:** فحص بصري + Windows/Docker acceptance.

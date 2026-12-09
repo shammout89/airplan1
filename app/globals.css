@@ -451,6 +451,7 @@ aside nav{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column
 .aircraft-form-grid>label>small,.aircraft-fields .reference-select-field>small{margin:0;line-height:1.6;overflow-wrap:anywhere}
 .aircraft-form-grid>.aircraft-wide-field{grid-column:1/-1}
 .modal:has(.aircraft-fields) .modalfoot{flex-wrap:wrap;align-items:center;gap:10px}
+.error-text{color:var(--color-red-3);font-weight:600}
 .aircraft-save-error{flex:1 0 100%;min-width:0;border:1px solid var(--color-red-24);border-radius:8px;background:var(--color-red-36);color:var(--color-red-3);padding:12px 14px;overflow-wrap:anywhere}
 .aircraft-save-error p{margin:5px 0 0;color:inherit;font-size:12px;line-height:1.7}
 @media(max-width:760px){.aircraft-form-body{grid-template-columns:minmax(0,1fr);padding:16px}.aircraft-fields .aircraft-form-grid{grid-template-columns:minmax(0,1fr);gap:16px}.aircraft-form-section{padding:14px}.aircraft-fields .reference-form-heading{flex-wrap:wrap}.modal:has(.aircraft-fields){max-width:calc(100vw - 24px)}.modal:has(.aircraft-fields) .modalfoot{padding:14px 16px}.modal:has(.aircraft-fields) .modalfoot>button{flex:1 1 100%;min-height:42px}}
