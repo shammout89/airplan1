@@ -27,6 +27,11 @@ const {AirworthinessDirectives,normalizeDirective,normalizeCompliance,adComplian
 
 // 1. Business logic checks
 assert.throws(()=>normalizeCompliance({status:'compliant'},null,{id:'ad-1'},{id:'plane-1'}),/تاريخ الامتثال مطلوب/);
+ // 0.70.0 — «غير منطبق» يلزم مبررًا
+ assert.throws(()=>normalizeCompliance({status:'not_applicable',applicability:'not_applicable'},null,{id:'ad-1'},{id:'plane-1'}),/مبرر عدم الانطباق مطلوب/);
+ const validNA=normalizeCompliance({status:'not_applicable',applicability:'not_applicable',applicabilityReason:'MSN خارج نطاق التوجيه'},null,{id:'ad-1'},{id:'plane-1'});
+ assert.equal(validNA.applicability,'not_applicable');
+ assert.equal(validNA.applicabilityReason,'MSN خارج نطاق التوجيه');
 assert.throws(()=>normalizeCompliance({status:'compliant',complianceDate:'2026-11-22'},null,{id:'ad-1'},{id:'plane-1'}),/مرجع الامتثال مطلوب/);
 const validInProgress=normalizeCompliance({status:'in_progress'},null,{id:'ad-1'},{id:'plane-1'});
 assert.equal(validInProgress.status,'in_progress');

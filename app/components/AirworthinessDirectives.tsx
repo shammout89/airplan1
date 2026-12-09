@@ -446,6 +446,9 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  async function saveCompliance(e:FormEvent){
   e.preventDefault();
   if(!complianceModal)return;
+  if(complianceModal.applicability==='not_applicable' && !complianceModal.applicabilityReason.trim()){
+   setModalError(t(lang,"pad70new","مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»"));return;
+  }
 
   await submitCompliance({
    directiveId:complianceModal.directiveId,

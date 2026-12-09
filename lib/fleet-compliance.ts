@@ -250,8 +250,8 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(typeof raw.plannedDate==='string'){const plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح');result.plannedDate=plannedDate}
  if(typeof raw.dueDate==='string'){const dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح');result.dueDate=dueDate}
  // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)
- if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
- if(typeof raw.applicabilityReason==='string'){const ar=raw.applicabilityReason.trim();if(ar&&!text(ar,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=ar}
+ if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap;if(ap==='not_applicable'){const ar=typeof raw.applicabilityReason==='string'?raw.applicabilityReason.trim():'';if(!text(ar,3,2000))throw Error('مبرر عدم الانطباق مطلوب (3-2000 حرف) عند اختيار «غير منطبق»');result.applicabilityReason=ar}}
+ if(typeof raw.applicabilityReason==='string' && result.applicability!=='not_applicable'){const ar=raw.applicabilityReason.trim();if(ar&&!text(ar,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=ar}
  if(typeof raw.assessedBy==='string'){const ab=raw.assessedBy.trim();if(ab&&!text(ab,1,150))throw Error('المسؤول عن التقييم غير صالح');result.assessedBy=ab}
  if(typeof raw.assessedAt==='string'){const aa=raw.assessedAt.trim();if(aa&&!validIsoDate(aa))throw Error('تاريخ التقييم غير صالح');result.assessedAt=aa}
  return result;
