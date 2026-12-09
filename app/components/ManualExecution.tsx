@@ -6,12 +6,13 @@ import {programToday} from '../../lib/program';
 import {computeTaskWorkflowGuide} from '../../lib/task-workflow-guide';
 import TaskLifecycleBar from './TaskLifecycleBar';
 import {useLanguage} from './LanguageProvider';
+import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import { t, currentLang } from '../../lib/i18n';
 
 const labels=(lang:any):Record<string,string>=>({draft:t(lang,'me.draft','مسودة'),submitted:t(lang,'me.submitted','للمراجعة'),reviewed:t(lang,'me.reviewed','للاعتماد'),approved:t(lang,'me.approved','معتمد')});
 export default function ManualExecution({task,aircraft,entries,permissions,session,onChanged,onClose}:any){
  const {lang}=useLanguage();
- const entry=entries.find((e:any)=>e.task_id===task.id),can=(p:string)=>permissions.includes(p);
+ const entry=entries.find((e:any)=>e.task_id===task.id),can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
  const formId=useId(),titleId=useId();
  const [form,setForm]=useState<any>({date:programToday(),hours:aircraft?.data.hours??'',cycles:aircraft?.data.cycles??'',reference:'',performedBy:'',method:'internal',organisation:'',evidenceVersionIds:[],notes:'',exceptionReference:''});
  const [evidence,setEvidence]=useState<any[]>([]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
@@ -42,7 +43,7 @@ export default function ManualExecution({task,aircraft,entries,permissions,sessi
  </div><div className="modalfoot manual-execution-footer">
  {error&&<p className="error manual-execution-feedback" role="alert">{error}</p>}{message&&<p className="manual-execution-feedback" role="status">{message}</p>}
  {canSave&&<button type="submit" form={formId} className="primary" disabled={busy}>{t(lang,'me.saveDraft','حفظ مسودة الإنجاز')}</button>}
- {!closed&&entry&&<>{[['submit','draft',t(lang,'me.submitAccomp','إرسال الإنجاز')],['review','submitted',t(lang,'me.independentReview','مراجعة مستقلة')],['approve','reviewed',t(lang,'me.approveClose','اعتماد الإنجاز وإغلاق المهمة')]].filter(([p,s])=>can(p)&&entry.state===s).map(([action,,label])=><button type="button" key={action} className="primary" disabled={busy} onClick={()=>act(action)}>{label}</button>)}{can('record_execution')&&['submitted','reviewed'].includes(entry.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>act('return')}>{t(lang,'me.returnDraft','إعادة للمسودة')}</button>}</>}
+ {!closed&&entry&&<>{[['submit','draft',t(lang,'me.submitAccomp','إرسال الإنجاز')],['review','submitted',t(lang,'me.independentReview','مراجعة مستقلة')],['approve','reviewed',t(lang,'me.approveClose','اعتماد الإنجاز وإغلاق المهمة')]].filter(([p,s])=>canAct(p,entry.id)&&(entry.state===s||(p==='approve'&&pending(entry.id,'approve')))).map(([action,,label])=><button type="button" key={action} className="primary" disabled={busy} onClick={()=>act(action)}>{label}</button>)}{can('record_execution')&&['submitted','reviewed'].includes(entry.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>act('return')}>{t(lang,'me.returnDraft','إعادة للمسودة')}</button>}</>}
  <button type="button" className="secondary" disabled={busy} onClick={onClose}>{t(lang,'me.closeWindow','إغلاق النافذة')}</button>
  </div></section></div>;
 }
