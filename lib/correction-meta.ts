@@ -87,6 +87,7 @@ export interface CorrectionMeta {
   sealAlgorithm: string;
   sealedAt: string;
   sealBy: string;
+  sealByEmail: string;
   // 20. delegation (0.70.x)
   delegateTo: string;
   delegatedBy: string;
@@ -129,6 +130,7 @@ export function defaultCorrectionMeta(): CorrectionMeta {
     sealAlgorithm: '',
     sealedAt: '',
     sealBy: '',
+    sealByEmail: '',
     delegateTo: '',
     delegatedBy: '',
     delegatedAt: '',
@@ -201,6 +203,7 @@ export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
     sealAlgorithm: str(raw.sealAlgorithm),
     sealedAt: str(raw.sealedAt),
     sealBy: str(raw.sealBy),
+    sealByEmail: str(raw.sealByEmail),
     delegateTo: str(raw.delegateTo),
     delegatedBy: str(raw.delegatedBy),
     delegatedAt: str(raw.delegatedAt),
