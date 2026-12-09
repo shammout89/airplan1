@@ -3061,3 +3061,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `offline-sync-sw` 10/10؛ في المتصفح: ضبط localStorage على 'old-version'، تغيير إصدار الكاش، إعادة تحميل → navigation type 'reload' وتخزين الإصدار الجديد.
 - **الحدود:** لا فحص على Cloudflare real ولا جهاز ثانٍ nor long-lived tab. الفحص استخدم إصدارًا قديمًا مُدخلًا يدويًا في localStorage.
 - **التالي:** متابعة فحص الإشعارات بحسابين.
+
+---
+
+## 2026-12-10 — إصلاح اختفاء القائمة الجانبية (0.69.x)
+
+- **الطلب:** «اختفت القائمة الجانبية».
+- **ما نُفِّذ:** service worker صار يخدم كل الأصول (CSS/JS) بطريقة network-first، حتى لا يبقى stylesheet قديم يخفي القائمة. إصدار كاش v6.
+- **الأدلة (نُفِّذت فعلًا):** `npx tsc --noEmit` → 0؛ `npm run build` → Build complete؛ `offline-sync-sw` 10/10؛ في المتصفح بعد مسح service worker والكاش وإعادة التحميل: service worker على v6، stored version v6، لا waiting worker، عنصر aside موجود مع قاعدة CSS.
+- **الحدود:** لا لقطة شاشة. نافذة المعاينة 601px، لذا القائمة تظهر بشكل شريط علوي (تصميم mobile). لم يُلتقط عرض بعرض سطح مكتب.
+- **التالي:** متابعة فحص الإشعارات بحسابين.
