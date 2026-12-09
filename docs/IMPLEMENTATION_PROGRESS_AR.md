@@ -3103,3 +3103,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (نُفِّذت فعلًا):** two-real-account verification على selfhost (port 8123, data/aeroplan.sqlite). TypeScript: `npx tsc --noEmit` → 0. لا تغييرات برمجية (التحقق فقط).
 - **الحدود:** فحص API/DB فقط. لم يُفحص UI (زر في المتصفح) ولا Windows/Docker acceptance.
 - **التالي:** لا إجراء برمجي معلّق. متابعة فحوصات UI/Windows-Docker/operational acceptance.
+
+## 2026-12-10 — إعادة ترتيب نموذج «طلب تصحيح موثق» (UX)
+
+- **الطلب:** ترتيب النموذج بشكل clearer للمستخدم النهائي.
+- **ما نُفِّذ:** الحقول الأساسية (نقطة التأثير، السبب الجذري، الأولوية، التصنيف، التأثير) تبقى ظاهرة؛ الحقول المتقدمة (CAPA، مرجع السجل، إشعار الجهة الرقابية، أثر صلاحية الطيران، مراجع متقاطعة، partialFields، supersedes) نُقلت إلى قسم قابل للطي «متقدم» مطوي افتراضيًا. CSS لـ `details.corr-meta-advanced`.
+- **الأدلة:** `npx tsc --noEmit` → 0؛ `node tests/correction-request-modal.integration.mjs` → passed.
+- **الحدود:** لم يُفحص в المتصفح. العقد (integration test) لم يُعدَّل (لا تغيير هيكلي مكسور).
+- **التالي:** متابعة فحص الإشعارات بحسابين.

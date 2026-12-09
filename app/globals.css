@@ -926,6 +926,9 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .correction-modal .modalfoot,.flight-modal .modalfoot{position:sticky;bottom:0;background:var(--color-neutral-1);z-index:2;flex-wrap:wrap}
 .corr-form,.flight-form{padding:18px 25px 24px;row-gap:16px}
 .corr-form-sec{grid-column:1/-1;margin:12px 0 0;font-size:11px;font-weight:bold;color:var(--color-teal-4);border-bottom:1px solid var(--color-green-12);padding-bottom:7px}
+.corr-form details.corr-meta-advanced{grid-column:1/-1;margin:8px 0 0}
+.corr-form details.corr-meta-advanced>summary{cursor:pointer;list-style:none;padding:6px 0;font-size:11px;font-weight:bold;color:var(--color-teal-4);border-bottom:1px solid var(--color-green-12)}
+.corr-form details.corr-meta-advanced>summary::-webkit-details-marker{display:none}
 .corr-form>.corr-form-sec:first-child,.flight-form>.corr-form-sec:first-child{margin-top:0}
 .corr-form label,.flight-form label{min-width:0}
 .corr-form input,.corr-form select,.corr-form textarea,.flight-form input,.flight-form select,.flight-form textarea{min-width:0;max-width:100%}
