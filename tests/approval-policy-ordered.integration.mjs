@@ -79,7 +79,7 @@ try{
  jobs=await stepJobs(p1);
  eq(jobs.find(j=>j.state==='queued').data.recipientId,'approver','next job goes to the second approver');
  ok(jobs.filter(j=>j.state==='cancelled').length>=1,'previous queued job cancelled');
- eq((await openInbox(p1)).map(n=>n.userId),['approver'],'the in-app notification moves to the second approver');
+ eq((await openInbox(p1)).map(n=>n.userId).sort(),['approver','planner'],'the in-app notification moves to the second approver and notifies the requester');
  eq(await mine('approver'),[{targetId:p1,action:'approve'}],'second approver sees the approve action');
  eq(await mine('reviewer'),[],'first approver has no action after the review');
  eq((await inboxOf('approver')).items.map(i=>i.targetId),[p1],'the bell moves to the second approver');
@@ -95,7 +95,7 @@ try{
  eq((await signoffs(p1))[2].userId,'approver','sign-off log names the final approver');
  eq((await stepIncident(p1)).state,'resolved','step incident resolved on final approval');
  eq((await stepJobs(p1)).filter(j=>j.state==='queued').length,0,'no job left queued after approval');
- eq((await openInbox(p1)).length,0,'final approval closes the in-app notification');
+ eq((await openInbox(p1)).map(n=>n.userId).sort(),['planner','reviewer'],'final approval leaves informational notifications for requester and previous approvers');
  eq(await mine('approver'),[],'no approval action remains after final approval');
 
  // One-user chain: the single approver approves in one step.
@@ -121,7 +121,7 @@ try{
  eq((await post('program','reviewer',{action:'review',id:p2,etag:q.etag})).status,200,'step 1 review');
  q=await programRow(p2);
  eq((await post('program','approver',{action:'review',id:p2,etag:q.etag})).status,403,'step 2 cannot be skipped');
- eq((await openInbox(p2)).map(n=>n.userId),['reviewer2'],'three-step chain notifies the next reviewer');
+ eq((await openInbox(p2)).map(n=>n.userId).sort(),['planner','reviewer2'],'three-step chain notifies the next reviewer and the requester');
  eq(await mine('reviewer2'),[{targetId:p2,action:'review'}],'middle approver sees a review action');
  eq((await post('program','reviewer2',{action:'review',id:p2,etag:q.etag})).status,200,'step 2 review');
  q=await programRow(p2);
