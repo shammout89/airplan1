@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-10T09:23:46.000Z",
+  "updatedAt": "2026-12-10T10:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Verify the rebuilt approval policy and the per-user notification center with at least two real browser accounts (owner sets two approvers, submit, each approver opens the bell and acts in turn), then run a real mail-worker delivery. Non-approval action items in the bell are derived from the data loaded on the current screen; a full server-side inbox for every module remains open.",
+  "nextAction": "AD date inputs fixed (6-digit year clamped) and AD screen/import dialog layout fixed (toolbar wrap, 920px import modal with sticky header/footer). Remaining: CSV/print visual check, Docker 0.72.0 image, Windows/Docker acceptance with real company data. finalClosure stays false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3757,6 +3757,23 @@
       "delivered": "The effectivity review now takes the whole aircraft card and reads its model (the exact model), family and variant reference from one verdict function, adEffectivity. A directive scoped to a family (A320 Family) reaches its exact-model tails through the card family field, and an exact-model directive matches the card model field; the snapshot is not read because a saved card keeps the snapshot name equal to the field. The separate directiveApplies helper was removed (no caller outside the tests), so the screen, pre-save review, import match, regulator CSV and lessor return package share one verdict. The existing name rule, separator normalization and variant-reference rule remain, and the classification is unchanged (outside scope / MSN not recorded / inside scope) with the same reason texts. The regulator CSV passes the same card, so its effectivity column matches the screen. The matrix cell now translates the directive type label, hides the scope line for a whole-fleet directive in English, and wraps the applicability reason inside its cell.",
       "notPerformed": "The screen was viewed in English and Arabic on the local dev server after the fix; the regulator CSV and the printed report were not viewed. No real company data, no Windows/Docker run for 0.72.0, and the 0.72.0 image was not built. The visual check wrote one test directive (AD-2026-900) and one compliance decision to the local development database. Aircraft without a catalog snapshot keep matching by model text, which is the intended boundary. No real screen-reader run (NVDA/Orca) and no 200% zoom check; type sizes of 8-10px remain; the effectivity reason text is still Arabic data from the library.",
       "nextAction": "Visually check the regulator CSV and the printed report, then build and run the 0.72.0 image for Windows/Docker acceptance with company data."
+    },
+    {
+      "id": "ad-date-layout-fix-0.72.0-2026-12-10",
+      "status": "software_verified",
+      "at": "2026-12-10T10:45:00.000Z",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (2026-12-10); docs/proof/ad-date-fixed.png; docs/proof/ad-screen-wrapped.png; docs/proof/ad-import-dialog2.png",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "airworthinessDirectivesModal": "143/143",
+        "browserDateTest": "typing 202666-06-01 now yields 2026-06-01",
+        "layoutFix": "toolbar flex-wrap:wrap; import dialog widened to 920px with sticky header/footer"
+      },
+      "limitations": [
+        "No real company data acceptance; no Docker 0.72.0 image; no Windows host check",
+        "Browser visual check performed for AD screen toolbar and import dialog only"
+      ]
     }
   ],
   "lastRecovery": {
