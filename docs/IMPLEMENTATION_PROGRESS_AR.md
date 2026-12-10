@@ -3275,3 +3275,12 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة:** `npx tsc --noEmit` → 0؛ `npm run build` → نجح؛ `correction-request-modal` → passed؛ `approval-policy-module` → 66 passed.
 - **الحدود:** لم يُفحص في المتصفح؛ Windows/Docker acceptance لا يزال pending. `finalClosure` false.
 - **التالي:** فحص بصري + Windows/Docker acceptance.
+
+## 2026-12-10 — شريحة i18n lib/API: fleet-compliance (أسباب عدم الانطباق) + AirworthinessDirectives.tsx
+
+- **الشريحة:** lib/fleet-compliance.ts (`adEffectivity` و `scopeOf`) و lib/ad-publications.ts (`AdPublicationTail`) و app/components/AirworthinessDirectives.tsx و lib/i18n-phrases.ts.
+- **الإصلاح:** تحويل نصوص سبب عدم الانطباق من سلاسل عربية ثابتة إلى مفاتيح ترجمة `ad.reason.*` مع `reasonVars` للقيم الديناميكية و`AD_REASON_FALLBACK` للمفاتيح غير المعروفة؛ ترجمة المفتاح في `scopeOf` (CSV) والواجهة (app/components/AirworthinessDirectives.tsx)؛ إضافة إدخالات `phraseEn`/`phraseBySource` في lib/i18n-phrases.ts؛ تحديث الاختبارات (tests/ad-publications.test.mjs، tests/airworthiness-directives.integration.mjs).
+- **التحقق:** npx tsc --noEmit = 0؛ npm run build = ناجح؛ node tests/ad-publications.test.mjs = 15 passed؛ node tests/airworthiness-directives.integration.mjs = passed؛ node tests/i18n-english.test.mjs = 3907/0؛ npm run check:consistency = 0.
+- **الحدود:** لم يُفحص بصريًا في المتصفح (عرض الأسباب بالإنجليزية)؛ ESLint ratchet و operational acceptance remain open. finalClosure يبقى false.
+- **ال-commits (pushed):** 554d7d3 (feat(ad): translate non-applicability reasons via i18n keys).
+- **التالي:** مواصلة مجموعات lib/ (lease*, backup-format, …)؛ فحص بصري للواجهة الإنجليزية.

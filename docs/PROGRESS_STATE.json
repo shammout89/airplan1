@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-10T08:00:00.000Z",
+  "updatedAt": "2026-12-10T09:23:46.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -26,7 +26,7 @@
     "Native Windows start audit-signing key defect fixed in commit f449dd4 (removed unsupported flush:true writes); verified fresh install starts and /healthz returns initialization_required on Windows (observed 2026-12-03).",
     "/healthz loopback Host mismatch fixed in commit f449dd4 (loopback Host variants with matching port accepted); verified 127.0.0.1:PORT/healthz -> 200 when PUBLIC_URL uses localhost (observed 2026-12-03).",
     "tests/acars.integration.mjs now runs under plain node via controlled-fixture bundling (acars route exported as a method-dispatching wrapper, parse functions from f.api); 15 checks passed on 2026-12-06.",
-    "i18n lib/API slice (0.69.x): lib/pool-labels.ts Arabic labels and error messages added to phraseBySource (34 new phrases); app/components/RepairPools.tsx render points wrapped with t(lang,...) for repair-order/pool/loan labels and API error messages; tsc, build, repair-pools tests (112+62) pass; app arabic_audit still 0 hits. Remaining lib/API groups: fleet-compliance, lease*, backup-format, etc."
+    "i18n lib/API slices: (1) lib/pool-labels.ts (34 phrases) + RepairPools.tsx (0.69.x); (2) lib/fleet-compliance.ts (adEffectivity/scopeOf non-applicability reasons -> ad.reason.* keys + reasonVars + AD_REASON_FALLBACK) + lib/ad-publications.ts (AdPublicationTail) + AirworthinessDirectives.tsx + i18n-phrases.ts (0.72.x, commit 554d7d3); tsc, build, ad-publications (15) + airworthiness-directives integration pass, i18n-english 3907/0, consistency 0. Remaining lib/API groups: lease*, backup-format, etc."
   ],
   "stages": [
     {
