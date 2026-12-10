@@ -6,6 +6,7 @@
 
 import {AccessError} from './permissions';
 import { t } from './i18n';
+import type { Lang } from './i18n';
 import {BUILTIN_CERTIFICATE_TYPE_ITEMS,CUSTOM_CERTIFICATE_TYPE_PATTERN} from './certificate-types';
 
 export const adDirectiveTypes:{id:string,label:string}[]=[
@@ -481,7 +482,7 @@ export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,inP
 const csvCell=(v:any)=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 
 /** Regulator-facing CSV of the compliance matrix (UTF-8 BOM, CRLF). */
-export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[]):string{
+export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[],lang:Lang='ar'):string{
  const typeLabel=(id:string)=>types.find(t=>t.id===id)?.label||id;
  const categoryLabel=(id:string)=>categories.find(c=>c.id===id)?.label||id;
  const statusLabel=(id:string)=>adComplianceStates.find(s=>s.id===id)?.label||'';
@@ -498,9 +499,12 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
   // 0.71.0 — the same aircraft card claims as the screen, family and exact model included.
   const verdict=adEffectivity(directive,aircraftList.find((p:any)=>p.id===id));
-  const reasonText=verdict.reason?t('ar',verdict.reason,AD_REASON_FALLBACK[verdict.reason]||verdict.reason,verdict.reasonVars):'';
-  if(!verdict.applicable)return 'خارج النطاق — '+reasonText;
-  return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
+  const reasonText=verdict.reason?t(lang,verdict.reason,AD_REASON_FALLBACK[verdict.reason]||verdict.reason,verdict.reasonVars):'';
+  const outOfScope=t(lang,'خارج النطاق','خارج النطاق');
+  const inScope=t(lang,'داخل النطاق','داخل النطاق');
+  const msnUnregistered=t(lang,'MSN غير مسجل','MSN غير مسجل');
+  if(!verdict.applicable)return outOfScope+' — '+reasonText;
+  return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
  const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];

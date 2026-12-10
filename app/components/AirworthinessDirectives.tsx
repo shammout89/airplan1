@@ -536,8 +536,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  }
 
 
- function exportCsv(){const lang=currentLang();
-  const csv=adMatrixCsv(matrix,aircraftList,view?.types||[],adComplianceCategories);
+   function exportCsv(){const lang=currentLang();
+   const csv=adMatrixCsv(matrix,aircraftList,view?.types||[],adComplianceCategories,lang);
   const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');
   a.href=typeof URL.createObjectURL==='function'?URL.createObjectURL(blob):'data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
