@@ -5,6 +5,7 @@
 // trail work automatically.
 
 import {AccessError} from './permissions';
+import { t } from './i18n';
 import {BUILTIN_CERTIFICATE_TYPE_ITEMS,CUSTOM_CERTIFICATE_TYPE_PATTERN} from './certificate-types';
 
 export const adDirectiveTypes:{id:string,label:string}[]=[
@@ -309,7 +310,12 @@ export function adEffectivityLabel(directive:AdScopeDirective,wholeFleetLabel='�
  * MSN (the tail has no serial recorded), so the screen can ask for a manual check
  * instead of silently claiming compliance or applicability.
  */
-export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string}{
+export const AD_REASON_FALLBACK:Record<string,string>={
+ 'ad.reason.modelMismatch':'الطراز خارج نطاق التوجيه',
+ 'ad.reason.msnUnregistered':'MSN غير مسجل — تحقق من الانطباق يدوياً',
+ 'ad.reason.msnOutOfRange':'MSN {msn} خارج مجال {from}–{to}',
+};
+export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string,reasonVars?:Record<string,unknown>}{
  const card=(aircraft?.data||aircraft||{}) as AdScopeCard;
  const msn=String(card.msn??'').trim();
  // Model scope: an empty list applies to the whole fleet. 0.69.x — a stored variant
@@ -324,15 +330,15 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
   if(!referenced){
    const names=[card.model,card.family].map(value=>modelToken(String(value??''))).filter(Boolean);
    const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
-   if(!nameOnly.some((m:string)=>names.some(token=>familyMatch(modelToken(m),token))))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
+   if(!nameOnly.some((m:string)=>names.some(token=>familyMatch(modelToken(m),token))))return{applicable:false,unverified:false,reason:'ad.reason.modelMismatch'};
   }
  }
  // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
  // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.
  const range=adMsnRange(directive);
  if(!range)return{applicable:true,unverified:false,reason:''};
- if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'MSN غير مسجل — تحقق من الانطباق يدوياً'};
- if(Number(msn)<range.from||Number(msn)>range.to)return{applicable:false,unverified:false,reason:'MSN '+msn+' خارج مجال '+range.from+'–'+range.to};
+ if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'ad.reason.msnUnregistered'};
+ if(Number(msn)<range.from||Number(msn)>range.to)return{applicable:false,unverified:false,reason:'ad.reason.msnOutOfRange',reasonVars:{msn,from:range.from,to:range.to}};
  return{applicable:true,unverified:false,reason:''};
 }
 
@@ -492,7 +498,8 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
   // 0.71.0 — the same aircraft card claims as the screen, family and exact model included.
   const verdict=adEffectivity(directive,aircraftList.find((p:any)=>p.id===id));
-  if(!verdict.applicable)return 'خارج النطاق — '+verdict.reason;
+  const reasonText=verdict.reason?t('ar',verdict.reason,AD_REASON_FALLBACK[verdict.reason]||verdict.reason,verdict.reasonVars):'';
+  if(!verdict.applicable)return 'خارج النطاق — '+reasonText;
   return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).

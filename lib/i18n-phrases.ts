@@ -204,6 +204,9 @@ export const phraseEn: Record<string,string> = {
   "adFeed.invalid": "Invalid",
   "adFeed.import": "Insert new publications",
   "adFeed.imported": "Inserted {a} publication(s); skipped {b} duplicate(s); failed {c}.",
+  "ad.reason.modelMismatch": "Model outside directive scope",
+  "ad.reason.msnUnregistered": "MSN not registered — verify applicability manually",
+  "ad.reason.msnOutOfRange": "MSN {msn} outside range {from}–{to}",
 };
 
 // Source-text table filled by tools/merge_phrases.py: Arabic fallback -> English.
@@ -3667,4 +3670,7 @@ export const phraseBySource: Record<string,string> = {
   "من عداد محدد": "From a specific counter",
   "منطبق (Applicable)": "Applicable (Applicable)",
   "وصف الحالة غير الآمنة": "Unsafe condition description",
+  "الطراز خارج نطاق التوجيه": "Model outside directive scope",
+  "MSN غير مسجل — تحقق من الانطباق يدوياً": "MSN not registered — verify applicability manually",
+  "MSN {msn} خارج مجال {from}–{to}": "MSN {msn} outside range {from}–{to}",
 };

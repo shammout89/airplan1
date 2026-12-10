@@ -298,7 +298,8 @@ assert.equal(applies(msnScoped,{model:'A320'}),true,'an aircraft without MSN sta
 assert.equal(applies(msnScoped,{model:'B737',msn:'1500'}),false,'the model scope still applies before the serial window');
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'1500'}}).applicable,true);
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).applicable,false);
-assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).reason,'MSN 199999 خارج مجال 1001–2500');
+assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).reason,'ad.reason.msnOutOfRange');
+assert.deepEqual(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).reasonVars,{msn:'199999',from:1001,to:2500});
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320'}}).unverified,true,'missing MSN keeps the tail in scope but flagged for manual check');
 assert.equal(adEffectivity({data:{applicableModels:['A320']}},{data:{model:'B737',msn:'1500'}}).applicable,false);
 assert.equal(adEffectivityLabel(msnScoped),'A320 · MSN 1001–2500');

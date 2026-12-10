@@ -73,7 +73,7 @@ const scoped = M.normalizeAdPublication(base).directive;
   const match = M.matchAdPublication(scoped, fleet);
   const tail = match.notApplicable.find((t) => t.id === 'p3');
   assert.ok(tail);
-  assert.match(tail.reason, /الطراز/);
+  assert.equal(tail.reason, 'ad.reason.modelMismatch');
   checks++;
 }
 // 7. non-applicable tail: MSN outside the window
@@ -81,7 +81,8 @@ const scoped = M.normalizeAdPublication(base).directive;
   const match = M.matchAdPublication(scoped, fleet);
   const tail = match.notApplicable.find((t) => t.id === 'p2');
   assert.ok(tail);
-  assert.match(tail.reason, /MSN 2500 خارج مجال 1000–2000/);
+  assert.equal(tail.reason, 'ad.reason.msnOutOfRange');
+  assert.deepEqual(tail.reasonVars, { msn: '2500', from: 1000, to: 2000 });
   checks++;
 }
 // 8. unverified tail: an in-scope model with no recorded MSN is neither applicable nor non-applicable
@@ -90,7 +91,7 @@ const scoped = M.normalizeAdPublication(base).directive;
   assert.deepEqual(match.unverified.map((t) => t.id), ['p4']);
   assert.equal(match.unverified[0].applicable, true);
   assert.equal(match.unverified[0].unverified, true);
-  assert.match(match.unverified[0].reason, /MSN غير مسجل/);
+  assert.equal(match.unverified[0].reason, 'ad.reason.msnUnregistered');
   assert.equal(match.counts.applicable + match.counts.notApplicable + match.counts.unverified, match.counts.total);
   checks++;
 }
