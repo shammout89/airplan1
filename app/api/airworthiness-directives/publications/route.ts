@@ -5,12 +5,14 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {fetchAdPublicationFeed,matchAdPublication,normalizeAdPublication} from '../../../../lib/ad-publications';
+import {adFeedCode,adFeedKind,adFeedStatus,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
+import {saveSetting} from '../../../../lib/settings';
 
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;state?:string;data?:{directiveNumber?:unknown;revision?:unknown}};
 
-const NEW_ACTIONS=['preview','import','pull-preview','pull-import'];
+const NEW_ACTIONS=['preview','import','pull-preview','pull-import','feed-config','feed-save'];
 
 export async function POST(req:Request){
   let lease:string|null=null;
@@ -21,6 +23,18 @@ export async function POST(req:Request){
     const action=String(b.action||'');
     if(!NEW_ACTIONS.includes(action))throw Error('إجراء منشور AD غير صالح');
     const db=env.DB!;
+
+    // 0.71.0 — the stored feed and its server schedule (worker cron and self-host
+    // timer). These two actions only read or write settings, so they run before the
+    // domain context is loaded.
+    if(action==='feed-config')return Response.json({ok:true,...await adFeedStatus(db,a.scope)});
+    if(action==='feed-save'){
+      const config=normalizeAdFeedConfig(b.feed);
+      lease=await acquireWrite(a,req);
+      await saveSetting(db,a,adFeedKind,adFeedCode,config,b.previousId);
+      return Response.json({ok:true,...await adFeedStatus(db,a.scope)});
+    }
+
     const c=await domainContext(db,a.scope);
     const aircraft=c.records.filter((r:any)=>r.kind==='aircraft');
     const duplicateOf=(items:DomainRow[],number:string)=>items.find(r=>r.kind==='ad_directive'&&String(r.data?.directiveNumber||'').trim().toLowerCase()===number.trim().toLowerCase())||null;

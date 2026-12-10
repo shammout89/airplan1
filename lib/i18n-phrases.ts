@@ -185,7 +185,15 @@ export const phraseEn: Record<string,string> = {
   "adImport.done": "AD publication inserted and fleet effectivity matched",
   "adFeed.url": "Publication feed URL (JSON)",
   "adFeed.urlHint": "HTTPS JSON feed (publications or items) in the publication contract. The system does not scrape HTML pages.",
-  "adFeed.saveHint": "The URL is kept in this browser and checked when the screen opens, once per 24 hours.",
+  "adFeed.saveHint": "The server reads this feed on its own schedule and inserts only new publications; a stored number is skipped.",
+  "adFeed.interval": "Pull interval (hours)",
+  "adFeed.enabled": "Pull on the server schedule",
+  "adFeed.save": "Save schedule",
+  "adFeed.saved": "Feed schedule saved on the server",
+  "adFeed.saveFailed": "Could not save the feed schedule",
+  "adFeed.lastRun": "Last server pull: {a} — inserted {b}, skipped {c}, failed {d}.",
+  "adFeed.never": "No scheduled pull has run yet.",
+  "adFeed.disabled": "The schedule is off; use the manual pull below.",
   "adFeed.pull": "Pull and preview",
   "adFeed.pulled": "Feed checked",
   "adFeed.failed": "Could not read the feed",
@@ -196,7 +204,6 @@ export const phraseEn: Record<string,string> = {
   "adFeed.invalid": "Invalid",
   "adFeed.import": "Insert new publications",
   "adFeed.imported": "Inserted {a} publication(s); skipped {b} duplicate(s); failed {c}.",
-  "adFeed.auto": "{a} new AD publication(s) in the configured feed. Open «Import AD publication» to review.",
 };
 
 // Source-text table filled by tools/merge_phrases.py: Arabic fallback -> English.

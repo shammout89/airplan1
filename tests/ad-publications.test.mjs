@@ -108,4 +108,87 @@ const scoped = M.normalizeAdPublication(base).directive;
   checks++;
 }
 
+// 11. a feed target that is internal is refused: IPv6 literals, IPv6-mapped IPv4,
+// and the short, decimal and hex IPv4 forms that the URL parser normalizes.
+{
+  const refused = [
+    'https://[::1]/ad-feed.json', 'https://[::]/ad-feed.json', 'https://[fd00::1]/ad-feed.json',
+    'https://[fe80::1]/ad-feed.json', 'https://[ff02::1]/ad-feed.json',
+    'https://[::ffff:127.0.0.1]/ad-feed.json', 'https://[::ffff:10.0.0.5]/ad-feed.json',
+    'https://2130706433/ad-feed.json', 'https://127.1/ad-feed.json', 'https://0x7f.0.0.1/ad-feed.json',
+    'https://169.254.169.254/ad-feed.json', 'https://100.64.0.1/ad-feed.json',
+    'https://localhost/ad-feed.json', 'https://10.1.2.3/ad-feed.json',
+  ];
+  for (const url of refused) {
+    let threw = false; try { M.adFeedUrl(url); } catch { threw = true; }
+    assert.ok(threw, 'refused internal feed URL: ' + url);
+  }
+  assert.equal(M.adFeedUrl('https://authority.example/ad-feed.json').hostname, 'authority.example');
+  assert.equal(M.adFeedUrl('https://93.184.216.34/ad-feed.json').hostname, '93.184.216.34');
+  checks++;
+}
+
+const feedUrl = 'https://feed.authority.example/ad-feed.json';
+const publicResolve = async () => ['93.184.216.34'];
+const jsonFetch = (body) => async () => new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+
+// 12. a public-looking name that resolves to an internal address never reaches the
+// fetch; one internal answer among public ones is enough; a dead name is left to
+// the fetch, and a public answer is fetched once.
+{
+  let called = 0;
+  const fetcher = async () => { called++; return new Response('[]', { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+  for (const resolve of [async () => ['10.1.2.3'], async () => ['93.184.216.34', 'fd12::1'], async () => ['::ffff:7f00:1']]) {
+    let message = '';
+    try { await M.fetchAdPublicationFeed(feedUrl, { fetcher, resolve }); } catch (e) { message = e.message; }
+    assert.match(message, /شبكة داخلية/);
+  }
+  assert.equal(called, 0);
+  assert.deepEqual(await M.fetchAdPublicationFeed(feedUrl, { fetcher, resolve: publicResolve }), []);
+  assert.equal(called, 1);
+  assert.deepEqual(await M.fetchAdPublicationFeed(feedUrl, { fetcher, resolve: async () => { throw Error('ENOTFOUND'); } }), []);
+  assert.equal(called, 2);
+  checks++;
+}
+
+// 13. accepted feed shapes are an array, {publications} and {items}; other shapes,
+// broken JSON and more than 50 items are refused.
+{
+  const single = { ...base, publishedAt: '2026-11-21' };
+  for (const body of [JSON.stringify([single]), JSON.stringify({ publications: [single] }), JSON.stringify({ items: [single] })]) {
+    assert.equal((await M.fetchAdPublicationFeed(feedUrl, { fetcher: jsonFetch(body), resolve: publicResolve })).length, 1);
+  }
+  const refused = [[JSON.stringify({ data: [single] }), /العقد/], ['not json', /JSON/], [JSON.stringify({ publications: Array.from({ length: 51 }, () => single) }), /50/]];
+  for (const [body, pattern] of refused) {
+    let matched = false;
+    try { await M.fetchAdPublicationFeed(feedUrl, { fetcher: jsonFetch(body), resolve: publicResolve }); } catch (e) { matched = pattern.test(e.message); }
+    assert.ok(matched, 'refused feed shape: ' + body.slice(0, 24));
+  }
+  checks++;
+}
+
+// 14. a body above 4 MiB is refused before parsing.
+{
+  let matched = false;
+  try { await M.fetchAdPublicationFeed(feedUrl, { fetcher: jsonFetch('x'.repeat(4 * 1024 * 1024 + 1)), resolve: publicResolve }); } catch (e) { matched = /4 ميجابايت/.test(e.message); }
+  assert.ok(matched, 'refused a feed body above 4 MiB');
+  checks++;
+}
+
+// 15. a stalled feed is aborted near the configured timeout and reports it.
+{
+  const stalled = (url, init) => new Promise((resolve, reject) => {
+    const signal = init?.signal;
+    if (!signal) return;
+    signal.addEventListener('abort', () => reject(signal.reason && signal.reason.name ? signal.reason : Error('aborted')));
+  });
+  const started = Date.now();
+  let aborted = false;
+  try { await M.fetchAdPublicationFeed(feedUrl, { fetcher: stalled, timeoutMs: 1000, resolve: publicResolve }); } catch (e) { aborted = /abort/i.test(String(e?.name || e?.message || e)); }
+  const elapsed = Date.now() - started;
+  assert.ok(aborted, 'a stalled feed is aborted');
+  assert.ok(elapsed >= 900 && elapsed < 5000, 'the timeout fires near one second; took ' + elapsed);
+  checks++;
+}
+
 console.log(`${checks} AD publication checks passed.`);

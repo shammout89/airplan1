@@ -281,37 +281,12 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
  if(aircraftToken===dirToken)return true;
  return /[A-Z0-9]/.test(aircraftToken[dirToken.length]||'');
 }
-/**
- * Model effectivity: an empty applicableModels list applies to the whole fleet.
- * 0.69.x — master-data effectivity: when the directive stores catalog variant
- * references and the aircraft card carries its variant id, the reference decides
- * the model match (a renamed variant keeps working, a different variant never
- * matches by a stale name). Models selected without a catalog reference — and
- * every record saved before this version — keep matching by model name.
- */
-export function directiveApplies(directive:any,aircraftModel:string,aircraftMsn?:string|number,aircraftVariantId?:string):boolean{
- const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
- if(models.length){
-  const refs=Array.isArray(directive?.data?.applicableModelRefs)?directive.data.applicableModelRefs.filter((r:any)=>r&&typeof r.id==='string'&&typeof r.name==='string'):[];
-  const variantId=String(aircraftVariantId||'').trim();
-  const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
-  const aircraftToken=modelToken(aircraftModel);
-  if(refs.length&&variantId&&refs.some((r:any)=>r.id===variantId)){
-   // Master-data match: the aircraft card points at this exact variant.
-  }else{
-   if(!aircraftToken)return false;
-   if(!nameOnly.some((m:string)=>familyMatch(modelToken(m),aircraftToken)))return false;
-  }
- }
- // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
- // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.
- const range=adMsnRange(directive);
- if(!range)return true;
- const serial=String(aircraftMsn??'').trim();
- if(!/^\d+$/.test(serial))return true;
- const value=Number(serial);
- return value>=range.from&&value<=range.to;
-}
+// 0.71.0 — one effectivity input: the aircraft card. Its `model` and `family` fields
+// mirror the managed catalog (a saved card keeps the snapshot name equal to its
+// field), so the card alone states the operator text, the family and the exact model;
+// the variant reference stays on `catalogRefs.variant`.
+export type AdScopeCard={model?:unknown;family?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>};
+export type AdScopeAircraft=(AdScopeCard&{data?:AdScopeCard})|null|undefined;
 
 type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:unknown;msnTo?:unknown}}|null|undefined;
 /** Numeric MSN window of a directive, or null when it applies to every serial. */
@@ -321,9 +296,9 @@ export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|n
 }
 
 /** One-line effectivity summary for the matrix and the regulator CSV. */
-export function adEffectivityLabel(directive:AdScopeDirective):string{
+export function adEffectivityLabel(directive:AdScopeDirective,wholeFleetLabel='كل الأسطول'):string{
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels.filter(Boolean):[];
- const scope=models.length?models.join('، '):'كل الأسطول';
+ const scope=models.length?models.join('، '):wholeFleetLabel;
  const range=adMsnRange(directive);
  return range?scope+' · MSN '+range.from+'–'+range.to:scope;
 }
@@ -334,11 +309,26 @@ export function adEffectivityLabel(directive:AdScopeDirective):string{
  * MSN (the tail has no serial recorded), so the screen can ask for a manual check
  * instead of silently claiming compliance or applicability.
  */
-export function adEffectivity(directive:AdScopeDirective,aircraft:{model?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>;data?:{model?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>}}|null|undefined):{applicable:boolean,unverified:boolean,reason:string}{
- const model=String(aircraft?.data?.model??aircraft?.model??'');
- const msn=String(aircraft?.data?.msn??aircraft?.msn??'').trim();
- const variantId=String(aircraft?.data?.variantId??aircraft?.variantId??aircraft?.data?.catalogRefs?.variant??aircraft?.catalogRefs?.variant??'');
- if(!directiveApplies(directive,model,undefined,variantId))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
+export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string}{
+ const card=(aircraft?.data||aircraft||{}) as AdScopeCard;
+ const msn=String(card.msn??'').trim();
+ // Model scope: an empty list applies to the whole fleet. 0.69.x — a stored variant
+ // reference decides even after a rename; a model selected without a reference still
+ // matches by name. 0.71.0 — the card family field is a claim too, so a family-scoped
+ // directive reaches its variants without relying on the operator text.
+ const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
+ if(models.length){
+  const refs=Array.isArray(directive?.data?.applicableModelRefs)?directive.data.applicableModelRefs.filter((r:any)=>r&&typeof r.id==='string'&&typeof r.name==='string'):[];
+  const variantId=String(card.variantId??card.catalogRefs?.variant??'');
+  const referenced=refs.length&&variantId&&refs.some((r:any)=>r.id===variantId);
+  if(!referenced){
+   const names=[card.model,card.family].map(value=>modelToken(String(value??''))).filter(Boolean);
+   const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
+   if(!nameOnly.some((m:string)=>names.some(token=>familyMatch(modelToken(m),token))))return{applicable:false,unverified:false,reason:'الطراز خارج نطاق التوجيه'};
+  }
+ }
+ // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
+ // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.
  const range=adMsnRange(directive);
  if(!range)return{applicable:true,unverified:false,reason:''};
  if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'MSN غير مسجل — تحقق من الانطباق يدوياً'};
@@ -494,14 +484,14 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
  const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
  // 0.69.x — نفس مرجع الطراز المستخدم في المصفوفة، حتى يطابق تقرير المنظم الشاشة.
- const variantOf=(id:string)=>{const p=aircraftList.find((x:any)=>x.id===id) as any;const v=p?.data?.catalogRefs?.variant??p?.catalogRefs?.variant;return typeof v==='string'?v:''};
  // 0.70.x — regulator package names the catalog chain from one point (family and
  // exact variant) beside the operator's model text, using the aircraft card snapshot.
  const catalogNameOf=(id:string,type:'family'|'variant')=>{const p=aircraftList.find(x=>x.id===id);const snap=p?.data?.catalogSnapshot?.[type]??p?.catalogSnapshot?.[type];const ref=p?.data?.catalogRefs?.[type]??p?.catalogRefs?.[type];return String(snap?.name||ref||'')};
  // 0.60.0 — the regulator package states the effectivity verdict, not just the MSN value:
  // an out-of-scope tail must be auditable without re-deriving the model/MSN rule outside the system.
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
-  const verdict=adEffectivity(directive,{data:{model:modelOf(id),msn:serialOf(id),variantId:variantOf(id)}});
+  // 0.71.0 — the same aircraft card claims as the screen, family and exact model included.
+  const verdict=adEffectivity(directive,aircraftList.find((p:any)=>p.id===id));
   if(!verdict.applicable)return 'خارج النطاق — '+verdict.reason;
   return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
  };

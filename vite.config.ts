@@ -18,6 +18,8 @@ const managedLinux = readExecutionProfile() === "managed-linux";
 const localBindingConfig = {
   main: "./worker/index.ts",
   compatibility_flags: ["nodejs_compat"],
+  // One hourly pass; each workspace runs only when its own interval has passed.
+  triggers: { crons: ["23 * * * *"] },
   d1_databases: d1
     ? [
         {

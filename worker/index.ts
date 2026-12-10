@@ -1,5 +1,6 @@
 import handler from "vinext/server/fetch-handler";
 import { runWithConnectorBinding } from "../lib/connector-context";
+import { runAdFeedSchedules } from "../lib/ad-publication-sync";
 import { applySecurityHeaders } from "../lib/security-headers";
 import { REQUEST_ID_HEADER, requestWithId, resolveRequestId } from "../lib/request-id";
 import {
@@ -81,6 +82,17 @@ const worker = {
     );
     if (verdict) withRateLimitHeaders(response.headers, verdict);
     return response;
+  },
+  // Cron trigger (see vite.config.ts `triggers`): the AD feed is read on the server
+  // schedule, not from a browser tab. Each workspace keeps its own next-due time.
+  async scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
+    ctx.waitUntil(
+      runAdFeedSchedules(env.DB)
+        .then((summary) => {
+          if (summary.ran) console.log(JSON.stringify({ event: "ad-feed-schedule", ...summary }));
+        })
+        .catch((e) => console.error("ad-feed-schedule failed:", e instanceof Error ? e.message : String(e))),
+    );
   },
 };
 

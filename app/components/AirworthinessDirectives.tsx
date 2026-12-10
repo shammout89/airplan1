@@ -78,6 +78,8 @@ type ImportMatch={counts:{total:number;applicable:number;notApplicable:number;un
 type ImportPreview={directive?:{directiveNumber?:string};match?:ImportMatch;duplicate?:{id?:string;revision?:string;state?:string}|null};
 type FeedItem={ok:boolean;index:number;directiveNumber?:string;directive?:unknown;match?:ImportMatch;duplicate?:{id?:string;revision?:string}|null;error?:string};
 type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}};
+// 0.71.0 — آخر سحب مجدول على الخادم: الوقت والنتيجة والأعداد والخطأ إن وُجد.
+type FeedState={at?:string;status?:string;total?:number;imported?:number;skipped?:number;failed?:number;error?:string};
 // 0.59.0 — سجل سلسلة الإصدارات: صف المصفوفة أو صف الأرشيف بالشكل نفسه الذي يقرأه buildChain.
 type SeriesEntry={id:string,state:string,data:DirectiveData,etag?:string,updated?:string};
 interface ViewState{
@@ -156,6 +158,7 @@ const statusColors:Record<string,string>={compliant:COLORS.success,in_progress:C
 const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 const dueLabels=(lang:any):any=>({overdue:t(lang,"pb8556a0b","متجاوز الموعد"),due_soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p1abd0953","منتظم")});
 const stateLabels=(lang:any):any=>({active:t(lang,"p939bb494","ساري"),superseded:t(lang,"p6a80034b","مُستبدل بإصدار أحدث"),cancelled:t(lang,"p2b927004","ملغى من الجهة المصدرة")});
+const typeLabel=(lang:any,types:{id:string,label:string}[],id:string)=>{const row=types.find(ty=>ty.id===id);return row?t(lang,row.label):id};
 const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:''});
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){const {lang}=useLanguage();
@@ -182,6 +185,11 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [importError,setImportError]=useState('');
  const [feedUrl,setFeedUrl]=useState('');
  const [feedPreview,setFeedPreview]=useState<FeedPreview|null>(null);
+ // 0.71.0 — جدولة الخادم لموجز AD: الرابط والفاصل والتفعيل وحالة آخر سحب
+ const [feedConfigId,setFeedConfigId]=useState<string|null>(null);
+ const [feedEnabled,setFeedEnabled]=useState(true);
+ const [feedInterval,setFeedInterval]=useState('24');
+ const [feedState,setFeedState]=useState<FeedState|null>(null);
  // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
  const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
  async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j=await r.json() as {authorities?:{id:string;data?:{name?:string}}[]};if(r.ok)setAuthorities((j.authorities||[]).map((x)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
@@ -208,32 +216,50 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   }catch(e:unknown){setError(e instanceof Error?e.message:String(e))}
  }
  useEffect(()=>{void load();void loadAuthorities();void loadModelCatalog()},[]);
- // 0.70.x — فحص تلقائي لموجز المنشورات المهيأ مرة كل 24 ساعة. الفحص لا يكتب شيئًا؛
- // يظهر إشعار بعدد المنشورات الجديدة، ويبقى الإدراج بقرار المستخدم من النافذة.
+ type FeedStatus={id?:string|null;config?:{url:string;enabled:boolean;intervalHours:number}|null;state?:FeedState|null};
+ function applyFeedStatus(j:FeedStatus){
+  setFeedConfigId(j.id||null);setFeedState(j.state||null);
+  if(j.config){setFeedUrl(j.config.url);setFeedEnabled(j.config.enabled);setFeedInterval(String(j.config.intervalHours))}
+ }
+ // 0.71.0 — الجدولة صارت على الخادم: تقرأ الشاشة الرابط وحالة آخر سحب دوري،
+ // ولا يسحب المتصفح الموجز من نفسه.
+ useEffect(()=>{void (async()=>{try{
+  const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})});
+  if(r.ok)applyFeedStatus(await r.json() as FeedStatus);
+ }catch{/* يبقى السحب اليدوي متاحًا */}})()},[]);
  useEffect(()=>{
-  let saved='';try{saved=localStorage.getItem('adFeedUrl')||''}catch{saved=''}
-  if(!saved)return;
-  setFeedUrl(saved);
-  let last=0;try{last=Number(localStorage.getItem('adFeedLastPull')||0)}catch{last=0}
-  if(Number.isFinite(last)&&Date.now()-last<86400000)return;
-  void (async()=>{try{
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:saved})});
-   if(!r.ok)return;
-   const j=await r.json() as FeedPreview;
-   setFeedPreview(j);
-   try{localStorage.setItem('adFeedLastPull',String(Date.now()))}catch{/* التخزين المحلي اختياري */}
-   const n=Number(j.counts?.new||0);
-   if(n){const lang=currentLang();setToast(t(lang,"adFeed.auto","{a} منشور AD جديد في الموجز المهيأ. افتح «استيراد منشور AD» للمراجعة.",{a:n}));setTimeout(()=>setToast(''),6000)}
-  }catch{/* الفحص التلقائي أفضل جهد؛ السحب اليدوي يعرض الخطأ */}})();
- },[]);
- useEffect(()=>{
-  if(!modal&&!complianceModal)return;
   function onKey(e:KeyboardEvent){
-   if(e.key==='Escape'&&!busy){setModal(null);setComplianceModal(null);setModalError('')}
+   if(e.key!=='Escape')return;
+   if(modal||complianceModal){if(!busy){setModal(null);setComplianceModal(null);setModalError('')}}
+   else if(chainModal)setChainModal(null);
+   else if(importOpen&&!busy){setImportOpen(false);setImportError('')}
   }
   window.addEventListener('keydown',onKey);
   return ()=>window.removeEventListener('keydown',onKey);
- },[modal,complianceModal,busy]);
+ },[modal,complianceModal,chainModal,importOpen,busy]);
+ // 0.72.1 — keyboard contract for every dialog: focus moves inside on open, Tab
+ // stays inside, and closing returns focus to the control that opened it.
+ useEffect(()=>{
+  const dialog=document.querySelector<HTMLElement>('[role="dialog"]');
+  if(!dialog)return;
+  const node=dialog;
+  const opener=document.activeElement as HTMLElement|null;
+  const items=()=>[...node.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]')].filter(el=>el.getClientRects().length);
+  if(!node.contains(document.activeElement)){
+   (node.querySelector<HTMLElement>('input:not([disabled]),select:not([disabled]),textarea:not([disabled])')||items()[0]||node).focus();
+  }
+  function onKey(e:KeyboardEvent){
+   if(e.key!=='Tab')return;
+   const list=items();
+   if(!list.length){e.preventDefault();node.focus();return}
+   const first=list[0],last=list[list.length-1],current=document.activeElement as HTMLElement|null;
+   if(!current||!node.contains(current)){e.preventDefault();first.focus();return}
+   if(e.shiftKey&&current===first){e.preventDefault();last.focus()}
+   else if(!e.shiftKey&&current===last){e.preventDefault();first.focus()}
+  }
+  document.addEventListener('keydown',onKey);
+  return ()=>{document.removeEventListener('keydown',onKey);if(opener?.isConnected)opener.focus()};
+ },[!!modal,!!complianceModal,!!chainModal,importOpen]);
 
  // Client-side forecast so the screen also works against cached payloads: API-provided
  // forecasts are reused when present, otherwise computed here from the same rules.
@@ -545,7 +571,6 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     const j=await r.json() as FeedPreview&{error?:string};
     if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
     setFeedPreview(j);
-    try{localStorage.setItem('adFeedUrl',url);localStorage.setItem('adFeedLastPull',String(Date.now()))}catch{/* التخزين المحلي اختياري */}
     setToast(t(lang,"adFeed.pulled","تم فحص الموجز"));setTimeout(()=>setToast(''),1500);
     return;
    }
@@ -557,6 +582,20 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    setFeedPreview(null);setImportOpen(false);
    await load();await onChanged();
    setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:j.imported?.length||0,b:j.skipped?.length||0,c:j.failed?.length||0}));setTimeout(()=>setToast(''),3000);
+  }catch(e:unknown){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+ }
+
+ // 0.71.0 — حفظ جدولة الخادم: الرابط + الفاصل + التفعيل، مع التحقق من السابق لتجنب الكتابة فوق تغيير أحدث.
+ async function saveFeedSchedule(){const lang=currentLang();
+  setBusy(true);setImportError('');
+  try{
+   const url=feedUrl.trim();
+   if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-save',feed:{url,enabled:feedEnabled,intervalHours:Number(feedInterval)},previousId:feedConfigId})});
+   const j=await r.json() as FeedStatus&{error?:string};
+   if(!r.ok)throw Error(j.error||t(lang,"adFeed.saveFailed","تعذر حفظ جدولة الموجز"));
+   applyFeedStatus(j);
+   setToast(t(lang,"adFeed.saved","حُفظت جدولة الموجز على الخادم"));setTimeout(()=>setToast(''),2000);
   }catch(e:unknown){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
 
@@ -595,7 +634,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   if(!modal)return null;
   const from=modal.msnFrom.trim(),to=modal.msnTo.trim();
   const directive={data:{applicableModels:modal.wholeFleet?[]:modal.applicableModels,...(!modal.wholeFleet&&modal.applicableModelRefs.length?{applicableModelRefs:modal.applicableModelRefs}:{}),...(from&&to?{msnFrom:Number(from),msnTo:Number(to)}:{})}};
-  const rows=aircraftList.map(p=>({name:p.name||p.id,verdict:adEffectivity(directive,{data:{model:p.model||'',msn:p.msn||'',variantId:p.variantId||''}})}));
+  const rows=aircraftList.map(p=>({name:p.name||p.id,verdict:adEffectivity(directive,p)}));
   return{inScope:rows.filter(r=>r.verdict.applicable).length,total:rows.length,outside:rows.filter(r=>!r.verdict.applicable),unverified:rows.filter(r=>r.verdict.unverified).length};
  },[aircraftList,modal]);
  // 0.60.0 — بطاقة الامتثال تعلن حكم الانطباق أيضًَا (خصوصًا MSN غير المسجل)
@@ -604,7 +643,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   const d=allDirectives.find(x=>x.id===complianceModal.directiveId);
   if(!d)return null;
   const p=aircraftList.find(x=>x.id===complianceModal.aircraftId);
-  const verdict=adEffectivity(d,{data:{model:p?.model||'',msn:p?.msn||''}});
+  const verdict=adEffectivity(d,p);
   return verdict.applicable&&!verdict.unverified?null:verdict;
  },[allDirectives,aircraftList,complianceModal]);
 
@@ -639,9 +678,9 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  </tbody></table></div>}
  {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?t(lang,"p8cd6f0e5","لا نتائج مطابقة للتصفية"):t(lang,"pf48b4c45","لا توجد توجيهات بعد")}</h3><p>{matrix.length?t(lang,"pbc4c6f6e","عدّل البحث أو الفلاتر لعرض التوجيهات."):t(lang,"p9b0a4594","أضف أول توجيه إلزامي لبدء تتبّع الامتثال.")}</p></div>:
  <div className="tablewrap"><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p03362615","النوع")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"p59de6a8f","الفئة")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pd74fa27f","الموعد")}</th><th>{t(lang,"pf2e9e646","الاستحقاق القادم")}</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
- <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive);return <tr key={row.directive.id}>
+ <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive,t(lang,"pcbb2dbfd","كل الأسطول"));return <tr key={row.directive.id}>
   <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title={t(lang,"p2e5d3061","المستند المصدر المرفق")} aria-label={t(lang,"pc1b2b32c","المستند المصدر المرفق للتوجيه {a}",{a:String(d.directiveNumber)})} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"p060b925a","تكراري {a}",{a:recurringBadge})}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels(lang)[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title={t(lang,"pc5fe4874","تعديل التوجيه ودورة حياته")} aria-label={t(lang,"paa88ddc9","تعديل التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title={t(lang,"pe2fb2226","نسخ كإصدار جديد (يحل محل هذا الإصدار)")} aria-label={t(lang,"p613ba5f7","نسخ التوجيه {a} كإصدار جديد",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title={t(lang,"p01c77581","عرض سلسلة الإصدارات")} aria-label={t(lang,"p1384e440","عرض سلسلة إصدارات التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{scopeLabel!==t(lang,"pcbb2dbfd","كل الأسطول")&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"p3bcd25bc","تطبق على: {a}",{a:scopeLabel})}</small>}</td>
-  <td><span className="badge soon">{types.find(t=>t.id===d.directiveType)?.label||d.directiveType}</span></td>
+  <td><span className="badge soon">{typeLabel(lang,types,d.directiveType)}</span></td>
   <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
   <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
   <td style={{fontSize:11}}>{categories.find(c=>c.id===d.complianceCategory)?.label||'—'}</td>
@@ -653,10 +692,10 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     {!inScope?<span className="badge" title={scope.reason} aria-label={t(lang,"p5ffe4a21","خارج النطاق: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,padding:'1px 5px'}}>{t(lang,"pb55f394f","خارج النطاق")}</span>:can?<select aria-label={t(lang,"pad4ffff3","حالة امتثال {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} value={cell.compliance?.status||''} onChange={e=>void handleStatusChange(row,cell,e.target.value)} disabled={busy} style={{fontSize:10,padding:'2px 4px',borderColor:color,color}}>
      <option value="">—</option>{states.map((st:any)=><option key={st.id} value={st.id}>{t(lang,st.label)}</option>)}
     </select>:<Icon size={16} color={color}/>}
-    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):t(lang,"ad.pending","بانتظار")}</span>}{inScope&&cell.compliance?.assessedBy&&<small style={{display:'block',fontSize:8,color:COLORS.muted}}>{cell.compliance.assessedBy}{cell.compliance.assessedAt?' · '+cell.compliance.assessedAt:''}</small>}{inScope&&cell.compliance?.applicabilityReason&&<small style={{display:'block',fontSize:8,color:COLORS.muted}}>{cell.compliance.applicabilityReason}</small>}
+    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):t(lang,"ad.pending","بانتظار")}</span>}
     {inScope&&scope.unverified&&<span title={scope.reason} aria-label={t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{t(lang,"p05636733","MSN؟")}</span>}
     {inScope&&(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?t(lang,"p4dbfc9f7","تفاصيل وتعديل الامتثال"):t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} aria-label={t(lang,"pacd2ae8e","تفاصيل الامتثال {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:COLORS.muted}/></button>}
-   </div>
+   </div>{inScope&&cell.compliance?.assessedBy&&<small style={{display:'block',fontSize:8,color:COLORS.muted,whiteSpace:'normal',overflowWrap:'anywhere'}}>{cell.compliance.assessedBy}{cell.compliance.assessedAt?' · '+cell.compliance.assessedAt:''}</small>}{inScope&&cell.compliance?.applicabilityReason&&<small style={{display:'block',fontSize:8,color:COLORS.muted,whiteSpace:'normal',overflowWrap:'anywhere'}}>{cell.compliance.applicabilityReason}</small>}
   </td>})}
  </tr>})}</tbody></table></div>}
  </>}
@@ -738,17 +777,21 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <div className="sectionhead"><div><h2>{t(lang,"adImport.open","استيراد منشور AD")}</h2><p className="hint">{t(lang,"adImport.hint","ألصق منشور الجهة (JSON)؛ يُتحقق من العقد ثم يُطابق تلقائيًا مع الطراز وMSN لكل طائرة قبل الإدراج.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setImportOpen(false);setImportError('')}}><X/></button></div>
   {importError&&<p className="error" role="alert">{importError}</p>}
   <div className="formgrid"><label className="ad-wide">{t(lang,"adImport.payload","بيانات المنشور (JSON)")}<textarea className="mono" style={{minHeight:150}} value={importText} onChange={e=>{setImportText(e.target.value);setImportPreview(null)}} placeholder={'{"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…"}'}/></label></div>
-  {importPreview?.match&&<div className="stats ad-summary" aria-label={t(lang,"adImport.verdict","الانطباق")}>
+  {importPreview?.match&&<div className="stats ad-summary" role="status" aria-label={t(lang,"adImport.verdict","الانطباق")}>
    <div className="stat"><div>{t(lang,"adImport.applicable","منطبق")}<span className="statdot green"/></div><strong>{String(importPreview.match.counts.applicable).padStart(2,'0')}</strong></div>
    <div className="stat"><div>{t(lang,"adImport.notApplicable","غير منطبق")}<span className="statdot gray"/></div><strong>{String(importPreview.match.counts.notApplicable).padStart(2,'0')}</strong></div>
    <div className="stat"><div>{t(lang,"adImport.unverified","MSN غير مسجل")}<span className="statdot amber"/></div><strong>{String(importPreview.match.counts.unverified).padStart(2,'0')}</strong></div>
   </div>}
   {importPreview?.duplicate&&<p className="notice" role="status">{t(lang,"adImport.duplicate","سبق استيراد هذا الرقم ({a})؛ أضف الإصدار من شاشة التوجيهات ليربط السابق.",{a:importPreview.duplicate.revision||'—'})}</p>}
   {importPreview?.match&&!importPreview.match.counts.total&&<p className="notice" role="status">{t(lang,"adImport.noFleet","لا طائرات في الأسطول العامل؛ لا يمكن إثبات الانطباق تلقائيًا.")}</p>}
-  {importPreview?.match&&!!importPreview.match.counts.total&&<div className="tablewrap"><table><thead><tr><th>{t(lang,"adImport.tail","الطائرة")}</th><th>{t(lang,"adImport.model","الطراز")}</th><th>MSN</th><th>{t(lang,"adImport.verdict","الانطباق")}</th></tr></thead><tbody>{[...importPreview.match.unverified,...importPreview.match.applicable,...importPreview.match.notApplicable].map(tail=><tr key={tail.id}><td>{tail.name}</td><td className="mono">{tail.model||'—'}</td><td className="mono">{tail.msn||'—'}</td><td>{tail.unverified?<span className="badge soon">{t(lang,"adImport.unverified","MSN غير مسجل")} — {tail.reason}</span>:tail.applicable?<span className="badge ok">{t(lang,"adImport.applicable","منطبق")}</span>:<span className="badge overdue">{t(lang,"adImport.notApplicable","غير منطبق")} — {tail.reason}</span>}</td></tr>)}</tbody></table></div>}
+  {importPreview?.match&&!!importPreview.match.counts.total&&<div className="tablewrap"><table><thead><tr><th>{t(lang,"adImport.tail","الطائرة")}</th><th>{t(lang,"adImport.model","الطراز")}</th><th>MSN</th><th>{t(lang,"adImport.verdict","الانطباق")}</th></tr></thead><tbody>{[...importPreview.match.unverified,...importPreview.match.applicable,...importPreview.match.notApplicable].map(tail=><tr key={tail.id}><td>{tail.name}</td><td className="mono">{tail.model||'—'}</td><td className="mono">{tail.msn||'—'}</td><td>{tail.unverified?<span className="badge soon">{t(lang,"adImport.unverified","MSN غير مسجل")} — <span lang="ar">{tail.reason}</span></span>:tail.applicable?<span className="badge ok">{t(lang,"adImport.applicable","منطبق")}</span>:<span className="badge overdue">{t(lang,"adImport.notApplicable","غير منطبق")} — <span lang="ar">{tail.reason}</span></span>}</td></tr>)}</tbody></table></div>}
   <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!importText.trim()} onClick={()=>void importPublication('preview')}>{t(lang,"adImport.preview","مراجعة الانطباق")}</button><button type="button" className="primary" disabled={busy||!importPreview||!!importPreview.duplicate} onClick={()=>void importPublication('import')}>{t(lang,"adImport.confirm","إدراج المنشور")}</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setImportOpen(false);setImportError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div>
   <hr style={{margin:'14px 0',border:0,borderTop:'1px solid var(--color-border)'}}/>
-  <div className="formgrid"><label className="ad-wide">{t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")} value={feedUrl} onChange={e=>{setFeedUrl(e.target.value);setFeedPreview(null)}} placeholder="https://authority.example/ad-feed.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.urlHint","موجز HTTPS بصيغة JSON (publications أو items) بعقد المنشور نفسه. لا يقرأ النظام صفحات HTML.")}</small><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.saveHint","يُحفظ الرابط في هذا المتصفح ويُفحص عند فتح الشاشة مرة كل 24 ساعة.")}</small></label></div>
+  <div className="formgrid"><label className="ad-wide">{t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")} value={feedUrl} onChange={e=>{setFeedUrl(e.target.value);setFeedPreview(null)}} placeholder="https://authority.example/ad-feed.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.urlHint","موجز HTTPS بصيغة JSON (publications أو items) بعقد المنشور نفسه. لا يقرأ النظام صفحات HTML.")}</small><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.saveHint","يقرأ الخادم هذا الموجز وفق جدولته ويُدرج المنشورات الجديدة فقط؛ الرقم المسجل يُتخطى.")}</small></label>
+  <label>{t(lang,"adFeed.interval","فاصل السحب (ساعات)")}<input type="number" min={1} max={168} value={feedInterval} onChange={e=>setFeedInterval(e.target.value)}/></label>
+  <label style={{display:'flex',alignItems:'center',gap:8}}><input type="checkbox" checked={feedEnabled} onChange={e=>setFeedEnabled(e.target.checked)}/>{t(lang,"adFeed.enabled","سحب دوري على الخادم")}</label></div>
+  <p className="hint" role="status">{feedState?.at?t(lang,"adFeed.lastRun","آخر سحب على الخادم: {a} — أُدرج {b}، تُخطّي {c}، فشل {d}.",{a:feedState.at.slice(0,16).replace('T',' '),b:feedState.imported||0,c:feedState.skipped||0,d:feedState.failed||0}):t(lang,"adFeed.never","لم يُنفَّذ سحب مجدول بعد.")}{feedState?.at&&!feedEnabled?' — '+t(lang,"adFeed.disabled","الجدولة متوقفة؛ استخدم السحب اليدوي أدناه."):''}{feedState?.error?' — '+feedState.error:''}</p>
+  <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!feedUrl.trim()} onClick={()=>void saveFeedSchedule()}>{t(lang,"adFeed.save","حفظ الجدولة")}</button></div>
   {feedPreview&&<div className="stats ad-summary" aria-label={t(lang,"adFeed.pulled","تم فحص الموجز")}>
    <div className="stat"><div>{t(lang,"adFeed.total","إجمالي")}</div><strong>{String(feedPreview.counts.total).padStart(2,'0')}</strong></div>
    <div className="stat"><div>{t(lang,"adFeed.new","جديد")}<span className="statdot green"/></div><strong>{String(feedPreview.counts.new).padStart(2,'0')}</strong></div>

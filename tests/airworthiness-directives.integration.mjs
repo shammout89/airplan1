@@ -10,7 +10,7 @@ await build({
  stdin:{
   contents:`
    export {default as AirworthinessDirectives} from './app/components/AirworthinessDirectives';
-   export {normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon} from './lib/fleet-compliance';
+   export {normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon} from './lib/fleet-compliance';
   `,
   resolveDir:process.cwd(),
   loader:'ts'
@@ -23,7 +23,10 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AirworthinessDirectives,normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,directiveApplies,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon}=await import('../.sites-runtime/ad-test.mjs');
+const {AirworthinessDirectives,normalizeDirective,normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,addDays,adEffectivity,adEffectivityLabel,adMsnRange,adDueHorizon}=await import('../.sites-runtime/ad-test.mjs');
+// 0.72.0 — the verdict is the only effectivity entry point; this alias keeps the
+// boolean assertions short.
+const applies=(directive,aircraft)=>adEffectivity(directive,aircraft).applicable;
 
 // 1. Business logic checks
 assert.throws(()=>normalizeCompliance({status:'compliant'},null,{id:'ad-1'},{id:'plane-1'}),/تاريخ الامتثال مطلوب/);
@@ -227,20 +230,28 @@ assert.equal(summaryCounts.overdue,1);assert.equal(summaryCounts.dueSoon,1);asse
 assert.equal(adMatrixSummary([]).total,0);
 
 // 0.18.0: model effectivity
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'a320'),true);
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'B737'),false);
-assert.equal(directiveApplies({data:{applicableModels:[]}},'any model'),true);
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},''),false);
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'a320'}),true);
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'B737'}),false);
+assert.equal(applies({data:{applicableModels:[]}},{model:'any model'}),true);
+assert.equal(applies({data:{applicableModels:['A320']}},{model:''}),false);
 // 0.58.0: international model matching — token normalization + one-way family prefix
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A-320'),true,'separator normalization matches the fleet spelling');
-assert.equal(directiveApplies({data:{applicableModels:['A-320']}},'A320'),true,'legacy hyphenated directive matches the plain fleet model');
-assert.equal(directiveApplies({data:{applicableModels:['a 320']}},'A320'),true,'case and space normalization');
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320neo'),true,'family prefix covers the neo variant');
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A320-200'),true,'family prefix covers the series variant');
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321'),false,'a different model never matches by prefix');
-assert.equal(directiveApplies({data:{applicableModels:['A320']}},'A321neo'),false,'A321neo is a different model');
-assert.equal(directiveApplies({data:{applicableModels:['737']}},'737-800'),true,'base series covers numbered series');
-assert.equal(directiveApplies({data:{applicableModels:['737']}},'737MAX'),true,'base series covers MAX');
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'A-320'}),true,'separator normalization matches the fleet spelling');
+assert.equal(applies({data:{applicableModels:['A-320']}},{model:'A320'}),true,'legacy hyphenated directive matches the plain fleet model');
+assert.equal(applies({data:{applicableModels:['a 320']}},{model:'A320'}),true,'case and space normalization');
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'A320neo'}),true,'family prefix covers the neo variant');
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'A320-200'}),true,'family prefix covers the series variant');
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'A321'}),false,'a different model never matches by prefix');
+assert.equal(applies({data:{applicableModels:['A320']}},{model:'A321neo'}),false,'A321neo is a different model');
+assert.equal(applies({data:{applicableModels:['737']}},{model:'737-800'}),true,'base series covers numbered series');
+assert.equal(applies({data:{applicableModels:['737']}},{model:'737MAX'}),true,'base series covers MAX');
+// 0.71.0 — مطالبات الكتالوج (العائلة والطراز الدقيق) تدخل مراجعة الانطباق نفسها،
+// فالتوجيه المقيد بعائلة أو بطراز دقيق يصل إلى الطائرة عبر بطاقتها لا عبر نص المشغل.
+const catalogCard={model:'A320-200',family:'A320 Family'};
+assert.equal(applies({data:{applicableModels:['A320 Family']}},catalogCard),true,'the card family name matches a family-scoped directive');
+assert.equal(applies({data:{applicableModels:['A320-200']}},catalogCard),true,'the card exact model matches an exact-model directive');
+assert.equal(applies({data:{applicableModels:['A320-200']}},{model:'A320'}),false,'a shorter operator text does not invent the exact model');
+assert.equal(applies({data:{applicableModels:['B737-800']}},catalogCard),false,'another family never matches through the card');
+assert.equal(applies({data:{applicableModels:['A320-200'],msnFrom:1000,msnTo:2000}},{...catalogCard,msn:'1500'}),true,'the verdict keeps the same classification through the card');
 // 0.69.x — انطباق مرجعي على بيانات الطراز الأساسية: مرجع الطراز المحفوظ في التوجيه
 // يقابله مرجع الطراز على بطاقة الطائرة، فتبقى المطابقة صحيحة بعد إعادة تسمية الطراز،
 // ولا يرث طراز مختلف الانطباق من اسم قديم. غياب المرجع يعود لمطابقة الاسم.
@@ -252,18 +263,18 @@ assert.throws(()=>refBase({applicableModelRefs:[{id:'var-330',name:'A330'}]}),/�
 assert.throws(()=>refBase({applicableModelRefs:'var-320'}),/غير صالحة/,'reference list must be an array');
 assert.throws(()=>refBase({applicableModelRefs:[{id:'',name:'A320'}]}),/غير صالح/,'reference id is required');
 const refWrapped={data:refDirective};
-assert.equal(directiveApplies(refWrapped,'RENAMED FAMILY',undefined,'var-320'),true,'the master-data reference decides even when the card name differs');
-assert.equal(directiveApplies(refWrapped,'A320',undefined,'var-999'),false,'a different variant id does not inherit effectivity from a stale name');
-assert.equal(directiveApplies(refWrapped,'A320'),true,'an aircraft without a variant id falls back to name matching');
+assert.equal(applies(refWrapped,{model:'RENAMED FAMILY',variantId:'var-320'}),true,'the master-data reference decides even when the card name differs');
+assert.equal(applies(refWrapped,{model:'A320',variantId:'var-999'}),false,'a different variant id does not inherit effectivity from a stale name');
+assert.equal(applies(refWrapped,{model:'A320'}),true,'an aircraft without a variant id falls back to name matching');
 const mixedRefs={data:refBase({applicableModelRefs:[{id:'var-320',name:'A320'}]})};
-assert.equal(directiveApplies(mixedRefs,'B737',undefined,'var-999'),true,'models selected without a catalog reference still match by name');
-assert.equal(directiveApplies(mixedRefs,'B737',undefined,'var-320'),true,'a referenced model stays in scope for cards without a matching reference');
+assert.equal(applies(mixedRefs,{model:'B737',variantId:'var-999'}),true,'models selected without a catalog reference still match by name');
+assert.equal(applies(mixedRefs,{model:'B737',variantId:'var-320'}),true,'a referenced model stays in scope for cards without a matching reference');
 assert.equal(adEffectivity(refWrapped,{data:{model:'A320',msn:'1500',catalogRefs:{variant:'var-320'}}}).applicable,true,'adEffectivity reads the aircraft card catalog reference');
 assert.equal(adEffectivity(mixedRefs,{data:{model:'B737',msn:'1500',catalogRefs:{variant:'var-999'}}}).applicable,true,'a name-only model still matches when the reference differs');
 assert.equal(adEffectivity({data:refBase({applicableModels:['A320'],applicableModelRefs:[{id:'var-320',name:'A320'}]})},{data:{model:'A320',msn:'1500',catalogRefs:{variant:'var-999'}}}).applicable,false,'fully referenced scope rejects another variant with the same name');
-assert.equal(directiveApplies({data:{applicableModels:['A320NEO']}},'A320'),false,'one-way: a narrower directive never widens to the plain model');
-assert.equal(directiveApplies({data:{applicableModels:['A320neo']}},'A320NEO'),true,'variant exact match after normalization');
-assert.equal(directiveApplies({data:{applicableModels:['A320','B737']}},'B737-900'),true,'any listed family may match');
+assert.equal(applies({data:{applicableModels:['A320NEO']}},{model:'A320'}),false,'one-way: a narrower directive never widens to the plain model');
+assert.equal(applies({data:{applicableModels:['A320neo']}},{model:'A320NEO'}),true,'variant exact match after normalization');
+assert.equal(applies({data:{applicableModels:['A320','B737']}},{model:'B737-900'}),true,'any listed family may match');
 
 // 0.60.0 — MSN effectivity (serial window inside the published model scope)
 const msnBase={directiveNumber:'AD-2026-900',directiveType:'ad',issueDate:'2026-01-01',subject:'توجيه بمجال MSN محدد',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-900'};
@@ -278,13 +289,13 @@ assert.throws(()=>normalizeDirective({...msnBase,msnFrom:-1,msnTo:10},null),/ب�
 assert.throws(()=>normalizeDirective({...msnBase,msnFrom:1.5,msnTo:10},null),/بداية مجال MSN غير صالح/);
 assert.deepEqual(adMsnRange(msnScoped),{from:1001,to:2500});
 assert.equal(adMsnRange({data:{applicableModels:['A320']}}),null);
-assert.equal(directiveApplies(msnScoped,'A320','1500'),true,'serial inside the window applies');
-assert.equal(directiveApplies(msnScoped,'A320','1001'),true,'lower bound is inclusive');
-assert.equal(directiveApplies(msnScoped,'A320','2500'),true,'upper bound is inclusive');
-assert.equal(directiveApplies(msnScoped,'A320','2501'),false,'serial above the window is outside effectivity');
-assert.equal(directiveApplies(msnScoped,'A320','900'),false,'serial below the window is outside effectivity');
-assert.equal(directiveApplies(msnScoped,'A320'),true,'an aircraft without MSN stays subject to assessment');
-assert.equal(directiveApplies(msnScoped,'B737','1500'),false,'the model scope still applies before the serial window');
+assert.equal(applies(msnScoped,{model:'A320',msn:'1500'}),true,'serial inside the window applies');
+assert.equal(applies(msnScoped,{model:'A320',msn:'1001'}),true,'lower bound is inclusive');
+assert.equal(applies(msnScoped,{model:'A320',msn:'2500'}),true,'upper bound is inclusive');
+assert.equal(applies(msnScoped,{model:'A320',msn:'2501'}),false,'serial above the window is outside effectivity');
+assert.equal(applies(msnScoped,{model:'A320',msn:'900'}),false,'serial below the window is outside effectivity');
+assert.equal(applies(msnScoped,{model:'A320'}),true,'an aircraft without MSN stays subject to assessment');
+assert.equal(applies(msnScoped,{model:'B737',msn:'1500'}),false,'the model scope still applies before the serial window');
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'1500'}}).applicable,true);
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).applicable,false);
 assert.equal(adEffectivity(msnScoped,{data:{model:'A320',msn:'199999'}}).reason,'MSN 199999 خارج مجال 1001–2500');
@@ -317,6 +328,12 @@ assert.ok(csv.includes('MSN'));assert.ok(csv.includes('1500'),'regulator CSV car
 assert.ok(csv.includes('العائلة')&&csv.includes('الطراز الدقيق'),'regulator CSV names the catalog family and exact variant columns');
 assert.ok(csv.includes('A320 Family')&&csv.includes('A320-200'),'catalog family/variant names come from the aircraft card snapshot');
 assert.ok(csv.includes('الانطباق'));assert.ok(csv.includes('داخل النطاق'),'regulator CSV states the effectivity verdict');
+// 0.71.0 — the regulator CSV uses the same catalog claims as the screen: an exact-model
+// directive reaches a tail whose operator text is only the family, with the same verdict.
+const csvCatalog=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-902',directiveType:'ad',applicableModels:['A320 Family']}},aircraft:[{aircraft:{id:'p1'},compliance:null,forecast:{}}]}],[{id:'p1',name:'JY-TEST',model:'A320-200',family:'A320 Family',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+assert.ok(csvCatalog.includes('داخل النطاق'),'the regulator CSV matches the catalog family claim');
+const csvNoClaim=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-903',directiveType:'ad',applicableModels:['A320-200']}},aircraft:[{aircraft:{id:'p1'},compliance:null,forecast:{}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+assert.ok(csvNoClaim.includes('خارج النطاق — الطراز خارج نطاق التوجيه'),'without the catalog claim the same directive stays out of scope');
 const csvOut=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-901',directiveType:'ad',applicableModels:[],msnFrom:2000,msnTo:3000}},aircraft:[{aircraft:{id:'p1'},compliance:null,forecast:{}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csvOut.includes('خارج النطاق — MSN 1500 خارج مجال 2000–3000'),'out-of-scope tail is exported with its reason');
 assert.ok(csv.includes('JY-TEST'));

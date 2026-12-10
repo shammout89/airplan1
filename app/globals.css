@@ -1214,3 +1214,13 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .approval-arrows{display:flex;gap:4px}
 .approval-arrows button{width:28px;height:28px;padding:0;background:var(--color-blue-36);border:1px solid var(--color-blue-96);border-radius:6px;color:var(--color-blue-60)}
 @media(max-width:760px){.notification-popover{position:fixed;inset-inline:12px;top:70px;width:auto}.approval-order-row{flex-wrap:wrap}}
+
+/* 0.72.1 — WCAG AA contrast: muted chrome text and small badges were below 4.5:1
+   on their light surfaces. Darker palette tokens only; size and layout unchanged. */
+.brand small,.workspace,.workspace span,.asidefoot small,.crumb,.crumb span,.eyebrow,.sectionhead p,.stat>div,.hint,th{color:var(--color-blue-4)}
+.badge{color:var(--color-blue-4)}
+.badge.soon{color:var(--color-amber-8)}
+.titleline p,.sessionline,.sessionline span,.content footer,.content footer span{color:var(--color-blue-4)}
+.badge.ok{color:var(--color-green-21)}
+.badge.overdue{color:var(--color-red-8)}
+.badge.closed{color:var(--color-blue-4)}

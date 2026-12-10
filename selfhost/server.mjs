@@ -335,7 +335,14 @@ export async function startServer(options={}){
   services=new NativeServices(runtime,{...options.services,request:serviceRequest,backupHealth:()=>backups.health()});await services.reload();
   backups.start();services.start();
   const webhookTimer=setInterval(()=>{serviceRequest({action:'dispatch-webhooks'}).catch(()=>{/* retries are stored on the delivery; the next tick resumes them */})},30000);webhookTimer.unref();
-  const close=async()=>{clearInterval(webhookTimer);await services.stop();await backups.stop();return new Promise((resolve,reject)=>server.close(e=>{if(e){reject(e);return}db.close();resolve()}));};
+  // AD feed schedule: the tick is cheap and each workspace decides if it is due.
+  let adFeedTimer=null;
+  try{
+    const {runAdFeedSchedules}=await import('../dist-node/ad-feed-sync.mjs');
+    const tick=()=>runAdFeedSchedules(localRuntime().db).then(s=>{if(s.ran)console.log('[aeroplan] AD feed schedule:',JSON.stringify(s))}).catch(e=>console.error('[aeroplan] AD feed schedule failed:',e.message));
+    adFeedTimer=setInterval(tick,15*60*1000);adFeedTimer.unref();tick();
+  }catch(e){console.error('[aeroplan] AD feed scheduler unavailable:',e.message)}
+  const close=async()=>{clearInterval(webhookTimer);if(adFeedTimer)clearInterval(adFeedTimer);await services.stop();await backups.stop();return new Promise((resolve,reject)=>{server.close(e=>{if(e){reject(e);return}db.close();resolve()})});};
   return {server,auth,backups,services,port:server.address().port,close};
 }
 
