@@ -1224,3 +1224,6 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 .badge.ok{color:var(--color-green-21)}
 .badge.overdue{color:var(--color-red-8)}
 .badge.closed{color:var(--color-blue-4)}
+/* 0.72.1 — the schedule status line is a direct child of the modal, outside
+   .formgrid; give it the same 25px gutter as the form and footer rows. */
+.modal>p.hint{padding-inline:25px}
