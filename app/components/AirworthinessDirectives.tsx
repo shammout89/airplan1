@@ -2,7 +2,7 @@
 import {useLanguage} from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
-import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,Copy,GitBranch,type LucideIcon} from 'lucide-react';
+import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,Copy,GitBranch,Printer,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
 import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,counterDueLabel,adEffectivity,adEffectivityLabel,adDueHorizon} from '../../lib/fleet-compliance';
@@ -671,6 +671,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}><option value="all">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
   <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
   <button type="button" className="secondary" onClick={exportCsv} disabled={!matrix.length} title={t(lang,"p79e8bfac","تصدير مصفوفة الامتثال للسلطة التنظيمية")}><Download size={15}/> {t(lang,"p3987a128","تصدير CSV")}</button>
+  <button type="button" className="secondary no-print" onClick={()=>window.print()} disabled={!matrix.length}><Printer size={15}/> {t(lang,"pa37bb682","طباعة")}</button>
   {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setImportError('')}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
  </div>
  {showArchived&&!!archived.length&&<div className="tablewrap" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>

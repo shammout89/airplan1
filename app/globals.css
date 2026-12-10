@@ -785,11 +785,12 @@ nav[aria-label="القائمة الرئيسية"]{display:flex;flex-direction:co
 
 /* Work Package Print Sheet */
 @media print{
-  aside,header,.titleline .actions,.programhero,.opactions,.package-gantt,.no-print,.overlay,.toast,footer,.sessionline{display:none!important}
+  aside,header,.titleline .actions,.programhero,.opactions,.package-gantt,.no-print,.overlay,.toast,footer,.sessionline,.toolbar,.stats{display:none!important}
   main{margin:0!important}
   .content{padding:0!important;max-width:none!important}
   .panel{border:1px solid var(--color-blue-15)!important;box-shadow:none!important}
-  .printable-package{break-inside:avoid}
+  thead{display:table-header-group}
+  tr{break-inside:avoid}
 }
 
 /* Aircraft Scope Enforcement Notices & Badges */
