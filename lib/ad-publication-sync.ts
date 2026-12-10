@@ -3,7 +3,7 @@
 // contract, skips stored numbers and commits the rest. The pass writes a small state
 // row (counts, status, error) so the screen can show the last result.
 import {adFeedUrl,fetchAdPublicationFeed,normalizeAdPublication} from './ad-publications';
-import {commitDomain,domainLock} from './domain';
+import {commitDomain,domainContext,domainLock} from './domain';
 import {currentSetting} from './settings';
 
 export const adFeedKind='ad_feed';
@@ -11,6 +11,7 @@ export const adFeedCode='publications';
 const stateKind='ad_feed_state';
 const stateCode='last';
 const actor='ad-feed-scheduler@system.invalid';
+const directiveKind='ad_directive';
 const maxIntervalHours=168;
 
 export type AdFeedConfig={url:string;enabled:boolean;intervalHours:number};
@@ -38,6 +39,36 @@ export async function adFeedStatus(db:any,scope:string){
   return {id:configRow?.id||null,config,state};
 }
 
+export type AdFeedImportResult={imported:{id:string;directiveNumber:string}[];skipped:{directiveNumber:string;reason:string;revision:string}[];failed:{directiveNumber:string;error:string}[]};
+
+/** The stored directive with this number, compared the way the unique code is stored. */
+export function findStoredAdDirective(items:any[],number:string){
+  const key=number.trim().toLowerCase();
+  return items.find((row:any)=>row.kind===directiveKind&&String(row.data?.directiveNumber||'').trim().toLowerCase()===key)||null;
+}
+
+/** One import path for the manual batch and the server pull: normalize a row, skip a
+ * number that is already stored, then commit the row under a fresh domain lock so
+ * one bad row cannot erase the rows around it. The caller owns the write lease
+ * (route) or runs as the scheduler actor (timer). */
+export async function importAdPublications(db:any,{scope,actor,list,note}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:any,publication:any)=>string}):Promise<AdFeedImportResult>{
+  const result:AdFeedImportResult={imported:[],skipped:[],failed:[]};
+  for(const raw of list){
+    let number='';
+    try{
+      const {directive,publication}=normalizeAdPublication(raw);
+      number=String(directive.directiveNumber);
+      const fresh=await domainContext(db,scope);
+      const duplicate=findStoredAdDirective(fresh.items||[],number);
+      if(duplicate){result.skipped.push({directiveNumber:number,reason:'duplicate',revision:String(duplicate.data?.revision||'')});continue}
+      const lock=await domainLock(db,scope);
+      const saved=await commitDomain(db,{scope,userId:actor.userId,email:actor.email},lock,null,directiveKind,number,directive,'active',{modified:actor.userId},[],()=>[],note(directive,publication));
+      result.imported.push({id:saved.id,directiveNumber:number});
+    }catch(e){result.failed.push({directiveNumber:number,error:text(e)})}
+  }
+  return result;
+}
+
 // The directive number is the stored `code`, and extension_code is unique per
 // (workspace, kind, code), so a stored number can never be written twice.
 async function syncFeed(db:any,scope:string,url:string,{fetcher,now}:{fetcher?:typeof fetch;now:Date}):Promise<AdFeedRun>{
@@ -45,18 +76,8 @@ async function syncFeed(db:any,scope:string,url:string,{fetcher,now}:{fetcher?:t
   try{
     const list=await fetchAdPublicationFeed(url,{fetcher});
     total=list.length;
-    const stored=(await db.prepare("SELECT code FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(scope).all()).results||[];
-    const seen=new Set(stored.map((row:any)=>String(row.code||'').trim().toLowerCase()));
-    for(const raw of list){
-      try{
-        const {directive,publication}=normalizeAdPublication(raw);
-        const key=String(directive.directiveNumber).trim().toLowerCase();
-        if(seen.has(key)){skipped++;continue}
-        const lock=await domainLock(db,scope);
-        await commitDomain(db,{scope,userId:actor,email:actor},lock,null,'ad_directive',directive.directiveNumber,directive,'active',{modified:actor},[],()=>[],`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — جدولة الخادم`);
-        seen.add(key);imported++;
-      }catch{failed++}
-    }
+    const run=await importAdPublications(db,{scope,actor:{userId:actor,email:actor},list,note:(directive,publication)=>`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — جدولة الخادم`});
+    imported=run.imported.length;skipped=run.skipped.length;failed=run.failed.length;
   }catch(e){error=text(e)}
   return {at:now.toISOString(),url,status:error?'failed':failed?(imported?'partial':'failed'):'ok',total,imported,skipped,failed,error};
 }

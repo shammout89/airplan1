@@ -174,5 +174,5 @@ try {
   console.log(`${checks} AD feed schedule integration checks passed.`);
 } finally {
   db.close();
-  await rm(dir, { recursive: true, force: true });
+  await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
 }

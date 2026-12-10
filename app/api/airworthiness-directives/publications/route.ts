@@ -5,7 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {fetchAdPublicationFeed,matchAdPublication,normalizeAdPublication} from '../../../../lib/ad-publications';
-import {adFeedCode,adFeedKind,adFeedStatus,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
+import {adFeedCode,adFeedKind,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
 import {saveSetting} from '../../../../lib/settings';
 
 export const dynamic='force-dynamic';
@@ -37,7 +37,7 @@ export async function POST(req:Request){
 
     const c=await domainContext(db,a.scope);
     const aircraft=c.records.filter((r:any)=>r.kind==='aircraft');
-    const duplicateOf=(items:DomainRow[],number:string)=>items.find(r=>r.kind==='ad_directive'&&String(r.data?.directiveNumber||'').trim().toLowerCase()===number.trim().toLowerCase())||null;
+    const duplicateOf=(items:DomainRow[],number:string)=>findStoredAdDirective(items,number) as DomainRow|null;
 
     // 0.70.x — pull a JSON publication feed (authority connector) without writing,
     // and match every valid publication against the operating fleet.
@@ -64,22 +64,7 @@ export async function POST(req:Request){
       if(!list.length)throw Error('لا منشورات للإدراج');
       if(list.length>50)throw Error('الحد الأقصى 50 منشورًا في الدفعة');
       lease=await acquireWrite(a,req);
-      const imported:{id:string;directiveNumber:string}[]=[];
-      const skipped:{directiveNumber:string;reason:string;revision:string}[]=[];
-      const failed:{directiveNumber:string;error:string}[]=[];
-      for(const raw of list){
-        let number='';
-        try{
-          const {directive,publication}=normalizeAdPublication(raw);
-          number=directive.directiveNumber;
-          const fresh=await domainContext(db,a.scope);
-          const duplicate=duplicateOf(fresh.items as DomainRow[],number);
-          if(duplicate){skipped.push({directiveNumber:number,reason:'duplicate',revision:String(duplicate.data?.revision||'')});continue}
-          const lock=await domainLock(db,a.scope);
-          const result=await commitDomain(db,a,lock,null,'ad_directive',directive.directiveNumber,directive,'active',{modified:a.userId},[],()=>[],`استيراد منشور AD ${directive.directiveNumber} من ${publication.authority}: ${directive.subject.slice(0,80)} — دفعة موجز`);
-          imported.push({id:result.id,directiveNumber:number});
-        }catch(e){failed.push({directiveNumber:number,error:e instanceof Error?e.message:String(e)})}
-      }
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${directive.directiveNumber} من ${publication.authority}: ${directive.subject.slice(0,80)} — دفعة موجز`});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
