@@ -20,6 +20,39 @@ export function normalizeAdPublication(raw:any):{directive:any;publication:{auth
   return {directive:valid,publication:{authority:valid.authority,sourceReference:valid.sourceReference,publishedAt,revision:valid.revision||'',directiveNumber:valid.directiveNumber}};
 }
 
+const FEED_MAX_ITEMS=50;
+const FEED_MAX_BYTES=4*1024*1024;
+const privateHost=(host:string)=>/^(localhost|\[?::1\]?|0\.0\.0\.0|10\.|127\.|169\.254\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/i.test(host);
+
+/**
+ * Read one authority publication feed (JSON) with the same safety rules as the
+ * other external connectors: HTTPS only, no credentials in the URL, no private
+ * hosts, no redirects, a 20-second timeout and a 4 MiB ceiling. The feed is a
+ * JSON service in the publication contract — the system does not scrape HTML.
+ * Accepted shapes: an array, {publications:[...]} or {items:[...]}.
+ */
+export async function fetchAdPublicationFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000}:{fetcher?:typeof fetch;timeoutMs?:number}={}):Promise<unknown[]>{
+  let url:URL;
+  try{url=new URL(String(rawUrl||'').trim())}catch{throw Error('رابط موجز المنشورات غير صالح')}
+  if(url.protocol!=='https:')throw Error('رابط موجز المنشورات يجب أن يكون HTTPS');
+  if(url.username||url.password||url.hash)throw Error('رابط موجز المنشورات غير صالح');
+  if(privateHost(url.hostname))throw Error('رابط موجز المنشورات يشير إلى شبكة داخلية');
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),Math.max(1000,timeoutMs));
+  try{
+    const response=await fetcher(url,{headers:{Accept:'application/json'},redirect:'error',signal:controller.signal});
+    if(!response.ok)throw Error('فشل موجز المنشورات برمز HTTP '+response.status);
+    const body=await response.text();
+    if(new TextEncoder().encode(body).length>FEED_MAX_BYTES)throw Error('موجز المنشورات أكبر من 4 ميجابايت');
+    let parsed:unknown;
+    try{parsed=JSON.parse(body)}catch{throw Error('موجز المنشورات ليس JSON صالحًا')}
+    const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null));
+    if(!list)throw Error('موجز المنشورات لا يطابق العقد (publications أو items)');
+    if(list.length>FEED_MAX_ITEMS)throw Error('الموجز أكبر من 50 منشورًا');
+    return list;
+  }finally{clearTimeout(timer)}
+}
+
 /** Automatic effectivity match of one publication against the operating fleet. */
 export function matchAdPublication(directive:any,aircraft:{id:string;data?:{name?:unknown;model?:unknown;msn?:unknown}}[]):AdPublicationMatch{
   const applicable:AdPublicationTail[]=[],notApplicable:AdPublicationTail[]=[],unverified:AdPublicationTail[]=[];

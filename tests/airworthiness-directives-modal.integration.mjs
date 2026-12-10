@@ -108,6 +108,13 @@ globalThis.fetch=async(url,init={})=>{
   {id:'var-a318',effectiveActive:false,data:{type:'variant',name:'A318',parentId:'fam-a318'}}
  ]});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&init.method!=='POST')return Response.json(payload);
+ if(u.pathname==='/api/airworthiness-directives/publications'){
+  const body=JSON.parse(String(init.body||'{}'));
+  if(body.action==='preview')return Response.json({ok:true,publication:{},directive:{directiveNumber:'AD-NEW'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
+  if(body.action==='import')return Response.json({ok:true,id:'ad-imported'});
+  if(body.action==='pull-preview')return Response.json({ok:true,items:[{ok:true,index:0,directiveNumber:'AD-FEED-1',directive:{directiveNumber:'AD-FEED-1'},duplicate:null},{ok:false,index:1,error:'منشور غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
+  if(body.action==='pull-import')return Response.json({ok:true,imported:[{id:'ad-feed',directiveNumber:'AD-FEED-1'}],skipped:[],failed:[]});
+ }
  return Response.json({});
 };
 
@@ -452,6 +459,35 @@ try{
  ok(copyPayload.data.revision==='R1','copy payload carries the bumped revision');
  ok(!copyPayload.id,'copy creates a new record (no id)');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('copy modal still open')},'copy modal closes after save');
+
+ // 0.70.x — the regulator CSV export and the AD publication import are back on the
+ // screen: JSON preview + insert, and a controlled JSON feed pull with batch insert.
+ ok([...win.document.querySelectorAll('button')].some(b=>b.textContent.includes('تصدير CSV')),'CSV export button is on the screen');
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
+ const importDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ ok(importDialog.textContent.includes('استيراد منشور AD'),'import publication dialog opens');
+ await act(async()=>{fireEvent.change(getByLabelText(importDialog,'بيانات المنشور (JSON)'),{target:{value:JSON.stringify({authority:'EASA',directiveNumber:'AD-NEW',directiveType:'ad',issueDate:'2026-11-20',subject:'موضوع منشور تجريبي',applicableModels:['A320'],complianceMethod:'فحص وفق النشرة المنشورة'})}})});
+ await act(async()=>{fireEvent.click([...importDialog.querySelectorAll('button')].find(b=>b.textContent==='مراجعة الانطباق'))});
+ await waitFor(()=>{if(!importDialog.textContent.includes('JY-TEST'))throw Error('preview rows not rendered')},'import preview renders');
+ ok(importDialog.textContent.includes('منطبق'),'preview states the per-tail effectivity verdict');
+ ok(posts.some(p=>p.path==='/api/airworthiness-directives/publications'&&p.body?.action==='preview'),'preview posts the publication action without writing');
+ await act(async()=>{fireEvent.click([...importDialog.querySelectorAll('button')].find(b=>b.textContent==='إدراج المنشور'))});
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('import modal still open')},'import dialog closes after insert');
+ ok(posts.some(p=>p.path==='/api/airworthiness-directives/publications'&&p.body?.action==='import'),'insert posts the import action');
+
+ // feed section: HTTPS JSON feed pull, new/duplicate/invalid counts, batch insert
+ await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
+ const feedDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'رابط موجز المنشورات (JSON)'),{target:{value:'https://authority.example/ad-feed.json'}})});
+ await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='سحب ومعاينة'))});
+ await waitFor(()=>{if(!feedDialog.textContent.includes('AD-FEED-1'))throw Error('feed rows not rendered')},'feed preview renders');
+ ok(feedDialog.textContent.includes('جديد')&&feedDialog.textContent.includes('غير صالح'),'feed preview separates new and invalid rows');
+ const feedImport=[...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='إدراج المنشورات الجديدة');
+ ok(feedImport&&!feedImport.disabled,'new publications can be inserted');
+ await act(async()=>{fireEvent.click(feedImport)});
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('feed modal still open')},'feed dialog closes after batch insert');
+ const batchPost=posts.filter(p=>p.body?.action==='pull-import').at(-1);
+ ok(batchPost&&batchPost.body.publications.length===1&&batchPost.body.publications[0].directiveNumber==='AD-FEED-1','batch insert sends only the new publication');
 
  console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.57.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), per-tail compliance readings with basis-aware mandatory stars, the mandatory settings-managed authority select (legacy out-of-list values preserved), and the explicit «كل الأسطول» fleet-model multi-select chips.`, 'counterDueLabel', counterDueLabel({hours:1200}));
 }finally{

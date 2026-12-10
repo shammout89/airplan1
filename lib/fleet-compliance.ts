@@ -495,6 +495,9 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
  const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
  // 0.69.x — نفس مرجع الطراز المستخدم في المصفوفة، حتى يطابق تقرير المنظم الشاشة.
  const variantOf=(id:string)=>{const p=aircraftList.find((x:any)=>x.id===id) as any;const v=p?.data?.catalogRefs?.variant??p?.catalogRefs?.variant;return typeof v==='string'?v:''};
+ // 0.70.x — regulator package names the catalog chain from one point (family and
+ // exact variant) beside the operator's model text, using the aircraft card snapshot.
+ const catalogNameOf=(id:string,type:'family'|'variant')=>{const p=aircraftList.find(x=>x.id===id);const snap=p?.data?.catalogSnapshot?.[type]??p?.catalogSnapshot?.[type];const ref=p?.data?.catalogRefs?.[type]??p?.catalogRefs?.[type];return String(snap?.name||ref||'')};
  // 0.60.0 — the regulator package states the effectivity verdict, not just the MSN value:
  // an out-of-scope tail must be auditable without re-deriving the model/MSN rule outside the system.
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
@@ -503,7 +506,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   return verdict.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق';
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -514,7 +517,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
-    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
+    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),catalogNameOf(cell.aircraft?.id||'','family'),catalogNameOf(cell.aircraft?.id||'','variant'),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
     comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
    ].map(csvCell).join(','));

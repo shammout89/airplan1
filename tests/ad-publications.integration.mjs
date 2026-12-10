@@ -101,6 +101,48 @@ try {
   assert.notEqual(res.status, 200);
   checks++;
 
+  // 9. a publication feed is pulled over HTTPS, previewed without writing and
+  // matched per tail; invalid rows are reported, duplicates are never imported.
+  const originalFetch = globalThis.fetch;
+  let feedCalls = 0;
+  globalThis.fetch = async (url, init) => {
+    feedCalls++;
+    assert.equal(String(url), 'https://authority.example/ad-feed.json');
+    assert.equal(init.redirect, 'error');
+    return new Response(JSON.stringify({ publications: [
+      publication,
+      { ...publication, directiveNumber: 'AD-2026-018', applicableModels: ['A321'] },
+      { directiveNumber: '' },
+    ] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const feed = await post({ action: 'pull-preview', feedUrl: 'https://authority.example/ad-feed.json' });
+  assert.equal(feed.counts.total, 3);
+  assert.equal(feed.counts.valid, 2);
+  assert.equal(feed.counts.invalid, 1);
+  assert.equal(feed.counts.duplicates, 1);
+  assert.equal(feed.counts.new, 1);
+  assert.equal(feed.items.find((i) => i.ok).duplicate.id, imported.id);
+  assert.match(feed.items.find((i) => !i.ok).error, /رقم التوجيه/);
+  checks++;
+
+  // 10. batch import commits only the new previewed publication
+  const batch = await post({ action: 'pull-import', publications: feed.items.filter((i) => i.ok && !i.duplicate).map((i) => i.directive) });
+  assert.equal(batch.imported.length, 1);
+  assert.equal(batch.imported[0].directiveNumber, 'AD-2026-018');
+  assert.equal(batch.failed.length, 0);
+  const storedBatch = await db.prepare("SELECT data FROM extension_items WHERE kind='ad_directive' AND code='AD-2026-018'").first();
+  assert.ok(storedBatch&&JSON.parse(String(storedBatch.data)).applicableModels.includes('A321'));
+  checks++;
+
+  // 11. feed URLs must be HTTPS and must not point at a private network
+  globalThis.fetch = async () => { throw Error('fetch must not run for a refused feed URL'); };
+  await post({ action: 'pull-preview', feedUrl: 'http://authority.example/ad-feed.json' }, 400);
+  await post({ action: 'pull-preview', feedUrl: 'https://127.0.0.1/ad-feed.json' }, 400);
+  await post({ action: 'pull-import', publications: [] }, 400);
+  checks++;
+  globalThis.fetch = originalFetch;
+  assert.ok(feedCalls >= 1);
+
   console.log(`${checks} AD publication integration checks passed.`);
 } finally {
   db.close();

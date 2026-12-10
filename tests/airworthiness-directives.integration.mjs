@@ -308,12 +308,14 @@ assert.deepEqual(adDueHorizon([],horizonToday),{d30:0,d60:0,d90:0});
 
 // 0.18.0: regulator CSV export
 const csvMatrix=[{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',notes:'تم الفحص, OK'},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}];
-const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+const csv=adMatrixCsv(csvMatrix,[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500',catalogRefs:{family:'fam-a320',variant:'var-320'},catalogSnapshot:{family:{name:'A320 Family'},variant:{name:'A320-200'}}}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csv.startsWith('\uFEFF'));
 assert.ok(csv.includes('رقم التوجيه'));
 assert.ok(csv.includes('فاصل الساعات'));assert.ok(csv.includes('فاصل الدورات')); // 0.56.0 counter columns
 assert.ok(csv.includes('ساعات عند الامتثال'));assert.ok(csv.includes('دورات عند الامتثال'));
 assert.ok(csv.includes('MSN'));assert.ok(csv.includes('1500'),'regulator CSV carries the airframe serial');
+assert.ok(csv.includes('العائلة')&&csv.includes('الطراز الدقيق'),'regulator CSV names the catalog family and exact variant columns');
+assert.ok(csv.includes('A320 Family')&&csv.includes('A320-200'),'catalog family/variant names come from the aircraft card snapshot');
 assert.ok(csv.includes('الانطباق'));assert.ok(csv.includes('داخل النطاق'),'regulator CSV states the effectivity verdict');
 const csvOut=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-901',directiveType:'ad',applicableModels:[],msnFrom:2000,msnTo:3000}},aircraft:[{aircraft:{id:'p1'},compliance:null,forecast:{}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csvOut.includes('خارج النطاق — MSN 1500 خارج مجال 2000–3000'),'out-of-scope tail is exported with its reason');
