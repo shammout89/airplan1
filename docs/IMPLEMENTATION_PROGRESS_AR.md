@@ -3606,3 +3606,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Component obligations table already uses translated `ad.wf*` keys.
 - Verification: `npx tsc --noEmit` passed, `npm run build` passed.
 - Next step: Phase 4 (Compliance Matrix & Reporting).
+
+
+## 2026-12-11 — Progress sync
+
+- Latest commit: `63779f7`.
+- Tests: component-compliance 20/20, components-registry 78/78.
+- Checks: `npx tsc --noEmit` passed, `npm run build` passed.
+- Exact next step: Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.
