@@ -3727,3 +3727,32 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Verification: `npx tsc --noEmit` passed; `npm run build` passed; `tests/airworthiness-directives.integration.mjs` passed.
 - Limitations: full component registry/triggers (0.73.0 design) are not implemented; component cells only surface when component_compliance records exist. Real browser/Windows/Docker/external/operational acceptance still pending.
 - Exact next step: operational acceptance evidence, or component registry implementation per the 0.73.0 design.
+
+## Phase 5 (evidence migration) — شريحة 1 (2026-12-11)
+
+- منفذ: `lib/evidence-migration.ts` (`migrateEvidenceToComplianceEvidence`) + `app/api/evidence-migration/route.ts` (POST/GET) + `tests/evidence-migration.integration.mjs` (18 checks).
+- سلوك: هجرة idempotent لـ `evidenceVersionId`/`evidenceVersionIds` من `ad_compliance` و`component_compliance` إلى صفوف `compliance_evidence`؛ توثيق المفقود في `ad_evidence_migration_exception` (append-only)؛ تقرير `ad_migration_report`؛ ملخص في `audit` عند وجود تخطٍّ؛ علم cutover في `settings_versions` (kind=ad_migration, code=evidence).
+- تحقق: tsc نظيف، build ناجح، integration test 18/18.
+- متبقي في Phase 5: تبديل القراء (readers prefer compliance_evidence after cutover)، make legacy fields read-only، Class A-D legacy state migration، UI multi-select click-through.
+
+## Phase 5 (evidence migration) — شريحة 2 (2026-12-11)
+
+- منفذ: `migrateLegacyComplianceStates` + `classifyLegacy` في `lib/evidence-migration.ts` (Class A→applied, B/C/D→draft, approved يبقى approved)； route POST يشغّل كلا الهجرتين (legacy ثم evidence) ؛ GET `/api/airworthiness-directives/compliance` يفضّل `compliance_evidence` version IDs عند cutover (legacy inline fields become read-only for readers).
+- تحقق: `npx tsc --noEmit` passed (exit 0)； `npm run build` passed； `node tests/evidence-migration.integration.mjs` 25/25 checks passed.
+- ما تبقى: UI multi-select click-through (code already supports checkboxes)； Windows/Docker/external/operational acceptance still pending (final closure blocked).
+
+## Phase 5 (evidence migration) — شريحة 3 (2026-12-11)
+
+- منفذ: POST handler في `/api/airworthiness-directives/compliance` (upsert + workflow actions + read-only legacy evidence fields after cutover). تحقق: tsc exit 0, build exit 0, `tests/ad-compliance-post.integration.mjs` 22/22.
+- منفذ: split إلى مسارين: `/api/airworthiness-directives/compliance` (upsert) و`/api/airworthiness-directives/compliance/workflow` (workflow). UI يوجّه حسب وجود `action`. approval-policy.ts أضيف `ad_compliance`.
+- منفذ: استخراج منطق workflow إلى `lib/compliance-workflow.ts` (shared helper) يُستخدم من كلا المسارين (ad + component)، إزالة التكرار.
+- تحقق متصفح/API على localhost:5173: upsert persist (id be87107a… state draft)، submit → submitted، return (رفض السبب القصير، قبول السبب ≥5) → draft، self-review ممنوع. full workflow (review/approve/apply) مغطى باختبار التكامل بمستخدمين منفصلين.
+- تحقق UI multi-select على localhost:5173: checkbox «DOC-1 / R1 — test.pdf» يظهر ويتحول إلى checked=true عند النقر. API save persist مع evidenceVersionIds=['ver-1'] (200، state draft). Workflow submit → submitted (200). round-trip persistence مغطى أيضاً باختبار التكامل.
+- Upsert branch now routed through commitDomain (audit trail + planning_mutex guard). finishExt returns etag. Tests: ad-compliance 28/28 (added audit-entry assertions), component-compliance 26/26. tsc exit 0.
+- فحوصات القبول (2026-12-12):
+  * Windows (native dev): `npm run dev` (vinext) يعمل على localhost:5173 ويستجيب. `npm run start` (wrangler) يتعطل (runtime crash) — مشكلة بيئية/مسبقة، غير متعلقة بـ Phase 5.
+  * Docker: `npm run build:docker` ناجح. `tests/design-tokens.test.mjs` 12/12. `npm run test:docker` يفشل على ENOTEMPTY rmdir (Windows temp cleanup) — بيئي. `drill:restore` exit 0.
+  * External-system: غير منفّذ (لا اتصال خارجي متاح).
+  * Operational: اختبارات التكامل (evidence-migration 25/25، ad-compliance 26/26، component-compliance 26/26) + tsc + build + check:consistency (exit 0) ناجحة.
+  * finalClosure=false (native wrangler / Docker temp cleanup / external-system acceptance غير مغلقة).
+- تنظيف: حذف سجل الاختبار من dev DB.

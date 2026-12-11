@@ -1,0 +1,41 @@
+import {AccessError,workflowTransition} from './permissions';
+import {policyGate,policyWrites} from './approval-policy';
+import {commitDomain} from './domain';
+import {requirePermission} from './access';
+
+type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
+
+const WORKFLOW_ACTIONS=['submit','review','approve','apply','return'];
+
+export function isComplianceWorkflowAction(action:string){return WORKFLOW_ACTIONS.includes(action)}
+
+export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<any>{
+ const {db,a,lock,old,kind,action,b,isComponent}=opts;
+ const managePerm=isComponent?'manage_components':'manage_technical';
+ let state=old.state||'draft',actors:any={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:any=old.data,pending:any;
+ if(action==='apply'){
+  requirePermission(a,'approve');
+  if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
+  state='applied';
+  data={...data,status:'compliant'};
+ } else if(action==='return'){
+  requirePermission(a,managePerm);
+  if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);
+  const reason=String(b.rejectionReason||'').trim();
+  if(reason.length<5)throw new AccessError('سبب الإعادة (5 أحرف على الأقل)',400);
+  state='draft';
+  data={...data,rejectedBy:a.userId,rejectedReason:reason};
+  actors.submitted=null;actors.reviewed=null;actors.approved=null;
+ } else {
+  pending=await policyGate(db,a,kind,old,action);
+  if(action==='submit')requirePermission(a,managePerm);
+  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,pending?.policy?.approvers);
+  state=next.reviewState;
+  actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
+ }
+ const code=old.code||String(old.id);
+ const entityLabel=isComponent?'مكوّن':'توجيه';
+ const target=isComponent?String(old.data.componentId||''):String(old.data.directiveId||'');
+ const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],(w:any)=>policyWrites(db,a,pending,w.id,w.token),`امتثال ${entityLabel} ${target}: ${action}`);
+ return result;
+}

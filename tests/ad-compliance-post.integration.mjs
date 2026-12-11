@@ -1,0 +1,111 @@
+import {fixtureRequest} from './reference-fixture.mjs';
+import assert from 'node:assert/strict';
+import {build} from 'esbuild';
+import {mkdtemp,rm,mkdir} from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import {LocalDatabase} from '../selfhost/storage.mjs';
+import {migrate} from '../selfhost/migrate.mjs';
+
+await mkdir('.sites-runtime',{recursive:true});
+await build({
+  stdin:{contents:`export {POST as comp} from './app/api/airworthiness-directives/compliance/route'; export {POST as wf} from './app/api/airworthiness-directives/compliance/workflow/route';`,resolveDir:process.cwd(),loader:'ts'},
+  outfile:'.sites-runtime/ad-compliance-post-test.mjs',bundle:true,platform:'node',format:'esm',
+  plugins:[{name:'bindings',setup(b){b.onResolve({filter:/^(next\/headers|cloudflare:workers)$/},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:a.path==='next/headers'?'export async function headers(){return globalThis.__headers}':'export const env=globalThis.__env',loader:'js'}))}}]
+});
+
+const dir=await mkdtemp(path.join(os.tmpdir(),'aeroplan-adcomp-')),db=new LocalDatabase(path.join(dir,'test.sqlite')),scope='maintenance-department',now=new Date().toISOString();
+let checks=0;const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++};
+try{
+  await migrate(db);
+  await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(scope,'SYNTHETIC','owner',now).run();
+  for(const [id,role] of [['planner','planner'],['reviewer','reviewer'],['approver','approver']])await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind(id,scope,id+'@example.test',id,role,'active',now,now).run();
+  // aircraft record
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind('plane-1',scope,'aircraft',JSON.stringify({name:'Test Plane',model:'A320',hours:1000,cycles:500}),now).run();
+  // component record
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind('comp-1',scope,'component',JSON.stringify({name:'Wing Bolt',componentType:'bolt',manufacturer:'ACME',partNumber:'PN-9',serialNumber:'SN-9'}),now).run();
+  // directive
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('ad-1',scope,'ad_directive','AD-1','active',JSON.stringify({directiveNumber:'AD-1',subject:'test'}),'e1','owner',now,now).run();
+
+  globalThis.__env={DB:db};
+  const api=await import('../.sites-runtime/ad-compliance-post-test.mjs');
+  async function call(who,body={},status=200){
+    const b=await fixtureRequest(db,scope,'comp',body);
+    globalThis.__headers=new Headers({'oai-authenticated-user-id':who,'oai-authenticated-user-email':who+'@example.test'});
+    const isWf=!!b.action;
+    const fn=isWf?api.wf:api.comp;
+    const url=isWf?'https://test.local/api/airworthiness-directives/compliance/workflow':'https://test.local/api/airworthiness-directives/compliance';
+    const r=await fn(new Request(url,{method:'POST',headers:{origin:'https://test.local','Content-Type':'application/json'},body:JSON.stringify(b)})),j=await r.json();
+    assert.ok(Array.isArray(status)?status.includes(r.status):r.status===status,'adcomp '+JSON.stringify(b)+': '+r.status+' '+JSON.stringify(j));
+    checks++;return j
+  }
+  async function row(){
+    return db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance'").bind(scope).first();
+  }
+
+  // 1. upsert create
+  let r=await call('planner',{directiveId:'ad-1',aircraftId:'plane-1',status:'compliant',complianceDate:'2026-01-01',complianceReference:'WO-1',notes:'note'});
+  eq(r.ok,true,'upsert create ok');
+  let rec=await row();
+  eq(rec.state,'draft','new record state draft');
+  const data=JSON.parse(rec.data);
+  eq(data.status,'compliant','status stored');
+  eq(data.complianceReference,'WO-1','reference stored');
+  const auditAfterCreate=(await db.prepare('SELECT COUNT(*) AS n FROM audit WHERE owner=?').bind(scope).first()).n;
+  eq(auditAfterCreate,1,'audit entry written on upsert create');
+
+  // 1b. component upsert create
+  let r2=await call('planner',{directiveId:'ad-1',componentId:'comp-1',status:'pending'});
+  eq(r2.ok,true,'component upsert create ok');
+  let crow=await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='component_compliance'").bind(scope).first();
+  eq(crow.state,'draft','component record state draft');
+  eq(JSON.parse(crow.data).componentId,'comp-1','componentId stored');
+
+  // 2. upsert update preserves state and updates fields
+  r=await call('planner',{directiveId:'ad-1',aircraftId:'plane-1',status:'partially_complied',complianceDate:'2026-01-01',complianceReference:'WO-2',notes:'updated',id:rec.id,etag:rec.etag});
+  rec=await row();
+  const data2=JSON.parse(rec.data);
+  eq(data2.status,'partially_complied','status updated');
+  eq(data2.complianceReference,'WO-2','reference updated');
+  const auditAfterUpdate=(await db.prepare('SELECT COUNT(*) AS n FROM audit WHERE owner=?').bind(scope).first()).n;
+  eq(auditAfterUpdate,3,'audit entry written on upsert update');
+
+  // 3. workflow submit/review/approve/apply
+  rec=await row();
+  await call('planner',{id:rec.id,etag:rec.etag,action:'submit'});
+  rec=await row();
+  eq(rec.state,'submitted','submit');
+  rec=await row();
+  await call('reviewer',{id:rec.id,etag:rec.etag,action:'review'});
+  rec=await row();
+  eq(rec.state,'reviewed','review');
+  rec=await row();
+  await call('approver',{id:rec.id,etag:rec.etag,action:'approve'});
+  rec=await row();
+  eq(rec.state,'approved','approve');
+  rec=await row();
+  await call('approver',{id:rec.id,etag:rec.etag,action:'apply'});
+  rec=await row();
+  eq(rec.state,'applied','apply');
+  eq(JSON.parse(rec.data).status,'compliant','apply sets compliant');
+
+  // 4. invalid action
+  rec=await row();
+  await call('planner',{id:rec.id,etag:rec.etag,action:'frobnicate'},400);
+
+  // 5. read-only legacy evidence after cutover
+  // set cutover flag
+  await db.prepare("INSERT INTO settings_versions(id,workspace_id,kind,code,data,previous_id,created_by,created) VALUES(?,?,?,?,?,?,?,?)").bind('sv-1',scope,'ad_migration','evidence',JSON.stringify({evidence_migration_completed_at:now}),null,'owner',now).run();
+  // Re-set: put legacy evidence on the compliance record directly
+  await db.prepare("UPDATE extension_items SET data=? WHERE id=?").bind(JSON.stringify({directiveId:'ad-1',aircraftId:'plane-1',status:'compliant',complianceDate:'2026-01-01',complianceReference:'WO-4',evidenceVersionId:'ver-legacy',evidenceVersionIds:['ver-legacy']}),rec.id).run();
+  const before=JSON.parse((await db.prepare('SELECT data FROM extension_items WHERE id=?').bind(rec.id).first()).data);
+  eq(before.evidenceVersionId,'ver-legacy','legacy present before');
+  // POST with new evidence value should be ignored
+  const rec2=await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(rec.id).first();
+  await call('planner',{directiveId:'ad-1',aircraftId:'plane-1',status:'compliant',complianceDate:'2026-01-01',complianceReference:'WO-5',evidenceVersionId:'ver-new',evidenceVersionIds:['ver-new'],id:rec.id,etag:rec2.etag});
+  const after=JSON.parse((await db.prepare('SELECT data FROM extension_items WHERE id=?').bind(rec.id).first()).data);
+  eq(after.evidenceVersionId,'ver-legacy','legacy evidence preserved (read-only)');
+  eq(after.complianceReference,'WO-5','other fields updated');
+
+  console.log(`${checks} ad-compliance POST checks passed.`);
+}finally{db.close();await rm(dir,{recursive:true,force:true})}

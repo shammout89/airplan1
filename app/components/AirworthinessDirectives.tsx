@@ -460,7 +460,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  async function postCompliance(payload:any){const lang=currentLang();
   setBusy(true);setError('');setModalError('');
   try{
-   const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const url=payload?.action?'/api/airworthiness-directives/compliance/workflow':'/api/airworthiness-directives/compliance';
+   const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const j=await r.json() as {error?:string};
    if(!r.ok)throw Error(j.error||t(lang,"p2bacb425","تعذر حفظ حالة الامتثال"));
    setComplianceModal(null);await load();await onChanged();
