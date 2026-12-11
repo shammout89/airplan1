@@ -3754,5 +3754,5 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   * Docker: `npm run build:docker` ناجح. `tests/design-tokens.test.mjs` 12/12 (baseline 393، 4 tokens خطر/إشعار مضافة عمداً). `tests/api-contract.test.mjs` محدّث إلى 54 body ops. `npm run test:docker` يفشل على spawnSync npm ENOENT (Windows PATH) — بيئي، غير متعلق بـ design-token. `drill:restore` exit 0.
   * External-system: OOOI ingest 56/56 passed (re-run 2026-12-12). AD publications integration 11/11 passed (re-run). AD feed schedule 11/11 passed (re-run).
   * Operational: backup/restore drill exit 0. اختبارات التكامل (evidence-migration 25/25، ad-compliance 28/28، component-compliance 26/26) + tsc + build + check:consistency (exit 0) ناجحة.
-  * finalClosure=false (Docker spawnSync npm ENOENT on Windows — environmental; native Windows, external-system, and operational checks now pass).
+  * finalClosure=false (Docker test still has Windows-environmental failures: MFA key file missing, SQLite file-lock timing in temp cleanup. Code defects fixed: sbom npm resolution, write-envelope path, attachments shared reader, record-indexes rm retry).
 - تنظيف: حذف سجل الاختبار من dev DB.
