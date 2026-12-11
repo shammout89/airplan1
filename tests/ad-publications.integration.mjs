@@ -49,7 +49,7 @@ try {
   const preview = await post({ action: 'preview', publication });
   assert.deepEqual(preview.match.counts, { total: 3, applicable: 1, notApplicable: 1, unverified: 1 });
   assert.equal(preview.match.applicable[0].id, 'p1');
-  assert.match(preview.match.notApplicable[0].reason, /الطراز/);
+  assert.equal(preview.match.notApplicable[0].reason, 'ad.reason.modelMismatch');
   assert.equal(preview.match.unverified[0].id, 'p3');
   assert.equal(preview.duplicate, null);
   const rows = await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE kind='ad_directive'").first();
