@@ -3750,9 +3750,9 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - تحقق UI multi-select على localhost:5173: checkbox «DOC-1 / R1 — test.pdf» يظهر ويتحول إلى checked=true عند النقر. API save persist مع evidenceVersionIds=['ver-1'] (200، state draft). Workflow submit → submitted (200). round-trip persistence مغطى أيضاً باختبار التكامل.
 - Upsert branch now routed through commitDomain (audit trail + planning_mutex guard). finishExt returns etag. Tests: ad-compliance 28/28 (added audit-entry assertions), component-compliance 26/26. tsc exit 0.
 - فحوصات القبول (2026-12-12):
-  * Windows (native dev): `npm run dev` (vinext) يعمل على localhost:5173 ويستجيب. `npm run start` (wrangler) يتعطل (runtime crash) — مشكلة بيئية/مسبقة، غير متعلقة بـ Phase 5.
+  * Windows (native): `npm run start` (wrangler dev) يعمل على 127.0.0.1:8787 (root 200, API 401 auth-gated). Earlier 'crash #1' was a timeout artefact, not a real crash. `npm run dev` (vinext) also works on localhost:5173.
   * Docker: `npm run build:docker` ناجح. `tests/design-tokens.test.mjs` 12/12 (baseline 393، 4 tokens خطر/إشعار مضافة عمداً). `tests/api-contract.test.mjs` محدّث إلى 54 body ops. `npm run test:docker` يفشل على spawnSync npm ENOENT (Windows PATH) — بيئي، غير متعلق بـ design-token. `drill:restore` exit 0.
   * External-system: OOOI ingest 56/56 passed. AD publications integration 11/11 passed (fixed stale i18n-key assertion). AD feed schedule 11/11 passed.
   * Operational: backup/restore drill exit 0. اختبارات التكامل (evidence-migration 25/25، ad-compliance 28/28، component-compliance 26/26) + tsc + build + check:consistency (exit 0) ناجحة.
-  * finalClosure=false (native wrangler crash / Docker spawnSync npm ENOENT on Windows — environmental; external-system and operational checks now pass).
+  * finalClosure=false (Docker spawnSync npm ENOENT on Windows — environmental; native Windows, external-system, and operational checks now pass).
 - تنظيف: حذف سجل الاختبار من dev DB.
