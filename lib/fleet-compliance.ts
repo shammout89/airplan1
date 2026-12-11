@@ -351,7 +351,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(verifiedBy&&!text(verifiedBy,1,150))throw Error('المسؤول عن التحقق غير صالح');
  if(verifiedBy)result.verifiedBy=verifiedBy;
  if(Array.isArray(raw.accomplishedParts)){result.accomplishedParts=raw.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
- if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200); if(!result.evidenceVersionId && result.evidenceVersionIds.length) result.evidenceVersionId=result.evidenceVersionIds[0]}
  if(raw.evidenceVersionId!=null&&raw.evidenceVersionId!=='')result.evidenceVersionId=raw.evidenceVersionId;
  return result;
 }
@@ -629,7 +629,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -642,7 +642,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
     nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),catalogNameOf(cell.aircraft?.id||'','family'),catalogNameOf(cell.aircraft?.id||'','variant'),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
-    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.notes||''
+    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),comp.notes||''
    ].map(csvCell).join(','));
   }
  }

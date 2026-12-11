@@ -190,6 +190,7 @@ interface ComplianceModalState{
  complianceDate:string;
  complianceReference:string;
  evidenceVersionId:string;
+ evidenceVersionIds:string[];
  plannedDate:string;
  dueDate:string;
  notes:string;
@@ -216,6 +217,9 @@ function clampDateYear(e: React.FormEvent<HTMLInputElement>){const el=e.currentT
 
 export default function AirworthinessDirectives({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){const {lang}=useLanguage();
  const [view,setView]=useState<ViewState|null>(null);
+ const [evidenceDocs,setEvidenceDocs]=useState<{versionId:string;fileName:string;docCode:string;revision:string}[]>([]);
+ async function loadEvidenceDocs(){try{const r=await apiFetch('/api/documents');if(!r.ok)return;const j:any=await r.json();const versions:any[]=[];for(const doc of j.documents||[]){const vs=(j.versions||[]).filter((v:any)=>v.document_id===doc.id&&v.published);for(const v of vs)versions.push({versionId:v.id,fileName:v.file_name,revision:v.revision,docCode:doc.code})}setEvidenceDocs(versions)}catch{}}
+ useEffect(()=>{void loadEvidenceDocs()},[]);
  const [modal,setModal]=useState<DirectiveModalState|null>(null);
  const [complianceModal,setComplianceModal]=useState<ComplianceModalState|null>(null);
  const [busy,setBusy]=useState(false);
@@ -484,6 +488,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    complianceDate:comp?.complianceDate||'',
    complianceReference:comp?.complianceReference||'',
    evidenceVersionId:comp?.evidenceVersionId||'',
+   evidenceVersionIds:Array.isArray(comp?.evidenceVersionIds)?comp.evidenceVersionIds:[],
    plannedDate:comp?.plannedDate||'',
    dueDate:comp?.dueDate||'',
    notes:comp?.notes||'',
@@ -569,6 +574,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    complianceDate:cell.compliance?.complianceDate||'',
    complianceReference:cell.compliance?.complianceReference||'',
    evidenceVersionId:cell.compliance?.evidenceVersionId||'',
+   evidenceVersionIds:Array.isArray(cell.compliance?.evidenceVersionIds)?cell.compliance.evidenceVersionIds:[],
    plannedDate:cell.compliance?.plannedDate||'',
    dueDate:cell.compliance?.dueDate||'',
    notes:cell.compliance?.notes||'',
@@ -592,7 +598,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    status:complianceModal.status,
    complianceDate:complianceModal.complianceDate,
    complianceReference:complianceModal.complianceReference,
-   evidenceVersionId:complianceModal.evidenceVersionId,
+   evidenceVersionId:complianceModal.evidenceVersionIds?.[0]||complianceModal.evidenceVersionId||'',
+   evidenceVersionIds:complianceModal.evidenceVersionIds||[],
    plannedDate:complianceModal.plannedDate,
    dueDate:complianceModal.dueDate,
    notes:complianceModal.notes,
@@ -862,7 +869,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label><span>{t(lang,"p73c30b3c","دورات الطائرة عند الامتثال")} {complianceModal.intervalCycles!=null&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="number" min={0} max={1000000000} step={1} value={complianceModal.complianceCycles} onChange={e=>setComplianceModal({...complianceModal,complianceCycles:e.target.value})} placeholder={complianceModal.aircraftCycles?t(lang,"p42c1033f","الطائرة الآن: ")+complianceModal.aircraftCycles:t(lang,"pb03b0c2b","قراءة العداد عند الامتثال")}/></label>
  </div>
  {(complianceModal.intervalHours!=null||complianceModal.intervalCycles!=null)&&(complianceModal.aircraftHours||complianceModal.aircraftCycles)?<small style={{display:'block',color:COLORS.muted}}>{t(lang,"pebc28137","عدادات الطائرة الحالية: {a}{b}{c} — القراءة القادمة = آخر قراءة + فاصل التوجيه.",{a:complianceModal.aircraftHours?complianceModal.aircraftHours+t(lang,"p4544fc85"," ساعة"):'',b:complianceModal.aircraftHours&&complianceModal.aircraftCycles?' / ':'',c:complianceModal.aircraftCycles?complianceModal.aircraftCycles+t(lang,"p44519dde"," دورة"):''})}</small>:null}
- <DocumentReferenceField label={t(lang,"p3c1b4f2f","مرجع الامتثال")} required={complianceModal.status==='compliant'} disabled={busy||!can} value={complianceModal.complianceReference||''} documentVersionId={complianceModal.evidenceVersionId||''} onChange={(text:string,docVersionId:string)=>setComplianceModal({...complianceModal,complianceReference:text,evidenceVersionId:docVersionId})}/>
+ <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
+  <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map((v:any)=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/>{v.docCode} / {v.revision} — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
  <label>{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  <label>{t(lang,"ad.applicabilityReasonLabel","مبرر عدم الانطباق (عند اختيار غير منطبق)")}<textarea value={complianceModal.applicabilityReason} onChange={e=>setComplianceModal({...complianceModal,applicabilityReason:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
  {(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<label>{t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)")}<input value={complianceModal.rejectionReason} onChange={e=>setComplianceModal({...complianceModal,rejectionReason:e.target.value})} maxLength={500}/></label>}
