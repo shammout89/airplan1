@@ -3573,3 +3573,9 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - مشكلة مُغلقة: `component_compliance` كان يُكتب فقط في قاعدة البيانات ولا يقرأه أي كود واجهة.
 - التغيير: `GET /api/planning` يقرأ صفوف `component_compliance` ويُرجعها مع رقم التوجيه واسم المكوّن (PN/SN) والطائرة. تبويب المكوّنات يعرضها في جدول «التزامات AD للمكوّنات» (التوجيه، المكوّن، الطائرة، الانطباق، الحالة).
 - التحقق: `npx tsc --noEmit` = 0؛ `npm run build` مكتمل؛ `tests/i18n-english.test.mjs` = 3968/0.
+
+## 2026-12-11 — تفعيل مراجعة/اعتماد التزام المكوّن
+
+- أُضيف `app/api/component-compliance/route.ts`: إجراءات submit/review/approve/apply/return على صفوف `component_compliance` (extension_items) عبر مسار الاعتماد (policyGate/workflowTransition/commitDomain)، مع إشعار policyWrites.
+- تبويب المكوّنات: أزرار إرسال/مراجعة/اعتماد/تطبيق/إعادة في جدول التزامات AD.
+- التحقق: submit→submitted→reviewed→approved→applied نجح على صف تجريبي (self-review ممنوع كما هو متوقع)، tsc=0، build=مكتمل.

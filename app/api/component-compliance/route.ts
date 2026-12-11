@@ -1,0 +1,52 @@
+import {env} from 'cloudflare:workers';
+import {access,checkOrigin,failure,requirePermission} from '../../../lib/access';
+import {AccessError,workflowTransition} from '../../../lib/permissions';
+import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
+import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
+import {policyGate,policyWrites} from '../../../lib/approval-policy';
+import {readWriteBody} from '../../../lib/payload';
+
+export const dynamic='force-dynamic';
+
+type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
+
+export async function GET(){try{
+ const a=await access(),c=await domainContext(env.DB!,a.scope);
+ const rows=(c.items as DomainRow[]).filter(r=>r.kind==='component_compliance');
+ return Response.json({items:rows.map(r=>({id:r.id,state:r.state,code:r.code,data:r.data,etag:r.etag,modifiedBy:r.modified_by,submittedBy:r.submitted_by,reviewedBy:r.reviewed_by,approvedBy:r.approved_by,updated:r.updated}))});
+}catch(e){return failure(e)}}
+
+export async function POST(req:Request){let lease:string|null=null;try{
+ checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);
+ const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
+ if(JSON.stringify(b).length>8000)throw Error('حجم السجل كبير');
+ const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+ const old=(c.items as DomainRow[]).find(r=>r.id===b.id&&r.kind==='component_compliance');
+ if(!old)throw new AccessError('سجل الامتثال غير موجود',404);
+ if(b.etag&&b.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);
+ const action=String(b.action||'');
+ if(!['submit','review','approve','apply','return'].includes(action))throw new AccessError('إجراء غير صالح',400);
+ let state=old.state||'draft',actors:any={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:any=old.data,pending:any;
+ if(action==='apply'){
+  requirePermission(a,'approve');
+  if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
+  state='applied';
+ } else if(action==='return'){
+  if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);
+  const reason=String(b.rejectionReason||'').trim();
+  if(reason.length<5)throw new AccessError('سبب الإعادة (5 أحرف على الأقل)',400);
+  state='draft';
+  data={...data,rejectedBy:a.userId,rejectedReason:reason};
+  actors.submitted=null;actors.reviewed=null;actors.approved=null;
+ } else {
+  pending=await policyGate(db,a,'component_compliance',old,action);
+  if(action==='submit')requirePermission(a,'manage_components');
+  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,pending?.policy?.approvers);
+  state=next.reviewState;
+  actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
+ }
+ const code=old.code||String(old.id);
+ const result=await commitDomain(db,a,lock,old,'component_compliance',code,data,state,actors,[],(w:any)=>policyWrites(db,a,pending,w.id,w.token),`امتثال مكوّن ${String(old.data.componentId||'')}: ${action}`);
+ await releaseWrite(lease);lease=null;
+ return Response.json(result);
+}catch(e){return failure(e)}finally{if(lease)await releaseWrite(lease)}}
