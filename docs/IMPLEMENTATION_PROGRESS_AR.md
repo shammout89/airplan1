@@ -3679,3 +3679,17 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Tests: `tests/airworthiness-directives.integration.mjs` now asserts normalizeCompliance persistence and CSV column/value; all checks pass.
 - Build: `npx tsc --noEmit` and `npm run build` passed.
 - Exact next step: Phase 4 item 3 (calculated nextDue/remaining columns).
+
+
+## 2026-12-11 — Phase 4 item 3 (calculated nextDue/remaining columns)
+
+- `complianceForecast` now also returns `nextDueFH`, `nextDueFC`, `remainingDays`, `remainingFH`, `remainingFC`, derived from forecast + aircraft counters + today.
+- `adMatrixSummary` now counts `partiallyComplied` separately.
+- `adMatrixCsv` exports dedicated calculated columns for nextDue (date/hours/cycles) and remaining (days/hours/cycles); accepts an optional `today` override.
+- Build and integration tests pass.
+
+## 2026-12-11 — Phase 4 item 4 (partially_complied/pending statuses)
+
+- `partially_complied` and `pending` are first-class in `adComplianceStates`, `normalizeCompliance`, matrix summary, and the UI status filter/icon/color map.
+- Build and integration tests pass.
+- Exact next step: Phase 4 item 5 (component-level rows in exports) — larger integration, pending.

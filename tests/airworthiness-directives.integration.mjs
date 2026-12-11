@@ -41,6 +41,8 @@ assert.equal(validInProgress.status,'in_progress');
 const validCompliant=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-2026-88',evidenceVersionId:'ver-1',notes:'تم الفحص بالموجات فوق الصوتية'},null,{id:'ad-1'},{id:'plane-1'});
 assert.equal(validCompliant.status,'compliant');
 assert.equal(validCompliant.evidenceVersionId,'ver-1');
+const validAccomplished=normalizeCompliance({status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-2026-88',accomplishedParts:['PN-1','PN-2']},null,{id:'ad-1'},{id:'plane-1'});
+assert.deepEqual(validAccomplished.accomplishedParts,['PN-1','PN-2']);
 
 // 0.18.0: directive management fields
 const fullDirective=normalizeDirective({directiveNumber:'AD-2026-02',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار الحقول الجديدة للتوجيه',complianceMethod:'فحص تفصيلي وفق النشرة المعتمدة',sourceReference:'FAA AD 2026-02-05',authority:'FAA',revision:'R2',complianceCategory:'inspection',recurring:true,recurringIntervalDays:200,supersedesNumber:'AD-2025-99',applicableModels:['A320']},null);
@@ -340,6 +342,9 @@ assert.ok(csvOut.includes('خارج النطاق — MSN 1500 خارج مجال 
 assert.ok(csv.includes('JY-TEST'));
 assert.ok(csv.includes('"تم الفحص, OK"')); // ASCII comma is quoted
 assert.ok(csv.includes('ممتثل'));
+const csvAcc=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',accomplishedParts:['PN-1','PN-2']},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+assert.ok(csvAcc.includes('الأجزاء المنجزة'));
+assert.ok(csvAcc.includes('PN-1;PN-2'));
 
 // 2. Full UI + API payload flow in JSDOM
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/?tab=ad_directives'});

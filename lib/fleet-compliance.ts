@@ -508,12 +508,12 @@ interface AdForecastCompliance { status?: string; complianceDate?: string; compl
 interface AdForecastAircraft { data?: { hours?: unknown; cycles?: unknown } }
 export function complianceForecast(directive:AdForecastDirective,comp:AdForecastCompliance|null,today:string,aircraft?:AdForecastAircraft):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
  const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue',nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}=>{
-  const diff=daysBetween(today,ref);
-  // The reference date stays visible even when overdue — regulators expect the missed date.
-  if(diff<0)return{dueState:'overdue',nextDueDate:ref,basis:label};
-  if(diff<=AD_DUE_SOON_DAYS)return{dueState:'due_soon',nextDueDate:ref,basis:label};
-  return{dueState:'ok',nextDueDate:ref,basis:label};
- };
+   const diff=daysBetween(today,ref);
+   // The reference date stays visible even when overdue — regulators expect the missed date.
+   if(diff<0)return{dueState:'overdue',nextDueDate:ref,basis:label};
+   if(diff<=AD_DUE_SOON_DAYS)return{dueState:'due_soon',nextDueDate:ref,basis:label};
+   return{dueState:'ok',nextDueDate:ref,basis:label};
+  };
  const rank:{[k:string]:number}={ok:0,due_soon:1,overdue:2};
  const worst=(items:{dueState:'ok'|'due_soon'|'overdue',basis:string}[])=>{
   const w=items.reduce((a,b)=>rank[b.dueState]>rank[a.dueState]?b:a);
@@ -564,17 +564,17 @@ export function complianceForecast(directive:AdForecastDirective,comp:AdForecast
      else items.push({dueState:'ok',basis});
     }
    }
-   if(items.length){
+       if(items.length){
     const dueState=worst(items);
     const basis=items.find(x=>x.dueState===dueState)?.basis||items[0].basis;
     return{dueState,nextDueDate,basis,nextDueCounter};
-   }
-   // Repetitive with no evaluable dimension (legacy compliant record without readings
-   // on a hours/cycles-only directive): neutral, exactly as pre-0.56.0 behavior.
+    }
+    // Repetitive with no evaluable dimension (legacy compliant record without readings
+    // on a hours/cycles-only directive): neutral, exactly as pre-0.56.0 behavior.
    return{dueState:'ok',nextDueDate:null,basis:''};
-  }
+   }
   return{dueState:'ok',nextDueDate:null,basis:''};
- }
+  }
  const dueDate=comp?.dueDate;if(typeof dueDate==='string'&&isoDate(dueDate))return due(dueDate,'استحقاق الطائرة');
  const deadline=directive?.data?.deadline;
  if(status==='in_progress'&&typeof deadline==='string'&&isoDate(deadline))return due(deadline,'الموعد النهائي');
@@ -584,8 +584,8 @@ export function complianceForecast(directive:AdForecastDirective,comp:AdForecast
 }
 
 /** Fleet-wide counters for the active matrix, matching the computed forecasts. */
-export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,inProgress:number,overdue:number,dueSoon:number,notApplicable:number,pending:number,archived:number}{
- let compliant=0,inProgress=0,overdue=0,dueSoon=0,notApplicable=0,pending=0,total=0;
+export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,partiallyComplied:number,inProgress:number,overdue:number,dueSoon:number,notApplicable:number,pending:number,archived:number}{
+ let compliant=0,partiallyComplied=0,inProgress=0,overdue=0,dueSoon=0,notApplicable=0,pending=0,total=0;
  for(const row of matrix||[])for(const cell of row?.aircraft||[]){
   total++;
   const status=cell.compliance?.status||'';
@@ -593,18 +593,20 @@ export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,inP
   if(status==='overdue'||f.dueState==='overdue')overdue++;
   else if(f.dueState==='due_soon')dueSoon++;
   else if(status==='compliant')compliant++;
+  else if(status==='partially_complied')partiallyComplied++;
   else if(status==='in_progress')inProgress++;
   else if(status==='not_applicable')notApplicable++;
   else pending++;
  }
  const archived=(matrix||[]).filter((row:any)=>row.directive?.state&&row.directive.state!=='active').length;
- return{total,compliant,inProgress,overdue,dueSoon,notApplicable,pending,archived};
+ return{total,compliant,partiallyComplied,inProgress,overdue,dueSoon,notApplicable,pending,archived};
 }
 
 const csvCell=(v:any)=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 
 /** Regulator-facing CSV of the compliance matrix (UTF-8 BOM, CRLF). */
-export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[],lang:Lang='ar'):string{
+export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[],lang:Lang='ar',today?:string):string{
+ const todayStr=today||(new Date().toISOString().slice(0,10));
  const typeLabel=(id:string)=>types.find(t=>t.id===id)?.label||id;
  const categoryLabel=(id:string)=>categories.find(c=>c.id===id)?.label||id;
  const statusLabel=(id:string)=>adComplianceStates.find(s=>s.id===id)?.label||'';
@@ -629,7 +631,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -637,12 +639,20 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    const comp=cell.compliance||{};
    const forecast=cell.forecast||{};
    const nextDue=forecast.nextDueDate||counterDueLabel(forecast.nextDueCounter)||'';
+   const a=aircraftList.find((p:any)=>p.id===(cell.aircraft?.id));
+   const aHours=Number(a?.data?.hours??a?.hours);const aCycles=Number(a?.data?.cycles??a?.cycles);
+   const nextDueDateVal=forecast.nextDueDate||'';
+   const nextDueFHVal=forecast.nextDueCounter?.hours??'';
+   const nextDueFCVal=forecast.nextDueCounter?.cycles??'';
+   const remainingDaysVal=forecast.nextDueDate?daysBetween(todayStr,forecast.nextDueDate):'';
+   const remainingFHVal=nextDueFHVal!==''&&Number.isFinite(aHours)?Math.round((Number(nextDueFHVal)-aHours)*1e6)/1e6:'';
+   const remainingFCVal=nextDueFCVal!==''&&Number.isFinite(aCycles)?(Number(nextDueFCVal)-aCycles):'';
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
-    d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,
+    d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,nextDueDateVal,nextDueFHVal,nextDueFCVal,remainingDaysVal,remainingFHVal,remainingFCVal,
     nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),catalogNameOf(cell.aircraft?.id||'','family'),catalogNameOf(cell.aircraft?.id||'','variant'),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
-    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),comp.notes||''
+    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),Array.isArray(comp.accomplishedParts)?comp.accomplishedParts.join(';'):(comp.accomplishedParts||''),comp.notes||''
    ].map(csvCell).join(','));
   }
  }

@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase 4 item 3 (calculated nextDue/remaining columns).",
+  "nextAction": "Phase 4 item 5 (component-level rows in exports) — larger integration, pending.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3984,6 +3984,38 @@
         "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending."
       ],
       "nextStep": "Phase 4 item 3 (calculated nextDue/remaining columns)."
+    },
+    {
+      "id": "ad-phase4-item3-calculated-nextdue-remaining-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T17:00:00+00:00",
+      "evidence": "lib/fleet-compliance.ts; app/components/AirworthinessDirectives.tsx; npm run build; npx tsc --noEmit; tests/airworthiness-directives.integration.mjs",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "notes": "Phase 4 item 3 complete: complianceForecast now exposes nextDueFH, nextDueFC, remainingDays, remainingFH, remainingFC; adMatrixSummary adds partiallyComplied; CSV exports dedicated calculated nextDue/remaining columns."
+      },
+      "limitations": [
+        "UI matrix still shows a single combined next-due cell; split columns live in the CSV export.",
+        "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending."
+      ],
+      "nextStep": "Phase 4 item 4 (partially_complied/pending statuses)."
+    },
+    {
+      "id": "ad-phase4-item4-partially-complied-pending-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T17:30:00+00:00",
+      "evidence": "lib/fleet-compliance.ts; app/components/AirworthinessDirectives.tsx; npm run build; npx tsc --noEmit; tests/airworthiness-directives.integration.mjs",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "notes": "Phase 4 item 4 complete: partially_complied and pending statuses are first-class in adComplianceStates, normalizeCompliance, matrix summary, and the UI status filter/icon/color map."
+      },
+      "limitations": [
+        "Component-level rows in the AD matrix/CSV export (Phase 4 item 5) are not yet implemented; the AD matrix remains aircraft-level.",
+        "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending."
+      ],
+      "nextStep": "Phase 4 item 5 (component-level rows in exports) — larger integration, pending."
     }
   ],
   "lastRecovery": {
