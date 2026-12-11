@@ -4,7 +4,7 @@ import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeDirective,adDirectiveTypes,adDirectiveStates,adComplianceCategories,validateCertFile} from '../../../lib/fleet-compliance';
-import {componentComplianceObligations} from '../../../lib/component-obligations';
+import {componentComplianceInserts} from '../../../lib/component-obligations';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(){try{
@@ -101,23 +101,8 @@ const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;s
   valid.sourceReference=sanitized;valid.fileVersionId=versionId;valid.file=fileMeta;
  }
  const state=valid.state;
- const obligationStmts:any[]=[];
- if(state==='active'){
-  const comps=(await db.prepare("SELECT * FROM planning_items WHERE workspace_id=? AND kind='component' AND state='approved'").bind(a.scope).all()).results||[];
-  const recs=(await db.prepare('SELECT * FROM records WHERE owner=?').bind(a.scope).all()).results||[];
-  const planes=new Map(recs.filter((r:any)=>r.kind==='aircraft').map((r:any)=>{try{return [r.id,{...r,data:JSON.parse(r.data)}]}catch{return [r.id,r]}}));
-  const dirObj={id,state:'active',data:valid};
-  for(const cr of comps as any[]){
-   let comp:any;try{comp={...cr,data:JSON.parse(cr.data)}}catch{comp=cr}
-   const planeId=comp?.data?.installation?.aircraftId;
-   const plane=planeId?(planes.get(planeId) as any):null;
-   const obs=componentComplianceObligations({records:recs.map((r:any)=>{try{return {...r,data:JSON.parse(r.data)}}catch{return r}}),items:comps.map((r:any)=>{try{return {...r,data:JSON.parse(r.data)}}catch{return r}})},comp,plane,[dirObj]);
-   for(const o of obs){
-    obligationStmts.push(db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM extension_items WHERE workspace_id=? AND kind=? AND code=?)').bind(crypto.randomUUID(),a.scope,'component_compliance',o.code,'draft',JSON.stringify(o.data),crypto.randomUUID(),a.userId,now,now,a.scope,'component_compliance',o.code));
-   }
-  }
- }
- const result=await commitDomain(db,a,lock,old,'ad_directive',recordCode,valid,state,{modified:a.userId},[],(w:any)=>[...(dvStmt?[dvStmt]:[]),...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND "+w.proof).bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,...w.proofArgs)]:[]),...obligationStmts],'ÊæÌíå ÅáÒÇãí: '+valid.directiveNumber+' — '+valid.subject.slice(0,80)+(state!=='active'?' / ÇáÍÇáÉ: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
+ const obligationStmts=state==='active'?await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:valid}):[];
+ const result=await commitDomain(db,a,lock,old,'ad_directive',recordCode,valid,state,{modified:a.userId},[],(w:any)=>[...(dvStmt?[dvStmt]:[]),...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND "+w.proof).bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,...w.proofArgs)]:[]),...obligationStmts],'AD directive: '+valid.directiveNumber+' - '+valid.subject.slice(0,80)+(state!=='active'?' / state: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
  return Response.json(result);
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}
 
