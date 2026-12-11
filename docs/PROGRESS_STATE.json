@@ -3993,7 +3993,7 @@
       "results": {
         "typescript": "passed",
         "productionBuild": "passed",
-        "notes": "Phase 4 item 3 complete: complianceForecast now exposes nextDueFH, nextDueFC, remainingDays, remainingFH, remainingFC; adMatrixSummary adds partiallyComplied; CSV exports dedicated calculated nextDue/remaining columns."
+        "notes": "Phase 4 item 3 complete: calculated nextDue/remaining values are derived in adMatrixCsv from the forecast and aircraft counters; complianceForecast exposes nextDueDate and nextDueCounter only. adMatrixSummary adds partiallyComplied; CSV exports dedicated calculated nextDue/remaining columns."
       },
       "limitations": [
         "UI matrix still shows a single combined next-due cell; split columns live in the CSV export.",
