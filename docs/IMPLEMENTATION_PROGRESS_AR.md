@@ -3598,3 +3598,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Verification: `npx tsc --noEmit` passed, `npm run build` passed, component-compliance integration 20/20, components-registry 78/78.
 - Limitations: named-approver visibility was not exercised with a named-approver account; real company acceptance and Windows/Docker checks remain pending.
 - Next step: Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.
+
+
+## 2026-12-11 — Mixed-language button labels fixed
+
+- Added English `phraseEn` entries for planning workflow buttons (submit, review, approve, return, reason) so English UI no longer shows Arabic fallbacks.
+- Component obligations table already uses translated `ad.wf*` keys.
+- Verification: `npx tsc --noEmit` passed, `npm run build` passed.
+- Next step: Phase 4 (Compliance Matrix & Reporting).

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-11T11:58:45Z",
+  "updatedAt": "2026-12-11T12:06:20+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.",
+  "nextAction": "Phase 4 (Compliance Matrix & Reporting).",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3898,6 +3898,21 @@
         "Real company acceptance and Windows/Docker checks remain pending."
       ],
       "nextStep": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports."
+    },
+    {
+      "id": "i18n-mixed-labels-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T12:06:20+00:00",
+      "evidence": "lib/i18n-phrases.ts; npm run build; npx tsc --noEmit",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "notes": "Added English phraseEn entries for planning workflow buttons (submit/review/approve/return/reason) so English UI no longer falls back to Arabic. Component obligations table already uses ad.wf* keys."
+      },
+      "limitations": [
+        "Arabic UI continues to use Arabic fallbacks; no named-approver visual check."
+      ],
+      "nextStep": "Phase 4 (Compliance Matrix & Reporting)."
     }
   ],
   "lastRecovery": {
