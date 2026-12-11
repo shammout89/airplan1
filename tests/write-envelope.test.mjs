@@ -9,6 +9,7 @@ import {mkdir} from 'node:fs/promises';
 import {readFileSync, readdirSync, statSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import path from 'node:path';
+import {fileURLToPath} from 'node:url';
 
 // lib/payload.ts is TypeScript; bundle it the way the other domain tests do.
 await mkdir('.sites-runtime', {recursive: true});
@@ -25,7 +26,7 @@ await build({
 });
 const {readWriteBody, PayloadError, MAX_WRITE_BODY_BYTES} = await import('../.sites-runtime/write-envelope.mjs');
 
-const root = new URL('..', import.meta.url).pathname;
+const root = fileURLToPath(new URL('..', import.meta.url));
 const request = (body, headers = {}) =>
   new Request('http://localhost/api/test', {method: 'POST', body, headers: {'content-type': 'application/json', ...headers}});
 

@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {access, checkOrigin, failure, requirePermission} from '../../../lib/access';
 import {AccessError} from '../../../lib/permissions';
 import {attachmentCategoriesFromSetting, attachmentCategoryFileError} from '../../../lib/attachment-categories';
+import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
@@ -66,7 +67,7 @@ export async function POST(req: Request) {
       const f = fd.get('file');
       if (f instanceof File) file = f;
     } else {
-      const b: any = await req.json();
+      const b: any = await readWriteBody(req);
       action = b.action || 'upload';
       kind = b.kind || '';
       recordId = b.recordId || '';

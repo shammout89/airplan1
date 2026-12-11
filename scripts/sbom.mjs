@@ -61,6 +61,7 @@ export function buildSbom() {
     cwd: root,
     maxBuffer: 64 * 1024 * 1024,
     stdio: ['ignore', 'pipe', 'pipe'],
+    shell: true,
   }).toString();
   const bom = JSON.parse(raw);
   const supplemented = supplement(bom);
