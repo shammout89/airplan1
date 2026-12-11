@@ -32,6 +32,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
   state='applied';
  } else if(action==='return'){
+  requirePermission(a,'manage_components');
   if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);
   const reason=String(b.rejectionReason||'').trim();
   if(reason.length<5)throw new AccessError('سبب الإعادة (5 أحرف على الأقل)',400);
