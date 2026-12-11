@@ -57,4 +57,4 @@ try{
  const scenario=await call('planner','control',{action:'save',kind:'sector_plan',data:{...sectorData,planType:'scenario',scenario:'LOWER_USAGE',reference:'SYN LOW USAGE',sectors:sectors.slice(0,1)}});await approve('control',scenario.id);const low=await call('viewer','future',undefined,200,'?planId='+scenario.id);eq(low.timeline.at(-1).after.hours,1001);eq((await row(sectorPlan.id)).state,'approved');
  const snapshot=await api.captureBackup(db,globalThis.__env.BUCKET,scope,'synthetic');eq(snapshot.manifest.relationshipChecks,'passed');
  console.log(`${checks} assembly checks passed: nested life, independent parent counters, cycle/position guards, detach history, approval, stale counter guard, semantic backup.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

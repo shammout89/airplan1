@@ -113,4 +113,4 @@ try{
   await call('planner','frobnicate',{id:'cc-3',etag:r.etag},400);
 
   console.log(`${checks} component compliance checks passed: submit, review, approve, apply, return, permissions, self-approval.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

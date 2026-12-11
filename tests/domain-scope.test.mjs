@@ -67,7 +67,7 @@ try {
   } catch {}
   for (let attempt = 0; attempt < 8; attempt++) {
     try {
-      await rm(directory, {recursive: true, force: true});
+      await rm(directory, {recursive: true, force: true, maxRetries:5, retryDelay:100});
       break;
     } catch {
       await new Promise((resolve) => setTimeout(resolve, 150));

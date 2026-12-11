@@ -74,5 +74,5 @@ try{
   console.log(`PASS: ${checks} index checks (created, replayed, used by the query planner, and measured faster on 20000 task rows).`);
 }finally{
   db.close();
-  for(let i=0;i<5;i++){try{await rm(directory,{recursive:true,force:true});break}catch(e){if(i===4)throw e;await new Promise(r=>setTimeout(r,200))}}
+  for(let i=0;i<5;i++){try{await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100});break}catch(e){if(i===4)throw e;await new Promise(r=>setTimeout(r,200))}}
 }

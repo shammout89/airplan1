@@ -13,4 +13,4 @@ try{await migrate(db,process.cwd());const auth=new LocalAuth(db),owner=await aut
  const latest=(await backupInventory(destination))[0];await manager.run('drill',latest.name,'fixture');await manager.active;assert(manager.health().lastDrillAt);checks++;eq(db.sqlite.prepare('SELECT count(*) n FROM _local_sessions').get().n,1);
  await rm(path.join(destination,'.aeroplan-destination.json'));clock+=25*3600000;await manager.tick();eq(manager.health().status,'failed');assert(alerts.some(a=>a.severity==='critical'));checks++;eq((await backupInventory(destination)).length,2);await manager.stop();eq((await readdir(dataDirectory)).some(n=>n.startsWith('full-snapshot-')||n.startsWith('full-drill-')),false);
  console.log(`${checks} complete encrypted-backup checks passed: consistent SQLite and objects, accounts, key/tamper rejection, isolated restoration, session revocation, retention, scheduling, retries and external-destination failures.`);
-}finally{db.close();await rm(root,{recursive:true,force:true})}
+}finally{db.close();await rm(root,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

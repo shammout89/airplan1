@@ -197,5 +197,5 @@ try{
 }finally{
  if(idpServer)await new Promise(resolve=>idpServer.close(resolve));
  db.close();
- await rm(root,{recursive:true,force:true});
+ await rm(root,{recursive:true,force:true, maxRetries:5, retryDelay:100});
 }

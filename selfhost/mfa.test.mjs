@@ -21,4 +21,4 @@ try{
  now+=60000;await auth.disableMFA(owner,password,totp(setup.secret,now));eq((await auth.mfa.state(owner.id)).enabled,false);eq(!!await auth.login(owner.email,password,'127.0.0.1'),true);
  const pending=await auth.beginMFA(owner,password);now+=11*60000;reject(()=>auth.enableMFA(owner,totp(pending.secret,now)));const reset=await auth.beginMFA(owner,password);await auth.enableMFA(owner,totp(reset.secret,now));await auth.resetMFAFromConsole(owner.id);eq((await auth.mfa.state(owner.id)).enabled,false);
  console.log(`${checks} MFA checks passed: RFC 6238 vectors, encrypted enrollment, password and second factor, persistent replay prevention, one-use recovery, role policy, expiry, session revocation and complete encrypted restore.`);
-}finally{restoredDb?.close();db.close();await rm(directory,{recursive:true,force:true})}
+}finally{restoredDb?.close();db.close();await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

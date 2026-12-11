@@ -91,4 +91,4 @@ try{
   eq(result2.counts.migrated,1,'idempotent migrated count');
 
   console.log(`${checks} evidence migration checks passed: migration, exceptions, report, audit, cutover, idempotency, legacy state.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

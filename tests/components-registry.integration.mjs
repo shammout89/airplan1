@@ -127,4 +127,4 @@ try{
   eq(movements.length,4,'every movement keeps its own history row; the rejected transfer adds none');
 
   console.log(`${checks} component registry checks passed: permissions auto-grant, identity registration, counter accumulation, frozen counters in storage, transfer, single obligation per directive, opening balance with independent approval.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

@@ -108,4 +108,4 @@ try{
   eq(after.complianceReference,'WO-5','other fields updated');
 
   console.log(`${checks} ad-compliance POST checks passed.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

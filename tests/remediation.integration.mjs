@@ -86,4 +86,4 @@ try{
  const snapshot=await api.captureBackup(db,globalThis.__env.BUCKET,scope,'synthetic-review');eq(snapshot.manifest.counts.extension_items,10012 /* original programme/document/opening rows plus five catalogue entries and their initial revisions */);
 
  console.log(`${checks} remediation checks passed: strict task data, legacy corruption, manual accomplishment, independent approval, close guard, TBO forecast and independent utilisation.`);
-}finally{db.close();await rm(dir,{recursive:true,force:true})}
+}finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

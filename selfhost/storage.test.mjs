@@ -109,4 +109,4 @@ try{
   assert.equal((await db.prepare('SELECT count(*) n FROM _seam_probe').first()).n,2,'a failed transaction leaves nothing behind');
   assert.equal(db.openTransaction,null,'the lock must be released after a failure');
   console.log('PASS: local SQL atomicity, serialized async transactions, migration guards, private object integrity, independent backup files, owner bootstrap, enrollment, sessions, revocation, rate limits and restart persistence.');
-}finally{db.close();await rm(directory,{recursive:true,force:true})}
+}finally{db.close();await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

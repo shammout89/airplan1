@@ -129,5 +129,5 @@ try{
  console.log(`${checks} SCIM checks passed: owner-issued hashed tokens, discovery, create/filter/paginate, PATCH deactivation with session revocation, PUT role and name, group projection, owner protection, deprovisioning and immediate token revocation.`);
 }finally{
  db.close();
- await rm(root,{recursive:true,force:true});
+ await rm(root,{recursive:true,force:true, maxRetries:5, retryDelay:100});
 }

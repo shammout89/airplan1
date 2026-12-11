@@ -411,4 +411,4 @@ try{
   await request('/api/data',{cookie:mfaSession,status:401});
   await login('docker-owner@example.test','Changed-test-only!456');
   console.log(`${checks} production HTTP checks passed (${containerMode?'Docker image':'Node process'}): local authentication, spoof/CSRF denial, SSR/assets, four roles, independent approval, file integrity, backup/drill, disabled membership, session revocation and restart persistence.`);
-}finally{await stop();if(containerMode)docker('volume','rm',volume);await rm(directory,{recursive:true,force:true})}
+}finally{await stop();if(containerMode)docker('volume','rm',volume);await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

@@ -683,4 +683,4 @@ try{
  assert.equal(afterCycle.find(d=>d.id===a.id).state,'superseded','طلب مرفوض لا يغيّر حالة السلسلة');
  assert.equal(afterCycle.find(d=>d.id===b.id).state,'active');
  console.log('AD 0.59.0 supersession linking (API + real SQLite): prior auto-superseded in column and data, canonical backup check, self-link/branch/cycle/duplicate-code guards.');
-}finally{linkDb.close();await rm(linkDir,{recursive:true,force:true})}
+}finally{linkDb.close();await rm(linkDir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

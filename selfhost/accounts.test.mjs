@@ -104,4 +104,4 @@ try{
   eq(fresh.sqlite.prepare("SELECT count(*) n FROM members WHERE workspace_id='maintenance-department' AND user_id=?").get(freshOwner.id).n,1);
  }finally{fresh.close()}
  console.log(`${checks} local-account checks passed: immediate reviewer/approver login, hashing, ownership, atomic failures/race, existing passwords/sessions/MFA/keys/aircraft/documents, old links/reset, disabled membership, MFA policy, full backup/restore and owner-membership deployment repair.`);
-}finally{restored?.close();db.close();await rm(root,{recursive:true,force:true})}
+}finally{restored?.close();db.close();await rm(root,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

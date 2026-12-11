@@ -13,4 +13,4 @@ try{
  // Removing a signed tail and its source still disagrees with the separate anchor.
  const tail=db.sqlite.prepare('SELECT * FROM _local_audit_chain ORDER BY seq DESC LIMIT 1').get();db.sqlite.exec('DROP TRIGGER audit_no_delete_'+tail.source+';DROP TRIGGER audit_chain_no_delete');db.sqlite.prepare('DELETE FROM '+tail.source+' WHERE id=?').run(tail.source_id);db.sqlite.prepare('DELETE FROM _local_audit_chain WHERE seq=?').run(tail.seq);throws(()=>db.auditIntegrity.verify());
  console.log(`${checks} signed audit checks passed: Ed25519 chain, independent export verification, source/update/delete guards, transaction rollback, schema tampering, restart, full backup and tail truncation detection.`);
-}finally{restored?.close();db.close();await rm(directory,{recursive:true,force:true})}
+}finally{restored?.close();db.close();await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

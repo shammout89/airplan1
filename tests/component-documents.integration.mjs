@@ -89,5 +89,5 @@ await call(planner,'compDocDelete',{componentId:comp2.id,etag:'stale'},409);
 await call(planner,'compDocDelete',{componentId:'missing-id',etag:'x'},404);
 eq(await bucket.get(oldKey),null,'first-generation object still gone');
 ok(await bucket.get(ver2.storage_key),'approved component object retained (lock holds)');
-}catch(e){throw e}finally{await ldb.close();await rm(directory,{recursive:true,force:true})}
+}catch(e){throw e}finally{await ldb.close();await rm(directory,{recursive:true,force:true, maxRetries:5, retryDelay:100})}
 console.log(`${checks} component release-document endpoint checks passed`);
