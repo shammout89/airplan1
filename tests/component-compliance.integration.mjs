@@ -90,6 +90,23 @@ try{
   eq(r.submitted_by,null,'return clears submittedBy');
   eq(r.data.rejectedReason,'needs more evidence','return stores reason');
 
+  // named approver chain
+  await insert('cc-4','draft','planner');
+  r=await row('cc-4');
+  await db.prepare('INSERT INTO approval_bindings(id,workspace_id,entity,target_id,source_etag,data,created) VALUES(?,?,?,?,?,?,?)').bind('bind-cc4',scope,'component_compliance','cc-4',r.etag,JSON.stringify({approvers:['reviewer','approver'],mode:'three_person'}),now).run();
+  await call('planner','submit',{id:'cc-4',etag:r.etag});
+  r=await row('cc-4');
+  await call('reviewer','review',{id:'cc-4',etag:r.etag});
+  r=await row('cc-4');
+  eq(r.state,'reviewed','named reviewer moves to reviewed');
+  // non-named cannot review after reset? check approve gating instead
+  r=await row('cc-4');
+  await call('reviewer','approve',{id:'cc-4',etag:r.etag},[400,403]);
+  r=await row('cc-4');
+  await call('approver','approve',{id:'cc-4',etag:r.etag});
+  r=await row('cc-4');
+  eq(r.state,'approved','named approver moves to approved');
+
   // invalid action
   await insert('cc-3','draft','planner');
   r=await row('cc-3');
