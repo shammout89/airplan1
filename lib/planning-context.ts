@@ -21,6 +21,14 @@ export function validatePlanning(c:any,kind:string,raw:any,old?:any):{code:strin
  resourceConflict(data,reservations,c.items.filter((i:any)=>i.kind==='resource'),old?.id);for(const r of reservations)if(r.data.taskIds.some((id:string)=>data.taskIds.includes(id)))throw Error('إحدى المهام مرتبطة بحزمة معتمدة أو جارية أخرى');
  const context={plane:p.raw,tasks:tasks.map((t:any)=>[t.id,t.raw]).sort(),resources:resources.map((r:any)=>[r.resourceId,c.items.find((i:any)=>i.id===r.resourceId).etag]).sort(),profile:profile?.etag||null,reservations:reservations.map((r:any)=>[r.id,r.etag]).sort()};return {code,data:{...data,context}};
  }
+ if(kind==='component_opening'){
+ const component=c.items.find((i:any)=>i.kind==='component'&&i.id===raw.componentId&&i.state==='approved');if(!component)throw Error('اختر مكوّنًا معتمدًا');const d=component.data;if(d.installation)throw Error('افك المكوّن قبل تسجيل الرصيد الافتتاحي');if(d.assembly)throw Error('افك المكوّن من التجميعة الأم أولًا');
+ const hours=counter(raw.hours,'الرصيد الافتتاحي FH'),cycles=counter(raw.cycles,'الرصيد الافتتاحي FC',true);const ms=Date.parse(String(raw.date||raw.at||''));if(!Number.isFinite(ms))throw Error('وقت الرصيد الافتتاحي غير صحيح');if(ms>Date.now()+60000)throw Error('الرصيد الافتتاحي لا يقع في المستقبل');
+ const life=componentLife(d);if(d.overhaulBaseline&&(hours<d.overhaulBaseline.hours||cycles<d.overhaulBaseline.cycles))throw Error('الرصيد الافتتاحي أقل من مرجع العمرة');
+ const movementReadings=c.items.filter((i:any)=>i.kind==='movement'&&i.state==='approved'&&i.data.componentId===component.id).map((i:any)=>i.data.lifeSnapshot).filter(Boolean);if(movementReadings.some((p:any)=>hours<p.hours||cycles<p.cycles))throw Error('الرصيد الافتتاحي أقل من سجل حركة معتمد؛ صحح الحركة المتأثرة أولًا');
+ if(Math.round(hours*1e6)/1e6!==hours)throw Error('الرصيد الافتتاحي بالساعات يقبل ست منازل عشرية');
+ return {code:old?.code||crypto.randomUUID(),data:{componentId:component.id,at:new Date(ms).toISOString(),hours,cycles,previous:{hours:life.hours,cycles:life.cycles},reference:shortText(raw.reference,'مرجع الرصيد الافتتاحي'),notes:shortText(raw.notes||'','ملاحظات الرصيد الافتتاحي',2000,false),context:{componentEtag:component.etag,day:programToday()}}};
+ }
  if(kind==='movement'){
  const component=c.items.find((i:any)=>i.kind==='component'&&i.id===raw.componentId&&i.state==='approved');if(!component)throw Error('اختر مكوّنًا معتمدًا');if(!['install','remove','transfer','condition'].includes(raw.action))throw Error('حدد تركيبًا أو فكًا أو نقلًا');const d=component.data;if(d.assembly)throw Error('فك المكوّن من التجميعة الأم قبل نقله أو تغيير حالته');
  if(raw.action==='transfer'){

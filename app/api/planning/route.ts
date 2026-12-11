@@ -33,6 +33,10 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  const valid=validatePlanning(c,kind,{...old.data,code},old);if(old.data.context&&JSON.stringify(valid.data.context)!==JSON.stringify(old.data.context))throw new AccessError('تغيرت المهام أو الموارد أو العدادات. أعد السجل للمسودة وحدّثه',409);
  if(kind==='package'&&valid.data.warnings.length&&!valid.data.riskReference)throw Error('أدخل مرجع قرار التعامل مع المهام المستحقة قبل نافذة العمل');
  if(kind==='component'&&state==='approved')data.registrationSnapshot=valid.data;
+ if(kind==='component_opening'&&state==='approved'){
+ const component=c.items.find((i:any)=>i.id===data.componentId),life=componentLife(component.data);const after={...component.data,totalHours:Math.round((Number(component.data.totalHours)+data.hours-life.hours)*1e6)/1e6,totalCycles:Number(component.data.totalCycles)+data.cycles-life.cycles,openingBaseline:{hours:data.hours,cycles:data.cycles,at:data.at,reference:data.reference},countersLastSyncedAt:now,counterSyncStatus:'ok'};
+ data.beforeComponent=component.data;data.afterComponent=after;conditions.push({type:'component',item:component,data:after});
+ }
  if(kind==='movement'&&state==='approved'){
  const component=c.items.find((i:any)=>i.id===data.componentId),plane=c.records.find((r:any)=>r.id===data.aircraftId);const life=componentLife(component.data,component.data.installation?plane.data:undefined);let after;
  if(data.action==='install')after={...component.data,installation:{aircraftId:plane.id,position:data.position,aircraftHours:Number(plane.data.hours),aircraftCycles:Number(plane.data.cycles),at:now,date:data.date},lastMovementId:id};else if(data.action==='transfer')after={...component.data,totalHours:life.hours,totalCycles:life.cycles,condition:'serviceable',installation:{aircraftId:plane.id,position:data.position,aircraftHours:Number(plane.data.hours),aircraftCycles:Number(plane.data.cycles),at:now,date:data.date},lastMovementId:id};else after={...component.data,totalHours:life.hours,totalCycles:life.cycles,installation:null,condition:data.afterCondition,location:data.location,lastMovementId:id};

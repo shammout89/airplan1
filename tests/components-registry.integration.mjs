@@ -9,7 +9,7 @@ import {migrate} from '../selfhost/migrate.mjs';
 
 await mkdir('.sites-runtime',{recursive:true});
 await build({
-  stdin:{contents:`export {POST as plan} from './app/api/planning/route';export {POST as aircraft} from './app/api/data/route';export {expandPermissions} from './lib/permissions';`,resolveDir:process.cwd(),loader:'ts'},
+  stdin:{contents:`export {POST as plan,GET as planningList} from './app/api/planning/route';export {POST as aircraft} from './app/api/data/route';export {expandPermissions} from './lib/permissions';`,resolveDir:process.cwd(),loader:'ts'},
   outfile:'.sites-runtime/components-test.mjs',bundle:true,platform:'node',format:'esm',
   plugins:[{name:'bindings',setup(b){b.onResolve({filter:/^(next\/headers|cloudflare:workers)$/},a=>({path:a.path,namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},a=>({contents:a.path==='next/headers'?'export async function headers(){return globalThis.__headers}':'export const env=globalThis.__env',loader:'js'}))}}]
 });
@@ -27,7 +27,7 @@ try{
   eq(api.expandPermissions(['manage_technical']).includes('manage_components'),true,'auto-grant from manage_technical');
   eq(api.expandPermissions(['read']).includes('manage_components'),false,'no auto-grant without manage_technical');
 
-  async function call(who,fn,body,status=200){body=await fixtureRequest(db,scope,fn,body);globalThis.__headers=new Headers({'oai-authenticated-user-id':who,'oai-authenticated-user-email':who+'@example.test'});const r=await api[fn](new Request('https://test.local/api/'+fn,{method:body?'POST':'GET',headers:{origin:'https://test.local','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})),j=await r.json();assert.equal(r.status,status,fn+': '+JSON.stringify(j));checks++;return j}
+  async function call(who,fn,body,status=200){body=await fixtureRequest(db,scope,fn,body);globalThis.__headers=new Headers({'oai-authenticated-user-id':who,'oai-authenticated-user-email':who+'@example.test'});const r=await api[fn](new Request('https://test.local/api/'+fn,{method:body?'POST':'GET',headers:{origin:'https://test.local','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined})),j=await r.json();assert.ok(Array.isArray(status)?status.includes(r.status):r.status===status,fn+': '+JSON.stringify(j));checks++;return j}
   const row=async(id)=>{const r=await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(id).first();return r?{...r,data:JSON.parse(r.data)}:null};
   const itemRow=async(id)=>{const r=await db.prepare('SELECT * FROM planning_items WHERE id=?').bind(id).first();return r?{...r,data:JSON.parse(r.data)}:null};
   async function approve(fn,id){for(const [who,action] of [['planner','submit'],['reviewer','review'],['approver','approve']]){const r=await row(id)||await itemRow(id);await call(who,fn,{action,id,etag:r.etag})}}
@@ -51,6 +51,14 @@ try{
   await movement({componentId:created.id,action:'install',aircraftId:planeA.id,position:'POS1',reference:'SYN-INSTALL-A',notes:''});
   let comp=await itemRow(created.id);
   eq(comp.data.installation.aircraftId,planeA.id,'installed on aircraft A');
+  // Airframe-mounted counters accumulate with the aircraft since installation.
+  const planeAData=JSON.parse((await db.prepare('SELECT data FROM records WHERE id=?').bind(planeA.id).first()).data);
+  await db.prepare('UPDATE records SET data=? WHERE id=?').bind(JSON.stringify({...planeAData,hours:Number(planeAData.hours)+10,cycles:Number(planeAData.cycles)+5}),planeA.id).run();
+  let listing=await call('planner','planningList');
+  let view=listing.components.find(c=>c.id===created.id);
+  eq(view.life.hours,110,'life follows aircraft hours since installation');
+  eq(view.life.cycles,55,'life follows aircraft cycles since installation');
+  await db.prepare('UPDATE records SET data=? WHERE id=?').bind(JSON.stringify(planeAData),planeA.id).run();
   eq(comp.data.installation.position,'POS1','position recorded');
   eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance'").first()).n,1,'applicable directive creates one obligation');
   const obligation=await db.prepare("SELECT * FROM extension_items WHERE kind='component_compliance'").first();
@@ -73,8 +81,27 @@ try{
   eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance'").first()).n,1,'transfer does not duplicate compliance records');
 
   await call('planner','plan',{action:'save',kind:'movement',data:{componentId:created.id,action:'transfer',aircraftId:planeB.id,position:'POS8',reference:'SYN-TRANSFER-SAME',notes:''}},400);
+
+  // Opening balance: refused while installed, entered and approved while in storage.
+  await call('planner','plan',{action:'save',kind:'component_opening',data:{componentId:created.id,date:'2026-01-01',hours:100,cycles:50,reference:'SYN-OPENING-INSTALLED',notes:''}},400);
+  const second=await call('planner','plan',{action:'save',kind:'component',data:{...component,name:'SYN VALVE',partNumber:'PN-SYN-2',serialNumber:'SN-SYN-2',totalHours:0,totalCycles:0,limitHours:null,limitCycles:null,releaseDocType:'easa_form1',releaseDocNumber:'EASA-SYN-2',releaseDocDate:'2026-01-01'}});
+  await call('planner','plan',{action:'save',kind:'movement',data:{componentId:second.id,action:'install',aircraftId:planeA.id,position:'POS3',reference:'SYN-DRAFT-INSTALL',notes:''}},400);
+  await approve('plan',second.id);
+  const opened=await call('planner','plan',{action:'save',kind:'component_opening',data:{componentId:second.id,date:'2026-01-01',hours:40,cycles:15,reference:'SYN OPENING BASELINE',notes:''}});
+  eq((await itemRow(opened.id)).state,'draft','opening balance starts as draft');
+  let opening=await itemRow(opened.id);
+  await call('planner','plan',{action:'submit',id:opening.id,etag:opening.etag});
+  opening=await itemRow(opened.id);
+  await call('planner','plan',{action:'approve',id:opening.id,etag:opening.etag},[400,403]);
+  await call('reviewer','plan',{action:'review',id:opening.id,etag:opening.etag});
+  opening=await itemRow(opened.id);
+  await call('approver','plan',{action:'approve',id:opening.id,etag:opening.etag});
+  const secondAfter=await itemRow(second.id);
+  eq(secondAfter.data.totalHours,40,'opening hours become the component baseline');
+  eq(secondAfter.data.totalCycles,15,'opening cycles become the component baseline');
+  eq(secondAfter.data.openingBaseline.reference,'SYN OPENING BASELINE','opening source kept on the component');
   const movements=(await db.prepare("SELECT * FROM planning_items WHERE kind='movement' AND json_extract(data,'$.componentId')=?").bind(created.id).all()).results;
   eq(movements.length,4,'every movement keeps its own history row; the rejected transfer adds none');
 
-  console.log(`${checks} component registry checks passed: permissions auto-grant, identity registration, install, frozen counters in storage, transfer, single obligation per directive.`);
+  console.log(`${checks} component registry checks passed: permissions auto-grant, identity registration, counter accumulation, frozen counters in storage, transfer, single obligation per directive, opening balance with independent approval.`);
 }finally{db.close();await rm(dir,{recursive:true,force:true})}

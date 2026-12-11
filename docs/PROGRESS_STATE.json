@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-11T06:00:00.000Z",
+  "updatedAt": "2026-12-11T08:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -3864,17 +3864,19 @@
       "results": {
         "typescript": "passed",
         "productionBuild": "passed",
-        "componentRegistryChecks": 43,
+        "componentRegistryChecks": 61,
         "assemblyRegressionChecks": 108,
         "adApplicabilityChecks": 9,
         "adModalChecks": 143,
         "i18nEnglish": "4018 wrapped strings, 0 failures",
-        "consistency": "passed"
+        "consistency": "passed",
+        "notes": "Opening balance (component_opening) is a planning kind on the shared three-stage approval path; it is refused while installed or below an approved movement, and on approval it rebases totalHours/totalCycles and stores openingBaseline. Counter accumulation was asserted against a changed aircraft counter."
       },
       "ui": "Components tab renders the existing Planning registry with a new transfer action; the transfer dialog was opened in the dev browser. Approval of a transfer was not clicked through in the browser.",
       "limitations": [
         "Transfer approval and obligation creation were exercised by tests/components-registry.integration.mjs against SQLite, not by clicking approve in the browser.",
-        "The 0.73.0 trigger migration keeps identity/installation targets on records/extension_items while components live in planning_items; DB-level component identity enforcement is therefore not yet active for the live table (Phase 5 item)."
+        "The 0.73.0 trigger migration keeps identity/installation targets on records/extension_items while components live in planning_items; DB-level component identity enforcement is therefore not yet active for the live table (Phase 5 item).",
+        "Opening balance approval with a named approver was not clicked through in the browser; the flow is covered by tests/components-registry.integration.mjs."
       ]
     }
   ],
