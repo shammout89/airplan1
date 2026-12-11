@@ -3516,3 +3516,30 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Clicking Review as the submitter is refused with “لا يمكنك مراجعة المهمة التي أعددتها”; this is the intended separation of duties.
 - The dev mock auth has one built-in identity, so the reviewer/approver identities were injected into `scripts/vite/sites-vite-plugin.ts` for this check only. The file was reverted afterwards, and the seeded members and the test AD/compliance rows were deleted.
 - No product-code defect found; no product change made.
+
+## 2026-12-11 — المرحلة 3: إدارة المكوّنات (0.73.0)
+
+### ما نُفِّذ
+
+- **صلاحية `manage_components`**: صارت صلاحية من الدرجة الأولى في `lib/permissions.ts` لدوري admin وplanner، وتُمنح تلقائيًا لكل من يحمل `manage_technical` عبر `expandPermissions`. الخادم يفرضها على حفظ سجلات `component` و`movement` في `app/api/planning/route.ts`.
+- **نقل المكوّن بين طائرات (`transfer`)**: مسار جديد في `lib/planning-context.ts` يتحقق من أن المكوّن مركب وصالح وغير مستهلك العمر، ومن أن الطائرة الهدف مختلفة وموضع التركيب فيها غير مشغول. عند الاعتماد يكتب `app/api/planning/route.ts` التركيب الجديد ويجمّد العدادات (`totalHours`/`totalCycles`) عند قيمة آخر فك — فالنقل لا يكرر العمر ولا يفقده.
+- **إعادة تقييم الانطباق**: `lib/component-obligations.ts` يشغّل `adComponentApplicability` على كل توجيه نشط عند التركيب أو النقل، وينشئ التزام `component_compliance` (draft/pending) برمز ثابت `{directiveId}|{componentId}` داخل معاملة الاعتماد نفسها. إعادة التركيب أو النقل لا تُنشئ صفًا مكررًا.
+- **واجهة المكوّنات**: تبويب «المكونات والعمر» كان يعرض سجل التخطيط القائم. أُضيف إليه زر «نقل إلى طائرة أخرى» وحقول نموذجه (الطائرة الهدف + الموضع)، وصار تسجيل المكوّن وأزرار الحركة يظهران بـ`manage_components` بدل `edit_planning`.
+- **i18n**: 63 مفتاح `comp.*` بالعربية والإنجليزية في `lib/i18n.ts`.
+
+### الأدلة المنفَّذة
+
+- `npx tsc --noEmit` نظيف.
+- `node tests/components-registry.integration.mjs` → **43 فحصًا**: منح تلقائي للصلاحية، تسجيل الهوية، التركيب، تجميد العدادات في المخزن، النقل بين طائرتين، والتزام واحد فقط لكل توجيه بعد النقل، ورفض النقل إلى الطائرة نفسها، وسجل حركة مستقل لكل حركة.
+- انحدار: `tests/assemblies.integration.mjs` 108 فحصًا، `tests/ad-component-applicability.test.mjs` 9 حالات، `tests/airworthiness-directives-modal.integration.mjs` 143 فحصًا، `tests/planning.test.mjs` 89 فحصًا، `tests/i18n-english.test.mjs` 4018 سلسلة / 0 فشل، `node scripts/check-consistency.mjs` ناجح، `npm run build` مكتمل.
+- فحص متصفح جزئي: تبويب المكوّنات في خادم التطوير يعرض السجل القائم مرة واحدة (لا تكرار)، وزر «نقل إلى طائرة أخرى» يفتح نموذج الحركة بحقل الطائرة الهدف والموضع. أُضيف مكوّن اختبار مباشرة إلى قاعدة D1 المحلية لهذا الفحص ثم حُذف.
+
+### حدود صريحة
+
+- لم يُنقر اعتماد النقل والتركيب في المتصفح؛ الصلاحية وتطبيق الحركة والالتزامات تحققت عبر اختبار SQLite للتكامل، لا عبر المراجعة/الاعتماد في الواجهة.
+- حركة الترحيل `db/migrations/0.73.0_triggers.sql` تستهدف `records`/`extension_items`، بينما سجلات المكوّنات في هذا الإصدار تعيش في `planning_items`؛ لذلك فرض الهوية والتركيب على مستوى قاعدة البيانات غير فعّال بعد على الجدول الحقيقي، وهو بند للمرحلة 5.
+- نقل المكوّن لا يمس سجلات امتثال الطائرة، ولا يحذف التزامًا لم يعد منطبقًا (يحتفظ به للمراجعة البشرية).
+
+### الخطوة التالية
+
+المرحلة 4 (مصفوفة الامتثال والتقارير): عدة ملفات دليل لكل سجل امتثال، وحفظ `accomplishedParts` وعمود CSV، وأعمدة `nextDue*`/`remaining*` المحسوبة في المصفوفة والتصدير، وحالتا `partially_complied` و`pending`، وصفوف المكوّنات في التقارير.

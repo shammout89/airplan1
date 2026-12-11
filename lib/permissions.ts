@@ -1,14 +1,16 @@
 import {referencePermissions} from './aircraft-reference-types';
 export const roleLabels:Record<string,string>={admin:'مدير النظام',planner:'مخطط',reviewer:'مراجع',approver:'معتمد',viewer:'مشاهد'};
 export const rolePermissions:Record<string,string[]>={
- admin:[...referencePermissions,'manage_technical','manage_documents','manage_inventory','import_data','edit_planning','record_acceptance','log_usage','request_correction','record_execution','edit_program','read','edit_aircraft','edit_task','configure','manage_members','audit','submit','review','approve','close'],
- planner:['manage_technical','manage_documents','manage_inventory','import_data','edit_planning','log_usage','request_correction','record_execution','edit_program','read','edit_aircraft','edit_task','submit'],
+ admin:[...referencePermissions,'manage_technical','manage_components','manage_documents','manage_inventory','import_data','edit_planning','record_acceptance','log_usage','request_correction','record_execution','edit_program','read','edit_aircraft','edit_task','configure','manage_members','audit','submit','review','approve','close'],
+ planner:['manage_technical','manage_components','manage_documents','manage_inventory','import_data','edit_planning','log_usage','request_correction','record_execution','edit_program','read','edit_aircraft','edit_task','submit'],
  reviewer:['record_acceptance','read','review','audit'],
  approver:['record_acceptance','read','approve','close','audit'],
  viewer:['read']
 };
-export function permissionCeiling(role:string){return rolePermissions[role]?[...new Set([...rolePermissions[role],...referencePermissions])]:[]}
-export function allowed(role:any,permission:string){const name=typeof role==='string'?role:role?.role;return typeof role==='string'?!!rolePermissions[name]?.includes(permission):permissionCeiling(name).includes(permission)&&(Array.isArray(role?.permissions)?role.permissions:rolePermissions[name]||[]).includes(permission)}
+// manage_components is first-class; roles that hold manage_technical keep component access (0.73.0).
+export function expandPermissions(permissions:string[]){return permissions.includes('manage_technical')&&!permissions.includes('manage_components')?[...permissions,'manage_components']:permissions}
+export function permissionCeiling(role:string){return rolePermissions[role]?expandPermissions([...new Set([...rolePermissions[role],...referencePermissions])]):[]}
+export function allowed(role:any,permission:string){const name=typeof role==='string'?role:role?.role;return typeof role==='string'?!!expandPermissions(rolePermissions[name]||[]).includes(permission):permissionCeiling(name).includes(permission)&&expandPermissions(Array.isArray(role?.permissions)?role.permissions:rolePermissions[name]||[]).includes(permission)}
 export class AccessError extends Error{constructor(message:string,public status=403){super(message)}}
 export function requirePermission(role:any,p:string){if(!allowed(role,p))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء')}
 export function workflowTransition(data:any,action:string,actor:string,role:string,mode:'two_person'|'three_person'='three_person',approvers?:string[]){

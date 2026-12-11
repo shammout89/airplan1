@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-10T21:00:00.000Z",
+  "updatedAt": "2026-12-11T06:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "catalog-effectivity-reports-0.72.0-2026-12-10",
+  "currentPhase": "ad-phase3-component-management-2026-12-11",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase 2 complete. Ready for Phase 3 (Component Management UI): component registry, install/remove/transfer, component counters, permissions.",
+  "nextAction": "Phase 3 complete. Ready for Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns in matrix and CSV matching the forecast, partially_complied/pending statuses, component-level rows in exports.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3854,6 +3854,27 @@
         "app/components/AirworthinessDirectives.tsx",
         "app/api/airworthiness-directives/compliance/route.ts",
         "docs/IMPLEMENTATION_PROGRESS_AR.md"
+      ]
+    },
+    {
+      "id": "ad-phase3-component-management-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T06:00:00.000Z",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md (2026-12-11)",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "componentRegistryChecks": 43,
+        "assemblyRegressionChecks": 108,
+        "adApplicabilityChecks": 9,
+        "adModalChecks": 143,
+        "i18nEnglish": "4018 wrapped strings, 0 failures",
+        "consistency": "passed"
+      },
+      "ui": "Components tab renders the existing Planning registry with a new transfer action; the transfer dialog was opened in the dev browser. Approval of a transfer was not clicked through in the browser.",
+      "limitations": [
+        "Transfer approval and obligation creation were exercised by tests/components-registry.integration.mjs against SQLite, not by clicking approve in the browser.",
+        "The 0.73.0 trigger migration keeps identity/installation targets on records/extension_items while components live in planning_items; DB-level component identity enforcement is therefore not yet active for the live table (Phase 5 item)."
       ]
     }
   ],
