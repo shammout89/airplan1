@@ -350,7 +350,8 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  const verifiedBy=(typeof raw.verifiedBy==='string'?raw.verifiedBy.trim():'');
  if(verifiedBy&&!text(verifiedBy,1,150))throw Error('المسؤول عن التحقق غير صالح');
  if(verifiedBy)result.verifiedBy=verifiedBy;
- if(Array.isArray(raw.accomplishedParts)){result.accomplishedParts=raw.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ if(raw.accomplishedParts===undefined){if(Array.isArray(old?.data?.accomplishedParts))result.accomplishedParts=old.data.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ else if(Array.isArray(raw.accomplishedParts)){result.accomplishedParts=raw.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
  if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200); if(!result.evidenceVersionId && result.evidenceVersionIds.length) result.evidenceVersionId=result.evidenceVersionIds[0]}
  if(raw.evidenceVersionId!=null&&raw.evidenceVersionId!=='')result.evidenceVersionId=raw.evidenceVersionId;
  return result;

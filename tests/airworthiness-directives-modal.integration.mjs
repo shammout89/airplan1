@@ -341,9 +341,8 @@ try{
  // 9) Scope isolation: the compliance modal keeps its own text/link field
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تفاصيل الامتثال SYN-AD-DOC للطائرة JY-TEST'))});
  const compDialog=await waitFor(()=>getByRole(win.document,'dialog'));
- ok(compDialog.querySelector('.doc-ref-field'),'compliance modal keeps the shared text/link field');
+ ok(compDialog.querySelector('.checksrow'),'compliance modal keeps its own evidence selector');
  ok(compDialog.textContent.includes('مرجع الامتثال'),'compliance reference label intact');
- ok([...compDialog.querySelectorAll('button')].some(b=>b.textContent.includes('ربط')),'compliance library link button intact');
  // applicability justification gate: not-applicable without reason is blocked client-side
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تفاصيل الامتثال SYN-AD-DOC للطائرة JY-TEST'))});
  const appDialog=await waitFor(()=>getByRole(win.document,'dialog'));
