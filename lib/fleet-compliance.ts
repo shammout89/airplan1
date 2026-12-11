@@ -16,8 +16,10 @@ export const adDirectiveTypes:{id:string,label:string}[]=[
 
 export const adComplianceStates:{id:string,label:string}[]=[
  {id:'compliant',label:'ممتثل'},
+ {id:'partially_complied',label:'ممتثل جزئياً'},
  {id:'in_progress',label:'قيد التنفيذ'},
  {id:'overdue',label:'متجاوز الموعد'},
+ {id:'pending',label:'بانتظار البدء'},
  {id:'not_applicable',label:'غير منطبق'},
 ];
 
@@ -113,6 +115,57 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(complianceRequirements&&!text(complianceRequirements,3,8000))throw Error('متطلبات التنفيذ غير صالحة (3-8000 حرف)');
  const amoc=(typeof raw.amoc==='string'?raw.amoc.trim():'');
  if(amoc&&!text(amoc,3,4000))throw Error('AMOC غير صالح (3-4000 حرف)');
+ // 0.73.0 — Phase 1 new directive fields (optional, written only when provided).
+ const adCategory=(typeof raw.adCategory==='string'?raw.adCategory.trim():'');
+ if(adCategory&&!['emergency','non_emergency'].includes(adCategory))throw Error('تصنيف التوجيه غير صالح (emergency/non_emergency)');
+ const mandatoryLevel=(typeof raw.mandatoryLevel==='string'?raw.mandatoryLevel.trim():'');
+ if(mandatoryLevel&&!['mandatory','recommended'].includes(mandatoryLevel))throw Error('مستوى الإلزام غير صالح (mandatory/recommended)');
+ const mandatoryBasis=(typeof raw.mandatoryBasis==='string'?raw.mandatoryBasis.trim():'');
+ if(mandatoryBasis&&!text(mandatoryBasis,3,2000))throw Error('أساس الإلزام غير صالح (3-2000 حرف)');
+ const applicabilityDetails=(typeof raw.applicabilityDetails==='string'?raw.applicabilityDetails.trim():'');
+ if(applicabilityDetails&&!text(applicabilityDetails,3,4000))throw Error('تفاصيل الانطباق غير صالحة (3-4000 حرف)');
+ const effectivityReference=(typeof raw.effectivityReference==='string'?raw.effectivityReference.trim():'');
+ if(effectivityReference&&!text(effectivityReference,3,500))throw Error('مرجع الفاعلية غير صالح (3-500 حرف)');
+ const terminatingAction=(typeof raw.terminatingAction==='string'?raw.terminatingAction.trim():'');
+ if(terminatingAction&&!text(terminatingAction,3,4000))throw Error('الإجراء المُنهي غير صالح (3-4000 حرف)');
+ const relationshipType=(typeof raw.relationshipType==='string'?raw.relationshipType.trim():'');
+ if(relationshipType&&!['revises','supersedes','cancels','none'].includes(relationshipType))throw Error('نوع العلاقة غير صالح (revises/supersedes/cancels/none)');
+ const revisesId=(typeof raw.revisesId==='string'?raw.revisesId.trim():'');
+ if(revisesId&&!text(revisesId,1,100))throw Error('مرجع الإصدار المُراجع غير صالح');
+ let revisionDate='';
+ if(raw.revisionDate!=null&&String(raw.revisionDate).trim()!==''){const v=String(raw.revisionDate).trim();if(!text(v,10,10))throw Error('تاريخ الإصدار (revision) غير صالح');revisionDate=v}
+ const revisionImpact=(typeof raw.revisionImpact==='string'?raw.revisionImpact.trim():'');
+ if(revisionImpact&&!text(revisionImpact,3,4000))throw Error('أثر الإصدار غير صالح (3-4000 حرف)');
+ const applicabilityScope=(typeof raw.applicabilityScope==='string'?raw.applicabilityScope.trim():'');
+ if(applicabilityScope&&!['aircraft','engine','component','all'].includes(applicabilityScope))throw Error('نطاق الانطباق غير صالح (aircraft/engine/component/all)');
+ const dueEvaluationMethod=(typeof raw.dueEvaluationMethod==='string'?raw.dueEvaluationMethod.trim():'');
+ if(dueEvaluationMethod&&!['any','all','calendar_only','counter_only'].includes(dueEvaluationMethod))throw Error('طريقة تقييم الاستحقاق غير صالحة (any/all/calendar_only/counter_only)');
+ const dueEvaluationMethodSource=(typeof raw.dueEvaluationMethodSource==='string'?raw.dueEvaluationMethodSource.trim():'');
+ if(dueEvaluationMethodSource&&!text(dueEvaluationMethodSource,3,500))throw Error('مصدر طريقة تقييم الاستحقاق غير صالح (3-500 حرف)');
+ const dueEvaluationMethodReviewedBy=(typeof raw.dueEvaluationMethodReviewedBy==='string'?raw.dueEvaluationMethodReviewedBy.trim():'');
+ if(dueEvaluationMethodReviewedBy&&!text(dueEvaluationMethodReviewedBy,1,150))throw Error('المسؤول عن مراجعة طريقة التقييم غير صالح');
+ let dueEvaluationMethodReviewedAt='';
+ if(raw.dueEvaluationMethodReviewedAt!=null&&String(raw.dueEvaluationMethodReviewedAt).trim()!==''){const v=String(raw.dueEvaluationMethodReviewedAt).trim();if(!text(v,10,10))throw Error('تاريخ مراجعة طريقة التقييم غير صالح');dueEvaluationMethodReviewedAt=v}
+ const dueEvaluationMethodConfirmed=raw.dueEvaluationMethodConfirmed===true;
+ // gracePeriod array: [{value, unit, source}], at most one per unit
+ const gracePeriod:any[]=[];
+ if(raw.gracePeriod!=null){
+  if(!Array.isArray(raw.gracePeriod))throw Error('فترة السماح غير صالحة (يجب أن تكون مصفوفة)');
+  const seenUnits=new Set<string>();
+  for(const g of raw.gracePeriod){
+   if(!g||typeof g!=='object'||Array.isArray(g))throw Error('عنصر فترة السماح غير صالح');
+   const value=Number(g.value);const unit=String(g.unit||'').trim();const source=String(g.source||'').trim();
+   if(!Number.isFinite(value)||value<0)throw Error('قيمة فترة السماح غير صالحة');
+   if(!['days','hours','cycles'].includes(unit))throw Error('وحدة فترة السماح غير صالحة (days/hours/cycles)');
+   if(seenUnits.has(unit))throw Error('تكرار وحدة فترة السماح غير مسموح');
+   seenUnits.add(unit);
+   if(!text(source,3,500))throw Error('مصدر فترة السماح مطلوب (3-500 حرف)');
+   gracePeriod.push({value,unit,source});
+  }
+ }
+ const applicableComponentTypes=Array.isArray(raw.applicableComponentTypes)?raw.applicableComponentTypes.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicablePartNumbers=Array.isArray(raw.applicablePartNumbers)?raw.applicablePartNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicableSerialNumbers=Array.isArray(raw.applicableSerialNumbers)?raw.applicableSerialNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
  // initial compliance limits
  const icDays=raw.initialComplianceDays==null||String(raw.initialComplianceDays).trim()===''?null:Number(raw.initialComplianceDays);
  if(icDays!=null){if(!Number.isSafeInteger(icDays)||icDays<0||icDays>36500)throw Error('الحد الأول (أيام) غير صالح');}
@@ -139,6 +192,27 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(serviceBulletinRef)result.serviceBulletinRef=serviceBulletinRef;
  if(complianceRequirements)result.complianceRequirements=complianceRequirements;
  if(amoc)result.amoc=amoc;
+ // 0.73.0 — Phase 1 new directive fields (written only when provided)
+ if(adCategory)result.adCategory=adCategory;
+ if(mandatoryLevel)result.mandatoryLevel=mandatoryLevel;
+ if(mandatoryBasis)result.mandatoryBasis=mandatoryBasis;
+ if(applicabilityDetails)result.applicabilityDetails=applicabilityDetails;
+ if(effectivityReference)result.effectivityReference=effectivityReference;
+ if(terminatingAction)result.terminatingAction=terminatingAction;
+ if(relationshipType)result.relationshipType=relationshipType;
+ if(revisesId)result.revisesId=revisesId;
+ if(revisionDate)result.revisionDate=revisionDate;
+ if(revisionImpact)result.revisionImpact=revisionImpact;
+ if(applicabilityScope)result.applicabilityScope=applicabilityScope;
+ if(dueEvaluationMethod)result.dueEvaluationMethod=dueEvaluationMethod;
+ if(dueEvaluationMethodSource)result.dueEvaluationMethodSource=dueEvaluationMethodSource;
+ if(dueEvaluationMethodReviewedBy)result.dueEvaluationMethodReviewedBy=dueEvaluationMethodReviewedBy;
+ if(dueEvaluationMethodReviewedAt)result.dueEvaluationMethodReviewedAt=dueEvaluationMethodReviewedAt;
+ if(raw.dueEvaluationMethodConfirmed!=null)result.dueEvaluationMethodConfirmed=dueEvaluationMethodConfirmed;
+ if(gracePeriod.length)result.gracePeriod=gracePeriod;
+ if(applicableComponentTypes.length)result.applicableComponentTypes=applicableComponentTypes;
+ if(applicablePartNumbers.length)result.applicablePartNumbers=applicablePartNumbers;
+ if(applicableSerialNumbers.length)result.applicableSerialNumbers=applicableSerialNumbers;
  if(icDays!=null)result.initialComplianceDays=icDays;
  if(icHours!=null)result.initialComplianceHours=Math.round(icHours*1e6)/1e6;
  if(icCycles!=null)result.initialComplianceCycles=icCycles;
@@ -258,6 +332,27 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  else if(reasonRaw){if(!text(reasonRaw,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=reasonRaw}
  if(typeof raw.assessedBy==='string'){const ab=raw.assessedBy.trim();if(ab&&!text(ab,1,150))throw Error('المسؤول عن التقييم غير صالح');result.assessedBy=ab}
  if(typeof raw.assessedAt==='string'){const aa=raw.assessedAt.trim();if(aa&&!validIsoDate(aa))throw Error('تاريخ التقييم غير صالح');result.assessedAt=aa}
+ // 0.73.0 — Phase 1: applicability/compliance invariants (§4.0.1)
+ const ap=typeof result.applicability==='string'?result.applicability:'';
+ if(ap==='not_applicable')result.status='not_applicable';
+ if(ap==='pending')result.status='pending';
+ if(ap==='applicable'&&result.status==='not_applicable')throw Error('تعارض: انطباق=منطبق مع حالة=غير منطبق');
+ // 0.73.0 — Phase 1 new compliance fields
+ const complianceMethodUsed=(typeof raw.complianceMethodUsed==='string'?raw.complianceMethodUsed.trim():'');
+ if(complianceMethodUsed&&!text(complianceMethodUsed,1,200))throw Error('طريقة الامتثال المستخدمة غير صالحة');
+ if(complianceMethodUsed)result.complianceMethodUsed=complianceMethodUsed;
+ const workOrderReference=(typeof raw.workOrderReference==='string'?raw.workOrderReference.trim():'');
+ if(workOrderReference&&!text(workOrderReference,1,200))throw Error('مرجع أمر العمل غير صالح');
+ if(workOrderReference)result.workOrderReference=workOrderReference;
+ const crsReference=(typeof raw.crsReference==='string'?raw.crsReference.trim():'');
+ if(crsReference&&!text(crsReference,1,200))throw Error('مرجع CRS غير صالح');
+ if(crsReference)result.crsReference=crsReference;
+ const verifiedBy=(typeof raw.verifiedBy==='string'?raw.verifiedBy.trim():'');
+ if(verifiedBy&&!text(verifiedBy,1,150))throw Error('المسؤول عن التحقق غير صالح');
+ if(verifiedBy)result.verifiedBy=verifiedBy;
+ if(Array.isArray(raw.accomplishedParts)){result.accomplishedParts=raw.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ if(raw.evidenceVersionId!=null&&raw.evidenceVersionId!=='')result.evidenceVersionId=raw.evidenceVersionId;
  return result;
 }
 
@@ -344,6 +439,33 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
 }
 
 /** Calendar workload of the next 30/60/90 days (cumulative), overdue counted separately. */
+// 0.73.0 — Phase 1: component-level applicability (§4.2). Returns {applicable, reason}.
+export function adComponentApplicability(directive:any, component:any, installedAircraft:any):{applicable:boolean, reason:string}{
+ const d=directive?.data||{};
+ const scope=d.applicabilityScope||'aircraft';
+ const isEngine=component?.componentType==='engine';
+ const scopeIncludesComponent = scope==='component'||scope==='all'||(scope==='engine'&&isEngine);
+ const aircraftScopeWithComponentReq = scope==='aircraft' && (Array.isArray(d.applicableComponentTypes)&&d.applicableComponentTypes.length>0 || Array.isArray(d.applicablePartNumbers)&&d.applicablePartNumbers.length>0 || Array.isArray(d.applicableSerialNumbers)&&d.applicableSerialNumbers.length>0);
+ if(!scopeIncludesComponent && !aircraftScopeWithComponentReq) return {applicable:false, reason:'ad.reason.scopeMismatch'};
+ // type filter
+ const types=Array.isArray(d.applicableComponentTypes)?d.applicableComponentTypes:[];
+ if(types.length && !types.includes(component?.componentType)) return {applicable:false, reason:'ad.reason.componentTypeMismatch'};
+ // part number filter
+ const pns=Array.isArray(d.applicablePartNumbers)?d.applicablePartNumbers:[];
+ if(pns.length && !pns.includes(component?.partNumber)) return {applicable:false, reason:'ad.reason.partNumberOutOfRange'};
+ // serial number filter
+ const sns=Array.isArray(d.applicableSerialNumbers)?d.applicableSerialNumbers:[];
+ if(sns.length && !sns.includes(component?.serialNumber)) return {applicable:false, reason:'ad.reason.serialOutOfRange'};
+ // installed on in-scope aircraft (unless component-only scope)
+ if(scope!=='component' && scope!=='all' && scope!=='engine'){
+  if(!installedAircraft) return {applicable:false, reason:'ad.reason.notInstalled'};
+  // aircraft scope check delegated to adEffectivity
+  const v=adEffectivity(directive, installedAircraft);
+  if(!v.applicable) return {applicable:false, reason: v.reason||'ad.reason.notInstalled'};
+ }
+ return {applicable:true, reason:''};
+}
+
 export function adDueHorizon(matrix:{aircraft?:{forecast?:{nextDueDate?:unknown}}[]}[]|null|undefined,today:string):{d30:number,d60:number,d90:number}{
  let d30=0,d60=0,d90=0;
  for(const row of matrix||[])for(const cell of row?.aircraft||[]){

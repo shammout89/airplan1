@@ -3295,3 +3295,224 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit` = 0؛ `npm run build` ناجح (Build complete)؛ `tests/airworthiness-directives-modal.integration.mjs` 143/143؛ فحص المتصفح: كتابة "202666-06-01" في حقل تاريخ الإصدار أنتجت "2026-06-01". اللقطات: `docs/proof/ad-date-fixed.png`، `docs/proof/ad-screen-wrapped.png`، `docs/proof/ad-import-dialog2.png`.
 - **الحدود:** لا قبول ببيانات شركة ولا صورة Docker 0.72.0 ولا فحص Windows host؛ `finalClosure` يبقى false. تحقق بصري لحقول التقويم في النموذج (Arabic) تم، و其餘 الشاشات (certificates, leasing, etc.) تستخدم حقول date خام ولم تُعدَّل (خارج نطاق هذا الطلب).
 - **التالي:** فحص تصدير CSV والتقرير المطبوع بصريًا، ثم بناء صورة 0.72.0 وتشغيل قبول Windows/Docker مع بيانات شركة حقيقية.
+
+## 2026-12-10 — Design finalized (5 phases, open questions resolved per industry standard)
+
+- وثيقة التصميم `docs/AD_COMPONENT_COMPLIANCE_DESIGN.md` محاذاة إلى 5 مراحل وفق الخطة المعتمدة:
+  1. Architecture & Data Model
+  2. AD Master & Compliance
+  3. Component Management UI
+  4. Compliance Matrix & Reporting
+  5. Migration & Testing
+- الأسئلة الستة محسومة وفق الممارسة المعيارية (EASA/AMOS/TRAX):
+  1. Compliance threshold = initialCompliance* (لا حقل منفصل) + grace period (أيام تقويمية فقط، basis إلزامي).
+  2. Grace period = أيام تقويمية فقط (FH/FC مرفوض — أمان).
+  3. Evidence: `evidenceVersionId` (primary) + `evidenceVersionIds[]` (array)، array يفوز.
+  4. عدادات المكونات: on-demand recompute + cache + manual reconcile.
+  5. الصلاحيات: إعادة استخدام `manage_technical` (v0.73.0).
+  6. هوية المكون: (workspace, partNumber, serialNumber).
+- لا تغييرات كود. في انتظار اعتماد المستخدم قبل Phase 2.
+
+## 2026-12-10 — Design revised per user feedback (no code)
+
+- Evidence: intermediary `COMPLIANCE_EVIDENCE` (many-to-many) with metadata; backward compat retained.
+- Component installations: historical records, never deleted on transfer; full fields (install/remove FH/FC, WO refs, status).
+- Component compliance: optional `installationContextId`, `inScopeAtInstall`, `complianceBeforeTransfer`.
+- AD self-relation split: `supersedesId` (replaces) vs `revisesId` (new revision); distinct.
+- Approval binding: targetId existence + workspace validation; stage history; no self-approval; no apply before approval.
+- Aggregation: aircraft exposes which installed component caused non-compliance (directive, identity, reason, due date).
+- Entity coverage checklist added (§11).
+- Code reverted to pre-design state (no programming until approval).
+
+## 2026-12-10 — Design revised per 10 review points (no code)
+
+- Identity: DB-level uniqueness on (workspace, manufacturer, partNumber, serialNumber); sentinel for non-serialized.
+- Compliance history: current state vs immutable evaluation log separated.
+- Grace period: calendar/FH/FC with source+unit; legacy retained.
+- Counters: hybrid (flights+install source of truth, stored projections, periodic reconcile, on-demand recompute).
+- Evidence: `COMPLIANCE_EVIDENCE` single source of truth after migration.
+- Permissions: `manage_components` first-class, auto-granted from `manage_technical`.
+- Status: Applicability vs Compliance Status vs Workflow State separated; Pending defined.
+- Workflow: no auto-apply; apply distinct step with audit.
+- Installation: constraints (one active, no overlap, valid dates/counters).
+- Due: OR default but directive-governed method (any/all/calendar_only/counter_only).
+- Tests updated (constraints, status, grace units, due method, evidence, permissions).
+- No code changes. Awaiting approval.
+
+## 2026-12-10 — Design v3 (inconsistencies resolved + clarifications) (no code)
+
+- Grace period unified: days/hours/cycles + source; added to matching dimension only.
+- Component counters clarified: hybrid (source of truth flights+install; projection updated reliably; periodic reconcile; on-demand recompute; sync status).
+- Evidence migration required before cutover; verification of row counts/integrity; no parallel sources after.
+- DB enforcement: SQLite triggers on records/extension_items (identity, install constraints, immutable history); app validation is convenience only.
+- Compliance status adds `pending` (applicable but not started), distinct from applicability `pending`.
+- Engine scope defined: component scope restricted to engine-type; unregistered engines fall back to aircraft-level.
+- Phase 3 UI tests use `manage_components`; auto-grant from `manage_technical` verified.
+- Immutable history enforcement via triggers.
+- Counter auditability: boundary flights flagged, gaps recorded, retroactive corrections recompute with audit.
+- Still DRAFT awaiting approval. No code changes.
+
+## 2026-12-10 — Design v4 (all 9 review points resolved) (no code)
+
+- Pending unified across §4.0 and §9; included in status lists and tests.
+- Component transfer: current state vs install-context evaluations vs immutable history separated; re-evaluation rules defined.
+- Aircraft aggregation: explicit exclusions (non-applied, not-applicable, historical, uninstalled) aligned with Apply Gate.
+- Opening counters added to component model with independent approval.
+- Counter sync status unified: ok | stale | error | incomplete.
+- Non-serialized identity: lotOrBatchId + unitIndex added; records.owner clarified as workspace.
+- Workflow state single source: extension_items.state; JSON workflowState ignored.
+- Trigger deployment: migration file db/migrations/0.73.0_triggers.sql + runner + tests after restore.
+- Due method: human-confirmed, never inferred from free text; counter_only semantics clarified.
+- Doc rebuilt after accidental emptying. Awaiting approval. No code changes.
+
+## 2026-12-10 — Design v5 (9 review points closed) (no code)
+
+- Aircraft scope with component requirements: when applicabilityScope='aircraft' and component filters are non-empty, both aircraft and component compliance records are created (no component compliance loss).
+- Non-serialized identity: mandatory lot/batch or unit index for new components; provisional quarantine for legacy; identity fields normalized (trim/collapse/uppercase) before comparison.
+- Installation overlap: full interval check on INSERT and UPDATE, including retroactive inserts, with null removedAt treated as unbounded.
+- Opening counters: formula current = opening + verified since baseline for FH and FC; correction recomputes projection fully with audit; no double counting.
+- Grace period: array shape with at most one entry per unit (days/hours/cycles); legacy single-days entry retained.
+- Legacy compliance compatibility: pre-v0.73.0 accomplished compliance records grandfathered to state='applied' via idempotent migration; aggregation shim prevents data loss.
+- Evidence migration: idempotent upsert by code, missing-document handling, per-record transactional processing, verification before cutover, cutover flag.
+- Applicability/compliance invariants: forbidden combinations rejected; auto-adjusted on applicability change.
+- Approval history: current snapshot in extension_items columns; full immutable history in append-only approval_bindings + audit.
+- §9 heading softened: references to EASA/AMOS/TRAX practice are descriptive and require independent verification.
+- Still DRAFT (revision 5) awaiting approval. No code changes.
+
+## 2026-12-10 — Design v6 (8 critical + 5 additional review points closed) (no code)
+
+- Approval schema consistency: transition timestamps stored in `data.workflowStageTimestamps` (no table alteration); §2.1/§2.3/§7.2 aligned on one canonical shape.
+- Legacy compliance migration: Class A-D classification by actual completion data; Migration and Compatibility Shim share rules; Class D enters migration review list.
+- Component re-evaluation on future install: new `component_installation` triggers re-evaluation of all active directives; one compliance row + one history row; idempotent.
+- Compliance history event coverage: §4.6 enumerates every status/applicability/approval/opening-counter change as a history row with old/new status, actor, date, reason, context, counters.
+- Component identity: manufacturer and partNumber mandatory non-empty; lot-only = whole batch; unitIndex = one physical unit; trigger rejects missing mandatory fields.
+- Applicability DB enforcement: BEFORE INSERT/UPDATE trigger on component_compliance/ad_compliance rejects forbidden combinations and auto-corrects status.
+- Counter reconciliation: install/removal readings are independent checkpoints; mismatches raise incomplete status and are recorded as gaps; default zero baseline defined.
+- Evidence migration: permanent exception log for skipped (missing document version) pairs; retained after cutover.
+- Fleet summary: counts component compliance records (all applicable obligations, any workflow state), not physical components.
+- Section numbering: §10 before §11.
+- Test plan extended with overlap scenarios (removedAt=NULL, equal dates, retroactive inserts), identity mandatory fields, migration/re-installation/opening-counter/install-removal-conflict scenarios.
+- Still DRAFT (revision 6) awaiting approval. No code changes.
+
+## 2026-12-10 — Design v7 (20 review points closed) (no code)
+
+- Applicability trigger mechanism clarified: service layer corrects status before write (`applyApplicabilityChange`); DB trigger verifies and rejects only; no auto-correction in trigger.
+- Idempotency keys added to `component_compliance_history` (`idempotencyKey`); insertion skipped on duplicate (directiveId, componentId, key).
+- Complete re-evaluation event list: 10 events (component created, identity changed, directive created/activated, directive scope changed, installed, removed to storage, transferred, aircraft model/MSN change, directive cancel/deactivate/reactivate, identityStatus provisional->confirmed), scoped to affected entities.
+- Non-serialized identity key format fixed: SERIAL/BATCH/UNIT/UNIT-standalone/PROVISIONAL, no NULL concatenation in SQLite.
+- Opening baseline policy: three states (documented+approved; zero unapproved; unknown); due evaluation blocked/not final when incomplete.
+- Removed invalid component-vs-aircraft counter comparison; readings reconciled against flights in the install interval; mismatches raise incomplete + gaps.
+- Default workflow state for auto-created obligations: draft/pending, visible as open obligation, not counted as accomplished until applied.
+- Workflow history fields added: previousWorkflowState, workflowStateSnapshot, workflowStage, approvalAttemptId.
+- Missing baseline with flights handled: incomplete, no reliable total shown, due blocked/not final.
+- Trigger normalization boundary defined: application normalizes before write; trigger compares only.
+- Workspace match enforced across all relations (§2.6) with tests.
+- Evidence exception log stored permanently in append-only `audit` table.
+- Due-change history events defined with changeReason prefixes (directive_change/counter_update/flight_correction).
+- calendar_only/counter_only validation: missing required limit rejected at save and apply.
+- dueEvaluationMethodConfirmed added to apply gate.
+- compliance_evidence re-activation defined (soft delete + reactivate).
+- Append-only protection added for approval_bindings and audit via triggers.
+- sourceEtag concurrency: stale -> 409, no partial write; one commit under concurrency.
+- §11 compliance history row corrected to reference component_compliance_history.
+- Referential integrity and workspace-match rules added (§2.6).
+- Test plan extended with Revision 7 scenarios (trigger, idempotency, event coverage, identity keys, baseline states, workspace match, re-activation, append-only, concurrency, due-change, validation, apply gate, auto-created obligation).
+- Still DRAFT (revision 7) awaiting approval. No code changes.
+
+## 2026-12-10 — Design v8 (17 review points closed) (no code)
+
+- Open-obligation visibility vs accomplishment unified in §5.1, §5.2, §7.4: every applicable obligation visible regardless of workflow state; accomplishment (compliant/partially) only when applied.
+- Fleet summary counters redefined: componentTotal includes all applicable obligations; componentOpen, componentAccomplished, componentInProgress (absorbs non-applied compliant) added.
+- Transfer produces exactly one history row capturing previous and new installation contexts (previousInstallationContextId/previousAircraftIdAtTime added to history shape).
+- DB-level idempotency: unique expression index on (workspace, directiveId, componentId, idempotencyKey); idempotency key is operation id, not value hash.
+- Baseline formula: no first-install fallback when openingReadingDate is null; no total shown, due blocked/not final.
+- Audit exception storage: per-pair detail in extension_items kind ad_evidence_migration_exception; audit gets one summary row per run (no data column).
+- Trigger decisions unified: §8 and §9 no longer claim auto-correction; service layer corrects, trigger verifies.
+- Expanded re-evaluation events: aircraft model/MSN change, directive cancel/deactivate/reactivate, identityStatus provisional->confirmed; directive limit/period/grace changes trigger due recompute only.
+- Batch-vs-unit coexistence rule: a lot is either one batch record or unit records, never both.
+- sourceEtag concurrency: conditional UPDATE ... WHERE etag=?; zero affected rows -> 409.
+- Due fields (dueDate/dueFH/dueFC) added to history shape; directive limit/period/grace edits trigger due recompute + due-change history rows.
+- approvalAttemptId and complianceKind integrity added to §2.6 relation rules.
+- Component status install constraint: install allowed only for serviceable/in_storage.
+- Trigger normalization SQL algorithm specified (trim/collapse/uppercase); application uses equivalent JS.
+- Install-overlap boundary: calendar dates inclusive; same component requires strict-after; same-day remove+reinstall must be one transfer event.
+- Legacy approved-not-applied: approved legacy records not auto-promoted; Class A grandfathering only for null/legacy/unrecognized states.
+- 'all' method degenerate case: single active dimension makes 'all' equivalent to 'any' without warning.
+- Still DRAFT (revision 8) awaiting approval. No code changes.
+
+## Phase 1 implementation (started after Revision 8 approval)
+
+- Design Revision 8 approved by user.
+- `lib/fleet-compliance.ts`:
+  - `adComplianceStates` extended with `partially_complied` and `pending`.
+  - `normalizeDirective` accepts Phase 1 fields: adCategory, mandatoryLevel/mandatoryBasis, applicabilityDetails, effectivityReference, terminatingAction, relationshipType, revisesId, revisionDate, revisionImpact, applicabilityScope, dueEvaluationMethod (+ source/reviewedBy/reviewedAt/confirmed), gracePeriod array (validated, at most one per unit), applicableComponentTypes/PartNumbers/SerialNumbers.
+  - `normalizeCompliance` accepts Phase 1 fields: complianceMethodUsed, workOrderReference, crsReference, verifiedBy, accomplishedParts, evidenceVersionIds; enforces applicability/compliance invariants (§4.0.1).
+  - Added `adComponentApplicability()` implementing §4.2 component-level applicability.
+- `db/migrations/0.73.0_triggers.sql` created: identity, one-active-install, no-overlap, valid dates/counters, immutable history, append-only protection (approval_bindings/audit/evidence exception), applicability invariants, component status install constraint.
+- `app/components/AirworthinessDirectives.tsx`: compliance modal defaults applicability to 'applicable' (was 'pending') to satisfy §4.0.1 invariants when recording compliance.
+- Verified: `tsc --noEmit` clean; `airworthiness-directives-modal.integration.mjs` 143/143; `airworthiness-directives.integration.mjs` passed.
+- Not yet done in Phase 1: UI form inputs for the new directive fields (data model + validation ready), workflow transitions (rely on existing extension_items.state + approval_bindings), component registry UI (Phase 3).
+
+### Phase 1 — UI fields completed (0.73.0)
+- `DirectiveModalState` interface extended with 18 new Phase 1 fields.
+- `emptyDirective()` initializes all new fields.
+- Save payload includes all new fields (with comma-split for array fields).
+- Edit-mode population (both branches) loads all new fields from stored data.
+- New UI section "انطباق المكونات والنسخ (0.73.0)" with inputs for adCategory, mandatoryLevel, mandatoryBasis, applicabilityScope, dueEvaluationMethod (+source/confirmed), applicabilityDetails, effectivityReference, terminatingAction, relationshipType, revisesId, revisionDate, revisionImpact, applicableComponentTypes/PartNumbers/SerialNumbers.
+- Verified: tsc clean; modal 143/143; integration passed.
+- Workflow transitions: handled by existing generic approval system (extension_items.state + approval_bindings); no new code needed.
+- Component applicability wiring (adComponentApplicability) ready and exported; matrix/aggregation integration deferred to Phase 2/4 (requires component registry).
+
+### Phase 2 — started (0.73.0)
+- i18n: added 30 new `ad.*` keys to `lib/i18n-phrases.ts`; `i18n-english.test.mjs` passes (3941 strings, 0 failures).
+- Build: `npm run build` success; `tsc --noEmit` clean.
+- Integration: `airworthiness-directives.integration.mjs` + modal (143/143) pass.
+- New test: `tests/ad-component-applicability.test.mjs` — 5 positive + 4 negative cases for `adComponentApplicability` (type, part, serial, storage, scope mismatch) — all pass.
+- Remaining in Phase 2: approval workflow transitions (draft→submitted→reviewed→approved→applied) + self-approval rejected integration test (requires DB-level setup; relies on existing generic approval system via extension_items.state + approval_bindings).
+
+### Phase 2 — completed (0.73.0)
+- Workflow transitions implemented in `app/api/airworthiness-directives/compliance/route.ts`: submit/review/approve/apply/return with self-approval checks (submitter≠reviewer≠approver), approval_bindings entries, workflowStageTimestamps in data. Backward-compatible create/update path preserved (state='active' when no action).
+- i18n: 30 new `ad.*` keys; i18n-english 3941 strings, 0 failures.
+- Build: tsc clean; npm run build success.
+- Tests: airworthiness-directives integration passed; modal 143/143; ad-component-applicability 9 cases passed.
+- Remaining for Phase 3: component registry UI, install/remove/transfer, component counters.
+
+### 2026-12-10 — Refactor: compliance workflow route (0.73.0)
+- Rewrote `app/api/airworthiness-directives/compliance/route.ts` to the canonical pattern used by assemblies/defects/units/opening-status: `policyGate` + `workflowTransition` + `policyWrites` in `commitDomain` extras.
+- Fixed real bugs: read `old.modified_by/submitted_by/reviewed_by` (snake_case) so self-approval checks and actor columns actually work; removed the raw SQL statements passed into the `dependencies` slot; per-action permissions (create/return='manage_technical', apply='approve', submit/review/approve via policyGate) so reviewers/approvers are no longer blocked by a top-level 'manage_technical'.
+- Removed manual state if/else chain, manual approval_bindings INSERT, `WORKFLOW_ACTIONS` set, and unused `workflowStageTimestamps` bookkeeping (nothing consumes it; history stays in approval_bindings/audit).
+- New records default to state 'draft' so the workflow is usable; plain update preserves the existing state and actor columns.
+- Verified: tsc 0; airworthiness-directives integration passed; modal 143/143; ad-component-applicability passed; i18n 3941/0.
+
+### 2026-12-10 — Compliance modal workflow controls (0.73.0)
+- GET /api/airworthiness-directives/compliance now returns each record's workflow `state`.
+- The compliance modal shows the current workflow state and state-aware buttons: Submit (draft), Review (submitted), Approve (submitted/reviewed), Apply (approved), Return (submitted/reviewed), each gated by permission (submit/return=manage_technical, review='review', approve/apply='approve').
+- New `actCompliance(action)` posts `{directiveId,aircraftId,action}` (+ rejectionReason for return) to the same route; return requires a reason of 5+ characters.
+- Direct save ("حفظ حالة الامتثال") stays for new/draft records; it is hidden once a record is in the workflow.
+- Added 13 `ad.wf*` i18n keys.
+- Verified: tsc 0; i18n 3954/0; modal 143/143; airworthiness-directives integration passed; npm run build complete. Not viewed in a browser.
+
+### 2026-12-10 — Refactor: compliance modal workflow controls (0.73.0)
+- Merged the two near-duplicate POST helpers (`submitCompliance` + `actCompliance`) into one `postCompliance(payload)`; a small `complianceAction(action)` builds the transition payload and checks the return reason.
+- Removed the redundant "approve at submitted" case: Approve shows only at `reviewed`; Review at `submitted`; Apply at `approved`.
+- Direct save now shows for any non-workflow state (new, draft, legacy `active`); it was hidden for legacy `active` before.
+- GET state default simplified from 'draft' to ''.
+- Removed the unused `ad.wfDone` phrase.
+- Verified: tsc 0; i18n 3953/0; modal 143/143; airworthiness-directives integration passed; npm run build complete. Not viewed in a browser.
+
+### 2026-12-10 — Named-approver buttons in compliance modal (0.73.0)
+- The compliance modal now gates review/approve with `useApprovalAccess` + `usePendingApproval` (same as Documents, Programs, Execution, etc.). A named approver sees Review/Approve even when their role lacks 'review'/'approve'; the backend already allowed it.
+- Review shows when the user can act and the state is submitted or the target's next step is review (middle approvers). Approve shows when the user can act and the state is reviewed or their next step is approve (single/last approver). Submit uses canAct('submit'); Apply still needs 'approve'; Return still needs manage_technical.
+- Added the record id to the modal state so approvals can be looked up by target.
+- Verified: tsc 0; i18n 3953/0; modal 143/143; airworthiness-directives integration passed; npm run build complete. Not viewed in a browser.
+
+### 2026-12-10 — Browser check: compliance workflow (0.73.0)
+- Checked on the local dev server (http://127.0.0.1:5173, Fleet → Airworthiness Directives → compliance details).
+- New record: Save created a draft; the modal showed the state line and a Submit button.
+- Submit moved the record to submitted; Save was hidden, Review and Return stayed.
+- Return with a reason (5+ characters) moved the record to draft; re-submit worked.
+- Reviewer account (`reviewer@sites.test`) saw only Review, and review moved the record to reviewed.
+- Approver account (`approver@sites.test`) saw only Approve, then Apply on the approved record; the record ended at applied.
+- Clicking Review as the submitter is refused with “لا يمكنك مراجعة المهمة التي أعددتها”; this is the intended separation of duties.
+- The dev mock auth has one built-in identity, so the reviewer/approver identities were injected into `scripts/vite/sites-vite-plugin.ts` for this check only. The file was reverted afterwards, and the seeded members and the test AD/compliance rows were deleted.
+- No product-code defect found; no product change made.

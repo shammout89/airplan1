@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-10T10:45:00.000Z",
+  "updatedAt": "2026-12-10T21:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "AD date inputs fixed (6-digit year clamped) and AD screen/import dialog layout fixed (toolbar wrap, 920px import modal with sticky header/footer). Remaining: CSV/print visual check, Docker 0.72.0 image, Windows/Docker acceptance with real company data. finalClosure stays false.",
+  "nextAction": "Phase 2 complete. Ready for Phase 3 (Component Management UI): component registry, install/remove/transfer, component counters, permissions.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3773,6 +3773,87 @@
       "limitations": [
         "No real company data acceptance; no Docker 0.72.0 image; no Windows host check",
         "Browser visual check performed for AD screen toolbar and import dialog only"
+      ]
+    },
+    {
+      "id": "ad-component-compliance-design-0.73.0-2026-12-10",
+      "summary": "Design doc finalized: 5-phase plan, 6 open questions resolved per industry standard (grace calendar-only, evidence single+array, on-demand counters, reuse manage_technical, identity P/N+S/N, threshold=initialCompliance). Awaiting approval.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision-2026-12-10",
+      "summary": "Design doc revised: evidence intermediary COMPLIANCE_EVIDENCE, historical component installations, installation context on component compliance, supersedes vs revises, approval binding target validation, entity coverage checklist, aircraft aggregation exposes causing component.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision2-2026-12-10",
+      "summary": "Design v2: 10 review points applied (identity, history split, grace units, hybrid counters, evidence single source, manage_components, status separation, no auto-apply, install constraints, due method).",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision3-2026-12-10",
+      "summary": "Design v3: inconsistencies resolved + additional technical clarifications; still DRAFT awaiting approval.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision4-2026-12-10",
+      "summary": "Design v4: all 9 review points addressed; doc rebuilt; awaiting approval.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision5-2026-12-10",
+      "summary": "Design v5: 9 review points closed (aircraft scope with component requirements, non-serialized identity, installation overlap, opening counters, grace array, legacy compatibility, idempotent evidence migration, applicability invariants, approval history). Still DRAFT awaiting approval.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision6-2026-12-10",
+      "summary": "Design v6: 8 critical + 5 additional review points closed (approval timestamp storage split, legacy classification Class A-D, future-install re-evaluation, compliance history event coverage, identity mandatory fields + batch-vs-unit, applicability DB trigger, install/removal reading reconciliation, evidence migration exception log, fleet summary counting basis, section numbering). §2.1/§2.3/§7.2 aligned on workflowStageTimestamps. Still DRAFT awaiting approval. No code changes.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision7-2026-12-10",
+      "summary": "Design v7: 20 review points closed (applicability trigger mechanism, idempotency keys for history, complete re-evaluation event list, non-serialized identity key format, opening baseline three-state policy, removal of invalid component-vs-aircraft counter comparison, default workflow state for auto-created obligations, workflow history fields, missing baseline with flights, trigger normalization boundary, workspace match across relations, evidence exception log storage, due-change history events, calendar/counter-only validation, dueEvaluationMethod confirmation in apply gate, compliance_evidence re-activation, append-only protection, sourceEtag concurrency, §11 compliance history row, referential integrity rules). Still DRAFT awaiting approval. No code changes.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-design-revision8-2026-12-10",
+      "summary": "Design v8: 17 review points closed. Approved by user. Phase 1 implementation started.",
+      "evidence": [
+        "docs/AD_COMPONENT_COMPLIANCE_DESIGN.md"
+      ]
+    },
+    {
+      "id": "ad-phase1-impl-0.73.0-2026-12-10",
+      "summary": "Phase 1 complete: adComplianceStates extended (partially_complied, pending); normalizeDirective/normalizeCompliance accept Phase 1 fields + invariants; adComponentApplicability added; triggers SQL file created; compliance modal default applicability 'applicable'; UI form fields added (18 new fields) with save/edit wiring. Workflow via existing approval system. tsc clean; modal 143/143; integration passed.",
+      "evidence": [
+        "lib/fleet-compliance.ts",
+        "db/migrations/0.73.0_triggers.sql",
+        "app/components/AirworthinessDirectives.tsx"
+      ]
+    },
+    {
+      "id": "ad-phase2-browser-2026-12-10",
+      "summary": "Browser check of the compliance workflow on localhost: new compliance saved as draft; Submit -> submitted; Return with a reason -> draft; re-submit; reviewer account review -> reviewed; approver account approve -> approved, then apply -> applied. Each role saw only its own buttons. Self-review by the submitter is refused with a clear error. Reviewer/approver identities were added to the local dev auth only for the check; the auth change was reverted and the seeded members and test AD rows were deleted. No product-code defect found; no product change made.",
+      "evidence": [
+        "app/components/AirworthinessDirectives.tsx",
+        "app/api/airworthiness-directives/compliance/route.ts",
+        "docs/IMPLEMENTATION_PROGRESS_AR.md"
       ]
     }
   ],

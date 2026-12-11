@@ -5,6 +5,7 @@ import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,FileText,Check,AlertTriangle,Clock,MinusCircle,FileCheck2,Download,Archive,ArchiveRestore,Upload,Copy,GitBranch,Printer,type LucideIcon} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import DocumentReferenceField from './DocumentReferenceField';
+import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import {adComplianceCategories,adDirectiveStates,complianceForecast,adMatrixSummary,adMatrixCsv,counterDueLabel,adEffectivity,adEffectivityLabel,adDueHorizon,AD_REASON_FALLBACK} from '../../lib/fleet-compliance';
 import {COLORS} from '../../lib/design-tokens';
 
@@ -44,9 +45,29 @@ interface DirectiveData{
  supersedesId?:string;
  msnFrom?:number;
  msnTo?:number;
+ // 0.73.0 Phase 1 new directive fields
+ adCategory?:string;
+ mandatoryLevel?:string;
+ mandatoryBasis?:string;
+ applicabilityDetails?:string;
+ effectivityReference?:string;
+ terminatingAction?:string;
+ relationshipType?:string;
+ revisesId?:string;
+ revisionDate?:string;
+ revisionImpact?:string;
+ applicabilityScope?:string;
+ dueEvaluationMethod?:string;
+ dueEvaluationMethodSource?:string;
+ dueEvaluationMethodConfirmed?:boolean;
+ applicableComponentTypes?:string[];
+ applicablePartNumbers?:string[];
+ applicableSerialNumbers?:string[];
+ gracePeriod?:{value:number;unit:string;source:string}[];
 }
 interface ComplianceRecord{
  id?:string;
+ state?:string;
  applicability?:string;
  applicabilityReason?:string;
  assessedBy?:string;
@@ -60,6 +81,13 @@ interface ComplianceRecord{
  dueDate?:string;
  complianceHours?:number|string;
  complianceCycles?:number|string;
+ // 0.73.0 Phase 1 new compliance fields
+ complianceMethodUsed?:string;
+ workOrderReference?:string;
+ crsReference?:string;
+ verifiedBy?:string;
+ accomplishedParts?:string[];
+ evidenceVersionIds?:string[];
 }
 interface Forecast{dueState?:'ok'|'due_soon'|'overdue'|null;nextDueDate?:string|null;basis?:string;nextDueCounter?:{hours?:number,cycles?:number}|null}
 interface MatrixAircraftCell{
@@ -130,8 +158,28 @@ interface DirectiveModalState{
  fileVersionId?:string;
  file?:{name:string;size?:number;type?:string;digest?:string}|null;
  complianceMethod:string;
+ // 0.73.0 Phase 1 new directive fields
+ adCategory:string;
+ mandatoryLevel:string;
+ mandatoryBasis:string;
+ applicabilityScope:string;
+ dueEvaluationMethod:string;
+ dueEvaluationMethodSource:string;
+ dueEvaluationMethodConfirmed:boolean;
+ applicabilityDetails:string;
+ effectivityReference:string;
+ terminatingAction:string;
+ relationshipType:string;
+ revisesId:string;
+ revisionDate:string;
+ revisionImpact:string;
+ applicableComponentTypes:string;
+ applicablePartNumbers:string;
+ applicableSerialNumbers:string;
+ gracePeriod:string;
 }
 interface ComplianceModalState{
+ id:string;
  directiveId:string;
  directiveNumber:string;
  aircraftId:string;
@@ -151,6 +199,8 @@ interface ComplianceModalState{
  aircraftCycles:string;
  intervalHours:number|null;
  intervalCycles:number|null;
+ state:string;
+ rejectionReason:string;
 }
 
 const statusIcons:Record<string,LucideIcon>={compliant:Check,in_progress:Clock,overdue:AlertTriangle,not_applicable:MinusCircle};
@@ -159,7 +209,8 @@ const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.war
 const dueLabels=(lang:any):any=>({overdue:t(lang,"pb8556a0b","متجاوز الموعد"),due_soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p1abd0953","منتظم")});
 const stateLabels=(lang:any):any=>({active:t(lang,"p939bb494","ساري"),superseded:t(lang,"p6a80034b","مُستبدل بإصدار أحدث"),cancelled:t(lang,"p2b927004","ملغى من الجهة المصدرة")});
 const typeLabel=(lang:any,types:{id:string,label:string}[],id:string)=>{const row=types.find(ty=>ty.id===id);return row?t(lang,row.label):id};
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:''});
+const wfStateLabels=(lang:any):any=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',gracePeriod:''});
 
 function clampDateYear(e: React.FormEvent<HTMLInputElement>){const el=e.currentTarget;const v=el.value;if(v&&v.length>10){const parts=v.split('-');if(parts[0]&&parts[0].length>4){parts[0]=parts[0].slice(0,4);el.value=parts.join('-')}}}
 
@@ -204,7 +255,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  const [adFile,setAdFile]=useState<File|null>(null);
  const [adDrag,setAdDrag]=useState(false);
  const adFileRef=useRef<HTMLInputElement|null>(null);
- const can=permissions.includes('manage_technical');
+ const can=permissions.includes('manage_technical'),canAct=useApprovalAccess(permissions),pending=usePendingApproval(),canApprove=permissions.includes('approve');
 
  const AD_DOC_TYPES=['application/pdf','image/jpeg','image/png'];
  function acceptAdFile(f:File){const lang=currentLang();setModalError('');try{if(!AD_DOC_TYPES.includes(f.type))throw Error(t(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"));if(f.size<=0)throw Error(t(lang,"p35d9326e","الملف فارغ"));if(f.size>10485760)throw Error(t(lang,"pec47233d","حجم الملف يتجاوز 10 ميجابايت"));setAdFile(f)}catch(err){setModalError(err instanceof Error?err.message:String(err));if(adFileRef.current)adFileRef.current.value='';setAdFile(null)}}
@@ -356,6 +407,23 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
     initialComplianceDate:modal!.initialComplianceDate,
     initialComplianceBasis:modal!.initialComplianceBasis,
     amoc:modal!.amoc,
+    adCategory:modal!.adCategory,
+    mandatoryLevel:modal!.mandatoryLevel,
+    mandatoryBasis:modal!.mandatoryBasis,
+    applicabilityScope:modal!.applicabilityScope,
+    dueEvaluationMethod:modal!.dueEvaluationMethod,
+    dueEvaluationMethodSource:modal!.dueEvaluationMethodSource,
+    dueEvaluationMethodConfirmed:modal!.dueEvaluationMethodConfirmed,
+    applicabilityDetails:modal!.applicabilityDetails,
+    effectivityReference:modal!.effectivityReference,
+    terminatingAction:modal!.terminatingAction,
+    relationshipType:modal!.relationshipType,
+    revisesId:modal!.revisesId,
+    revisionDate:modal!.revisionDate,
+    revisionImpact:modal!.revisionImpact,
+    applicableComponentTypes:modal!.applicableComponentTypes?String(modal!.applicableComponentTypes).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
+    applicablePartNumbers:modal!.applicablePartNumbers?String(modal!.applicablePartNumbers).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
+    applicableSerialNumbers:modal!.applicableSerialNumbers?String(modal!.applicableSerialNumbers).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
     recurring:modal!.recurring,
     recurringIntervalDays:modal!.recurring?Number(modal!.recurringIntervalDays||0):0,
     recurringIntervalHours:modal!.recurring?Number(modal!.recurringIntervalHours||0):0,
@@ -377,14 +445,13 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   }catch(e:unknown){setModalError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
  }
 
- async function submitCompliance(payload:{directiveId:string;aircraftId:string;status:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;plannedDate?:string;dueDate?:string;notes?:string;complianceHours?:string;complianceCycles?:string}){const lang=currentLang();
+ async function postCompliance(payload:any){const lang=currentLang();
   setBusy(true);setError('');setModalError('');
   try{
    const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const j=await r.json() as {error?:string};
    if(!r.ok)throw Error(j.error||t(lang,"p2bacb425","تعذر حفظ حالة الامتثال"));
-   setComplianceModal(null);
-   await load();await onChanged();
+   setComplianceModal(null);await load();await onChanged();
    setToast(t(lang,"p4733d86d","تم تحديث حالة الامتثال"));setTimeout(()=>setToast(''),2000);
    return true;
   }catch(e:unknown){
@@ -394,18 +461,26 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   }finally{setBusy(false)}
  }
 
+ function complianceAction(action:string){if(!complianceModal)return;const reason=String(complianceModal.rejectionReason||'').trim();
+  if(action==='return'&&reason.length<5){setModalError(t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)"));return}
+  void postCompliance({directiveId:complianceModal.directiveId,aircraftId:complianceModal.aircraftId,action,...(action==='return'?{rejectionReason:reason}:{})});
+ }
+
  function openComplianceModal(row:MatrixRow,cell:MatrixAircraftCell,overrideStatus?:string){
   const d=row.directive.data;
   const comp=cell.compliance;
   setModalError('');
   setComplianceModal({
+   id:comp?.id||'',
    directiveId:row.directive.id,
    directiveNumber:d.directiveNumber,
    aircraftId:cell.aircraft.id,
    aircraftName:cell.aircraft.data?.name||cell.aircraft.id,
    status:overrideStatus||comp?.status||'not_applicable',
-   applicability:comp?.applicability||'pending',
+   applicability:comp?.applicability||'applicable',
    applicabilityReason:comp?.applicabilityReason||'',
+   state:comp?.state||'',
+   rejectionReason:'',
    complianceDate:comp?.complianceDate||'',
    complianceReference:comp?.complianceReference||'',
    evidenceVersionId:comp?.evidenceVersionId||'',
@@ -435,7 +510,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    recurring:d.recurring===true,recurringIntervalDays:d.recurringIntervalDays!=null?String(d.recurringIntervalDays):'',recurringIntervalHours:d.recurringIntervalHours!=null?String(d.recurringIntervalHours):'',recurringIntervalCycles:d.recurringIntervalCycles!=null?String(d.recurringIntervalCycles):'',
    supersedesNumber:d.supersedesNumber||'',supersedesId:d.supersedesId||'',supersedesExternal:!!(d.supersedesNumber&&!d.supersedesId),msnFrom:d.msnFrom!=null?String(d.msnFrom):'',msnTo:d.msnTo!=null?String(d.msnTo):'',sourceReference:d.sourceReference||'',fileVersionId:d.fileVersionId||'',file:d.file||null,
    complianceMethod:d.complianceMethod||'',
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),gracePeriod:'',
   });
  }
 
@@ -461,7 +536,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    msnFrom:d.msnFrom!=null?String(d.msnFrom):'',msnTo:d.msnTo!=null?String(d.msnTo):'',
    sourceReference:d.sourceReference||'',fileVersionId:'',file:null,
    complianceMethod:d.complianceMethod||'',
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),gracePeriod:'',
   });
  }
  function buildChain(startId:string){
@@ -487,7 +562,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    openComplianceModal(row,cell,'compliant');
    return;
   }
-  await submitCompliance({
+  await postCompliance({
    directiveId:row.directive.id,
    aircraftId:cell.aircraft.id,
    status:newStatus,
@@ -509,7 +584,7 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
    setModalError(t(lang,"ad.applicabilityReasonRequired","مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»"));return;
   }
 
-  await submitCompliance({
+  await postCompliance({
    directiveId:complianceModal.directiveId,
    aircraftId:complianceModal.aircraftId,
    applicability:complianceModal.applicability,
@@ -746,9 +821,27 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
   <label>{t(lang,"ad.initialComplianceDate","الحد الأول — تاريخ")}<input type="date" min="1900-01-01" max="9999-12-31" value={modal.initialComplianceDate} onChange={e=>setModal({...modal,initialComplianceDate:e.target.value})} onInput={clampDateYear}/></label>
   <label>{t(lang,"ad.initialComplianceBasis","أساس الحد الأول")}<select value={modal.initialComplianceBasis} onChange={e=>setModal({...modal,initialComplianceBasis:e.target.value})}><option value="">—</option><option value="effective_date">{t(lang,"ad.fromEffectiveDate","من تاريخ السريان")}</option><option value="fixed_date">{t(lang,"ad.fromFixedDate","من تاريخ محدد")}</option><option value="counter">{t(lang,"ad.fromCounter","من عداد محدد")}</option></select></label>
   <label className="ad-wide">{t(lang,"ad.amoc","طريقة الامتثال البديلة (AMOC)")}<textarea value={modal.amoc} onChange={e=>setModal({...modal,amoc:e.target.value})} maxLength={4000} style={{minHeight:60}}/></label>
+  <p className="ad-form-sec">{t(lang,"ad.phase1Section","انطباق المكونات والنسخ (0.73.0)")}</p>
+  <label>{t(lang,"ad.adCategory","فئة التوجيه (AD/SB/EO/OTHER)")}<input value={modal.adCategory} onChange={e=>setModal({...modal,adCategory:e.target.value})} maxLength={40}/></label>
+  <label>{t(lang,"ad.mandatoryLevel","مستوى الإلزام")}<select value={modal.mandatoryLevel} onChange={e=>setModal({...modal,mandatoryLevel:e.target.value})}><option value="">—</option><option value="mandatory">{t(lang,"ad.mandatory","إلزامي")}</option><option value="recommended">{t(lang,"ad.recommended","موصى به")}</option><option value="optional">{t(lang,"ad.optional","اختياري")}</option></select></label>
+  <label>{t(lang,"ad.mandatoryBasis","أساس الإلزام")}<input value={modal.mandatoryBasis} onChange={e=>setModal({...modal,mandatoryBasis:e.target.value})} maxLength={100}/></label>
+  <label>{t(lang,"ad.applicabilityScope","نطاق الانطباق")}<select value={modal.applicabilityScope} onChange={e=>setModal({...modal,applicabilityScope:e.target.value})}><option value="">—</option><option value="aircraft_only">{t(lang,"ad.aircraftOnly","طائرة فقط")}</option><option value="component_only">{t(lang,"ad.componentOnly","مكوّن فقط")}</option><option value="both">{t(lang,"ad.both","كلاهما")}</option></select></label>
+  <label>{t(lang,"ad.dueEvaluationMethod","طريقة تقييم الاستحقاق")}<select value={modal.dueEvaluationMethod} onChange={e=>setModal({...modal,dueEvaluationMethod:e.target.value})}><option value="">—</option><option value="any">{t(lang,"ad.any","أي حد (OR)")}</option><option value="all">{t(lang,"ad.all","جميع الحدود (AND)")}</option><option value="calendar_only">{t(lang,"ad.calendarOnly","تقويمي فقط")}</option><option value="counter_only">{t(lang,"ad.counterOnly","عداد فقط")}</option></select></label>
+  <label>{t(lang,"ad.dueEvaluationMethodSource","مصدر طريقة التقييم")}<input value={modal.dueEvaluationMethodSource} onChange={e=>setModal({...modal,dueEvaluationMethodSource:e.target.value})} maxLength={100}/></label>
+  <label className="check"><input type="checkbox" checked={modal.dueEvaluationMethodConfirmed} onChange={e=>setModal({...modal,dueEvaluationMethodConfirmed:e.target.checked})}/> {t(lang,"ad.dueEvaluationMethodConfirmed","طريقة التقييم مؤكدة")}</label>
+  <label className="ad-wide">{t(lang,"ad.applicabilityDetails","تفاصيل الانطباق")}<textarea value={modal.applicabilityDetails} onChange={e=>setModal({...modal,applicabilityDetails:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
+  <label className="ad-wide">{t(lang,"ad.effectivityReference","مرجع الفعالية")}<input value={modal.effectivityReference} onChange={e=>setModal({...modal,effectivityReference:e.target.value})} maxLength={200}/></label>
+  <label className="ad-wide">{t(lang,"ad.terminatingAction","الإجراء المُنهي")}<textarea value={modal.terminatingAction} onChange={e=>setModal({...modal,terminatingAction:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
+  <label>{t(lang,"ad.relationshipType","نوع العلاقة")}<select value={modal.relationshipType} onChange={e=>setModal({...modal,relationshipType:e.target.value})}><option value="">—</option><option value="revises">{t(lang,"ad.revises","يُراجع")}</option><option value="supersedes">{t(lang,"ad.supersedes","يُستبدل")}</option><option value="cancels">{t(lang,"ad.cancels","يُلغى")}</option></select></label>
+  <label>{t(lang,"ad.revisesId","معرف التوجيه المُراجع")}<input className="mono" value={modal.revisesId} onChange={e=>setModal({...modal,revisesId:e.target.value})} maxLength={100}/></label>
+  <label>{t(lang,"ad.revisionDate","تاريخ النسخة")}<input type="date" value={modal.revisionDate} onChange={e=>setModal({...modal,revisionDate:e.target.value})} onInput={clampDateYear}/></label>
+  <label>{t(lang,"ad.revisionImpact","أثر النسخة")}<input value={modal.revisionImpact} onChange={e=>setModal({...modal,revisionImpact:e.target.value})} maxLength={200}/></label>
+  <label className="ad-wide">{t(lang,"ad.applicableComponentTypes","أنواع المكونات المنطبقة (مفصولة بفواصل)")}<input value={modal.applicableComponentTypes} onChange={e=>setModal({...modal,applicableComponentTypes:e.target.value})} maxLength={500}/></label>
+  <label className="ad-wide">{t(lang,"ad.applicablePartNumbers","أرقام Part (مفصولة بفواصل)")}<input className="mono" value={modal.applicablePartNumbers} onChange={e=>setModal({...modal,applicablePartNumbers:e.target.value})} maxLength={1000}/></label>
+  <label className="ad-wide">{t(lang,"ad.applicableSerialNumbers","الأرقام التسلسلية (مفصولة بفواصل)")}<input className="mono" value={modal.applicableSerialNumbers} onChange={e=>setModal({...modal,applicableSerialNumbers:e.target.value})} maxLength={2000}/></label>
  </div>
  </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):modal.id?t(lang,"p33081e44","حفظ التغييرات"):t(lang,"p58b0cf31","حفظ التوجيه")}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div></form></section></div>}
- {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"p013d7e35","امتثال {a} للطائرة {b}",{a:String(complianceModal.directiveNumber),b:String(complianceModal.aircraftName)})}><div className="sectionhead"><div><h2>{t(lang,"pb1db6076","امتثال التوجيه {a}",{a:complianceModal.directiveNumber})}</h2><p className="hint">{t(lang,"p4f0b2998","الطائرة:")} <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">{t(lang,"p51084062","الانطباق: {a}",{a:modalScope.reason?t(lang,modalScope.reason,AD_REASON_FALLBACK[modalScope.reason]||modalScope.reason,modalScope.reasonVars):''})}</p>}</div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
+ {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"p013d7e35","امتثال {a} للطائرة {b}",{a:String(complianceModal.directiveNumber),b:String(complianceModal.aircraftName)})}><div className="sectionhead"><div><h2>{t(lang,"pb1db6076","امتثال التوجيه {a}",{a:complianceModal.directiveNumber})}</h2><p className="hint">{t(lang,"p4f0b2998","الطائرة:")} <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">{t(lang,"p51084062","الانطباق: {a}",{a:modalScope.reason?t(lang,modalScope.reason,AD_REASON_FALLBACK[modalScope.reason]||modalScope.reason,modalScope.reasonVars):''})}</p>}{complianceModal.state&&wfStateLabels(lang)[complianceModal.state]&&<p className="hint">{t(lang,"ad.wfState","حالة المسار")}: <strong>{wfStateLabels(lang)[complianceModal.state]}</strong></p>}</div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
  {modalError&&<p className="error" role="alert">{modalError}</p>}
  <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>
  <div className="formgrid">
@@ -772,7 +865,8 @@ export default function AirworthinessDirectives({permissions,onChanged}:{permiss
  <DocumentReferenceField label={t(lang,"p3c1b4f2f","مرجع الامتثال")} required={complianceModal.status==='compliant'} disabled={busy||!can} value={complianceModal.complianceReference||''} documentVersionId={complianceModal.evidenceVersionId||''} onChange={(text:string,docVersionId:string)=>setComplianceModal({...complianceModal,complianceReference:text,evidenceVersionId:docVersionId})}/>
  <label>{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
  <label>{t(lang,"ad.applicabilityReasonLabel","مبرر عدم الانطباق (عند اختيار غير منطبق)")}<textarea value={complianceModal.applicabilityReason} onChange={e=>setComplianceModal({...complianceModal,applicabilityReason:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
- </fieldset><div className="modalfoot">{can&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p646e2248","حفظ حالة الامتثال")}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?t(lang,"pe776b020","إلغاء"):t(lang,"p5bf826c5","إغلاق")}</button></div></form></section></div>}
+ {(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<label>{t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)")}<input value={complianceModal.rejectionReason} onChange={e=>setComplianceModal({...complianceModal,rejectionReason:e.target.value})} maxLength={500}/></label>}
+ </fieldset><div className="modalfoot">{!['submitted','reviewed','approved','applied'].includes(complianceModal.state)&&can&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p646e2248","حفظ حالة الامتثال")}</button>}{complianceModal.state==='draft'&&canAct('submit',complianceModal.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('submit')}>{t(lang,"ad.wfSubmit","إرسال للمراجعة")}</button>}{canAct('review',complianceModal.id)&&(complianceModal.state==='submitted'||pending(complianceModal.id,'review'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('review')}>{t(lang,"ad.wfReview","تأكيد المراجعة")}</button>}{canAct('approve',complianceModal.id)&&(complianceModal.state==='reviewed'||pending(complianceModal.id,'approve'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('approve')}>{t(lang,"ad.wfApprove","اعتماد")}</button>}{complianceModal.state==='approved'&&canApprove&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('apply')}>{t(lang,"ad.wfApply","تطبيق")}</button>}{(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<button type="button" className="secondary" disabled={busy} onClick={()=>complianceAction('return')}>{t(lang,"ad.wfReturn","إعادة للمسودة")}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?t(lang,"pe776b020","إلغاء"):t(lang,"p5bf826c5","إغلاق")}</button></div></form></section></div>}
  {chainModal&&(()=>{const chain=buildChain(chainModal.id);const seed=allDirectives.find(d=>d.id===chainModal.id);return <div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setChainModal(null)}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"pf627fd92","سلسلة إصدارات التوجيه")}><div className="sectionhead"><div><h2>{t(lang,"pa5f4131d","سلسلة إصدارات {a}",{a:seed?.data?.directiveNumber})}</h2><p className="hint">{chain.length} {t(lang,"pa538cee6","إصدار مرتبط")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>setChainModal(null)}><X/></button></div>
  <div className="tablewrap"><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p6dd03402","تاريخ الإصدار")}</th><th>{t(lang,"pdf2827d7","يحل محل")}</th></tr></thead><tbody>{chain.map(d=>{const isCurrent=d.id===chainModal.id;return <tr key={d.id} style={isCurrent?{background:'var(--color-info-surface,rgba(59,130,246,.08))'}:{}}><td><strong className="mono">{d.data?.directiveNumber}</strong>{isCurrent&&<span className="badge" style={{marginInlineStart:6}}>{t(lang,"p327aae31","الحالي")}</span>}</td><td className="mono">{d.data?.revision||'—'}</td><td style={{fontSize:11}}>{d.data?.authority||'—'}</td><td><span className="badge">{stateLabels(lang)[d.state]||d.state}</span></td><td className="mono">{d.data?.issueDate||'—'}</td><td className="mono" style={{fontSize:10}}>{d.data?.supersedesNumber||'—'}</td></tr>})}</tbody></table></div>
  <div className="modalfoot"><button type="button" className="secondary" onClick={()=>setChainModal(null)}>{t(lang,"p5bf826c5","إغلاق")}</button></div></section></div>})()}
