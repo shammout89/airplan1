@@ -3614,3 +3614,38 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Tests: component-compliance 20/20, components-registry 78/78.
 - Checks: `npx tsc --noEmit` passed, `npm run build` passed.
 - Exact next step: Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.
+
+
+## 2026-12-11 — Component obligations UI button visibility verified
+
+- Fixed `/api/planning` to pass `modifiedBy`, `submittedBy`, `reviewedBy`, `approvedBy` into `componentCompliance` rows so the obligations table can hide self-review and self-approval buttons (previously always shown because the fields were undefined).
+- Added `tests/component-obligations-ui.integration.mjs`: 18 DOM checks covering per-user button visibility (submit/review/approve/apply/return), self-review and self-approval blocking, named-approver keys via `/api/approvals/mine`, and a submit-click API call.
+- Verification: `npx tsc --noEmit` passed; `node tests/component-obligations-ui.integration.mjs` passed (18 checks); `node tests/component-compliance.integration.mjs` passed (26 checks).
+- Limitations: visual/browser verification with separate submitter/reviewer/approver accounts is still not possible in the single-admin dev session; DOM-level evidence only. Real company, Windows/Docker, external-system and operational acceptance remain pending.
+- Exact next step: Phase 4 (Compliance Matrix & Reporting).
+
+
+## 2026-12-11 — Apply permission consistency fix
+
+- Fixed `/api/component-compliance` apply action: it now allows the user if they have `approve` permission or are listed in the latest approval binding's approvers (named approver). Previously it required `approve` permission, which hid the Apply button's effect for named approvers without that role permission, while the UI showed it via `canAct('approve')`. Planner remains blocked (no `approve` and not a named approver).
+- Verification: `npx tsc --noEmit` passed; component-compliance 26/26; component-obligations-ui 18/18.
+- Exact next step: Phase 4 (Compliance Matrix & Reporting).
+
+
+## 2026-12-11 — Simplify pass on obligations UI/API changes
+
+- Reverted the apply permission change: apply again requires `approve` permission only. The extra approval-binding query and `allowedApply` branch were removed because the UI's `canAct('approve')` on approved rows is already equivalent to `can('approve')` (no named key is issued for approved state), so the binding query was dead code.
+- Trimmed `approvedBy` from the `/api/planning` componentCompliance payload; the obligations table never reads it (only `submittedBy`, `reviewedBy`, `modifiedBy` are used for self-review/self-approval hiding).
+- Reverted the `allowed` import in `app/api/component-compliance/route.ts`.
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; component-compliance 26/26; component-obligations-ui 18/18.
+- Exact next step: Phase 4 (Compliance Matrix & Reporting).
+
+
+## 2026-12-11 — Visual verification with named submitter/reviewer/approver accounts
+
+- Restored the dev database and vite plugin after verification; dev server restarted on the original admin account.
+- Created temporary members (planner, reviewer, approver) and component-compliance rows (draft, submitted, reviewed, approved) plus named approver bindings; signed in as each account via the mock-auth cookie and opened the Components & Life obligations table.
+- Observed: planner sees Submit on draft and Return with reason on submitted/reviewed (manage_components); self-review hidden on its own submitted row. Reviewer sees Confirm review on the submitted row (named key) and does not see Return (no manage_components) or Approve. Approver sees Approve on the reviewed row and Apply on the approved row (named key), and no Submit/Review/Return.
+- Evidence: browser snapshots of the obligations table for all three accounts (planner/reviewer/approver).
+- Limitations: visual check covers button visibility only; click-through actions were not executed on the real page to avoid mutating the restored dev data. Real company, Windows/Docker, external-system and operational acceptance remain pending.
+- Exact next step: Phase 4 (Compliance Matrix & Reporting).
