@@ -176,6 +176,7 @@ export const phraseEn: Record<string,string> = {
   "ad.wfApprove": "Approve",
   "ad.wfApply": "Apply",
   "ad.wfReturn": "Return to draft",
+  "ad.selfReviewBlocked": "You cannot review your own submission",
   "ad.wfReturnReason": "Return reason (at least 5 characters)",
   "ad.wfState": "Workflow state",
   "ad.wfDraft": "Draft",
