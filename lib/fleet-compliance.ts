@@ -19,7 +19,7 @@ export const adComplianceStates:{id:string,label:string}[]=[
  {id:'partially_complied',label:'ممتثل جزئياً'},
  {id:'in_progress',label:'قيد التنفيذ'},
  {id:'overdue',label:'متجاوز الموعد'},
- {id:'pending',label:'بانتظار البدء'},
+ {id:'pending',label:'بانتظار التصنيف'},
  {id:'not_applicable',label:'غير منطبق'},
 ];
 
@@ -350,8 +350,8 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  const verifiedBy=(typeof raw.verifiedBy==='string'?raw.verifiedBy.trim():'');
  if(verifiedBy&&!text(verifiedBy,1,150))throw Error('المسؤول عن التحقق غير صالح');
  if(verifiedBy)result.verifiedBy=verifiedBy;
- if(raw.accomplishedParts===undefined){if(Array.isArray(old?.data?.accomplishedParts))result.accomplishedParts=old.data.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
- else if(Array.isArray(raw.accomplishedParts)){result.accomplishedParts=raw.accomplishedParts.filter((x:any)=>typeof x==='string'&&x.length<=200)}
+ const accomplishedPartsRaw=raw.accomplishedParts===undefined?old?.data?.accomplishedParts:raw.accomplishedParts;
+ if(Array.isArray(accomplishedPartsRaw))result.accomplishedParts=accomplishedPartsRaw.filter((x:any)=>typeof x==='string'&&x.length<=200);
  if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200); if(!result.evidenceVersionId && result.evidenceVersionIds.length) result.evidenceVersionId=result.evidenceVersionIds[0]}
  if(raw.evidenceVersionId!=null&&raw.evidenceVersionId!=='')result.evidenceVersionId=raw.evidenceVersionId;
  return result;

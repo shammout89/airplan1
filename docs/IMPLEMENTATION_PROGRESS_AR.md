@@ -3706,3 +3706,13 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Verification: `npx tsc --noEmit` passed (earlier), `npm run build` passed (earlier), integration tests passed (earlier).
 - Limitations: native `<select>` status change required the DOM value-tracker technique because preview click did not fire React onChange; textarea used real keyboard input. Component-level rows (Phase 4 item 5) remain pending. Real company/Windows/Docker/external/operational acceptance remain pending.
 - Exact next step: Phase 4 item 5 (component-level rows in exports).
+
+
+## 2026-12-11 — Phase 4 review/cleanup (fresh-eyes pass)
+
+- Reviewed Phase 4 changes (accomplishedParts, calculated CSV columns, partially_complied/pending statuses) with fresh eyes.
+- Simplified `normalizeCompliance`: collapsed the split accomplishedParts preservation branches into a single array check (behavior unchanged; old value preserved when input omits the field).
+- Unified the `pending` status label in `adComplianceStates` to «بانتظار التصنيف» to match the UI filter/summary labels (was «بانتظار البدء»).
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; `tests/airworthiness-directives.integration.mjs` and `tests/airworthiness-directives-modal.integration.mjs` passed (142 checks).
+- Limitations: component-level rows (Phase 4 item 5) still pending; real browser/Windows/Docker/external/operational acceptance still pending.
+- Exact next step: Phase 4 item 5 (component-level rows in exports), or operational acceptance evidence.
