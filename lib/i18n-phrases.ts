@@ -176,6 +176,7 @@ export const phraseEn: Record<string,string> = {
   "ad.wfApprove": "Approve",
   "ad.wfApply": "Apply",
   "ad.wfReturn": "Return to draft",
+  "ad.wfReturnWithReason": "Return with reason",
   "pedf29691": "Submit for review",
   "p3b31078d": "Confirm review",
   "pf2b0caac": "Approve",
