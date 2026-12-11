@@ -3657,3 +3657,25 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Evidence: browser snapshots of the obligations table for all three accounts (planner/reviewer/approver).
 - Limitations: visual check covers button visibility only; click-through actions were not executed on the real page to avoid mutating the restored dev data. Real company, Windows/Docker, external-system and operational acceptance remain pending.
 - Exact next step: Phase 4 (Compliance Matrix & Reporting).
+
+
+## 2026-12-11 — Phase 4 item 1 browser verification (AD compliance multi-select evidence)
+
+- Opened AD-2026-999 (temporarily in-scope for DEMO-001 via whole-fleet applicableModels) in the dev browser; the compliance modal rendered the new checkbox list with two published document versions (DOC-AD / 1 and DOC-AD / 2).
+- Selected both checkboxes, set status to Compliant with date 2026-11-22 and reference WO-2026-99, and saved successfully (POST 200); modal closed and the matrix cell updated to Compliant.
+- Reloaded the page and reopened the modal: both checkboxes remained checked, confirming persistence of evidenceVersionIds.
+- DB check: ad_compliance row evidenceVersionIds = ["v2-...", "84eaa03d-..."] and legacy evidenceVersionId synced to the first selected version.
+- CSV export check: the "الأدلة (versions)" column contains "v2-...;84eaa03d-..." (both version ids).
+- No runtime or UI issue observed in the new multi-select; status select required keyboard (Home) in the test harness only.
+- Dev DB restored: AD row reverted from /tmp/ad_backup.json, test compliance row, test document, and test version removed.
+- Exact next step: Phase 4 item 2 (accomplishedParts persistence + CSV column).
+
+
+## 2026-12-11 — Phase 4 item 2 (accomplishedParts persistence + CSV column)
+
+- Added `accomplishedParts` (string[]) to the AD compliance record: normalized in `lib/fleet-compliance.ts`, mapped through GET in `app/api/airworthiness-directives/compliance/route.ts`, editable in the compliance modal, and preserved on status-only updates.
+- Added a dedicated CSV column "الأجزاء المنجزة" in `adMatrixCsv`, joining accomplished parts with `;`.
+- UI: comma-separated textarea in the compliance modal; first textarea remains "notes" to keep existing tests stable.
+- Tests: `tests/airworthiness-directives.integration.mjs` now asserts normalizeCompliance persistence and CSV column/value; all checks pass.
+- Build: `npx tsc --noEmit` and `npm run build` passed.
+- Exact next step: Phase 4 item 3 (calculated nextDue/remaining columns).
