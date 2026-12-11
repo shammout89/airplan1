@@ -3683,7 +3683,7 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 
 ## 2026-12-11 — Phase 4 item 3 (calculated nextDue/remaining columns)
 
-- Calculated nextDue/remaining values are derived in `adMatrixCsv` from the forecast and aircraft counters; `complianceForecast` exposes `nextDueDate` and `nextDueCounter` only (no `nextDueFH`/`nextDueFC` or `remaining*` fields); calculated columns (nextDue date/hours/cycles and remaining days/hours/cycles) are CSV-only.
+- Calculated nextDue/remaining values are derived in `adMatrixCsv` from the forecast and aircraft counters; `complianceForecast` exposes `nextDueDate` and `nextDueCounter` only; calculated columns (nextDue date/hours/cycles and remaining days/hours/cycles) are CSV-only.
 - `adMatrixSummary` now counts `partiallyComplied` separately.
 - `adMatrixCsv` exports dedicated calculated columns for nextDue (date/hours/cycles) and remaining (days/hours/cycles); accepts an optional `today` override.
 - Build and integration tests pass.

@@ -3993,7 +3993,7 @@
       "results": {
         "typescript": "passed",
         "productionBuild": "passed",
-        "notes": "Phase 4 item 3 complete: calculated nextDue/remaining values are derived in adMatrixCsv from the forecast and aircraft counters; complianceForecast exposes nextDueDate and nextDueCounter only (no nextDueFH/FC or remaining* fields); adMatrixSummary adds partiallyComplied; calculated columns (nextDue date/hours/cycles and remaining days/hours/cycles) are CSV-only."
+        "notes": "Phase 4 item 3 complete: calculated nextDue/remaining values are derived in adMatrixCsv from the forecast and aircraft counters; complianceForecast exposes nextDueDate and nextDueCounter only; adMatrixSummary adds partiallyComplied; calculated columns (nextDue date/hours/cycles and remaining days/hours/cycles) are CSV-only."
       },
       "limitations": [
         "UI matrix still shows a single combined next-due cell; split columns live in the CSV export.",
