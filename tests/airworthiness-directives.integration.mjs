@@ -345,6 +345,11 @@ assert.ok(csv.includes('ممتثل'));
 const csvAcc=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-2026-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[{aircraft:{id:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-9',accomplishedParts:['PN-1','PN-2']},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
 assert.ok(csvAcc.includes('الأجزاء المنجزة'));
 assert.ok(csvAcc.includes('PN-1;PN-2'));
+// 0.73.0 item 5: component-level rows in exports
+const csvComp=adMatrixCsv([{directive:{state:'active',data:{directiveNumber:'AD-COMP-01',directiveType:'ad',authority:'EASA',revision:'R1',complianceCategory:'inspection',issueDate:'2026-10-01',deadline:'2026-12-31'}},aircraft:[],components:[{component:{id:'c1',name:'Bleed Valve',componentType:'other',partNumber:'PN-X',serialNumber:'SN-1',currentAircraftId:'p1'},compliance:{status:'compliant',complianceDate:'2026-11-22',complianceReference:'WO-C'},forecast:{dueState:'ok',nextDueDate:null,basis:''}}]}],[{id:'p1',name:'JY-TEST',model:'A320',msn:'1500'}],adDirectiveTypes,adComplianceCategories);
+assert.ok(csvComp.includes('مكوّن'),'component-level rows are exported');
+assert.ok(csvComp.includes('PN-X'),'component part number is exported');
+assert.ok(csvComp.includes('AD-COMP-01'));
 
 // 2. Full UI + API payload flow in JSDOM
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/?tab=ad_directives'});

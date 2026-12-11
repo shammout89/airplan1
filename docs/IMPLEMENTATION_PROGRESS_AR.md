@@ -3716,3 +3716,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Verification: `npx tsc --noEmit` passed; `npm run build` passed; `tests/airworthiness-directives.integration.mjs` and `tests/airworthiness-directives-modal.integration.mjs` passed (142 checks).
 - Limitations: component-level rows (Phase 4 item 5) still pending; real browser/Windows/Docker/external/operational acceptance still pending.
 - Exact next step: Phase 4 item 5 (component-level rows in exports), or operational acceptance evidence.
+
+
+## 2026-12-11 — Phase 4 item 5 (component-level rows in exports)
+
+- AD compliance API now loads component records and component_compliance rows and builds a `components` cell list per directive (with component identity, compliance, forecast, scope), alongside the existing aircraft cells.
+- `adMatrixCsv` now emits a row per aircraft cell and per component cell, with a `نوع الهدف` (aircraft/component) column and a `المكوّن` column (type · P/N · S/N) for component rows; aircraft-only columns stay blank for component rows.
+- UI matrix grid remains aircraft-level; component cells are additive and ignored by the UI.
+- Added integration test asserting component-level rows (part number) appear in the CSV.
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; `tests/airworthiness-directives.integration.mjs` passed.
+- Limitations: full component registry/triggers (0.73.0 design) are not implemented; component cells only surface when component_compliance records exist. Real browser/Windows/Docker/external/operational acceptance still pending.
+- Exact next step: operational acceptance evidence, or component registry implementation per the 0.73.0 design.

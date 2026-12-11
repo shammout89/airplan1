@@ -90,15 +90,22 @@ interface ComplianceRecord{
  evidenceVersionIds?:string[];
 }
 interface Forecast{dueState?:'ok'|'due_soon'|'overdue'|null;nextDueDate?:string|null;basis?:string;nextDueCounter?:{hours?:number,cycles?:number}|null}
-interface MatrixAircraftCell{
- aircraft:{id:string;data?:{name?:string;model?:string;msn?:string;hours?:number|string;cycles?:number|string;catalogRefs?:Record<string,string>}};
- compliance:ComplianceRecord|null;
- forecast?:Forecast;
- scope?:{applicable:boolean;unverified:boolean;reason:string;reasonVars?:Record<string,unknown>};
-}
-interface MatrixRow{
- directive:{id:string;kind:string;code?:string;state:string;data:DirectiveData;etag?:string};
- aircraft:MatrixAircraftCell[];
+interface MatrixAircraftCell{
+ aircraft:{id:string;data?:{name?:string;model?:string;msn?:string;hours?:number|string;cycles?:number|string;catalogRefs?:Record<string,string>}};
+ compliance:ComplianceRecord|null;
+ forecast?:Forecast;
+ scope?:{applicable:boolean;unverified:boolean;reason:string;reasonVars?:Record<string,unknown>};
+}
+interface MatrixComponentCell{
+ component:{id:string;name?:string;componentType?:string;partNumber?:string;serialNumber?:string;currentAircraftId?:string};
+ compliance:ComplianceRecord|null;
+ forecast?:Forecast;
+ scope?:{applicable:boolean;unverified:boolean;reason:string;reasonVars?:Record<string,unknown>};
+}
+interface MatrixRow{
+ directive:{id:string;kind:string;code?:string;state:string;data:DirectiveData;etag?:string};
+ aircraft:MatrixAircraftCell[];
+ components?:MatrixComponentCell[];
 }
 // 0.70.x — استيراد منشور AD: الحمولة المهنية نفسها، مع معاينة انطباق لكل طائرة.
 type ImportTail={id:string;name:string;model:string;msn:string;applicable:boolean;unverified:boolean;reason:string;reasonVars?:Record<string,unknown>};

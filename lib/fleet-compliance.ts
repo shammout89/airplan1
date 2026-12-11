@@ -632,15 +632,19 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','الطائرة','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','نوع الهدف','الطائرة','المكوّن','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
-  for(const cell of row?.aircraft||[]){
+  const cells=[...(row?.aircraft||[]).map((c:any)=>({cell:c,target:'aircraft'})),...(row?.components||[]).map((c:any)=>({cell:c,target:'component'}))];
+  for(const {cell,target} of cells){
    const comp=cell.compliance||{};
    const forecast=cell.forecast||{};
    const nextDue=forecast.nextDueDate||counterDueLabel(forecast.nextDueCounter)||'';
-   const a=aircraftList.find((p:any)=>p.id===(cell.aircraft?.id));
+   const isComp=target==='component';
+   const compInfo=isComp?cell.component||{}:{};
+   const hostId=isComp?String(compInfo.currentAircraftId||''):String(cell.aircraft?.id||'');
+   const a=aircraftList.find((p:any)=>p.id===hostId);
    const aHours=Number(a?.data?.hours??a?.hours);const aCycles=Number(a?.data?.cycles??a?.cycles);
    const nextDueDateVal=forecast.nextDueDate||'';
    const nextDueFHVal=forecast.nextDueCounter?.hours??'';
@@ -648,10 +652,14 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    const remainingDaysVal=forecast.nextDueDate?daysBetween(todayStr,forecast.nextDueDate):'';
    const remainingFHVal=nextDueFHVal!==''&&Number.isFinite(aHours)?Math.round((Number(nextDueFHVal)-aHours)*1e6)/1e6:'';
    const remainingFCVal=nextDueFCVal!==''&&Number.isFinite(aCycles)?(Number(nextDueFCVal)-aCycles):'';
+   const targetLabel=isComp?'مكوّن':'طائرة';
+   const componentLabel=isComp?[compInfo.componentType,compInfo.partNumber,compInfo.serialNumber].filter(Boolean).join(' · '):'';
+   const scopeText=isComp?(cell.scope?.applicable===false?'خارج النطاق — '+(cell.scope?.reason?t(lang,cell.scope.reason,AD_REASON_FALLBACK[cell.scope.reason]||cell.scope.reason,cell.scope.reasonVars):''):(cell.scope?.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق')):scopeOf(row.directive,cell.aircraft?.id||'');
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,nextDueDateVal,nextDueFHVal,nextDueFCVal,remainingDaysVal,remainingFHVal,remainingFCVal,
-    nameOf(cell.aircraft?.id),modelOf(cell.aircraft?.id),catalogNameOf(cell.aircraft?.id||'','family'),catalogNameOf(cell.aircraft?.id||'','variant'),serialOf(cell.aircraft?.id),scopeOf(row.directive,cell.aircraft?.id||''),
+    targetLabel,isComp?nameOf(hostId):nameOf(cell.aircraft?.id),componentLabel,
+    isComp?'':modelOf(cell.aircraft?.id),isComp?'':catalogNameOf(cell.aircraft?.id||'','family'),isComp?'':catalogNameOf(cell.aircraft?.id||'','variant'),isComp?'':serialOf(cell.aircraft?.id),scopeText,
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
     comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),Array.isArray(comp.accomplishedParts)?comp.accomplishedParts.join(';'):(comp.accomplishedParts||''),comp.notes||''
    ].map(csvCell).join(','));
