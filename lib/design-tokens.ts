@@ -46,6 +46,10 @@ export const COLORS = {
     ink: '#183029',
     rule: '#baccc4',
     head: '#edf4ef',
+    border: '#cccccc',
+    heading: '#1a365d',
+    sealBg: '#f0f0f0',
+    muted: '#666666',
   },
 } as const;
 

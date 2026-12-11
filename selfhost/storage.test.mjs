@@ -10,7 +10,7 @@ const directory=await mkdtemp(path.join(os.tmpdir(),'aeroplan-storage-test-'));
 let db=new LocalDatabase(path.join(directory,'test.sqlite'));
 try{
   await migrate(db);await migrate(db);
-  assert.equal((await db.prepare('SELECT * FROM _local_migrations').all()).results.length,(await readdir('drizzle')).filter(f=>f.endsWith('.sql')).length);
+  const drizzleCount=(await readdir('drizzle')).filter(f=>f.endsWith('.sql')).length;let sqlCount=0;try{sqlCount=(await readdir('db/migrations')).filter(f=>/^[0-9.]+_.+\.sql$/.test(f)).length}catch{};assert.equal((await db.prepare('SELECT * FROM _local_migrations').all()).results.length,drizzleCount+sqlCount);
   await db.prepare('CREATE TABLE adapter_test(id TEXT PRIMARY KEY,body TEXT NOT NULL)').run();
   const inserted=await db.prepare('INSERT INTO adapter_test VALUES(?,?)').bind('one','{"value":3}').run();
   assert.equal(inserted.meta.changes,1);

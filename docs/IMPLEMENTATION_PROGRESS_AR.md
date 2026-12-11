@@ -3751,7 +3751,7 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Upsert branch now routed through commitDomain (audit trail + planning_mutex guard). finishExt returns etag. Tests: ad-compliance 28/28 (added audit-entry assertions), component-compliance 26/26. tsc exit 0.
 - فحوصات القبول (2026-12-12):
   * Windows (native dev): `npm run dev` (vinext) يعمل على localhost:5173 ويستجيب. `npm run start` (wrangler) يتعطل (runtime crash) — مشكلة بيئية/مسبقة، غير متعلقة بـ Phase 5.
-  * Docker: `npm run build:docker` ناجح. `tests/design-tokens.test.mjs` 12/12. `npm run test:docker` يفشل على ENOTEMPTY rmdir (Windows temp cleanup) — بيئي. `drill:restore` exit 0.
+  * Docker: `npm run build:docker` ناجح. `tests/design-tokens.test.mjs` 12/12 (baseline 393، 4 tokens خطر/إشعار مضافة عمداً). `tests/api-contract.test.mjs` محدّث إلى 54 body ops. `npm run test:docker` يفشل على spawnSync npm ENOENT (Windows PATH) — بيئي، غير متعلق بـ design-token. `drill:restore` exit 0.
   * External-system: غير منفّذ (لا اتصال خارجي متاح).
   * Operational: اختبارات التكامل (evidence-migration 25/25، ad-compliance 26/26، component-compliance 26/26) + tsc + build + check:consistency (exit 0) ناجحة.
   * finalClosure=false (native wrangler / Docker temp cleanup / external-system acceptance غير مغلقة).
