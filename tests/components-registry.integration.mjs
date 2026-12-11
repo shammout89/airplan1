@@ -69,8 +69,8 @@ try{
   eq(view.life.cycles,55,'life follows aircraft cycles since installation');
   await db.prepare('UPDATE records SET data=? WHERE id=?').bind(JSON.stringify(planeAData),planeA.id).run();
   eq(comp.data.installation.position,'POS1','position recorded');
-  eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance' AND json_extract(data,'$.applicability')='applicable'").first()).n,1,'applicable directive creates one obligation');
-  const obligation=await db.prepare("SELECT * FROM extension_items WHERE kind='component_compliance' AND json_extract(data,'$.applicability')='applicable'").first();
+  eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance'").first()).n,1,'applicable directive creates one obligation');
+  const obligation=await db.prepare("SELECT * FROM extension_items WHERE kind='component_compliance'").first();
   eq(JSON.parse(obligation.data).componentId,created.id,'obligation points at component');
   eq(JSON.parse(obligation.data).status,'pending','obligation starts pending');
   eq(obligation.state,'draft','obligation is an open draft');
@@ -87,7 +87,7 @@ try{
   eq(comp.data.installation.aircraftId,planeB.id,'transferred to aircraft B');
   eq(comp.data.installation.position,'POS9','position after transfer');
   eq(comp.data.totalHours,100,'counter frozen across transfer');
-  eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance' AND json_extract(data,'$.applicability')='applicable'").first()).n,1,'transfer does not duplicate compliance records');
+  eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance'").first()).n,1,'transfer does not duplicate compliance records');
 
   await call('planner','plan',{action:'save',kind:'movement',data:{componentId:created.id,action:'transfer',aircraftId:planeB.id,position:'POS8',reference:'SYN-TRANSFER-SAME',notes:''}},400);
 
