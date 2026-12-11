@@ -3579,3 +3579,11 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - أُضيف `app/api/component-compliance/route.ts`: إجراءات submit/review/approve/apply/return على صفوف `component_compliance` (extension_items) عبر مسار الاعتماد (policyGate/workflowTransition/commitDomain)، مع إشعار policyWrites.
 - تبويب المكوّنات: أزرار إرسال/مراجعة/اعتماد/تطبيق/إعادة في جدول التزامات AD.
 - التحقق: submit→submitted→reviewed→approved→applied نجح على صف تجريبي (self-review ممنوع كما هو متوقع)، tsc=0، build=مكتمل.
+
+## 2026-12-11 — إكمال إصلاحات AD/المكوّنات
+
+- توليد التزامات `component_compliance` عند حفظ توجيه AD نشط (للمكوّنات المعتمدة والمركبّة).
+- `component-obligations` يُنشئ صفوف `not_applicable` (مع السبب) إضافةً إلى applicable.
+- `component-compliance` يدعم تحديث `status`/`notes` في المسودة، ويضبط `status=compliant` عند التطبيق.
+- جدول التزامات المكوّنات: تعديل حالة الامتثال في المسودة (select + حفظ).
+- Tests: components-registry 78, airworthiness-directives integration passed, tsc=0, build=complete.
