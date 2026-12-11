@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-11T15:00:00+00:00",
+  "updatedAt": "2026-12-11T18:30:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4014,6 +4014,24 @@
       "limitations": [
         "Component-level rows in the AD matrix/CSV export (Phase 4 item 5) are not yet implemented; the AD matrix remains aircraft-level.",
         "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending."
+      ],
+      "nextStep": "Phase 4 item 5 (component-level rows in exports) — larger integration, pending."
+    },
+    {
+      "id": "ad-phase4-browser-clickthrough-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T18:30:00+00:00",
+      "evidence": "app/components/AirworthinessDirectives.tsx; app/api/airworthiness-directives/compliance/route.ts; lib/fleet-compliance.ts; tests/airworthiness-directives.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "browserClickThrough": "performed",
+        "notes": "Real browser click-through on localhost:5173 for the AD compliance modal: typed 'FLAP, SLAT, SPOILER' into the accomplishedParts textarea (comma-separated) using real keyboard input; set status to partially_complied via DOM value tracker + change event and saved (POST 200); modal reopened and textarea value 'FLAP, SLAT, SPOILER' plus status partially_complied persisted. Then changed status to pending, saved, and the pending filter ('Awaiting classification') showed the directive row. Filter for partially_complied previously showed the row while status was partially_complied. Dev DB restored (test directive AD-BROWSER-CT-001 and its compliance row deleted)."
+      },
+      "limitations": [
+        "Browser interaction for native <select> status required DOM value-tracker technique (preview click did not fire React onChange); textarea used real keyboard input and persisted.",
+        "Component-level rows in the AD matrix/CSV export (Phase 4 item 5) are not yet implemented; the AD matrix remains aircraft-level.",
+        "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending (not claimed as pass)."
       ],
       "nextStep": "Phase 4 item 5 (component-level rows in exports) — larger integration, pending."
     }

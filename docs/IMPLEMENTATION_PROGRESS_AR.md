@@ -3693,3 +3693,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `partially_complied` and `pending` are first-class in `adComplianceStates`, `normalizeCompliance`, matrix summary, and the UI status filter/icon/color map.
 - Build and integration tests pass.
 - Exact next step: Phase 4 item 5 (component-level rows in exports) — larger integration, pending.
+
+
+## 2026-12-11 — Phase 4 browser click-through (accomplishedParts textarea + partially_complied/pending status filter)
+
+- Performed real browser click-through on localhost:5173 (AD screen) for the accomplishedParts textarea and the partially_complied/pending status filter in the AD compliance modal.
+- Created test directive `AD-BROWSER-CT-001` (id `03229b6e-aee4-4500-9800-c9b64446263a`) via API; opened its compliance modal for DEMO-001.
+- Typed `FLAP, SLAT, SPOILER` into the textarea "الأجزاء المنجزة (مفصولة بفواصل)" using real keyboard input; the value persisted in React state.
+- Set status to partially_complied and saved (POST 200); reopened the modal and confirmed the textarea value `FLAP, SLAT, SPOILER` and status `ممتثل جزئياً` persisted.
+- Exercised the status filter: partially_complied filter showed the directive row; then changed status to pending, saved, and the pending filter ("Awaiting classification") showed the directive row.
+- Dev DB restored: test directive and its compliance row deleted from the wrangler D1 database; only AD-2026-999 remains.
+- Verification: `npx tsc --noEmit` passed (earlier), `npm run build` passed (earlier), integration tests passed (earlier).
+- Limitations: native `<select>` status change required the DOM value-tracker technique because preview click did not fire React onChange; textarea used real keyboard input. Component-level rows (Phase 4 item 5) remain pending. Real company/Windows/Docker/external/operational acceptance remain pending.
+- Exact next step: Phase 4 item 5 (component-level rows in exports).
