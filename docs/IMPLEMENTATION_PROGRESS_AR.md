@@ -3587,3 +3587,14 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - `component-compliance` يدعم تحديث `status`/`notes` في المسودة، ويضبط `status=compliant` عند التطبيق.
 - جدول التزامات المكوّنات: تعديل حالة الامتثال في المسودة (select + حفظ).
 - Tests: components-registry 78, airworthiness-directives integration passed, tsc=0, build=complete.
+
+
+## 2026-12-11 — Component AD obligations workflow (Phase 3 follow-up)
+
+- Added `/api/component-compliance` integration test: `tests/component-compliance.integration.mjs` (20 checks).
+- Verified submit, review, approve, apply, return, permission denials, and self-approval/self-review blocks.
+- Updated the component obligations table: status and workflow state shown separately with a divider; action labels use translated `ad.wf*` keys; return button label translated; Apply/Submit use `canAct` for named approvers; self-review and self-approval actions are hidden.
+- AD save now generates component obligations transactionally and centrally via `componentComplianceInserts`.
+- Verification: `npx tsc --noEmit` passed, `npm run build` passed, component-compliance integration 20/20, components-registry 78/78.
+- Limitations: named-approver visibility was not exercised with a named-approver account; real company acceptance and Windows/Docker checks remain pending.
+- Next step: Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.

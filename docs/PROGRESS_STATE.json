@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-11T09:00:00.000Z",
+  "updatedAt": "2026-12-11T11:58:45Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase 3 complete. Ready for Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns in matrix and CSV matching the forecast, partially_complied/pending statuses, component-level rows in exports.",
+  "nextAction": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3880,6 +3880,24 @@
         "Opening balance approval with a named approver was not clicked through in the browser; the flow is covered by tests/components-registry.integration.mjs.",
         "Component identity change is only reachable while the component record is a draft (approved records are locked after submission), so identity-change re-evaluation runs on the next install, not on a live installed component."
       ]
+    },
+    {
+      "id": "ad-component-compliance-workflow-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T11:58:45Z",
+      "evidence": "tests/component-compliance.integration.mjs; tests/components-registry.integration.mjs; npm run build; npx tsc --noEmit",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "componentComplianceChecks": 20,
+        "componentRegistryChecks": 78,
+        "notes": "Component obligations table now shows status / workflow state with divider; named approvers can submit/review/approve/apply; self-review and self-approval hidden; return label translated; AD obligation generation is transactional and centralized in lib/component-obligations.ts."
+      },
+      "limitations": [
+        "Browser visual check performed on the component obligations table; named-approver visibility was not exercised with a named-approver account.",
+        "Real company acceptance and Windows/Docker checks remain pending."
+      ],
+      "nextStep": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports."
     }
   ],
   "lastRecovery": {
