@@ -20,6 +20,13 @@ try{
   await migrate(db);
   await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(scope,'SYNTHETIC','owner',now).run();
   for(const [id,role] of [['planner','planner'],['reviewer','reviewer'],['approver','approver'],['viewer','viewer']])await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind(id,scope,id+'@example.test',id,role,'active',now,now).run();
+  // The migration runner applies db/migrations/*.sql (schema objects, not table changes).
+  const triggers=(await db.prepare("SELECT name FROM sqlite_master WHERE type='trigger'").all()).results.map(r=>r.name);
+  eq(triggers.includes('trg_planning_component_identity_insert'),true,'component identity trigger applied by the migration runner');
+  eq(triggers.includes('trg_applicability_invariants'),true,'applicability invariant trigger applied by the migration runner');
+  await assert.rejects(async()=>{await db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('bad-identity',scope,'component','|','draft',JSON.stringify({partNumber:'',serialNumber:''}),'x','planner',now,now).run()},'DB rejects a component with empty identity');
+  checks++;
+
   globalThis.__env={DB:db,BUCKET:new LocalBucket(db,path.join(dir,'objects'))};
   const api=await import('../.sites-runtime/components-test.mjs');
 
@@ -35,6 +42,8 @@ try{
   async function plane(name,msn){await call('planner','aircraft',{action:'activateAircraft',kind:'aircraft',data:{name,manufacturer:'SYN',model:'SYN',msn,registrationCountry:'TEST',fleetStatus:'in_service',hours:1000,cycles:500,serviceDate:'2020-01-01',serviceHours:0,serviceCycles:0,counterAsOf:'2026-11-01T00:00:00.000Z',counterSource:'SYNTHETIC',counterConfirmed:true}});return (await db.prepare("SELECT * FROM records WHERE kind='aircraft' AND json_extract(data,'$.name')=?").bind(name).first())}
   const planeA=await plane('SYN-A','A1'),planeB=await plane('SYN-B','B1');
 
+  // Two active component-scope directives; the second is part-number specific.
+  await db.prepare('INSERT INTO extension_items VALUES(?,?,?,?,?,?,?,?,NULL,NULL,NULL,?,?)').bind('ad-2',scope,'ad_directive','AD-SYN-2','active',JSON.stringify({directiveNumber:'AD-SYN-2',title:'SYN PART NUMBER AD',applicabilityScope:'component',applicableComponentTypes:['component'],applicablePartNumbers:['PN-NEW']}),'ad-2','planner',now,now).run();
   // Active component-scope directive: every type 'component' is applicable.
   await db.prepare('INSERT INTO extension_items VALUES(?,?,?,?,?,?,?,?,NULL,NULL,NULL,?,?)').bind('ad-1',scope,'ad_directive','AD-SYN-1','active',JSON.stringify({directiveNumber:'AD-SYN-1',title:'SYN COMPONENT AD',applicabilityScope:'component',applicableComponentTypes:['component']}),'ad-1','planner',now,now).run();
 
@@ -81,6 +90,20 @@ try{
   eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance'").first()).n,1,'transfer does not duplicate compliance records');
 
   await call('planner','plan',{action:'save',kind:'movement',data:{componentId:created.id,action:'transfer',aircraftId:planeB.id,position:'POS8',reference:'SYN-TRANSFER-SAME',notes:''}},400);
+
+  // Identity update: PN/SN editable in draft, duplicate identity refused.
+  const rename=await call('planner','plan',{action:'save',kind:'component',data:{...component,name:'SYN PUMP RENAMED',partNumber:'PN-OLD',serialNumber:'SN-OLD',limitCycles:null,reference:'SYN RENAME'}});
+  let renamed=await itemRow(rename.id);
+  await call('planner','plan',{action:'save',kind:'component',id:rename.id,etag:renamed.etag,data:{...renamed.data,partNumber:'PN-NEW',serialNumber:'SN-NEW'}});
+  renamed=await itemRow(rename.id);
+  eq(renamed.code,'PN-NEW|SN-NEW','identity update rewrites the record code');
+  await call('planner','plan',{action:'save',kind:'component',id:rename.id,etag:renamed.etag,data:{...renamed.data,partNumber:'PN-SYN-1',serialNumber:'SN-SYN-1'}},400);
+  await approve('plan',rename.id);
+  eq((await db.prepare("SELECT count(*) AS n FROM extension_items WHERE kind='component_compliance' AND json_extract(data,'$.componentId')=?").bind(rename.id).first()).n,0,'no obligation before the renamed component is installed');
+  await movement({componentId:rename.id,action:'install',aircraftId:planeA.id,position:'POS4',reference:'SYN-RENAMED-INSTALL',notes:''});
+  const renamedObligations=(await db.prepare("SELECT * FROM extension_items WHERE kind='component_compliance' AND json_extract(data,'$.componentId')=?").bind(rename.id).all()).results;
+  eq(renamedObligations.length,2,'install after identity change evaluates both directives');
+  eq(renamedObligations.some(o=>JSON.parse(o.data).directiveId==='ad-2'),true,'part-number directive applies after the identity change');
 
   // Opening balance: refused while installed, entered and approved while in storage.
   await call('planner','plan',{action:'save',kind:'component_opening',data:{componentId:created.id,date:'2026-01-01',hours:100,cycles:50,reference:'SYN-OPENING-INSTALLED',notes:''}},400);

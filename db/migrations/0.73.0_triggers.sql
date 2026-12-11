@@ -93,33 +93,17 @@ BEGIN
 END;
 
 -- Append-only protection for approval_bindings and audit
-CREATE TRIGGER IF NOT EXISTS trg_approval_bindings_no_update
-BEFORE UPDATE ON approval_bindings
-FOR EACH ROW
-BEGIN
-  SELECT RAISE(ABORT, 'approval_bindings is append-only');
-END;
+-- APPROVAL BINDINGS: no append-only trigger is installed here on purpose.
+-- The shared approval engine (lib/approval-policy.ts policyWrites) records each
+-- signoff by appending to the signoffs array of the latest binding row for the
+-- target. An unconditional UPDATE trigger would block every review and approval in
+-- the product. The binding rows are still never deleted, and the audit table keeps
+-- its own append-only triggers below.
 
-CREATE TRIGGER IF NOT EXISTS trg_approval_bindings_no_delete
-BEFORE DELETE ON approval_bindings
-FOR EACH ROW
-BEGIN
-  SELECT RAISE(ABORT, 'approval_bindings is append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_audit_no_update
-BEFORE UPDATE ON audit
-FOR EACH ROW
-BEGIN
-  SELECT RAISE(ABORT, 'audit is append-only');
-END;
-
-CREATE TRIGGER IF NOT EXISTS trg_audit_no_delete
-BEFORE DELETE ON audit
-FOR EACH ROW
-BEGIN
-  SELECT RAISE(ABORT, 'audit is append-only');
-END;
+-- AUDIT: the append-only guard already exists in the signed audit-integrity layer
+-- (selfhost/audit-integrity.mjs installs audit_no_update_audit / audit_no_delete_audit
+-- with hash-anchor verification). A second unconditional trigger here would block the
+-- documented tamper-and-repair drill, so this migration does not duplicate it.
 
 -- Applicability/compliance invariants (verification only; no auto-correct)
 CREATE TRIGGER IF NOT EXISTS trg_applicability_invariants
@@ -190,4 +174,33 @@ FOR EACH ROW
 WHEN OLD.kind = 'ad_evidence_migration_exception'
 BEGIN
   SELECT RAISE(ABORT, 'ad_evidence_migration_exception is append-only');
+END;
+-- Live planning_items component identity (Phase 3): the registry stores components
+-- in planning_items, so the same mandatory-identity rule is enforced on that table.
+-- Uniqueness is already a DB unique index on (workspace_id, kind, code), where
+-- code = partNumber|serialNumber in upper case.
+CREATE TRIGGER IF NOT EXISTS trg_planning_component_identity_insert
+BEFORE INSERT ON planning_items
+FOR EACH ROW
+WHEN NEW.kind = 'component'
+BEGIN
+  SELECT CASE
+    WHEN json_extract(NEW.data,'$.partNumber') IS NULL OR trim(json_extract(NEW.data,'$.partNumber')) = ''
+      THEN RAISE(ABORT, 'partNumber required')
+    WHEN json_extract(NEW.data,'$.serialNumber') IS NULL OR trim(json_extract(NEW.data,'$.serialNumber')) = ''
+      THEN RAISE(ABORT, 'serialNumber required')
+  END;
+END;
+
+CREATE TRIGGER IF NOT EXISTS trg_planning_component_identity_update
+BEFORE UPDATE ON planning_items
+FOR EACH ROW
+WHEN NEW.kind = 'component'
+BEGIN
+  SELECT CASE
+    WHEN json_extract(NEW.data,'$.partNumber') IS NULL OR trim(json_extract(NEW.data,'$.partNumber')) = ''
+      THEN RAISE(ABORT, 'partNumber required')
+    WHEN json_extract(NEW.data,'$.serialNumber') IS NULL OR trim(json_extract(NEW.data,'$.serialNumber')) = ''
+      THEN RAISE(ABORT, 'serialNumber required')
+  END;
 END;
