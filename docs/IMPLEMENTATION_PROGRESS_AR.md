@@ -3629,7 +3629,15 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 
 - Fixed `/api/component-compliance` apply action: it now allows the user if they have `approve` permission or are listed in the latest approval binding's approvers (named approver). Previously it required `approve` permission, which hid the Apply button's effect for named approvers without that role permission, while the UI showed it via `canAct('approve')`. Planner remains blocked (no `approve` and not a named approver).
 - Verification: `npx tsc --noEmit` passed; component-compliance 26/26; component-obligations-ui 18/18.
-- Exact next step: Phase 4 (Compliance Matrix & Reporting).
+- Exact next step: Phase 4 item 2 (accomplishedParts persistence + CSV column).
+
+
+## 2026-12-11 — Phase 4 item 1: multiple evidence files on compliance record
+
+- Implemented multi-select of published document versions in the AD compliance modal (checkbox list) instead of a single DocumentReferenceField; persisted as `evidenceVersionIds` array (plus legacy single `evidenceVersionId` synced to the first selected). Mapped through GET and added an evidence column to the CSV export. Version history preserved via immutable `document_versions` referenced by id.
+- Verification: `npx tsc --noEmit` passed; `npm run build` passed; airworthiness-directives integration passed.
+- Limitations: compliance_evidence intermediary soft-delete/re-activation (design §2.1) is not yet a separate table; evidence is stored inline as version-id arrays. Full intermediary migration is a Phase 5 (migration) item. Browser click-through of the new multi-select not yet performed.
+- Exact next step: Phase 4 item 2 (accomplishedParts persistence + CSV column).
 
 
 ## 2026-12-11 — Simplify pass on obligations UI/API changes

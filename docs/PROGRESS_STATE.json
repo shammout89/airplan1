@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-11T14:00:00+00:00",
+  "updatedAt": "2026-12-11T15:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1070,7 +1070,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports.",
+  "nextAction": "Phase 4 item 2 (accomplishedParts persistence + CSV column).",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -3950,6 +3950,24 @@
         "Pre-existing component-fleet-dom integration failure (locale) unrelated to this change."
       ],
       "nextStep": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports."
+    },
+    {
+      "id": "ad-phase4-item1-multiple-evidence-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T15:00:00+00:00",
+      "evidence": "app/components/AirworthinessDirectives.tsx; app/api/airworthiness-directives/compliance/route.ts; lib/fleet-compliance.ts; npm run build; npx tsc --noEmit; tests/airworthiness-directives.integration.mjs; git commit f33fa45",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "latestCommit": "f33fa45",
+        "notes": "Phase 4 item 1 complete: AD compliance modal now supports multiple published document versions (checkbox multi-select), persisted as evidenceVersionIds array (legacy single id synced to first), mapped through GET and CSV export. Version history preserved via immutable document_versions referenced by id."
+      },
+      "limitations": [
+        "compliance_evidence intermediary soft-delete/re-activation (design §2.1) not yet a separate kind; evidence stored inline as version-id arrays. Full intermediary migration is a Phase 5 (migration) item.",
+        "Browser click-through of the new multi-select not yet performed.",
+        "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending."
+      ],
+      "nextStep": "Phase 4 item 2 (accomplishedParts persistence + CSV column)."
     }
   ],
   "lastRecovery": {
