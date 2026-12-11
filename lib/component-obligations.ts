@@ -17,16 +17,15 @@ export function componentComplianceObligations(c:any,component:any,aircraft:any,
  const rows:any[]=[];
  for(const directive of active){
   const verdict=adComponentApplicability(directive,view,installedAircraft);
-  if(!verdict.applicable)continue;
   rows.push({
    directiveId:directive.id,
    code:directive.id+'|'+component.id,
    data:{
     directiveId:directive.id,
     componentId:component.id,
-    applicability:'applicable',
-    applicabilityReason:'',
-    status:'pending',
+    applicability:verdict.applicable?'applicable':'not_applicable',
+    applicabilityReason:verdict.reason||'',
+    status:verdict.applicable?'pending':'not_applicable',
     installationContextId:aircraft?.id||'',
     aircraftIdAtTime:aircraft?.id||'',
     notes:''

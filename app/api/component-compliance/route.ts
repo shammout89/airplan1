@@ -24,13 +24,21 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const old=(c.items as DomainRow[]).find(r=>r.id===b.id&&r.kind==='component_compliance');
  if(!old)throw new AccessError('سجل الامتثال غير موجود',404);
  if(b.etag&&b.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);
- const action=String(b.action||'');
- if(!['submit','review','approve','apply','return'].includes(action))throw new AccessError('إجراء غير صالح',400);
  let state=old.state||'draft',actors:any={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:any=old.data,pending:any;
+ const action=String(b.action||'');
+ if(action==='update'){
+  requirePermission(a,'manage_components');
+  if(!['draft',''].includes(state))throw new AccessError('التحديث متاح للمسودات فقط',409);
+  const nextStatus=String(b.status||data.status||'pending');
+  if(!['compliant','partially_complied','in_progress','overdue','not_applicable','pending'].includes(nextStatus))throw new AccessError('حالة امتثال غير صالحة',400);
+  data={...data,status:nextStatus};
+  if(typeof b.notes==='string')data.notes=b.notes;
+ } else if(!['submit','review','approve','apply','return'].includes(action))throw new AccessError('إجراء غير صالح',400);
  if(action==='apply'){
   requirePermission(a,'approve');
   if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
   state='applied';
+  data={...data,status:'compliant'};
  } else if(action==='return'){
   requirePermission(a,'manage_components');
   if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);
@@ -39,7 +47,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   state='draft';
   data={...data,rejectedBy:a.userId,rejectedReason:reason};
   actors.submitted=null;actors.reviewed=null;actors.approved=null;
- } else {
+ } else if(action!=='update') {
   pending=await policyGate(db,a,'component_compliance',old,action);
   if(action==='submit')requirePermission(a,'manage_components');
   const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,pending?.policy?.approvers);
