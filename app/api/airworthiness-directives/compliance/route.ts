@@ -6,7 +6,6 @@ import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability} from '../../../../lib/fleet-compliance';
 import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
-import {policyGate,policyWrites} from '../../../../lib/approval-policy';
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
@@ -65,10 +64,9 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!b.directiveId)throw new AccessError('directiveId مطلوب',400);
  const directive=(c.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===b.directiveId);
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
- let aircraft:any=null,component:any=null;
+ let aircraft:any=null;
  if(isComponent){
-  component=(c.records as DomainRow[]).find(r=>r.kind==='component'&&r.id===b.componentId);
-  if(!component)throw new AccessError('المكوّن غير موجود',404);
+  if(!(c.records as DomainRow[]).some(r=>r.kind==='component'&&r.id===b.componentId))throw new AccessError('المكوّن غير موجود',404);
  } else {
   aircraft=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===b.aircraftId);
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
