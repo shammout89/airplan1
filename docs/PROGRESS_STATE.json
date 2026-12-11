@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "ad-phase3-component-management-2026-12-11",
+  "currentPhase": "ad-phase4-compliance-matrix-reporting-2026-12-11",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
@@ -3928,6 +3928,26 @@
       },
       "limitations": [
         "Named-approver visual check not performed; Windows/Docker and real company acceptance pending."
+      ],
+      "nextStep": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports."
+    },
+    {
+      "id": "ad-component-obligations-ui-visual-2026-12-11",
+      "status": "software_verified",
+      "at": "2026-12-11T14:00:00+00:00",
+      "evidence": "tests/component-obligations-ui.integration.mjs; tests/component-compliance.integration.mjs; npm run build; npx tsc --noEmit; git commit fb0329e; git push origin main",
+      "results": {
+        "typescript": "passed",
+        "productionBuild": "passed",
+        "componentComplianceChecks": 26,
+        "componentObligationsUiChecks": 18,
+        "latestCommit": "fb0329e",
+        "notes": "Visual verification with named submitter/reviewer/approver accounts confirmed correct button visibility and self-review/self-approval hiding. Apply permission reverted to approve-only after confirming named approvers cannot be issued an approval key for approved rows. Simplify pass removed dead binding query and unused approvedBy field."
+      },
+      "limitations": [
+        "Browser click-through actions were not executed on the real page (visibility only).",
+        "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending (not claimed as pass).",
+        "Pre-existing component-fleet-dom integration failure (locale) unrelated to this change."
       ],
       "nextStep": "Phase 4 (Compliance Matrix & Reporting): multi-file evidence per compliance record, accomplishedParts persistence and CSV, calculated nextDue/remaining columns, partially_complied/pending statuses, component-level rows in exports."
     }
