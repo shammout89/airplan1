@@ -3809,3 +3809,19 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - 390px: لا تجاوز أفقي (scrollWidth == innerWidth) في شاشات الأسطول/التصحيحات/AD؛ أزرار بطاقة الطائرة ظاهرة.
 - **الأدلة:** docs/proof/deep-link-visual-2026-12-12/ (aircraft-card-buttons.png, corrections-filtered.png, ad-filtered.png, aircraft-390.png).
 - **الحدود:** فحص لوحة المفاتيح/قارئ الشاشة/التباين المُصيَّر ما زال غير منفَّذ (فحوصات ثابتة فقط). قبول Windows/Docker وبيانات شركة حقيقية ما زال pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — تدقيق تباين فعلي بـ axe-core (runtime)
+
+- **الأداة:** axe-core 4.11.4 (موجود في node_modules) شُغِّل في المتصفح عبر حقن `axe.min.js` (خادم ثابت محلي 127.0.0.1:8765) على شاشة "الأسطول" (1280×800، عربي، مستخدم mock).
+- **القاعدة:** `color-contrast` (WCAG 2 AA، نسبة 4.5:1 للنص العادي).
+- **النتيجة:** 1 انتهاك (rule) / 8 عناصر (nodes) ب contrast غير كافٍ على بطاقة الطائرة:
+  - `.toolbar > span` ("1 طائرات"): 2.37 (#9caab6 on #ffffff، 10px)
+  - `.panel > p` ("TESTAIR · T-100"): 3.53 (#7c8a98، 12px)
+  - `p > .mono` ("· T100", opacity 0.7): 2.27 (#a3adb7)
+  - `small` (MSN/المحرك/APU/MTOW/ساعات/دورات): 2.94 (#8c98a4، 10px)
+- **الأدلة:** docs/proof/deep-link-visual-2026-12-12/axe-contrast-fleet.json
+- **NVDA:** قارئ شاشة Windows؛ لا يمكن تثبيته في هذه البيئة (أداة Windows). يُثبت على Windows host من قبل المستخدم.
+- **الحدود:** التدقيق شمل شاشة "الأسطول" فقط (أول شاشة). شاشات أخرى (استخدام/تصحيحات/AD/شهادات/...) لم تُدقَّق. finalClosure يبقى false.
+- **التالي:** darkening muted text tokens on aircraft card to meet 4.5:1 (اختياري، بطلب من المستخدم) + تدقيق بقية الشاشات.
