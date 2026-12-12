@@ -3794,3 +3794,18 @@ Result: npm run test:i18n passes (3977 wrapped strings, 0 failures).
 ## Browser / Windows / pixel checks — status
 No Chromium/Playwright installed in this environment and no target host available. Automated/static checks performed: build, lint:gate (exit 0, 116 errors / 176 warnings within baseline), check:a11y (OK), check:consistency (OK), check:tokens (OK), test:i18n (0 failures), flight-correction-ad integration (13 checks passed).
 Remaining blocked (require target host): visual pixel check at 390px, rendered-contrast, keyboard/screen-reader runtime, Windows native acceptance. Not recorded as pass.
+
+---
+
+## 2026-12-12 — فحص بصري (متصفح) للروابط العميقة والمرشحات
+
+- **البيئة:** Chrome عبر agent-browser على http://127.0.0.1:5173 (dev server موجود، تسجيل دخول mock seedy@sites.test). عرض 1280×800 و390×844.
+- **ما فُحص:**
+  - أزرار بطاقة الطائرة (رحلات / تصحيحات / AD) ظاهرة بالعربية والإنجليزية.
+  - رابط "رحلات" يفتح شاشة الاستخدام مع مرشح الطائرة = DEMO-001 (combobox "كل الطائرات"/"DEMO-001").
+  - رابط "تصحيحات" يفتح شاشة التصحيحات مع "تصفية حسب الطائرة" = DEMO-001، وقابل للتغيير/المسح (تم تغييره إلى "كل الطائرات" بنجاح).
+  - رابط "AD" يفتح شاشة التوجيهات مع "تركيز على طائرة" = DEMO-001، وقابل للتغيير/المسح (تم تغييره إلى "كل الطائرات" بنجاح).
+  - مسح المرشح عند تبديل التبويبات يدويًا: بعد الانتقال من AD إلى "الأسطول" ثم العودة عبر التبويب (ليس عبر زر الطائرة) صار "تركيز على طائرة" = "كل الطائرات".
+  - 390px: لا تجاوز أفقي (scrollWidth == innerWidth) في شاشات الأسطول/التصحيحات/AD؛ أزرار بطاقة الطائرة ظاهرة.
+- **الأدلة:** docs/proof/deep-link-visual-2026-12-12/ (aircraft-card-buttons.png, corrections-filtered.png, ad-filtered.png, aircraft-390.png).
+- **الحدود:** فحص لوحة المفاتيح/قارئ الشاشة/التباين المُصيَّر ما زال غير منفَّذ (فحوصات ثابتة فقط). قبول Windows/Docker وبيانات شركة حقيقية ما زال pending. finalClosure يبقى false.
