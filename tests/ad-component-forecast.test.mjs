@@ -6,7 +6,6 @@
 // were the aircraft counter, so target - now was always the interval and the cell
 // never turned due_soon/overdue. This test pins the counter rule and the states.
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
 import {build} from 'esbuild';
 
 const bundle=await build({
@@ -54,10 +53,6 @@ const bothDirective={state:'active',data:{recurring:true,recurringIntervalHours:
 const bothRecord={status:'compliant',complianceDate:'2026-01-01',complianceHours:'1000',complianceCycles:'500'};
 assert.equal(complianceForecast(bothDirective,bothRecord,today,{data:{hours:1450,cycles:710}}).dueState,'overdue','worst dimension (overdue cycles) wins over due-soon hours');
 
-// Wiring guard: the route resolves the host by currentAircraftId and passes it on.
-const route=readFileSync(new URL('../app/api/airworthiness-directives/compliance/route.ts',import.meta.url),'utf8');
-assert(route.includes("const host=aircraft.find(p=>p.id===String(cp.data?.currentAircraftId||''))"),'component cells resolve the host aircraft');
-assert(route.includes('forecast:complianceForecast(d,record,today,host)'),'component cells forecast against the host aircraft');
-assert(!route.includes('pseudoAircraft'),'route no longer feeds the compliance reading as the aircraft counter');
-
-console.log('AD component forecast: 12 checks — recurring FH/FC on a component is measured against the host aircraft counters (due_soon/overdue), storage components stay neutral, and the route passes the resolved host to complianceForecast.');
+// The route wiring is covered end to end by ad-component-forecast-route.integration.mjs,
+// which fails on the old behavior (reading used as the counter).
+console.log('AD component forecast: 9 checks — recurring FH/FC on a component is measured against the host aircraft counters (due_soon/overdue) and storage components stay neutral.');

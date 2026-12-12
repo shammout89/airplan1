@@ -36,11 +36,12 @@ assert.equal(crlf.complianceRequirements,'سطر أول\r\n\tسطر ثانٍ','C
 const compliance=normalizeCompliance({status:'in_progress',notes:'ملاحظة أولى\nملاحظة ثانية'},null,{id:'ad-1',data:{}},{id:'plane-1',data:{hours:100,cycles:100}});
 assert.equal(compliance.notes,'ملاحظة أولى\nملاحظة ثانية','compliance notes keep their line breaks');
 
-// Other control characters are still rejected (bell \x07, vertical tab \x0b, NUL, unit separator \x1f).
+// Other control characters are still rejected. The range is checked in one
+// textarea; one character in the other areas proves they use the same rule.
 for(const [label,value] of [['bell','سطر\x07آخر'],['vertical tab','سطر\x0bآخر'],['NUL','سطر\x00آخر'],['unit separator','سطر\x1fآخر']]){
  assert.throws(()=>normalizeDirective({...base,directiveNumber:'AD-ML-BAD',complianceRequirements:value},null),/متطلبات التنفيذ غير صالحة/,`${label} is rejected in complianceRequirements`);
- assert.throws(()=>normalizeDirective({...base,directiveNumber:'AD-ML-BAD',unsafeCondition:value},null),/وصف الحالة غير الآمنة غير صالح/,`${label} is rejected in unsafeCondition`);
- assert.throws(()=>normalizeCompliance({status:'in_progress',notes:value},null,{id:'ad-1',data:{}},{id:'plane-1',data:{}}),/الملاحظات طويلة جداً/,`${label} is rejected in notes`);
 }
+assert.throws(()=>normalizeDirective({...base,directiveNumber:'AD-ML-BAD',unsafeCondition:'سطر\x0bآخر'},null),/وصف الحالة غير الآمنة غير صالح/,'a control character is rejected in unsafeCondition');
+assert.throws(()=>normalizeCompliance({status:'in_progress',notes:'سطر\x0bآخر'},null,{id:'ad-1',data:{}},{id:'plane-1',data:{}}),/الملاحظات طويلة جداً/,'a control character is rejected in notes');
 
-console.log('AD multiline text: 17 checks — textarea fields keep \\n/\\r\\n/tab, and bell/vertical-tab/NUL/unit-separator are still rejected.');
+console.log('AD multiline text: 11 checks — textarea fields keep \\n/\\r\\n/tab, and control characters are still rejected.');

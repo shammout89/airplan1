@@ -105,7 +105,6 @@ try{
  const scopeValues=[...scopeSelect.querySelectorAll('option')].map(o=>o.value).filter(Boolean);
  assert.deepEqual(scopeValues,['aircraft','engine','component','all'],'applicabilityScope options equal the server values');
  assert.equal(scopeSelect.value,'aircraft','the add form defaults to aircraft, the documented server default');
- ok(!scopeValues.includes('aircraft_only')&&!scopeValues.includes('component_only')&&!scopeValues.includes('both'),'legacy mismatched scope values are gone');
  const categorySelect=getByLabelText(addDialog,'تصنيف التوجيه');
  assert.deepEqual([...categorySelect.querySelectorAll('option')].map(o=>o.value).filter(Boolean),['emergency','non_emergency'],'adCategory options equal the server values');
  const levelSelect=getByLabelText(addDialog,'مستوى الإلزام');
@@ -133,17 +132,14 @@ try{
  const saveButton=()=>[...addDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');
  const addPosts=()=>posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives').length;
  const postsBefore=addPosts();
- // The grace source gate: a unit without a source, or with a 2-character source,
- // must block the save (the server needs 3+ characters).
+ // The grace source gate: a 2-character source must block the save (the server
+ // needs 3+). This also covers the empty source, which fails the same check.
  const graceSourceInput=getByLabelText(addDialog,'مصدر فترة السماح');
- const attemptSave=async()=>{await act(async()=>{fireEvent.click(saveButton())});await new Promise(r=>setTimeout(r,50))};
- await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:''}})});
- await attemptSave();
- assert.equal(addPosts(),postsBefore,'no save without a grace source');
- assert.ok(addDialog.querySelector('.error'),'the grace gate shows an error');
  await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:'AB'}})});
- await attemptSave();
+ await act(async()=>{fireEvent.click(saveButton())});
+ await new Promise(r=>setTimeout(r,50));
  assert.equal(addPosts(),postsBefore,'no save with a 2-character grace source');
+ assert.ok(addDialog.querySelector('.error'),'the grace gate shows an error');
  await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:'AMC 20-2'}})});
  await act(async()=>{fireEvent.click(saveButton())});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives').length===postsBefore)throw Error('add save not captured')},'add save captured');

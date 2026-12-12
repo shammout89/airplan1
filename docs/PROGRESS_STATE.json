@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T21:45:00+00:00",
+  "updatedAt": "2026-12-12T23:45:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4238,6 +4238,33 @@
       "changes": "Simplified the component forecast wiring. lib/fleet-compliance.ts: componentComplianceForecast removed; it only resolved currentAircraftId and called complianceForecast, and the route already resolved the same host for applicability. app/api/airworthiness-directives/compliance/route.ts: resolve host once per component cell and use it for both complianceForecast and adComponentApplicability; one complianceRecord(row) builder now serves aircraft and component cells instead of two identical inline literals. tests/ad-component-forecast.test.mjs now targets complianceForecast directly and guards the new route wiring; tests/ad-component-forecast-route.integration.mjs adds a second aircraft (9999 FH) to prove the host is selected by currentAircraftId.",
       "limitations": "Route-level SQLite tests only, no browser. Windows/Docker/company-data acceptance pending; finalClosure remains false",
       "nextStep": "Sync data.state in the remaining workflow actions, then decide the legacy grace keys and continue the acceptance checks."
+    },
+    {
+      "date": "2026-12-12T22:30:00+00:00",
+      "command": "npm run test:docker && node tests/design-tokens.test.mjs",
+      "result": "exit 0",
+      "evidence": "selfhost/test.mjs ran all suites; last line: 313 production HTTP checks passed (Node process); design tokens 12 checks passed",
+      "changes": "Two stale gates blocked the run, both from earlier contrast commits and not from the AD work. scripts/design-tokens-baseline.json updated to the current palette (393 tokens, 391 distinct values, new value-set hash) because commits 0dbe158 and 32d5e61 made two token pairs share a value. tests/design-tokens.test.mjs now asserts cssTokens >= cssDistinct (every distinct colour is still a token, duplicates allowed) instead of strict equality.",
+      "limitations": "This run covers the production HTTP and SQLite paths only; no browser, Windows service or company-data acceptance. finalClosure remains false",
+      "nextStep": "Commit the design-token baseline and test adjustment, then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T23:15:00+00:00",
+      "command": "npm run dev (127.0.0.1:5173) + agent-browser session ad-53ebaeb481c4",
+      "result": "manual check complete; multiline save passed; component forecast correct in the API; component cells are not rendered by the screen",
+      "evidence": "Signed in as the local owner. Saved AD-TEST-ML from the modal with two-line values in complianceRequirements and unsafeCondition; GET /api/airworthiness-directives/compliance returned the values with \\n intact. Seeded a component record linked to DEMO-001 and a recurring 20 FH directive (AD-TEST-COMP); POST of a compliant component record (100 FH) returned 200 and the matrix API reported forecast.dueState=overdue, nextDueCounter.hours=120 while the aircraft has 121.5 FH. The matrix screen shows only aircraft columns: AirworthinessDirectives.tsx declares MatrixComponentCell but never renders row.components.",
+      "changes": "No source change. Local dev data added to .wrangler/state: directives AD-TEST-ML and AD-TEST-COMP, component record comp-ml-1 linked to DEMO-001, and one component compliance record. npm run dev was stopped and the browser closed after the check.",
+      "limitations": "Component forecast cannot be reviewed on screen; it exists only in the API response. Dev database only, no Windows/Docker/company data. finalClosure remains false",
+      "nextStep": "Decide whether the AD matrix should render component cells; until then the component forecast is API-only."
+    },
+    {
+      "date": "2026-12-12T23:45:00+00:00",
+      "command": "node tests/ad-multiline-text.test.mjs && node tests/ad-component-forecast.test.mjs && node tests/ad-directive-field-parity.integration.mjs",
+      "result": "exit 0",
+      "evidence": "multiline text 11 checks; component forecast 9 checks; field parity 4 UI checks plus server assertions",
+      "changes": "Test-only simplification after review (the four AD changes are committed in bcdac54 and 19272c7). Removed three duplicate assertions: the legacy scope-value check repeated the option deepEqual; the empty grace source exercised the same length<3 branch as the 2-character case; the control-character check repeated every char in all three fields, so one field covers the regex and one char in the other two proves the wiring. Removed the route source-string guard from the forecast unit test because ad-component-forecast-route.integration.mjs now proves the wiring with real data and fails on the old behavior.",
+      "limitations": "Test-only change; no product behavior changed and no browser check repeated. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Commit the test simplification with the progress files, then decide whether the AD matrix should render component cells."
     }
   ]
 }
