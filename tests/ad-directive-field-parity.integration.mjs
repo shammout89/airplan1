@@ -31,24 +31,21 @@ await build({
 const {AirworthinessDirectives,normalizeDirective}=await import('../.sites-runtime/ad-field-parity-test.mjs');
 
 // 1) Server contract: every value the form now offers is accepted and preserved.
-for(const scope of ['aircraft','engine','component','all']){
- const out=normalizeDirective({directiveNumber:'AD-PARITY-'+scope,directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكافؤ نطاق الانطباق '+scope,complianceMethod:'فحص تفصيلي وفق النشرة',sourceReference:'FAA AD 2026-1',authority:'FAA',applicabilityScope:scope},null);
- assert.equal(out.applicabilityScope,scope,`applicabilityScope ${scope} is accepted and kept`);
-}
-for(const category of ['emergency','non_emergency']){
- const out=normalizeDirective({directiveNumber:'AD-CAT-'+category,directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تصنيف التوجيه '+category,complianceMethod:'فحص تفصيلي وفق النشرة',sourceReference:'FAA AD 2026-2',authority:'FAA',adCategory:category},null);
- assert.equal(out.adCategory,category,`adCategory ${category} is accepted and kept`);
-}
-for(const level of ['mandatory','recommended']){
- const out=normalizeDirective({directiveNumber:'AD-LVL-'+level,directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار مستوى الإلزام '+level,complianceMethod:'فحص تفصيلي وفق النشرة',sourceReference:'FAA AD 2026-3',authority:'FAA',mandatoryLevel:level},null);
- assert.equal(out.mandatoryLevel,level,`mandatoryLevel ${level} is accepted and kept`);
-}
-const graceOut=normalizeDirective({directiveNumber:'AD-GRACE',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار فترة السماح بالوحدات الثلاث',complianceMethod:'فحص تفصيلي وفق النشرة',sourceReference:'FAA AD 2026-4',authority:'FAA',gracePeriod:[{value:10,unit:'days',source:'AMC 20-1'},{value:50,unit:'hours',source:'AMC 20-1'},{value:5,unit:'cycles',source:'AMC 20-1'}]},null);
-assert.equal(graceOut.gracePeriod.length,3,'gracePeriod array is accepted and kept');
-// Re-normalizing the stored record (the edit path) must not drop the scope.
-const round=normalizeDirective(graceOut,null);
-assert.equal(round.applicabilityScope,graceOut.applicabilityScope,'round-trip keeps applicabilityScope');
-assert.deepEqual(round.gracePeriod,graceOut.gracePeriod,'round-trip keeps gracePeriod');
+const norm=(extra)=>normalizeDirective({directiveNumber:'AD-PARITY',directiveType:'ad',issueDate:'2026-01-01',subject:'اختبار تكافؤ حقول التوجيه',complianceMethod:'فحص تفصيلي وفق النشرة',sourceReference:'FAA AD 2026-1',authority:'FAA',...extra},null);
+for(const scope of ['aircraft','engine','component','all'])assert.equal(norm({applicabilityScope:scope}).applicabilityScope,scope,`applicabilityScope ${scope} is accepted and kept`);
+for(const category of ['emergency','non_emergency'])assert.equal(norm({adCategory:category}).adCategory,category,`adCategory ${category} is accepted and kept`);
+for(const level of ['mandatory','recommended'])assert.equal(norm({mandatoryLevel:level}).mandatoryLevel,level,`mandatoryLevel ${level} is accepted and kept`);
+
+const gracePeriod=[{value:10,unit:'days',source:'AMC 20-1'},{value:50,unit:'hours',source:'AMC 20-1'},{value:5,unit:'cycles',source:'AMC 20-1'}];
+const stored=norm({applicabilityScope:'component',adCategory:'emergency',mandatoryLevel:'recommended',gracePeriod});
+assert.equal(stored.gracePeriod.length,3,'gracePeriod array is accepted and kept');
+// Re-normalizing the stored record (the edit path) must keep all four fields.
+const round=normalizeDirective(stored,null);
+for(const key of ['applicabilityScope','adCategory','mandatoryLevel'])assert.equal(round[key],stored[key],`round-trip keeps ${key}`);
+assert.deepEqual(round.gracePeriod,stored.gracePeriod,'round-trip keeps gracePeriod');
+// A stale client that still sends the old values cannot save silently.
+for(const legacy of ['aircraft_only','component_only','both'])assert.throws(()=>norm({applicabilityScope:legacy}),/نطاق الانطباق غير صالح/,`old scope value ${legacy} is refused`);
+assert.throws(()=>norm({mandatoryLevel:'optional'}),/مستوى الإلزام غير صالح/,'the removed optional level is refused');
 
 // 2) UI parity: drive the production modal and inspect the real save payload.
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/'});
@@ -133,8 +130,22 @@ try{
   fireEvent.change(getByLabelText(addDialog,'مصدر فترة السماح'),{target:{value:'AMC 20-2'}});
  });
  await act(async()=>{fireEvent.drop(addDialog.querySelector('.cert-file-upload'),{dataTransfer:{files:[new File(['%PDF-1.4 parity'],'ad-parity.pdf',{type:'application/pdf'})]}})});
- const postsBefore=posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives').length;
- await act(async()=>{fireEvent.click([...addDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary'))});
+ const saveButton=()=>[...addDialog.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');
+ const addPosts=()=>posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives').length;
+ const postsBefore=addPosts();
+ // The grace source gate: a unit without a source, or with a 2-character source,
+ // must block the save (the server needs 3+ characters).
+ const graceSourceInput=getByLabelText(addDialog,'مصدر فترة السماح');
+ const attemptSave=async()=>{await act(async()=>{fireEvent.click(saveButton())});await new Promise(r=>setTimeout(r,50))};
+ await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:''}})});
+ await attemptSave();
+ assert.equal(addPosts(),postsBefore,'no save without a grace source');
+ assert.ok(addDialog.querySelector('.error'),'the grace gate shows an error');
+ await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:'AB'}})});
+ await attemptSave();
+ assert.equal(addPosts(),postsBefore,'no save with a 2-character grace source');
+ await act(async()=>{fireEvent.change(graceSourceInput,{target:{value:'AMC 20-2'}})});
+ await act(async()=>{fireEvent.click(saveButton())});
  await waitFor(()=>{if(posts.filter(p=>p.method==='POST'&&p.path==='/api/airworthiness-directives').length===postsBefore)throw Error('add save not captured')},'add save captured');
  const addPayload=lastPayload();
  assert.equal(addPayload.data.applicabilityScope,'all','UI sends the server scope value');
