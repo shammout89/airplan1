@@ -3786,3 +3786,11 @@ Manual checklist for the target host:
 5. Switch tabs manually (Usage <-> Corrections). The filter resets to "all aircraft".
 6. Navigate via the main menu (navSection). The focus resets to null.
 7. Confirm no console errors and no layout overflow at 390px width.
+
+## i18n English coverage — deep-link strings (2026-12-12)
+Added phraseBySource entries in lib/i18n-phrases.ts for the new deep-link strings (رحلات, تصحيحات, تصفية حسب الطائرة, ممتثل جزئياً, الأجزاء المنجزة (مفصولة بفواصل), إصدارات المستندات المنشورة المرتبطة (دليل)).
+Result: npm run test:i18n passes (3977 wrapped strings, 0 failures).
+
+## Browser / Windows / pixel checks — status
+No Chromium/Playwright installed in this environment and no target host available. Automated/static checks performed: build, lint:gate (exit 0, 116 errors / 176 warnings within baseline), check:a11y (OK), check:consistency (OK), check:tokens (OK), test:i18n (0 failures), flight-correction-ad integration (13 checks passed).
+Remaining blocked (require target host): visual pixel check at 390px, rendered-contrast, keyboard/screen-reader runtime, Windows native acceptance. Not recorded as pass.

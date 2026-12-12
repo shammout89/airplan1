@@ -3724,4 +3724,10 @@ export const phraseBySource: Record<string,string> = {
   "الطراز خارج نطاق التوجيه": "Model outside directive scope",
   "MSN غير مسجل — تحقق من الانطباق يدوياً": "MSN not registered — verify applicability manually",
   "MSN {msn} خارج مجال {from}–{to}": "MSN {msn} outside range {from}–{to}",
+  "رحلات": "Flights",
+  "تصحيحات": "Corrections",
+  "تصفية حسب الطائرة": "Filter by aircraft",
+  "ممتثل جزئياً": "Partially complied",
+  "الأجزاء المنجزة (مفصولة بفواصل)": "Accomplished parts (comma-separated)",
+  "إصدارات المستندات المنشورة المرتبطة (دليل)": "Linked published document revisions (guide)",
 };
