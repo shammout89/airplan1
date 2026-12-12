@@ -4037,3 +4037,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة (أوامر نُفِّذت فعلًا):** `npx tsc --noEmit --noUnusedLocals` انتهى بقائمة فارغة؛ `npm run build` طبع «Build complete.»؛ `npm run test:docker` انتهى بـ«313 production HTTP checks passed (Node process)»؛ اختبارات التوجيهات الإلزامية 11 و9 و4 فحوص ناجحة؛ `npm run check:consistency` ناجح؛ `node scripts/lint-baseline.mjs` أعاد 116 خطأ و146 تحذيرًا مقابل أساس 3247/193. وفحص المتصفح على `http://127.0.0.1:8788`: ظهرت القائمة الجانبية والبحث السريع ولوحة القيادة.
 - **الحدود:** الشاشات التي تحتاج تسجيل دخول لم تُعرض بصريًا لأن الخادم المحلي يطلب جلسة، فالفحص البصري شمل الهيكل والقائمة ولوحة القيادة فقط. و`npx tsc --noEmit` بلا خيار الكود غير المستخدم ما زال يعيد نحو 15,295 خطأً قديمًا (انخفض من 15,349 ولم يُضف جديد). و42 ملفًا في `components/ui` لا يستوردها أحد وبقيت في مكانها لأنها مكتبة واجهات وليست كودًا مستبدلًا؛ تحتاج قرارك. ولا فحص Windows ولا صورة Docker ولا بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** قرارك بحذف ملفات `components/ui` غير المستخدمة، ثم فحص الشاشات بعد تسجيل الدخول.
+
+## 2026-12-12 — phase (أ): revert b1b7052 type changes, restore tsc --noEmit = 0
+
+- **الطلب:** «راجع الكود واذا وجدت اخطاء اصلحها ثم ارفع التحديث».
+- **ما نُفِّذ:** عكس commit `b1b7052` (any→unknown + إزالة imports غير مستخدمة) مع الحفاظ على التغييرات الوظيفية لل commits اللاحقة. حل 18 تعارضًا بأخذ نسخة HEAD (ours) ثم إعادة `:any` إلى الملفات المتعارضة. أُزيلت declarations غير مستخدمة (72+ import + 26 يدويًا) عبر prune-imports/prune3/fix_unused. tsc --noEmit = 0، tsc --noEmit --noUnusedLocals = 0، npm run build ناجح، AD tests ناجحة (ad-multiline-text 11، ad-component-forecast 9، ad-directive-field-parity 4).
+- **الأدلة:** commit `99642dc` pushed to main (227 files، +2183/-2181). `finalClosure` يبقى false.
+- **الحدود:** lint:gate يبقى red (3882/145 vs baseline 3247/193) — consequence متوقعة للعكس؛ phase (ب) ستُخفضه. 42 ملف components/ui غير مستخدمة لم تُلمس (بانتظار قرار المستخدم).
