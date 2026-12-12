@@ -18,7 +18,6 @@ import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,Assignment
 
 
 
-const states=(lang:unknown):unknown=>({overdue:tr(lang,"p8ee5c12c","مستحق / متجاوز"),soon:tr(lang,"pd101e4a1","قريب الاستحقاق"),ok:tr(lang,"p0a281cda","ضمن الحدود"),closed:tr(lang,"pd59687ba","مغلق"),withdrawn:tr(lang,"p55c4928e","مسحوب بخطة انتقال"),unknown:tr(lang,"pb2c702e7","غير محدد")});
 
 const stateOf=(lang:unknown):unknown=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),unknown:tr(lang,'tt.unknown','غير محدد')});
 
@@ -122,7 +121,6 @@ export default function TaskTable({
 
  function nextWorkflowAction(t:unknown):[string,string]|null{const lang=currentLang();
 
-  const d=status(t);
 
   if(['closed','withdrawn'].includes(t.data.status))return null;
 

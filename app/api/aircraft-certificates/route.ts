@@ -109,7 +109,7 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
  const db=env.DB!,b:unknown=await readWriteBody(req);
  if(!b.id)throw Error('معرف الشهادة مطلوب');
- const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+ const c=await domainContext(db,a.scope);
  const cert=c.items.find((r:unknown)=>r.id===b.id&&r.kind==='aircraft_certificate');
  if(!cert)throw new AccessError('الشهادة غير موجودة',404);
  // Delete the certificate record, its document_versions row and the stored object together;

@@ -1,6 +1,5 @@
 'use client';
 import dynamic from 'next/dynamic';
-const ProgramDefinitionPicker = dynamic(() => import('./components/ProgramDefinitionPicker'));
 const CompanySetup = dynamic(() => import('./components/CompanySetup'));
 const DataExport = dynamic(() => import('./components/DataExport'));
 import {currentRelease} from '../lib/release';
@@ -40,7 +39,6 @@ import {navigationIcons} from './shared-constants';
 import {useLanguage} from './components/LanguageProvider';
 import {navLabel,stateLabel,t,tr,currentLang,sectionLabel,settingsTitle,settingsDescription} from '../lib/i18n';
 import {mainNavigation,permittedSettings} from '../lib/settings-navigation';
-import {groupForTab,groupNavigation} from '../lib/navigation-groups';
 import {sectionForTab,sectionNavigation,visibleSectionTabs,defaultTabForSection,sectionSpec} from '../lib/sections-navigation';
 import { parseNavUrl, pushNavUrl } from '../lib/nav-url';
 import {invalidateCache} from './data-cache';
@@ -73,11 +71,9 @@ import { taskMode } from '../lib/task-approval';
 const Configuration = dynamic(() => import('./components/Configuration'));
 const TaskApprovalPolicy = dynamic(() => import('./components/TaskApprovalPolicy'));
 const Insights = dynamic(() => import('./components/Insights'));
-const CustomFields = dynamic(() => import('./components/CustomFields'));
 const Planning = dynamic(() => import('./components/Planning'));
 import {ApprovalAccessProvider} from './components/ApprovalAccess';
 import {roleLabel} from '../lib/i18n';
-import {due} from '../lib/due';
 // labels, navigationIcons, states are now imported from ./shared-constants (Recommendation 5.1)
 export default function Page(){const {lang,setLang}=useLanguage();const [exportContext,setExportContext]=useState<unknown>({view:'dashboard',page:1,query:'',status:'all',totalTasks:0,matchingTasks:0});const [paging,setPaging]=useState<unknown>(null),[page,setPage]=useState(1),[aircraftLocks,setAircraftLocks]=useState<unknown>({counters:[],baseline:[]});
  const [approvalDialog,setApprovalDialog]=useState<unknown>(null);
@@ -99,7 +95,6 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  async function loadDependencies(key:string){const jobs:unknown[]=[];if(['task','program','documents','execution'].includes(key))jobs.push(loadPrograms());if(['execution','corrections','documents'].includes(key))jobs.push(loadExecutions());if(['usage','corrections','documents'].includes(key))jobs.push(loadOperations());if(['forecast','packages','resources','components','documents','inventory'].includes(key))jobs.push(loadPlanning());if(key==='technical'){jobs.push((async()=>{const r=await apiFetch('/api/technical'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setTechnical(j)})())}if(key==='documents')jobs.push((async()=>{const [u,d]=await Promise.all([apiFetch('/api/units'),apiFetch('/api/defects')]);const uj:unknown=await u.json(),dj:unknown=await d.json();if(!u.ok||!d.ok)throw Error(uj.error||dj.error);setLinkedTargets([...uj.events,...dj.items].map((r:unknown)=>({type:r.kind,id:r.id,label:r.data.reference||r.data.title||r.code})))})(),(async()=>{const r=await apiFetch('/api/inventory'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setInventoryItems(j.items)})());if(['forecast','packages','documents','inventory','corrections','execution'].includes(key))jobs.push((async()=>{const r=await apiFetch('/api/data?view=selectors'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setSelectors(j.records)})());await Promise.all(jobs)}
  const [selectors,setSelectors]=useState<any[]>([]),[linkedTargets,setLinkedTargets]=useState<any[]>([]);
  const [assignments,setAssignments]=useState<any[]>([]),[searchOpen,setSearchOpen]=useState(false),[flightFocus,setFlightFocus]=useState<string|null>(null),[aircraftTabFocus,setAircraftTabFocus]=useState<string|null>(null),[onlyMyTasks,setOnlyMyTasks]=useState(false),[selectedTaskIds,setSelectedTaskIds]=useState<string[]>([]),[assignmentTarget,setAssignmentTarget]=useState<unknown>(null),[draftPackagePreset,setDraftPackagePreset]=useState<{aircraftId:string,taskIds:string[]}|null>(null);
- const [expandedGroups,setExpandedGroups]=useState<Record<string,boolean>>({daily:true,planning:true,engineering:false,execution:false,governance:false,other:false});
  async function refresh(quiet=false){if(!quiet)setLoading(true);try{const dataContext={view:tab,page,query:tab==='task'?query:'',status:tab==='task'?filter:'all'};const parameters=new URLSearchParams({view:'workspace',page:String(dataContext.page),q:dataContext.query,status:dataContext.status});const r=await apiFetch('/api/data?'+parameters),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setRows(j.records);setAssignments(j.assignments||[]);if(Array.isArray(j.accomplishments))setEntries(j.accomplishments);setPaging(j.paging);setExportContext({...dataContext,totalTasks:j.paging?.counts.tasks??0,matchingTasks:j.paging?.total??0});setAircraftLocks(j.aircraftLocks);setLogs(j.audit);setSession(j.session);setDataEpoch(j.session.recoveryEpoch);window.dispatchEvent(new Event('approval-access-refresh'));const settingsResponse=await apiFetch('/api/settings'),settingsData:unknown=await settingsResponse.json();if(!settingsResponse.ok)throw Error(settingsData.error);setSettings(settingsData.settings);await loadDependencies(tab);setError('')}catch(e:unknown){setError(e.message)}finally{setLoading(false)}}
  useEffect(()=>{const parsed=parseNavUrl();if(parsed.section==='settings'&&parsed.settingsSection){setTab('settings');setSection('settings');setSettingsSection(parsed.settingsSection);setSettingsTopic(parsed.settingsTopic??null)}else if(parsed.section&&parsed.section!=='dashboard'){setSection(parsed.section);setSettingsSection(null);setSettingsTopic(null);if(parsed.tab)setTab(parsed.tab);else{const hasSettings=!!permittedSettings(session).length,hasServices=!!(session?.isOwner&&session?.authProvider==='local');const first=defaultTabForSection(parsed.section,mainNavigation(session),hasSettings,hasServices);if(first)setTab(first)}}else{setTab('dashboard');setSection('dashboard')}refresh()},[]);
  // Recommendation 2: listen for browser back/forward (popstate) and restore nav state from URL.
@@ -147,7 +142,6 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  useEffect(()=>{useNavStore.getState().setQuery(query)},[query]);
  useEffect(()=>{useNavStore.getState().setFilter(filter)},[filter]);
  useEffect(()=>{useNavStore.getState().setOnlyMyTasks(onlyMyTasks)},[onlyMyTasks]);
- useEffect(()=>{const g=groupForTab(tab);setExpandedGroups(prev=>prev[g]?prev:{...prev,[g]:true})},[tab]);
  useEffect(()=>{const t=setTimeout(()=>{if(session)refresh(true)},250);return()=>clearTimeout(t)},[tab,page,query,filter,session?.userId]);
  async function fullTask(id:string){const r=await apiFetch('/api/data?view=record&id='+encodeURIComponent(id)),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setRows(old=>[...old.filter(r=>r.id!==id),j.record]);return j.record}
  async function showExecution(id:string){try{await fullTask(id);await Promise.all([loadPrograms(),loadExecutions(),loadOperations()]);setExecutionId(id)}catch(e:unknown){setToast(e.message)}}
@@ -162,7 +156,6 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  // subsequent operations treat this as an edit, and does NOT activate planning.
  async function saveDraftForUpload():Promise<string|undefined>{const lang=currentLang();if(modal?.kind!=='aircraft'||saving)return undefined;if(modal.id)return modal.id;setFormError('');setSaving(true);try{const r=await apiFetch('/api/data',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'aircraft',data:form,lang:currentLang()})});const j:unknown=await r.json();if(!r.ok)throw Error(j.error);invalidateCache('/api/data');if(j.id){setModal({...modal,id:j.id})}await refresh(true);return j.id||modal.id}catch(e:unknown){setFormError(e.message||t(lang,"p3e0e2674","تعذّر حفظ المسودة تلقائيًا. أعد المحاولة."));return undefined}finally{setSaving(false)}}
  async function workflow(t:unknown,action:string){setApprovalDialog({id:t.id,action})}
- const status=(t:unknown)=>due(t.data,aircraft.find(a=>a.id===t.data.aircraftId)?.data);
  const counts={overdue:paging?.counts.overdue||0,soon:paging?.counts.soon||0};
  const findAssignment=(targetType:'task'|'package',targetId:string)=>assignments.find((a:unknown)=>a.data?.targetType===targetType&&a.data?.targetId===targetId);
  const isAssignedToMe=(targetType:'task'|'package',targetId:string)=>{const a=findAssignment(targetType,targetId)?.data;return Boolean(a&&session?.userId&&(a.primaryUserId===session.userId||a.backupUserId===session.userId))};
@@ -212,7 +205,6 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  const visibleTasks=onlyMyTasks?tasks.filter(t=>isAssignedToMe('task',t.id)):tasks;
  const myTasksCount=tasks.filter(t=>isAssignedToMe('task',t.id)).length;
  const liveActions=buildActionInbox({session,aircraft,tasks,accomplishments:entries,planningItems:planning.items||[],assignments});
- const navGroups=groupNavigation(mainNavigation(session));
  const navSections=sectionNavigation(mainNavigation(session),!!permittedSettings(session).length,!!(session?.isOwner&&session?.authProvider==='local'));
  const currentSectionSpec=sectionSpec(section);
  const currentSectionTabs=currentSectionSpec&&!currentSectionSpec.standalone?visibleSectionTabs(section,mainNavigation(session),!!(session?.isOwner&&session?.authProvider==='local')):[];

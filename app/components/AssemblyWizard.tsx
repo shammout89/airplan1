@@ -46,7 +46,6 @@ export default function AssemblyWizard({
   if(selectedComponent.life?.status==='expired')return{label:t(lang,"pd91116dc","منتهي العمر"),color:COLORS.danger};
   if(selectedComponent.data.category==='LLP'&&selectedComponent.life?.limitsKnown){
    const leftH=selectedComponent.life.leftHours,leftC=selectedComponent.life.leftCycles;
-   const minLeft=Math.min(...[leftH,leftC].filter(v=>v!==null).map(v=>Number(v)));
    const limitH=Number(selectedComponent.data.limitHours)||Infinity,limitC=Number(selectedComponent.data.limitCycles)||Infinity;
    const pct=Math.min(...[leftH/limitH*100,leftC/limitC*100].filter(v=>Number.isFinite(v)));
    if(pct<=10)return{label:t(lang,"p75e8fa2b","LLP ⚠ {a}% متبقي",{a:String(pct.toFixed(0))}),color:COLORS.danger};

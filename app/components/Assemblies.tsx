@@ -4,7 +4,7 @@ import { t, currentLang } from '../../lib/i18n';
 import {useEffect,useState,useMemo} from 'react';
 import { Search, Download, ChevronDown, ChevronLeft, Plus } from 'lucide-react';
 import {apiFetch} from '../client-fetch';
-import OperationalForm,{OpField,WorkflowActions,EvidenceList} from './OperationalForm';
+import {WorkflowActions,EvidenceList} from './OperationalForm';
 import AssemblyWizard from './AssemblyWizard';
 import {planningStateLabels} from '../../lib/planning';
 import {csv} from '../../lib/flexibility';
@@ -29,7 +29,6 @@ export default function Assemblies({permissions,onChanged}:unknown){
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function request(body:unknown){setBusy(true);setError('');try{const r=await apiFetch('/api/assemblies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:unknown=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:unknown){setError(e.message);return null}finally{setBusy(false)}}
  function open(row?:unknown){setModal(row||{});setForm(row?.data||{operation:'attach',componentId:'',parentId:'',position:'',at:'',recordType:'movement',reference:'',afterCondition:'quarantine',location:'',notes:'',evidenceVersionIds:[]})}
- const fields=(lang:unknown):unknown=>([{key:'operation',label:t(lang,"p3b0975be","الإجراء"),type:'select',required:true,readOnly:!!modal?.id,options:[{value:'attach',label:t(lang,"pf427b876","تركيب داخل تجميعة")},{value:'detach',label:t(lang,"pf1c92c33","فك من تجميعة")}]},{key:'componentId',label:t(lang,"p236cec6f","المكوّن الفرعي PN / SN"),type:'select',required:true,readOnly:!!modal?.id,options:data.components.map((r:unknown)=>({value:r.id,label:r.code}))},{key:'parentId',label:t(lang,"p0baad304","التجميعة الأم"),type:'select',required:form.operation==='attach',show:form.operation==='attach',options:data.components.filter((r:unknown)=>r.id!==form.componentId).map((r:unknown)=>({value:r.id,label:r.code}))},{key:'position',label:t(lang,"pb0b05555","الموضع داخل التجميعة"),required:form.operation==='attach',show:form.operation==='attach'},{key:'at',label:t(lang,"p16a34fcb","وقت مرجع العدّادات UTC"),type:'datetime',required:true},{key:'recordType',label:t(lang,"pe99168a8","نوع سجل التكوين"),type:'select',required:true,options:[{value:'opening',label:t(lang,"p399dc41d","تكوين افتتاحي موثق")},{value:'movement',label:t(lang,"p10d7f1c8","حركة تركيب / فك")}]},{key:'reference',label:t(lang,"p3e2c706c","مرجع شهادة التكوين"),required:true,readOnly:!!modal?.id},{key:'afterCondition',label:t(lang,"p5cd94829","الحالة بعد الفك"),type:'select',show:form.operation==='detach',required:form.operation==='detach',options:[{value:'quarantine',label:t(lang,"pb40dd208","حجر")},{value:'serviceable',label:t(lang,"p3ce7ff24","صالح حسب الشهادة")},{value:'scrapped',label:t(lang,"pd76f6b15","مستبعد")}]},{key:'location',label:t(lang,"pd42ebfaf","الموقع بعد الفك"),show:form.operation==='detach',required:form.operation==='detach'},{key:'evidenceVersionIds',label:t(lang,"p40f03abb","شهادات وسجلات منشورة"),type:'multi',options:data.evidence.map((v:unknown)=>({value:v.id,label:v.file_name+' / '+v.revision}))},{key:'notes',label:t(lang,"p48065634","ملاحظات"),type:'textarea'}]);
 
  // Build tree structure: roots are components without assembly parent
  const tree=useMemo(()=>{

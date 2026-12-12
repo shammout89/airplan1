@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T13:13:54+00:00",
+  "updatedAt": "2026-12-12T13:46:20+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4274,6 +4274,16 @@
       "changes": "Merged the Dependabot minor-and-patch group (faa09bc) into main as 5930ab9: 30 package updates (next 16.4.6->16.5.1, vite 8.3.8->8.4.1, wrangler 4.162.0->4.171.1, vinext 1.4.5->1.4.8, @cloudflare/workers-types 5.20261115.1->5.20261205.1, @cloudflare/vite-plugin 1.69.1->1.72.1, lucide-react ^1.31.0->^1.88.0, recharts ^3.8.0->^3.11.3, react-hook-form ^7.85.0->^7.93.0, @types/react 19.2.14->19.3.3 and others) plus the matching package-lock.json. No source file changed.",
       "limitations": "npx tsc --noEmit reports 15,349 errors (mostly TS18046 unknown on minified legacy modules such as app/aircraft-catalog-store.ts and app/api/acceptance/route.ts). The same 15,349 errors appear on the pre-merge commit 2141bcf with the same node_modules, checked in a temporary worktree, so the dependency merge did not add them; the production build and all executed tests pass. This contradicts older records that called tsc clean; the cause is not identified. A workers-types pin back to 5.20261115.1 changed nothing and was reverted. No browser, Windows service, Docker image or real company data check was run in this step. finalClosure remains false",
       "nextStep": "Find the source of the pre-existing tsc errors, then decide whether the AD matrix should render component cells."
+    }
+,
+    {
+      "date": "2026-12-12T13:46:20+00:00",
+      "command": "npx tsc --noEmit --noUnusedLocals && npm run build && npm run test:docker && node tests/ad-multiline-text.test.mjs && node tests/ad-component-forecast.test.mjs && node tests/ad-directive-field-parity.integration.mjs && npm run check:consistency && node scripts/lint-baseline.mjs && npm start (browser check)",
+      "result": "0 unused locals or imports remain in the source tree; build exit 0; test:docker exit 0 (313 HTTP checks); AD checks 11/9/4 exit 0; check:consistency exit 0; ESLint 116 errors / 146 warnings (baseline 3247/193); the main page and the sidebar rendered in the browser and the data screens asked for a sign-in",
+      "evidence": "The list came from the TypeScript compiler itself (npx tsc --noEmit --noUnusedLocals, error codes TS6133/TS6192/TS6196/TS6198). It reported 30 unused locals/imports; each one was searched for other references before it was removed, and the list was re-run until it was empty. npm run build printed \"Build complete.\" npm run test:docker ended with \"313 production HTTP checks passed (Node process)\". Node tests: AD multiline 11 checks, component forecast 9 checks, field parity 4 checks. On http://127.0.0.1:8788 the shell, the sidebar and the quick search rendered, and the dashboard showed the sign-in notice, as expected without a session.",
+      "changes": "Removed dead code found by the compiler and confirmed by search: app/page.tsx (unused dynamic imports ProgramDefinitionPicker and CustomFields, dead status/navGroups declarations, and an expandedGroups state whose value was never read, plus its import of due and navigation-groups); AirworthinessDirectives.tsx (unused DocumentReferenceField import and the unused cellKey function); Assemblies.tsx (unused OperationalForm/OpField imports, unused fields helper); TaskFormWizard.tsx (unused states map, step2Valid); TaskTable.tsx (unused states map, unused d); Leasing.tsx (unused drag-over state and its one setter call); AssemblyWizard.tsx (unused minLeft); AircraftCatalogProvider.tsx and ArabicValidationMessages.tsx (unused useLanguage import and lang binding); API routes aircraft-certificates (dead domainLock in DELETE), aircraft-opening-balance (dead domainLock), attachments (dead lease variable), inventory (dead originalWrite), programs (dead unpack helper); lib backup-format.ts (dead recordIds, dead plane lookup), flexibility.ts (unused value binding, the sum(false) validation call is kept), forecast.ts (dead tr), future.ts (unused programToday import), scheduling.ts (dead col), technical.ts (dead targets). Deleted app/components/AcarsManager.tsx (427 lines) because no file in the repository imported it. 20 files changed, 12 insertions and 51 deletions, plus the deleted file.",
+      "limitations": "npx tsc --noEmit without the unused flag still reports about 15,295 pre-existing errors (mostly TS18046 unknown on minified legacy modules); this cleanup lowered it from 15,349 and added none. The signed-in screens were not viewed in the browser: the local server asks for a session, so the visual check covered the shell, the sidebar and the dashboard notice only. No Windows service, Docker image or real company data check was run. finalClosure remains false",
+      "nextStep": "Decide whether the 42 unreferenced files under components/ui (shadcn primitives) should also be deleted; they are unused but are a UI kit, so they were left in place."
     }
   ]
 }

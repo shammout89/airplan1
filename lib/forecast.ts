@@ -353,7 +353,6 @@ export function fleetForecast(
     if (!pid) continue;
     const plane = planesById.get(pid);
     if (!plane) continue;
-    const tr = trends.get(pid)!;
     const p = predictTaskWithTrend(t, plane, flightsByPlane.get(pid) || [], windowDays, today);
     if (p) preds.push(p);
   }

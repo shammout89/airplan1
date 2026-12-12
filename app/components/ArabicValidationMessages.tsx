@@ -1,5 +1,4 @@
 'use client';
-import {useLanguage} from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
 import {useEffect} from 'react';
 
@@ -48,7 +47,6 @@ function arabicMessage(field:Field):string|null{const lang=currentLang();
 }
 
 export default function ArabicValidationMessages(){
- const {lang}=useLanguage();
   useEffect(()=>{
     function onInvalid(event:Event){
       const target=event.target as unknown as Field|null;

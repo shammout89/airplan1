@@ -9,7 +9,6 @@ import CustomFields from './CustomFields';
 import {aircraftPlanningReady} from '../../lib/aircraft';
 import {describeLimit} from '../../lib/program';
 
-const states=(lang:unknown):unknown=>({open:t(lang,"p85e181e2","مفتوح"),closed:t(lang,"pa75eb986","مغلق — تسجيل تجريبي")});
 
 /**
  * TaskFormWizard (Recommendation 6): splits the long single-form task modal into 3 steps.
@@ -35,7 +34,6 @@ export default function TaskFormWizard({
  // Step 1 validation: must have an aircraft selected to proceed
  const step1Valid=!!form.aircraftId;
  // Step 2 validation: at least one limit or status
- const step2Valid=form.status==='open'||form.hours||form.cycles||form.date;
 
  const canProceed=step===1?step1Valid:step===2?true:true;
 

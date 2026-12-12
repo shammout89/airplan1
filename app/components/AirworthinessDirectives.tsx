@@ -10,7 +10,6 @@ import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCi
 
 import {apiFetch} from '../client-fetch';
 
-import DocumentReferenceField from './DocumentReferenceField';
 
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 
@@ -737,22 +736,6 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const shownAircraft=aircraftFilter==='all'?aircraftList:aircraftList.filter(p=>p.id===aircraftFilter);
 
 
-
- function cellKey(cell:MatrixAircraftCell){
-
-  const status=cell.compliance?.status||'';
-
-  const f=cell.forecast||{};
-
-  if(status==='overdue'||f.dueState==='overdue')return 'overdue';
-
-  if(status!=='overdue'&&f.dueState==='due_soon')return 'due_soon';
-
-  if(status)return status;
-
-  return 'pending';
-
- }
 
 
 

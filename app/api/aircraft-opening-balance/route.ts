@@ -17,7 +17,7 @@ import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} from '../../../lib/access';
 import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
-import {domainContext,domainLock} from '../../../lib/domain';
+import {domainContext} from '../../../lib/domain';
 import {
  validateOpeningBalanceFile,
  openingBalanceDocumentId,
@@ -82,7 +82,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const file=form.get('file');
  if(!(file instanceof File)||file.size===0)throw Error('اختر ملفًا غير فارغ');
  // Verify the aircraft exists and is in the user's scope.
- const lock=await domainLock(db,a.scope),ctx=await domainContext(db,a.scope);
+ const ctx=await domainContext(db,a.scope);
  const aircraft=ctx.records.find((r:unknown)=>r.id===aircraftId&&r.kind==='aircraft');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  await requireAircraftIdInScope(a,aircraftId);

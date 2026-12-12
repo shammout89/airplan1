@@ -29,7 +29,6 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const [leaseCategoryErrors,setLeaseCategoryErrors]=useState<Record<string,string>>({});
  const [settlementRows,setSettlementRows]=useState<SettlementUiRow[]>([]);
  const [leaseFiles,setLeaseFiles]=useState<File[]>([]);
- const [leaseDragOver,setLeaseDragOver]=useState(false);
  async function load(){
   const [control,statements,leasing,settings]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/control?kind=lease_settlement'),apiFetch('/api/leasing'),apiFetch('/api/settings')]);
   const loaded=await Promise.all([control.json(),statements.json(),leasing.json(),settings.json()]);
@@ -48,7 +47,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   catch(e:unknown){setError(e.message);return null}finally{setBusy(false)}
  }
  async function open(row?:unknown){
-  setError('');setMessage('');  setLeaseFiles([]);setLeaseFileCategories([]);setLeaseCategoryErrors({});setLeaseDragOver(false);
+  setError('');setMessage('');  setLeaseFiles([]);setLeaseFileCategories([]);setLeaseCategoryErrors({});
   const loaded:unknown=await load().catch(()=>null);
   if(!row){setForm(leaseFormDefaults(loaded?.aircraft?.[0]?.id||data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);

@@ -46,7 +46,6 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const lease: string | null = null;
   try {
     checkOrigin(req);
     const a = await access();
