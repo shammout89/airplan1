@@ -2,7 +2,7 @@
 
 import {useLanguage} from './LanguageProvider';
 
-import { t as tr, currentLang } from '../../lib/i18n';
+import { t as tr, currentLang , type Lang} from '../../lib/i18n';
 
 import {useState,useEffect,useRef,Fragment} from 'react';
 
@@ -19,7 +19,7 @@ import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,Assignment
 
 
 
-const stateOf=(lang:any):any=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),any:tr(lang,'tt.any','غير محدد')});
+const stateOf=(lang: Lang):any=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),any:tr(lang,'tt.any','غير محدد')});
 
 
 

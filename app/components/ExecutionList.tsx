@@ -2,7 +2,7 @@
 import {useState,useMemo} from 'react';
 import {Search} from 'lucide-react';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {executionStates} from './executionStates';
 
 /**
@@ -56,7 +56,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
   return aircraft.filter((a:any)=>ids.has(a.id));
  },[entries,taskMap,aircraft]);
 
- const summaryItems=(lang:any):any=>([
+ const summaryItems=(lang: Lang):any=>([
   {label:t(lang,'el.all','الكل'),value:'all',count:counts.total,color:'blue'},
   {label:t(lang,'el.draft','مسودة'),value:'draft',count:counts.draft||0,color:'amber'},
   {label:t(lang,'el.submitted','قيد المراجعة'),value:'submitted',count:counts.submitted||0,color:'amber'},

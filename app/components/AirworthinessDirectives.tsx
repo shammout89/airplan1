@@ -2,7 +2,7 @@
 
 import {useLanguage} from './LanguageProvider';
 
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 
@@ -420,13 +420,13 @@ const statusColors:Record<string,string>={compliant:COLORS.success,partially_com
 
 const dueColors:Record<string,string>={overdue:COLORS.danger,due_soon:COLORS.warning,ok:COLORS.success};
 
-const dueLabels=(lang:any):any=>({overdue:t(lang,"pb8556a0b","متجاوز الموعد"),due_soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p1abd0953","منتظم")});
+const dueLabels=(lang: Lang):any=>({overdue:t(lang,"pb8556a0b","متجاوز الموعد"),due_soon:t(lang,"pd101e4a1","قريب الاستحقاق"),ok:t(lang,"p1abd0953","منتظم")});
 
-const stateLabels=(lang:any):any=>({active:t(lang,"p939bb494","ساري"),superseded:t(lang,"p6a80034b","مُستبدل بإصدار أحدث"),cancelled:t(lang,"p2b927004","ملغى من الجهة المصدرة")});
+const stateLabels=(lang: Lang):any=>({active:t(lang,"p939bb494","ساري"),superseded:t(lang,"p6a80034b","مُستبدل بإصدار أحدث"),cancelled:t(lang,"p2b927004","ملغى من الجهة المصدرة")});
 
-const typeLabel=(lang:any,types:{id:string,label:string}[],id:string)=>{const row=types.find(ty=>ty.id===id);return row?t(lang,row.label):id};
+const typeLabel=(lang: Lang,types:{id:string,label:string}[],id:string)=>{const row=types.find(ty=>ty.id===id);return row?t(lang,row.label):id};
 
-const wfStateLabels=(lang:any):any=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
+const wfStateLabels=(lang: Lang):any=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
 
 const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
 
@@ -1557,7 +1557,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <td className="mono" title={nextDueCell?.basis||''}>{nextDueCell?(nextDueCell.nextDueDate||counterDueLabel(nextDueCell.nextDueCounter)):'—'}</td>
 
-  {row.aircraft.filter(cell=>shownAircraft.some(p=>p.id===cell.aircraft.id)).map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||COLORS.neutral;const due=cell.forecast?.dueState;const dueColor=due?dueColors[due]:null;const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;const scope=cell.scope||adEffectivity(row.directive,cell.aircraft);const inScope=scope.applicable;const tip=(lang:any):any=>([cell.compliance?.plannedDate?t(lang,"p03bd7999","مخطط: ")+cell.compliance.plannedDate:'',cell.compliance?.dueDate?t(lang,"pa2867c14","استحقاق: ")+cell.compliance.dueDate:'',due?dueLabels(lang)[due]+(cell.forecast?.basis?' — '+cell.forecast.basis:''):'',(cell.compliance?.notes||'').slice(0,120),!inScope?(scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''):'',scope.unverified?(scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''):'']).filter(Boolean).join('\n');return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
+  {row.aircraft.filter(cell=>shownAircraft.some(p=>p.id===cell.aircraft.id)).map(cell=>{const statusKey=cell.compliance?.status||'not_applicable';const Icon=statusIcons[statusKey]||MinusCircle;const color=statusColors[statusKey]||COLORS.neutral;const due=cell.forecast?.dueState;const dueColor=due?dueColors[due]:null;const aircraftName=cell.aircraft.data?.name||cell.aircraft.id;const scope=cell.scope||adEffectivity(row.directive,cell.aircraft);const inScope=scope.applicable;const tip=(lang: Lang):any=>([cell.compliance?.plannedDate?t(lang,"p03bd7999","مخطط: ")+cell.compliance.plannedDate:'',cell.compliance?.dueDate?t(lang,"pa2867c14","استحقاق: ")+cell.compliance.dueDate:'',due?dueLabels(lang)[due]+(cell.forecast?.basis?' — '+cell.forecast.basis:''):'',(cell.compliance?.notes||'').slice(0,120),!inScope?(scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''):'',scope.unverified?(scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''):'']).filter(Boolean).join('\n');return <td key={cell.aircraft.id} style={{textAlign:'center'}}>
 
    <div style={{display:'inline-flex',alignItems:'center',gap:4}} title={tip(lang)||undefined}>
 

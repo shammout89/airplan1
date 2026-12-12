@@ -1,14 +1,14 @@
 'use client';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import EffectivityEditor from './EffectivityEditor';
 import Registers from './Registers';
 import {useState} from 'react';
 import {apiFetch} from '../client-fetch';
-const kinds=(lang:any):[string,string][]=>([['technical_revision',t(lang,"p94e96154","المتطلبات وإصداراتها")],['applicability',t(lang,"pf85bb755","تقييمات الانطباق")],['technical_execution',t(lang,"p254e418b","التنفيذ والأدلة")]]);
-const states=(lang:any):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"pb9e290a2","معتمد"),superseded:t(lang,"p9e429751","سابق — محفوظ")});
-const decisions=(lang:any):any=>({pending:t(lang,"p931ad901","لم يُقيّم"),needs_review:t(lang,"p51b66c6c","تغير الأصل — أعد التقييم"),applicable:t(lang,"pf53694d8","منطبق"),not_applicable:t(lang,"p1001325d","غير منطبق")});
+const kinds=(lang: Lang):[string,string][]=>([['technical_revision',t(lang,"p94e96154","المتطلبات وإصداراتها")],['applicability',t(lang,"pf85bb755","تقييمات الانطباق")],['technical_execution',t(lang,"p254e418b","التنفيذ والأدلة")]]);
+const states=(lang: Lang):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"pb9e290a2","معتمد"),superseded:t(lang,"p9e429751","سابق — محفوظ")});
+const decisions=(lang: Lang):any=>({pending:t(lang,"p931ad901","لم يُقيّم"),needs_review:t(lang,"p51b66c6c","تغير الأصل — أعد التقييم"),applicable:t(lang,"pf53694d8","منطبق"),not_applicable:t(lang,"p1001325d","غير منطبق")});
 export default function Technical({data,permissions,onChanged,onTask}:{data:any,permissions:string[],onChanged:()=>Promise<void>,onTask:(id:string)=>void}){const {lang}=useLanguage();
  const [mode,setMode]=useState('matrix'),[form,setForm]=useState<any>({}),[editing,setEditing]=useState<any>(null),[details,setDetails]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval(),items=data.items||[],targets=data.targets||[],evidence=data.evidence||[],tasks=data.tasks||[],completions=data.completions||[];
  const defaults=(kind:string)=>kind==='technical_revision'?{type:'AD',number:'',issuer:'',title:'',revision:'',effectiveDate:'',sourceReference:'',complianceText:'',scope:{allAircraft:false,allComponents:false,aircraftIds:[],componentIds:[]},evidenceVersionIds:[]}:kind==='applicability'?{revisionId:'',targetType:'aircraft',targetId:'',decision:'applicable',basis:'',reference:'',taskIds:[],evidenceVersionIds:[]}:{assessmentId:'',method:'internal',performedDate:'',reference:'',notes:'',completionIds:[],evidenceVersionIds:[],replacesId:null};

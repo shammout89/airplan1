@@ -1,9 +1,9 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
-const empty=(lang:any):any=>({companyName:'',departmentName:t(lang,"p5255905f","دائرة تخطيط صيانة الطائرات"),reference:'',changeReason:t(lang,"pc62f2c25","تهيئة بيانات الشركة")});
+const empty=(lang: Lang):any=>({companyName:'',departmentName:t(lang,"p5255905f","دائرة تخطيط صيانة الطائرات"),reference:'',changeReason:t(lang,"pc62f2c25","تهيئة بيانات الشركة")});
 export default function CompanySetup({onChanged,onNavigate}:any){
  const {lang}=useLanguage();
  const [view,setView]=useState<any>(null),[form,setForm]=useState(empty),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');

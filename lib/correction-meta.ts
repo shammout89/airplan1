@@ -162,7 +162,7 @@ export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
         .filter((r: any) => r.id || r.label)
         .slice(0, 50)
     : [];
-  const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: any) => str(x)).filter(Boolean).slice(0, 50) : [];
+  const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: unknown) => str(x)).filter(Boolean).slice(0, 50) : [];
   return {
     effectiveAsOf: str(raw.effectiveAsOf),
     rootCause: str(raw.rootCause).slice(0, 2000),

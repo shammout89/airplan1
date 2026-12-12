@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {useEffect,useRef,useState} from 'react';
 import {Lock, Upload, Trash2, FileText, Eye, Loader2} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -151,7 +151,7 @@ export default function AircraftFields({data,onChange,previous,id,readOnlyCounte
   // without overriding an existing planning lock reason.
   const idLocked=profileLocked&&IDENTITY_LOCKED_KEYS.includes(key)&&!locked;
   const finalLocked=locked||idLocked;
-  const finalExtra=(lang:any):any=>({...extra,...(idLocked?{readOnly:true,'data-lock-reason':t(lang,"pab838d7c","حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل")}:{})});
+  const finalExtra=(lang: Lang):any=>({...extra,...(idLocked?{readOnly:true,'data-lock-reason':t(lang,"pab838d7c","حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل")}:{})});
   return <label key={key} style={{order:position(key)}} className={finalLocked?'aircraft-field-locked':''}>{mark(key,label)}{finalLocked&&lockBadge(locked||t(lang,"pab838d7c","حقل هوية مقفل بعد التحقق — استخدم طلب تصحيح للتعديل"))}{type==='date'?<AircraftDateInput aria-label={label} allowFuture={key==='nextAirworthinessReview'} notPast={key==='nextAirworthinessReview'} value={data[key]??''} onChange={value=>change(key,value)} {...finalExtra(lang)}/>:<input aria-required={requiredFields.has(key)||undefined} type={type} value={data[key]??''} onChange={e=>change(key,e.target.value)} maxLength={type==='text'?key==='counterSource'?500:150:undefined} min={type==='number'?0:undefined} step={type==='number'?(key.toLowerCase().includes('cycles')?1:'any'):undefined} {...finalExtra(lang)}/>}</label>;
  };
  function selectReference(type:ReferenceType,id:string){if(id.startsWith('__legacy__'))return;onChange(changeAircraftReference(data,type,catalog.find(r=>r.id===id&&r.data.type===type)))}

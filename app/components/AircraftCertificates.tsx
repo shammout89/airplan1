@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t as tr, currentLang } from '../../lib/i18n';
+import { t as tr, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,Upload,FileText,Trash2,Eye,AlertTriangle,Check,Clock,Pencil,RefreshCw} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
@@ -44,19 +44,19 @@ export function certDuplicateWarning(certs:any[],aircraftId:string,certificateTy
  return tr(lang,"pe715e4df","تنبيه: توجد شهادة أخرى من هذا النوع لهذه الطائرة ({a}). الحفظ سيستبدل بياناتها وملفها المرفق — حدّث التواريخ للتجديد أو ألغِ للاحتفاظ بالبيانات.",{a:String(detail)});
 }
 // Per-type guidance shown under the expiry field in the form.
-export const certTypeHints=(lang:any):any=>({
+export const certTypeHints=(lang: Lang):any=>({
  cofa:tr(lang,"pec75d285","شهادة الصلاحية تبقى سارية ما دامت الطائرة مطابقة للشروط؛ اترك تاريخ الانتهاء فارغًا إن لم تحدد جهة الإصدار مدة."),
  noise:tr(lang,"p706b63e5","شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء؛ اتركه فارغًا إن لم تحدد جهة الإصدار مدة."),
  other:tr(lang,"pf62a3eb1","إن كانت هذه الوثيقة تتطلب تجديدًا دوريًا، أدخل تاريخ الانتهاء ليعمل تنبيه الاستحقاق التلقائي."),
 });
 // Fallback hint for settings-managed custom types (custom_*) that do not require
 // an expiry date; renewable custom types get RENEWABLE_HINT via expiryRequiredTypes.
-const CUSTOM_TYPE_OPTIONAL_HINT=(lang:any)=>tr(lang,"pfc0c8ab7","نوع مخصص: تاريخ الانتهاء اختياري؛ أدخله إن كانت الوثيقة قابلة للتجديد ليعمل تنبيه الاستحقاق التلقائي.");
+const CUSTOM_TYPE_OPTIONAL_HINT=(lang: Lang)=>tr(lang,"pfc0c8ab7","نوع مخصص: تاريخ الانتهاء اختياري؛ أدخله إن كانت الوثيقة قابلة للتجديد ليعمل تنبيه الاستحقاق التلقائي.");
 // Mirrors CERTIFICATES_REQUIRING_EXPIRY in lib/fleet-compliance.ts — used only
 // when the API response predates the field.
 const EXPIRY_REQUIRED_FALLBACK=['cofr','insurance','radio_license'];
-const EXPIRY_REQUIRED_MESSAGE=(lang:any)=>tr(lang,"p859104c1","تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)");
-const RENEWABLE_HINT=(lang:any)=>tr(lang,"p6594dd00","وثيقة قابلة للتجديد: تاريخ الانتهاء إلزامي، وتنبيه الاستحقاق يظهر تلقائيًا قبل 30 يومًا من الانتهاء.");
+const EXPIRY_REQUIRED_MESSAGE=(lang: Lang)=>tr(lang,"p859104c1","تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)");
+const RENEWABLE_HINT=(lang: Lang)=>tr(lang,"p6594dd00","وثيقة قابلة للتجديد: تاريخ الانتهاء إلزامي، وتنبيه الاستحقاق يظهر تلقائيًا قبل 30 يومًا من الانتهاء.");
 export function certSummary(certs:any[],today:string):{total:number,valid:number,expiring_soon:number,expired:number,no_expiry:number}{
  const s={total:Array.isArray(certs)?certs.length:0,valid:0,expiring_soon:0,expired:0,no_expiry:0};
  for(const c of certs||[]){
@@ -142,7 +142,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  async function save(e:any){const lang=currentLang();
   e.preventDefault();setError('');
   if(modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate){setError(tr(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده"));return}
-  if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!/\d{4}-\d{2}-\d{2}/.test(modal.expiryDate||'')){setError(EXPIRY_REQUIRED_MESSAGE);return}
+  if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!/\d{4}-\d{2}-\d{2}/.test(modal.expiryDate||'')){setError(EXPIRY_REQUIRED_MESSAGE(lang));return}
   setBusy(true);
   try{
    const form=new FormData();

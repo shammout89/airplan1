@@ -1,13 +1,13 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {useEffect, useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {RefreshCw, Activity, AlertTriangle} from 'lucide-react';
 
 const num = (value: any, digits = 0) => value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits});
 const pct = (value: number, max: number) => max > 0 ? Math.max(2, Math.round(value / max * 100)) : 0;
-const directionLabels=(lang:any):any=>({deteriorating: t(lang,"pc8324380","صاعد"), improving: t(lang,"pff284f1b","هابط"), stable: t(lang,"p646ecd76","مستقر"), unknown: t(lang,"p0d3b0432","غير كافٍ")});
+const directionLabels=(lang: Lang):any=>({deteriorating: t(lang,"pc8324380","صاعد"), improving: t(lang,"pff284f1b","هابط"), stable: t(lang,"p646ecd76","مستقر"), unknown: t(lang,"p0d3b0432","غير كافٍ")});
 
 export default function FleetPlanning() {const {lang}=useLanguage();
   const [years, setYears] = useState(5);

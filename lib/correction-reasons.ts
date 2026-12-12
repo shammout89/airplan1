@@ -98,8 +98,8 @@ export function normalizeCorrectionKindList(raw: any, prior?: any): { items: Cor
     const entityType = ['aircraft', 'flight', 'task', 'component'].includes(it?.entityType) ? it.entityType : 'aircraft';
     const approvalLevel: ApprovalLevel = it?.approvalLevel === 'three_person' ? 'three_person' : 'two_person';
     const baseKind: CorrectionBaseKind = (CORRECTION_BASE_KINDS as readonly string[]).includes(it?.baseKind) ? it.baseKind : (entityType === 'flight' ? 'flight' : entityType === 'task' ? 'completion' : entityType === 'component' ? 'independent_counters' : 'counters');
-    const fields = Array.isArray(it?.fields) ? it.fields.map((x: any) => String(x).trim()).filter(Boolean).slice(0, 40) : [];
-    const reasonCodes = Array.isArray(it?.reasonCodes) ? it.reasonCodes.map((x: any) => String(x).trim()).filter(Boolean) : [];
+    const fields = Array.isArray(it?.fields) ? it.fields.map((x: unknown) => String(x).trim()).filter(Boolean).slice(0, 40) : [];
+    const reasonCodes = Array.isArray(it?.reasonCodes) ? it.reasonCodes.map((x: unknown) => String(x).trim()).filter(Boolean) : [];
     return {
       id: String(it?.id || 'kind-' + code),
       code,

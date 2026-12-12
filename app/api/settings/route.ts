@@ -65,9 +65,9 @@ export async function POST(req: Request) {
         await env.DB!.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)")
           .bind(incidentId, a.scope, 'alert_incident', code, 'open', JSON.stringify({ title: 'تم تحديث سياسة الاعتماد: ' + b.code, target: b.code, entity: 'approval_policy', targetId: saved.id, roles: ['admin'], severity: 'info', openedAt: now, lastSeenAt: now, cycle }), crypto.randomUUID(), a.email, now, now)
           .run();
-        const members = (await env.DB!.prepare("SELECT user_id,email FROM members WHERE workspace_id=? AND state='active'").bind(a.scope).all()).results as any[];
+        const members = (await env.DB!.prepare("SELECT user_id,email FROM members WHERE workspace_id=? AND state='active'").bind(a.scope).all()).results as {user_id: string; email: string}[];
         for (const uid of data.approvers) {
-          const m = members.find((x: any) => x.user_id === uid);
+          const m = members.find((x) => x.user_id === uid);
           if (!m || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)) continue;
           const jobCode = 'approval-job:' + saved.id + ':' + uid;
           await env.DB!.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)")

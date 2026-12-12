@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useId,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes,taskMode,taskReviewLabel} from '../../lib/task-approval';
@@ -10,9 +10,9 @@ import TaskLifecycleBar from './TaskLifecycleBar';
 
 type ApprovalTab = 'decision' | 'changes' | 'evidence' | 'log';
 
-const eventLabels=(lang:any):any=>({prepared:t(lang,"p336b84a8","إعداد / تعديل"),submit:t(lang,"p90cf87a4","إرسال"),review:t(lang,"p8f07ae73","مراجعة فنية مستقلة"),approve:t(lang,"pf8ad8d23","اعتماد"),return:t(lang,"p3d050c54","إعادة للمسودة")});
+const eventLabels=(lang: Lang):any=>({prepared:t(lang,"p336b84a8","إعداد / تعديل"),submit:t(lang,"p90cf87a4","إرسال"),review:t(lang,"p8f07ae73","مراجعة فنية مستقلة"),approve:t(lang,"pf8ad8d23","اعتماد"),return:t(lang,"p3d050c54","إعادة للمسودة")});
 
-const fieldLabels=(lang:any):any=>({name:t(lang,"pac52ea8a","اسم المهمة (فني)"),administrativeNote:t(lang,"pdd74cf9e","الملاحظة الإدارية"),aircraftId:t(lang,"pbd1c8c01","الطائرة"),reference:t(lang,"p848712fe","المرجع"),hours:t(lang,"p508d1244","حد FH"),cycles:t(lang,"p0f0e1679","حد FC"),date:t(lang,"pa9ff9f62","حد التاريخ"),custom:t(lang,"pb89294d4","الحقول المخصصة"),status:t(lang,"pd6370401","الحالة"),programSnapshot:t(lang,"p084af1bc","مرجع البرنامج")});
+const fieldLabels=(lang: Lang):any=>({name:t(lang,"pac52ea8a","اسم المهمة (فني)"),administrativeNote:t(lang,"pdd74cf9e","الملاحظة الإدارية"),aircraftId:t(lang,"pbd1c8c01","الطائرة"),reference:t(lang,"p848712fe","المرجع"),hours:t(lang,"p508d1244","حد FH"),cycles:t(lang,"p0f0e1679","حد FC"),date:t(lang,"pa9ff9f62","حد التاريخ"),custom:t(lang,"pb89294d4","الحقول المخصصة"),status:t(lang,"pd6370401","الحالة"),programSnapshot:t(lang,"p084af1bc","مرجع البرنامج")});
 
 export default function TaskApprovalDialog({id,initialAction='',session,accomplishment=null,onChanged,onClose}:any){
  const {lang}=useLanguage();

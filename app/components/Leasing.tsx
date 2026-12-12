@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
@@ -14,7 +14,7 @@ import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 const basisLabel=(b:string)=>leaseReserveBases[b]||b;
 const badgeFor=(state:string)=>state==='approved'?'ok':state==='draft'?'unknown':state==='submitted'||state==='reviewed'?'soon':'unknown';
-const conditionOrder=(lang:any,code:string)=>leaseReturnConditions.findIndex(c=>c.code===code);
+const conditionOrder=(lang: Lang,code:string)=>leaseReturnConditions.findIndex(c=>c.code===code);
 type SettlementUiRow={id:string;state?:string;etag?:string;data:{contractId:string;periodIndex:number|string;claimed?:number|string;credited?:number|string;statementReference?:string;statementDate?:string;evidenceVersionIds?:string[];note?:string}};
 type SettlementPeriodUi={index:number;label:string;from:string;to:string;dueDate:string;state:string;elapsed:boolean;accrued:number;accrual:{hours:number;cycles:number;months:number};settlement?:{id?:string;statementReference?:string;statementDate?:string;claimed?:number;credited?:number;variance?:number;outstanding?:number;claimState:string;creditState:string}|null};
 type SettlementSummaryUi={overdue?:number;periods?:number;recorded?:number;pending?:number;outstanding?:number;disputed?:number;nextDue?:{aircraft?:string;dueDate?:string}|null};

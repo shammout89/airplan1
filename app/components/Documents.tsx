@@ -1,10 +1,10 @@
 'use client';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
-const stateNames=(lang:any):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"p9232f42c","منشور")});
+const stateNames=(lang: Lang):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"p9232f42c","منشور")});
 export default function Documents({permissions,targets,onChanged}:{permissions:string[],targets:any[],onChanged:()=>Promise<void>}){const {lang}=useLanguage();const [data,setData]=useState<any>({documents:[],versions:[]}),[selected,setSelected]=useState<any>(null),[form,setForm]=useState<any>({code:'',title:'',revision:'',linkType:'',linkId:''}),[file,setFile]=useState<File|null>(null),[busy,setBusy]=useState(false),[message,setMessage]=useState('');const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
  async function load(){const r=await apiFetch('/api/documents'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}useEffect(()=>{load().catch(e=>setMessage(e.message))},[]);
  async function run(body:any){const lang=currentLang();setBusy(true);try{const r=await apiFetch('/api/documents',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);setMessage(t(lang,"p6c452fbb","حُفظ الإجراء"));await load();await onChanged()}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}

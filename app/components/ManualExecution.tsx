@@ -7,9 +7,9 @@ import {computeTaskWorkflowGuide} from '../../lib/task-workflow-guide';
 import TaskLifecycleBar from './TaskLifecycleBar';
 import {useLanguage} from './LanguageProvider';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 
-const labels=(lang:any):Record<string,string>=>({draft:t(lang,'me.draft','مسودة'),submitted:t(lang,'me.submitted','للمراجعة'),reviewed:t(lang,'me.reviewed','للاعتماد'),approved:t(lang,'me.approved','معتمد')});
+const labels=(lang: Lang):Record<string,string>=>({draft:t(lang,'me.draft','مسودة'),submitted:t(lang,'me.submitted','للمراجعة'),reviewed:t(lang,'me.reviewed','للاعتماد'),approved:t(lang,'me.approved','معتمد')});
 export default function ManualExecution({task,aircraft,entries,permissions,session,onChanged,onClose}:any){
  const {lang}=useLanguage();
  const entry=entries.find((e:any)=>e.task_id===task.id),can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();

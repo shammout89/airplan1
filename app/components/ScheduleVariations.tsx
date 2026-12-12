@@ -2,8 +2,8 @@
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
-const states=(lang:any):any=>({draft:t(lang,'sv.draft','مسودة'),submitted:t(lang,'sv.submitted','للمراجعة'),reviewed:t(lang,'sv.reviewed','للاعتماد'),approved:t(lang,'sv.approved','معتمد للمرة المحددة'),cancelled:t(lang,'sv.cancelled','ملغى')});
+import { t, currentLang , type Lang} from '../../lib/i18n';
+const states=(lang: Lang):any=>({draft:t(lang,'sv.draft','مسودة'),submitted:t(lang,'sv.submitted','للمراجعة'),reviewed:t(lang,'sv.reviewed','للاعتماد'),approved:t(lang,'sv.approved','معتمد للمرة المحددة'),cancelled:t(lang,'sv.cancelled','ملغى')});
 const limit=(v:any)=>`${v.hours===''?'—':v.hours} FH · ${v.cycles===''?'—':v.cycles} FC · ${v.date||'—'}`;
 export default function ScheduleVariations({task,entry,permissions,onChanged}:{task:any,entry:any,permissions:string[],onChanged:()=>Promise<void>}){
  const {lang}=useLanguage();

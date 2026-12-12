@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {referencePermissionLabels} from '../../lib/aircraft-reference-types';
 import {describeAircraftScope} from '../../lib/aircraft-scope';
 import {useEffect,useState} from 'react';import {apiFetch} from '../client-fetch';
@@ -8,7 +8,7 @@ import OperationalForm,{OpField,WorkflowActions,EvidenceList,getAt} from './Oper
 import WorkCardEditor from './WorkCardEditor';
 import {permissionCeiling} from '../../lib/permissions';
 import {controlLabels,controlEditPermissions} from '../../lib/control-types';
-const states=(lang:any):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"p9a4c915c","للمراجعة"),reviewed:t(lang,"paee45384","للاعتماد"),approved:t(lang,"pf8bb1a85","معتمد داخليًا"),superseded:t(lang,"p108b370d","سابق محفوظ"),active:t(lang,"p41b05461","نشط")});
+const states=(lang: Lang):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"p9a4c915c","للمراجعة"),reviewed:t(lang,"paee45384","للاعتماد"),approved:t(lang,"pf8bb1a85","معتمد داخليًا"),superseded:t(lang,"p108b370d","سابق محفوظ"),active:t(lang,"p41b05461","نشط")});
 export default function Registers({permissions,onChanged,kinds,title}:any){
  const {lang}=useLanguage();
  const [kind,setKind]=useState(kinds[0]),[data,setData]=useState<any>({items:[],aircraft:[],components:[],tasks:[],registers:[],members:[],resources:[],evidence:[],total:0}),[offset,setOffset]=useState(0),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);

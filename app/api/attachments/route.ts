@@ -76,11 +76,11 @@ export async function POST(req: Request) {
     if (!kind || !recordId) throw new AccessError('kind و recordId مطلوبان', 400);
     requirePermission(a, kind === 'field' ? 'configure' : kind === 'aircraft' ? 'edit_aircraft' : 'edit_task');
     const rec = await loadRecord(env.DB!, a.scope, kind, recordId);
-    const attachments: any[] = Array.isArray(rec.data?.attachments) ? [...rec.data.attachments] : [];
+    const attachments: {versionId?: string; categoryId?: string; [k: string]: unknown}[] = Array.isArray(rec.data?.attachments) ? [...rec.data.attachments] : [];
 
     if (action === 'remove') {
       if (!versionId) throw new AccessError('versionId مطلوب', 400);
-      const next = attachments.filter((x: any) => x.versionId !== versionId);
+      const next = attachments.filter((x) => x.versionId !== versionId);
       rec.data.attachments = next;
       const now = new Date().toISOString();
       await env.DB!.prepare('UPDATE records SET data=?, updated=? WHERE id=? AND owner=? AND kind=?').bind(JSON.stringify(rec.data), now, recordId, a.scope, kind).run();
@@ -120,7 +120,7 @@ export async function POST(req: Request) {
     }
 
     // cardinality 1: replace existing attachment with same categoryId
-    const filtered = categoryId ? attachments.filter((x: any) => x.categoryId !== categoryId) : attachments;
+    const filtered = categoryId ? attachments.filter((x) => x.categoryId !== categoryId) : attachments;
     const att: any = { versionId, name, size: file.size, type: contentType, digest, uploadedAt: now };
     if (category) { att.categoryId = category.id; att.categoryName = category.label; }
     else if (categoryId) { att.categoryId = categoryId; }

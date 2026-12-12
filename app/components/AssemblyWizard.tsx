@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {useState,useMemo} from 'react';
 import {X, ChevronLeft, ChevronRight, Check, AlertTriangle} from 'lucide-react';
 import DocumentReferenceField from './DocumentReferenceField';
@@ -76,7 +76,7 @@ export default function AssemblyWizard({
  const next=()=>{if(step<total&&((step===1&&step1Valid)||(step===2&&step2Valid)))setStep(step+1)};
  const prev=()=>{if(step>1)setStep(step-1)};
 
- const stepLabels=(lang:any):any=>([t(lang,"pc1e06592","العملية والمكوّن"),t(lang,"p97e4b19c","الهدف والموضع"),t(lang,"p82bdc655","المرجع والتأكيد")]);
+ const stepLabels=(lang: Lang):any=>([t(lang,"pc1e06592","العملية والمكوّن"),t(lang,"p97e4b19c","الهدف والموضع"),t(lang,"p82bdc655","المرجع والتأكيد")]);
 
  return <div className="overlay"><section className="modal assembly-wizard" role="dialog" aria-modal="true" aria-label={t(lang,"p8d7e3775","تكوين تجميعة")}>
   <div className="sectionhead"><h2>{isEdit?t(lang,"pb4f76c3a","تعديل"):t(lang,"p4394417c","تكوين")}  {t(lang,"pf9d06b19","تجميعة")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>

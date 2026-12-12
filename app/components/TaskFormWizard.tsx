@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {useState} from 'react';
 import {ChevronLeft,ChevronRight,Check,Lock} from 'lucide-react';
 import AircraftDateInput from './AircraftDateInput';
@@ -41,7 +41,7 @@ export default function TaskFormWizard({
   {/* Progress indicator */}
   <div className="wizard-progress" role="tablist" aria-label={t(lang,"pc1848d60","خطوات النموذج")}>
    {[1,2,3].map(n=>{
-    const labels=(lang:any):any=>([t(lang,"pa4c4fed3","الهوية"),t(lang,"p64c11d68","الحدود"),t(lang,"pb2959a33","التفاصيل")]);
+    const labels=(lang: Lang):any=>([t(lang,"pa4c4fed3","الهوية"),t(lang,"p64c11d68","الحدود"),t(lang,"pb2959a33","التفاصيل")]);
     const done=n<step;
     const active=n===step;
     return <button key={n} type="button" role="tab" aria-selected={active} className={'wizard-step-dot'+(active?' active':'')+(done?' done':'')} onClick={()=>{if(n<step)setStep(n)}}>

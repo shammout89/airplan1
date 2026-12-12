@@ -1,10 +1,10 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
-const states=(lang:any):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"pb9e290a2","معتمد"),fulfilled:t(lang,"p5008ab88","تم الصرف"),cancelled:t(lang,"p91b1e145","ملغي"),active:t(lang,"p6f637966","فعال")});
+const states=(lang: Lang):any=>({draft:t(lang,"pb41c2947","مسودة"),submitted:t(lang,"pbc76c9c6","بانتظار المراجعة"),reviewed:t(lang,"p0886aefc","بانتظار الاعتماد"),approved:t(lang,"pb9e290a2","معتمد"),fulfilled:t(lang,"p5008ab88","تم الصرف"),cancelled:t(lang,"p91b1e145","ملغي"),active:t(lang,"p6f637966","فعال")});
 export default function Inventory({permissions,targets,onChanged}:{permissions:string[],targets:any[],onChanged:()=>Promise<void>}){const {lang}=useLanguage();const [data,setData]=useState<any[]>([]),[kind,setKind]=useState('stock'),[form,setForm]=useState<any>({}),[code,setCode]=useState(''),[editing,setEditing]=useState<any>(null),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const stock=data.filter(x=>x.kind==='stock'),can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
  async function load(){const r=await apiFetch('/api/inventory'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j.items)}useEffect(()=>{load().catch(e=>setMessage(e.message))},[]);
  async function run(body:any){const lang=currentLang();setBusy(true);try{const r=await apiFetch('/api/inventory',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);setMessage(t(lang,"p6c452fbb","حُفظ الإجراء"));setEditing(null);setForm({});setCode('');await load();await onChanged()}catch(e:any){setMessage(e.message)}finally{setBusy(false)}}

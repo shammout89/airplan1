@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang } from '../../lib/i18n';
+import { t, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect, useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, RefreshCw, ShieldCheck, ShieldAlert, Wifi, WifiOff, Trash2, Send} from 'lucide-react';
@@ -8,7 +8,7 @@ import {fieldReportStates, fieldReportTypes, damageTypes, signingPayload} from '
 import {listOutbox, putOutbox, deleteOutbox, readDeviceState, writeDeviceState, clearDeviceState} from './field-store';
 import DamageFormFields, {damagePayloadFromDraft, newDamageDraft} from './DamageFormFields';
 
-const outboxLabels=(lang:any):any=>({queued: t(lang,"p801e974c","بانتظار الإرسال"), failed: t(lang,"pee5aea07","فشل الإرسال"), conflict: t(lang,"p2663019e","تعارض — يلزم مراجعة"), synced: t(lang,"p9467ef06","تم الاستلام")});
+const outboxLabels=(lang: Lang):any=>({queued: t(lang,"p801e974c","بانتظار الإرسال"), failed: t(lang,"pee5aea07","فشل الإرسال"), conflict: t(lang,"p2663019e","تعارض — يلزم مراجعة"), synced: t(lang,"p9467ef06","تم الاستلام")});
 const statusBadge = (state: string) => (state === 'synced' || state === 'received' ? 'ok' : state === 'conflict' ? 'soon' : state === 'failed' ? 'overdue' : 'unknown');
 
 export default function FieldReport({permissions, onChanged, onConvert}: {permissions: string[]; onChanged?: () => Promise<void>; onConvert?: (report: any) => void}) {const {lang}=useLanguage();
