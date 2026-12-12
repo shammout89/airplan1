@@ -3902,3 +3902,82 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **فجوة مكتشفة (لم تُصلَح):** دليل التصميم يذكر `gracePeriodDays/gracePeriodBasis` كحقول قديمة مدعومة، لكن لا الخادم ولا الواجهة يقرآنها. لا يكتب هذا الإصدار سجلات بها، لكن إن وُجدت في بيانات سابقة فسيفقدها التعديل. القرار: دعم القراءة أو حذف الادعاء من الدليل.
 - **بديل مقترح:** `gracePeriod` مصفوفة بقيد «عنصر واحد لكل وحدة» ثم تحقق من التكرار. البديل الأبسط: كائن `grace:{days?,hours?,cycles?}` يحمل كل بُعد قيمته ومصدره، فيسقط فحص التكرار ويسهل القراءة. لا يُنفَّذ الآن لأنه يغيّر شكل السجل.
 - **الحدود:** فحص DOM للعقد فقط، دون فحص بصري. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — تدقيق اختبارات تكافؤ الحقول والنص متعدد الأسطر
+
+- **مراجعة جديدة للاختبارين:** فحص `tests/ad-directive-field-parity.integration.mjs` و`tests/ad-multiline-text.test.mjs` مقابل العيوب التي يفترض أن يحرساها.
+- **ثقب في اختبار النطاق:** فحص «بقاء النطاق بعد إعادة التسوية» كان يقارن `undefined` بـ`undefined`، لأن سجل الاختبار لم يحمل `applicabilityScope`؛ فينجح حتى لو أُسقط النطاق. صار السجل يحمل الحقول الأربعة كلها، ويُفحص كل مفتاح بعد إعادة التسوية.
+- **تغطية الرفض:** أُضيف فحص أن الخادم يرفض قيم الواجهة القديمة `aircraft_only/component_only/both`، ومستوى `optional` المحذوف — أي أن عميلاً قديماً لا يستطيع الحفظ بصمت.
+- **بوابة فترة السماح:** الاختبار كان يتأكد فقط من وجود الحقول، لا من عمل البوابة. أُضيف فحصان: وحدة بلا مصدر لا تُرسل (لا POST)، ومصدر بحرفين لا يُرسل؛ ثم الحفظ بمصدر صالح يمر.
+- **تغطية المحارف:** أُضيف `\x1f` (الحد الأعلى في `CONTROL_CHARS`) إلى حالات الرفض، وصُحح عدّ الفحوص المطبوع من 10 إلى 17.
+- **تبسيط:** سجلات الخادم في اختبار التكافؤ تستخدم دالة `norm()` واحدة بدل تكرار كائن كامل لكل قيمة.
+- **التحقق:** الاختباران exit 0 (17 و5 فحوص)؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run test:i18n` 3986 عبارة 0 فشل؛ `npm run build` Build complete.
+- **الحدود:** فحص DOM/وحدات فقط، دون متصفح. حقول فترة السماح القديمة ما زالت غير مقروءة. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — إثبات مسار استحقاق المكوّن التكراري على المسار الحقيقي
+
+- **الحالة:** الإصلاح (استخدام عدادات الطائرة المضيفة بدل آخر قراءة) كان منفذاً في `43863fc`، لكن الاختبار الوحيد للمسار كان فحصاً نصياً على المصدر، لا يثبت النتيجة.
+- **الاختبار الجديد:** `tests/ad-component-forecast-route.integration.mjs` يبني مساحة SQLite حقيقية (طائرة، مكوّن مثبّت عليها، توجيه تكراري 500 FH، سجل امتثال بآخر قراءة 1000 FH) ويستدعي `GET /api/airworthiness-directives/compliance`:
+  - عدادات المضيف 1450 FH → `due_soon` (المتبقي 50 FH)، والهدف 1500 FH.
+  - بعد رفع عدادات المضيف إلى 1520 FH → `overdue`.
+  - بعد خفضها إلى 1200 FH → `ok`.
+  أي أن الحالة تتبع عدادات المضيف لا آخر قراءة.
+- **اختبار قديم يفشل على العيب:** لو مرّر المسار آخر قراءة كعداد (1000)، لكان المتبقي 500 وكانت الحالة `ok`؛ فحص `due_soon` يفشل.
+- **تبسيط:** في `lib/fleet-compliance.ts` كان `readCounter` و`readAircraft` دالتين متطابقتين؛ دُمجتا في `counter()` دون تغيير سلوك.
+- **التحقق:** اختبار المسار 4 فحوص exit 0؛ اختبار الوحدة 12 فحصاً؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `tests/ad-compliance-post.integration.mjs` 30 فحصاً؛ `npm run test:i18n` 3986/0؛ `npm run build` Build complete.
+- **الحدود:** اختبار مسار على SQLite فقط، دون متصفح. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — إثبات رفض apply عند نقص أي دليل امتثال
+
+- **الحالة:** بوابة `apply` كانت موجودة: `runComplianceWorkflow` يستدعي `normalizeCompliance` بحالة `compliant`، وهي ترفض غياب التاريخ أو المرجع (`lib/fleet-compliance.ts` سطرا 284 و286). لكن الاختبارين كانا يحذفان الحقلين معاً فقط.
+- **الفجوة:** لو انكسر أحد الشرطين وحده (تاريخ بلا مرجع أو مرجع بلا تاريخ) لما كشفها الاختبار.
+- **الإصلاح:** في `tests/ad-compliance-post.integration.mjs` و`tests/component-compliance.integration.mjs` أُضيفت لكل مسار ثلاث حالات: بلا دليل، مرجع بلا تاريخ، تاريخ بلا مرجع. كل حالة تتوقع 400، وتبقى الحالة `approved` والامتثال `pending`. واستُبدل تكرار SQL بدالة `insertApproved()` واحدة.
+- **التحقق:** `tests/ad-compliance-post.integration.mjs` → 37 فحصاً (كان 30)، exit 0. `tests/component-compliance.integration.mjs` → 35 فحصاً (كان 29)، exit 0.
+- **الحدود:** اختبارات مسارات على SQLite فقط، دون متصفح. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — توحيد تحقق حفظ امتثال المكوّن مع مسار الطائرة
+
+- **الملاحظة:** مسار حفظ المكوّن كان يستدعي `normalizeCompliance` فعلاً، لكنه بعدها يعيد بناء السجل من قائمة حقول منتقاة، فيسقط ما تحقق منه المدقق: `complianceMethodUsed`، `workOrderReference`، `crsReference`، `verifiedBy`، `evidenceVersionIds`. أي أن التحقق موجود لكن الناتج لا يُحفظ كاملاً.
+- **الإصلاح:** `route.ts` يحفظ السجل المتحقق كاملاً كما مسار الطائرة، ويحذف فقط `aircraftId` و`code` الاصطناعيين اللذين استُخدما للتحقق، ويضع `directiveId`/`componentId`. الحقول الخام غير المعروفة لا تُحفظ.
+- **الاختبارات:** في `tests/ad-compliance-post.integration.mjs`: حفظ مكوّن بقيمة انطباق غير صالحة → 400، بتاريخ مخطط غير صالح → 400، بملاحظات 2001 حرف → 400، وبحالة «ممتثل» بلا مرجع → 400؛ والسجل يبقى كما هو. حفظ صالح يحتفظ بـ`plannedDate` و`workOrderReference` و`verifiedBy` ويُسقط مفتاحاً غير معروف.
+- **التحقق:** `tests/ad-compliance-post.integration.mjs` → 50 فحصاً (كان 37)؛ `tests/component-compliance.integration.mjs` 35؛ `tests/ad-component-forecast-route.integration.mjs` 4؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run build` Build complete.
+- **الحدود:** اختبارات مسار على SQLite فقط. لا فرع تحقق لمكوّنات الامتثال في مدقق النسخ الاحتياطي. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-13 — قواعد العدادات في apply واتساق data.state
+
+- **الحالة:** `apply` كان يستدعي `normalizeCompliance` (تاريخ + مرجع + قواعد العدادات)، والاختبارات تغطي نقص التاريخ والمرجع فقط.
+- **المُضاف:** في `tests/ad-compliance-post.integration.mjs`: توجيه تكراري بالساعات (فاصل 500) وحالة «ممتثل» بلا قراءة → 400؛ قراءة 2000 ساعة والطائرة عند 1000 → 400؛ الحالة تبقى `approved` والامتثال `pending`. قراءة صالحة 900 → التطبيق ينجح ويُخزن `compliant` والقراءة.
+- **عيب إضافي اكتُشف:** بعد `apply` كان `data.state` يبقى `approved` بينما العمود `applied`، فتفشل إعادة التسوية في مدقق النسخ الاحتياطي (يقارن السجل مع حالة الصف). صار `apply` يضبط `data.state` على الحالة الجديدة كما يفعل مسار الحفظ.
+- **التحقق:** `tests/ad-compliance-post.integration.mjs` → 61 فحصاً (كان 50)؛ `tests/component-compliance.integration.mjs` 35؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `tests/ad-component-forecast-route.integration.mjs` 4؛ `npm run build` Build complete.
+- **الحدود:** بقية إجراءات المسار (submit/review/approve/return) تُبقي `data.state` على قيمته السابقة، فالتدقيق نفسه قد يفشل قبل apply؛ لم تُغيَّر هنا. اختبارات SQLite فقط دون متصفح. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — فحص تاريخ الامتثال ISO في المسارين
+
+- **الحالة:** مسار حفظ المكوّن كان يمر عبر `normalizeCompliance` ويحفظ ناتجه كاملاً (تواريخ، applicability، حدود الحقول)، والاختبارات تغطي plannedDate والانطباق والملاحظات والمرجع.
+- **الثقب:** `complianceDate` كان يُفحص بطوله فقط (10 محارف)، فيقبل `2026-13-45` أو `13/12/2026`.
+- **الإصلاح:** `normalizeCompliance` يفحص الآن `complianceDate` كتاريخ ISO حقيقي عند توفيره، ويقصّه. الفحص مشترك، فيشمل مساري الطائرة والمكوّن.
+- **الاختبارات:** في `tests/ad-compliance-post.integration.mjs` أُضيفت حالات مكوّن مرفوضة: `assessedAt` غير ISO، و`assessedBy` بطول 151، و«غير منطبق» بلا مبرر، و`complianceDate` غير ISO مع مرجع صالح، و`complianceDate` غير ISO في حالة pending.
+- **التحقق:** `tests/ad-compliance-post.integration.mjs` → 66 فحصاً (كان 61)؛ `tests/component-compliance.integration.mjs` 35؛ `tests/ad-multiline-text.test.mjs` 17؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run build` Build complete.
+- **الحدود:** سجل قديم بتاريخ امتثال غير ISO سيُرفض عند التعديل ويفشل تحقق النسخ الاحتياطي؛ لم يظهر مثله في الاختبارات. اختبارات SQLite فقط، دون متصفح. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — تبسيط حساب استحقاق المكوّن وربطه بالمسار
+
+- **الملاحظة:** `componentComplianceForecast` كان غلافاً من 10 أسطر يحل `currentAircraftId` ثم يستدعي `complianceForecast`. المسار كان يحل الطائرة المضيفة مرة ثانية من أجل `adComponentApplicability`، ويكرر كائن سجل الامتثال نفسه حرفياً لخلية الطائرة وخلية المكوّن.
+- **التبسيط:** حُذف الغلاف. المسار يحل المضيف مرة واحدة لكل مكوّن ويستخدمه للاستحقاق وللانطباق. أُضيف `complianceRecord(row)` واحد يخدم الخليتين بدل نسختين متطابقتين.
+- **الاختبارات:** اختبار الوحدة يستهدف `complianceForecast` مباشرة ويحرس الربط الجديد؛ اختبار المسار أضاف طائرة ثانية بعداد 9999 لإثبات اختيار المضيف بـ`currentAircraftId` لا بأول طائرة.
+- **التحقق:** اختبار الوحدة 12 فحصاً؛ اختبار المسار 4 فحوص؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run build` Build complete.
+- **الحدود:** اختبارات SQLite فقط، دون متصفح. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.

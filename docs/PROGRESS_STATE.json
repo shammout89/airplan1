@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T18:00:00+00:00",
+  "updatedAt": "2026-12-12T21:45:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4175,6 +4175,69 @@
       "changes": "app/components/AirworthinessDirectives.tsx: applicabilityScope now defaults to aircraft and the duplicate blank option was removed (absence already meant aircraft on the server); both preload paths fall back to aircraft for older records; grace source requires 3+ characters in the UI to match the server; mandatoryBasis maxLength 100 -> 2000 to match the server bound. tests/ad-directive-field-parity.integration.mjs asserts the default scope.",
       "limitations": "DOM contract test only, no browser pixels. Legacy gracePeriodDays/gracePeriodBasis are named in AD_COMPONENT_COMPLIANCE_DESIGN.md but neither the server nor the UI reads them; no such record is written by this version. Windows/Docker/company-data acceptance pending; finalClosure remains false",
       "nextStep": "Decide the legacy grace keys: read and display them, or remove the claim from the design doc. Then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T18:45:00+00:00",
+      "command": "node tests/ad-multiline-text.test.mjs && node tests/ad-directive-field-parity.integration.mjs && node tests/airworthiness-directives.integration.mjs && npm run test:i18n && npm run build",
+      "result": "exit 0",
+      "evidence": "multiline text 17 checks; field parity 5 UI checks plus server assertions (old scope/level values refused, four-field round-trip, grace source gate); directives integration passed; i18n 3986 wrapped strings 0 failures; build complete",
+      "changes": "tests/ad-directive-field-parity.integration.mjs: the scope round-trip check compared undefined to undefined and proved nothing; the stored fixture now carries applicabilityScope/adCategory/mandatoryLevel/gracePeriod and each key is asserted after re-normalization. Added server rejection of the retired UI values aircraft_only/component_only/both and optional. Added the missing UI grace gate: a unit without a source, and a 2-character source, must block the save (no POST). Server fixtures now use one norm() helper. tests/ad-multiline-text.test.mjs: added the regex upper bound (\\x1f) and corrected the printed check count from 10 to 17.",
+      "limitations": "Unit and DOM contract tests only, no browser pixels. Legacy gracePeriodDays/gracePeriodBasis are still unread by both server and UI. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Decide the legacy grace keys (read them or remove the design-doc claim), then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T19:15:00+00:00",
+      "command": "node tests/ad-component-forecast-route.integration.mjs && node tests/ad-component-forecast.test.mjs && node tests/airworthiness-directives.integration.mjs && node tests/ad-compliance-post.integration.mjs && npm run test:i18n && npm run build",
+      "result": "exit 0",
+      "evidence": "new route test 4 checks; component forecast unit test 12 checks; directives integration passed; AD compliance POST 30 checks; i18n 3986 wrapped strings 0 failures; build complete",
+      "changes": "The host-aircraft fix already existed (componentComplianceForecast + route wiring, commit 43863fc). This milestone adds the missing end-to-end proof: tests/ad-component-forecast-route.integration.mjs seeds a real SQLite workspace and calls GET /api/airworthiness-directives/compliance; with the last reading 1000 FH, a 500 FH interval and the host aircraft at 1450 FH the cell is due_soon, at 1520 FH it is overdue, and at 1200 FH it is ok. lib/fleet-compliance.ts: the identical readCounter/readAircraft helpers merged into one counter() with no behavior change.",
+      "limitations": "SQLite route test only, no browser pixels. The old route only has a source guard in the unit test; the new route test fails if the compliance reading is used as the counter. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Decide the legacy grace keys, then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T19:45:00+00:00",
+      "command": "node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs",
+      "result": "exit 0",
+      "evidence": "AD compliance POST 37 checks (was 30); component compliance 35 checks (was 29); new cases remove the date only and the reference only",
+      "changes": "The apply guard already existed: runComplianceWorkflow calls normalizeCompliance with status compliant, which rejects a missing date or a missing reference. The tests only removed both fields together. tests/ad-compliance-post.integration.mjs and tests/component-compliance.integration.mjs now insert three approved records per path (no evidence, reference only, date only), call apply, expect 400, and assert the record stays approved/pending. A shared insertApproved() helper replaces the repeated INSERT SQL.",
+      "limitations": "Route-level SQLite tests only, no browser. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Decide the legacy grace keys, then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T20:15:00+00:00",
+      "command": "node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs && node tests/ad-component-forecast-route.integration.mjs && node tests/airworthiness-directives.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "AD compliance POST 50 checks (was 37); component compliance 35 checks; component forecast route 4 checks; directives integration passed; build complete",
+      "changes": "app/api/airworthiness-directives/compliance/route.ts: the component save already called normalizeCompliance but then rebuilt the record from a hand-picked list, dropping validated fields (complianceMethodUsed, workOrderReference, crsReference, verifiedBy, evidenceVersionIds). It now stores the whole validated record, removing only the synthetic aircraftId and code used for validation, and adds directiveId/componentId. Unknown raw keys are still not stored. tests/ad-compliance-post.integration.mjs: component saves with an invalid applicability value, an invalid planned date, 2001-character notes, and compliant without a reference all return 400 and leave the record unchanged; a valid save keeps plannedDate/workOrderReference/verifiedBy and drops an unknown key.",
+      "limitations": "Route-level SQLite tests only, no browser. Component records now also store validated optional keys that the old whitelist dropped; no backup-format validator branch exists for component_compliance. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Decide the legacy grace keys, then continue the remaining acceptance checks."
+    },
+    {
+      "date": "2026-12-12T20:45:00+00:00",
+      "command": "node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs && node tests/airworthiness-directives.integration.mjs && node tests/ad-component-forecast-route.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "AD compliance POST 61 checks (was 50); component compliance 35 checks; directives integration passed; component forecast route 4 checks; build complete",
+      "changes": "lib/compliance-workflow.ts: apply already called normalizeCompliance for date/reference/counter rules. It now also keeps data.state equal to the workflow state (applied), as the save path does, so the backup validator (which re-normalizes with the row state) matches. tests/ad-compliance-post.integration.mjs: apply on a recurring hours AD without a reading and with a reading above the aircraft counter returns 400 and keeps approved/pending; apply with a valid 900 FH reading (aircraft at 1000) succeeds, stores compliant and the reading; stored data.state equals applied after a normal apply.",
+      "limitations": "Route-level SQLite tests only, no browser. Other workflow actions (submit/review/approve/return) still leave data.state at its previous value, so the same backup mismatch can occur before apply; not changed here. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Sync data.state in the remaining workflow actions, then decide the legacy grace keys and continue the acceptance checks."
+    },
+    {
+      "date": "2026-12-12T21:15:00+00:00",
+      "command": "node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs && node tests/ad-multiline-text.test.mjs && node tests/airworthiness-directives.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "AD compliance POST 66 checks (was 61); component compliance 35 checks; multiline text 17 checks; directives integration passed; build complete",
+      "changes": "The component save already ran through normalizeCompliance and stored its full validated output. lib/fleet-compliance.ts: normalizeCompliance now validates complianceDate as a real ISO date (YYYY-MM-DD) whenever it is provided, not only its 10-character length; the value is trimmed. This applies to both the aircraft and component paths. tests/ad-compliance-post.integration.mjs: component saves now also reject a non-ISO assessedAt, a 151-character assessedBy, not_applicable without a reason, a non-ISO complianceDate with a valid reference, and a non-ISO complianceDate on a pending record.",
+      "limitations": "Route-level SQLite tests only, no browser. Stored records with a non-ISO complianceDate would now be refused on edit and fail backup canonical validation; none were found in tests. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Sync data.state in the remaining workflow actions, then decide the legacy grace keys and continue the acceptance checks."
+    },
+    {
+      "date": "2026-12-12T21:45:00+00:00",
+      "command": "node tests/ad-component-forecast.test.mjs && node tests/ad-component-forecast-route.integration.mjs && node tests/airworthiness-directives.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "component forecast 12 checks; route test 4 checks (now with a second aircraft); directives integration passed; build complete",
+      "changes": "Simplified the component forecast wiring. lib/fleet-compliance.ts: componentComplianceForecast removed; it only resolved currentAircraftId and called complianceForecast, and the route already resolved the same host for applicability. app/api/airworthiness-directives/compliance/route.ts: resolve host once per component cell and use it for both complianceForecast and adComponentApplicability; one complianceRecord(row) builder now serves aircraft and component cells instead of two identical inline literals. tests/ad-component-forecast.test.mjs now targets complianceForecast directly and guards the new route wiring; tests/ad-component-forecast-route.integration.mjs adds a second aircraft (9999 FH) to prove the host is selected by currentAircraftId.",
+      "limitations": "Route-level SQLite tests only, no browser. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Sync data.state in the remaining workflow actions, then decide the legacy grace keys and continue the acceptance checks."
     }
   ]
 }
