@@ -9,7 +9,7 @@ import {COLORS} from '../../lib/design-tokens';
  * AircraftGrid (Recommendation 5.1): extracted from page.tsx.
  * Renders the tab==='aircraft' screen — a searchable grid of aircraft cards.
  */
-export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen}:{aircraft:unknown[];fields:unknown[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:unknown)=>void}){
+export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen,onNavigate}:{aircraft:unknown[];fields:unknown[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:unknown)=>void;onNavigate?:(tab:string,aircraftId:string)=>void}){
  const {lang}=useLanguage();
  const filtered=aircraft.filter(a=>JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase()));
  // Airworthiness review status
@@ -34,6 +34,11 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
     </div>
     {fields.filter(f=>f.data.entity==='aircraft').map(f=><small key={f.id}>{f.data.label}: {a.data.custom?.[f.data.key]||'—'}</small>)}
     <button type="button" className="secondary full" onClick={()=>onOpen('aircraft',a)}>{t(lang,'ag.viewUpdate','عرض وتحديث البيانات')}</button>
+    {onNavigate&&<div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('usage',a.id)}>{t(lang,'ag.goUsage','رحلات')}</button>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('corrections',a.id)}>{t(lang,'ag.goCorr','تصحيحات')}</button>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('ad_directives',a.id)}>{t(lang,'ag.goAd','AD')}</button>
+    </div>}
    </div>;})}
   </div>
   {!aircraft.length&&<div className="empty">{t(lang,'ag.addFirst','أضف أول طائرة من الزر أعلاه.')}</div>}

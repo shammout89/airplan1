@@ -3773,3 +3773,16 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
 - Fixed `scripts/sbom.mjs` to resolve npm via `process.env.npm_execpath` (node executable) with fallback to `npm` with `shell:true` for Windows.
 - Re-ran `npm run test:docker` → exit 0.
 - Limitations: browser/Windows visual checks not performed; finalClosure remains false.
+
+## Aircraft deep-link + filtered views — browser check (2026-12-12)
+
+No Chromium/Playwright is installed in this environment, so no pixels were rendered. Automated coverage: build + lint:gate + flight-correction-ad integration (13 checks) passed.
+
+Manual checklist for the target host:
+1. Open Aircrafts screen. Each card shows three buttons: Flights, Corrections, AD.
+2. Click "Flights" on a card. Operations opens on the Usage tab with that aircraft pre-selected in the plane filter.
+3. Click "Corrections" on a card. Operations opens on the Corrections tab with that aircraft pre-selected in the corr plane filter; the filter select can change or clear it.
+4. Click "AD" on a card. Airworthiness Directives opens with that aircraft pre-selected in the aircraft filter.
+5. Switch tabs manually (Usage <-> Corrections). The filter resets to "all aircraft".
+6. Navigate via the main menu (navSection). The focus resets to null.
+7. Confirm no console errors and no layout overflow at 390px width.
