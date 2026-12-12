@@ -11,7 +11,7 @@ import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 import DamageFormFields, {damagePayloadFromDraft, draftFromFinding, newDamageDraft, utcInput} from './DamageFormFields';
 
 const assessmentBadge = (status: string) => (status === 'exceeded' ? 'overdue' : status === 'within' ? 'ok' : 'unknown');
-const number = (value: unknown, digits = 2) => (value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits}));
+const number = (value: any, digits = 2) => (value === null || value === undefined || value === '' ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits}));
 
 function Airframe({view}: {view: string}) {
   return <svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true" className="damage-airframe">
@@ -37,14 +37,14 @@ function Airframe({view}: {view: string}) {
   </svg>;
 }
 
-export default function DamageMap({permissions, onChanged, prefill, onPrefillUsed}: {permissions: string[]; onChanged?: () => Promise<void>; prefill?: unknown; onPrefillUsed?: () => void}) {const {lang}=useLanguage();
+export default function DamageMap({permissions, onChanged, prefill, onPrefillUsed}: {permissions: string[]; onChanged?: () => Promise<void>; prefill?: any; onPrefillUsed?: () => void}) {const {lang}=useLanguage();
   const can = (p: string) => permissions.includes(p);
   const canAct = useApprovalAccess(permissions);
   const pending = usePendingApproval();
-  const [data, setData] = useState<unknown>({items: [], aircraft: [], evidence: [], total: 0});
+  const [data, setData] = useState<any>({items: [], aircraft: [], evidence: [], total: 0});
   const [selected, setSelected] = useState<string | null>(null);
   const [view, setView] = useState('left');
-  const [form, setForm] = useState<unknown>(null);
+  const [form, setForm] = useState<any>(null);
   const [placing, setPlacing] = useState(false);
   const [keyboardCursor, setKeyboardCursor] = useState({x: 0.5, y: 0.5});
   const [busy, setBusy] = useState(false);
@@ -52,7 +52,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
   const [message, setMessage] = useState('');
   async function load() {
     const response = await apiFetch('/api/control?kind=damage_finding');
-    const json: unknown = await response.json();
+    const json: any = await response.json();
     if (!response.ok) throw Error(json.error);
     setData(json);
   }
@@ -65,23 +65,23 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
     setPlacing(false);
     onPrefillUsed?.();
   }, [prefill?.id]);
-  async function request(body: unknown) {const lang=currentLang();
+  async function request(body: any) {const lang=currentLang();
     setBusy(true); setError(''); setMessage('');
     try {
       const response = await apiFetch('/api/control', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
-      const json: unknown = await response.json();
+      const json: any = await response.json();
       if (!response.ok) throw Error(json.error);
       await load(); await onChanged?.();
       setMessage(t(lang,"p38e8fdde","تم حفظ بلاغ الضرر وتسجيله."));
       return json;
-    } catch (e: unknown) { setError(e.message); return null; } finally { setBusy(false); }
+    } catch (e: any) { setError(e.message); return null; } finally { setBusy(false); }
   }
   function openNew() { setError(''); setMessage(''); setKeyboardCursor({x: 0.5, y: 0.5}); setPlacing(true); setForm(null); }
   function placeAt(x: number, y: number) {
-    setForm((previous: unknown) => ({...(previous || newDamageDraft(data.aircraft[0]?.id || '')), view, x, y}));
+    setForm((previous: any) => ({...(previous || newDamageDraft(data.aircraft[0]?.id || '')), view, x, y}));
     setPlacing(false);
   }
-  function place(event: unknown) {
+  function place(event: any) {
     const rect = event.currentTarget.getBoundingClientRect();
     const x = Math.min(1, Math.max(0, Math.round(((event.clientX - rect.left) / rect.width) * 10000) / 10000));
     const y = Math.min(1, Math.max(0, Math.round(((event.clientY - rect.top) / rect.height) * 10000) / 10000));
@@ -105,18 +105,18 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       placeAt(keyboardCursor.x, keyboardCursor.y);
     }
   }
-  async function save(event: unknown) {
+  async function save(event: any) {
     event.preventDefault();
     try {
       const payload = damagePayloadFromDraft(form);
       const json = await request({action: 'save', kind: 'damage_finding', id: form.id, etag: form.etag, data: {...form, ...payload, evidenceVersionIds: form.evidenceVersionIds || []}});
       if (json) { setForm(null); setSelected(json.id); }
-    } catch (e: unknown) { setError(e.message); }
+    } catch (e: any) { setError(e.message); }
   }
-  const items: unknown[] = data.items || [];
+  const items: any[] = data.items || [];
   const active = items.find((row) => row.id === selected) || null;
   const markers = items.filter((row) => row.data.view === view);
-  const aircraftName = (id: string) => data.aircraft.find((a: unknown) => a.id === id)?.data?.name || '—';
+  const aircraftName = (id: string) => data.aircraft.find((a: any) => a.id === id)?.data?.name || '—';
   return <section className="panel modulepanel damagepanel">
     <div className="sectionhead">
       <div><h2>{t(lang,"p4548422b","خريطة الأضرار والتقييم مقابل SRM")}</h2><p>{t(lang,"p9de97494","سجّل الضرر على مخطط الطائرة، وقارن أبعاده بالحد المسموح في مرجع SRM المعتمد قبل الاعتماد الهندسي.")}</p></div>
@@ -161,9 +161,9 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="formgrid">
-          <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId} disabled={!!form.id} onChange={(e) => setForm({...form, aircraftId: e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a: unknown) => <option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
+          <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId} disabled={!!form.id} onChange={(e) => setForm({...form, aircraftId: e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a: any) => <option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
           <DamageFormFields value={form} onChange={setForm}/>
-          <label>{t(lang,"p799514be","مستندات البلاغ المنشورة — مطلوبة للاعتماد")}<select multiple value={form.evidenceVersionIds || []} onChange={(e) => setForm({...form, evidenceVersionIds: Array.from(e.target.selectedOptions).map((o) => o.value)})}>{(data.evidence || []).map((v: unknown) => <option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>
+          <label>{t(lang,"p799514be","مستندات البلاغ المنشورة — مطلوبة للاعتماد")}<select multiple value={form.evidenceVersionIds || []} onChange={(e) => setForm({...form, evidenceVersionIds: Array.from(e.target.selectedOptions).map((o) => o.value)})}>{(data.evidence || []).map((v: any) => <option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>
           <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={2} maxLength={2000} value={form.notes || ''} onChange={(e) => setForm({...form, notes: e.target.value})}/></label>
         </div>
         {form.sourceReportId && <p className="hint">{t(lang,"p327d7990","مرتبط بتقرير ميداني موقّع:")} <span className="mono">{form.sourceReportId}</span></p>}

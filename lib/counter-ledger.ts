@@ -4,7 +4,7 @@
 // rewriting earlier flights.
 export interface CounterVersion{effectiveAsOf:string;deltaHours:number;deltaCycles:number}
 const round6=(n:number)=>Math.round(n*1e6)/1e6;
-export function counterAt(opening:{hours:number;cycles:number}|null,flights:unknown[],overrides:Map<string,unknown>,versions:CounterVersion[],at:string){
+export function counterAt(opening:{hours:number;cycles:number}|null,flights:any[],overrides:Map<string,any>,versions:CounterVersion[],at:string){
   const t=Date.parse(at);
   if(!Number.isFinite(t))throw Error('تاريخ إعادة بناء العدادات غير صالح');
   let hours=Number(opening?.hours||0),cycles=Number(opening?.cycles||0);
@@ -27,11 +27,11 @@ export function counterAt(opening:{hours:number;cycles:number}|null,flights:unkn
 // Component counters (TSN/CSN) have no per-flight accrual, so the as-of balance is the
 // latest approved snapshot at or before the date, otherwise today's value rolled back by
 // the deltas of corrections that took effect after it.
-export function componentAt(current:{hours:number;cycles:number},versions:unknown[],at:string){
+export function componentAt(current:{hours:number;cycles:number},versions:any[],at:string){
   const t=Date.parse(at);
   if(!Number.isFinite(t))throw Error('تاريخ إعادة بناء العدادات غير صالح');
   const ordered=versions.filter(v=>Number.isFinite(Date.parse(String(v.effective_as_of||v.effectiveAsOf)))).sort((a,b)=>String(a.effective_as_of||a.effectiveAsOf).localeCompare(String(b.effective_as_of||b.effectiveAsOf)));
-  let latest:unknown=null;
+  let latest:any=null;
   for(const v of ordered){const eff=Date.parse(String(v.effective_as_of||v.effectiveAsOf));if(eff<=t)latest=v;}
   if(latest&&latest.hours_after!=null)return {hours:round6(Number(latest.hours_after)),cycles:round6(Number(latest.cycles_after||0))};
   let hours=Number(current.hours||0),cycles=Number(current.cycles||0);

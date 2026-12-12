@@ -42,7 +42,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_AGE_DAYS = 90;
 
-export function canonical(value: unknown): string {
+export function canonical(value: any): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
   return '{' + Object.keys(value).sort().map((k) => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
@@ -52,7 +52,7 @@ export function roundMeasure(value: number, digits = 3) {
   return Math.round(value * 10 ** digits) / 10 ** digits;
 }
 
-function text(value: unknown, label: string, max = 200, required = true) {
+function text(value: any, label: string, max = 200, required = true) {
   if (value === null || value === undefined || value === '') {
     if (required) throw Error('حقل مطلوب: ' + label);
     return '';
@@ -63,7 +63,7 @@ function text(value: unknown, label: string, max = 200, required = true) {
   return trimmed;
 }
 
-function instant(value: unknown, label: string, now = Date.now()) {
+function instant(value: any, label: string, now = Date.now()) {
   if (typeof value !== 'string' || !ISO.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) throw Error('تحقق من ' + label + ' بصيغة UTC');
   const at = Date.parse(value);
   if (at > now + 10 * 60000) throw Error(label + ' في المستقبل');
@@ -71,13 +71,13 @@ function instant(value: unknown, label: string, now = Date.now()) {
   return value;
 }
 
-function unit(value: unknown, label: string) {
+function unit(value: any, label: string) {
   const number = Number(value);
   if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < 0 || number > 1) throw Error('تحقق من ' + label + ' (0 إلى 1 على المخطط)');
   return roundMeasure(number, 4);
 }
 
-function measure(value: unknown, label: string, min = 0.001) {
+function measure(value: any, label: string, min = 0.001) {
   const number = Number(value);
   if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < min || number > 10000) throw Error('تحقق من ' + label + ' بالمليمتر (0.001–10000)');
   return roundMeasure(number, 2);
@@ -85,14 +85,14 @@ function measure(value: unknown, label: string, min = 0.001) {
 
 // Numeric comparison against the SRM allowable. Absence of an allowable is reported as
 // undetermined instead of being treated as acceptable.
-export function damageAssessment(dimensions: unknown, srm: unknown) {
+export function damageAssessment(dimensions: any, srm: any) {
   const governing = Math.max(Number(dimensions.length), Number(dimensions.width), Number(dimensions.depth || 0));
   if (srm.allowable === null || srm.allowable === undefined) return {status: 'undetermined', governing: roundMeasure(governing, 2), exceededBy: null};
   const exceededBy = roundMeasure(governing - Number(srm.allowable), 2);
   return {status: exceededBy > 0 ? 'exceeded' : 'within', governing: roundMeasure(governing, 2), exceededBy: exceededBy > 0 ? exceededBy : 0};
 }
 
-export function normalizeDamagePayload(raw: unknown) {
+export function normalizeDamagePayload(raw: any) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('بيانات الضرر غير صالحة');
   const zoneCode = text(raw.zoneCode, 'رمز منطقة الضرر', 40).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9-]{1,39}$/.test(zoneCode)) throw Error('رمز منطقة الضرر غير صالح');
@@ -127,7 +127,7 @@ export function normalizeDamagePayload(raw: unknown) {
 const PACKET_FIELDS = new Set(['deviceId', 'clientId', 'capturedAt', 'aircraftId', 'type', 'payload', 'baseEntityId', 'baseRevision', 'signature']);
 const TYPES = new Set(['damage', 'damage_update', 'note']);
 
-export function normalizeFieldPacket(raw: unknown, now = Date.now()) {
+export function normalizeFieldPacket(raw: any, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('حزمة الميدان يجب أن تكون كائنًا');
   for (const key of Object.keys(raw)) if (!PACKET_FIELDS.has(key)) throw Error('حقل غير معروف في حزمة الميدان: ' + String(key).slice(0, 40));
   const deviceId = String(raw.deviceId || '');
@@ -138,7 +138,7 @@ export function normalizeFieldPacket(raw: unknown, now = Date.now()) {
   const aircraftId = String(raw.aircraftId || '');
   if (!UUID.test(aircraftId)) throw Error('طائرة الحزمة الميدانية غير صالحة');
   if (!TYPES.has(raw.type)) throw Error('نوع حزمة الميدان غير صالح');
-  let payload: unknown;
+  let payload: any;
   if (raw.type === 'note') {
     payload = {text: text(raw.payload?.text, 'نص الملاحظة', 2000)};
   } else payload = normalizeDamagePayload(raw.payload);
@@ -154,7 +154,7 @@ export function normalizeFieldPacket(raw: unknown, now = Date.now()) {
 // The exact bytes signed by the tablet. The payload is normalized first so the client can
 // sign the fields it captured while the server verifies the normalized projection; derived
 // assessments remain server-side and the signature itself is deliberately excluded.
-export function signingPayload(packet: unknown) {
+export function signingPayload(packet: any) {
   const payload = packet?.type === 'note' ? {text: String(packet.payload?.text || '')} : normalizeDamagePayload(packet?.payload);
   return canonical({version: 1, deviceId: packet?.deviceId, clientId: packet?.clientId, capturedAt: packet?.capturedAt, aircraftId: packet?.aircraftId, type: packet?.type, payload, baseEntityId: packet?.baseEntityId || '', baseRevision: packet?.baseRevision || ''});
 }

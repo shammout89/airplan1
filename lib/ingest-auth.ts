@@ -10,7 +10,7 @@ export const INGEST_PREFIX = 'aero_';
 // second Worker isolate cannot reset it.
 export const INGEST_RATE_LIMIT_PER_MINUTE = 120;
 
-export async function consumeIngestRate(db: unknown, tokenId: string, limit = INGEST_RATE_LIMIT_PER_MINUTE, nowMs = Date.now()) {
+export async function consumeIngestRate(db: any, tokenId: string, limit = INGEST_RATE_LIMIT_PER_MINUTE, nowMs = Date.now()) {
   const window = new Date(Math.floor(nowMs / 60000) * 60000).toISOString();
   // SQLite evaluates the SET expressions against the old row, so the CASE compares the
   // stored window with the new one before it is replaced: a new minute starts at 1.
@@ -21,7 +21,7 @@ export async function consumeIngestRate(db: unknown, tokenId: string, limit = IN
     // insert; count this one too and read back the stored value below.
     if (!inserted?.meta?.changes) await db.prepare('UPDATE ingest_rate SET count=count+1 WHERE token_id=? AND window_start=?').bind(tokenId, window).run();
   }
-  const row: unknown = await db.prepare('SELECT count FROM ingest_rate WHERE token_id=? AND window_start=?').bind(tokenId, window).first();
+  const row: any = await db.prepare('SELECT count FROM ingest_rate WHERE token_id=? AND window_start=?').bind(tokenId, window).first();
   if (Number(row?.count || 0) > limit) throw new AccessError('تجاوز الرمز حد الطلبات (' + limit + ' في الدقيقة)؛ أعد المحاولة بعد قليل', 429);
   return {window, count: Number(row?.count || 0)};
 }
@@ -37,12 +37,12 @@ export async function ingestTokenHash(token: string) {
   return sha256(token);
 }
 
-export async function authenticateIngest(db: unknown, req: Request) {
+export async function authenticateIngest(db: any, req: Request) {
   const header = (req.headers.get('authorization') || '').trim();
   const match = /^Bearer (aero_[A-Za-z0-9_-]{43})$/.exec(header);
   if (!match) throw new AccessError('أرسل رمز استقبال صالحًا في ترويسة Authorization: Bearer', 401);
   const hash = await ingestTokenHash(match[1]);
-  const row: unknown = await db.prepare('SELECT * FROM ingest_tokens WHERE token_hash=? AND revoked_at IS NULL').bind(hash).first();
+  const row: any = await db.prepare('SELECT * FROM ingest_tokens WHERE token_hash=? AND revoked_at IS NULL').bind(hash).first();
   if (!row) throw new AccessError('رمز الاستقبال غير صالح أو أُلغي', 401);
   const now = new Date().toISOString();
   // 0.66.0 — a token has a bounded life. A leaked machine credential stops working on its

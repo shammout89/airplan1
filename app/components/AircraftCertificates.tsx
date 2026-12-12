@@ -24,7 +24,7 @@ export function certDaysPhrase(days:number|null):string{const lang=currentLang()
  if(days===-2)return tr(lang,"pf645751e","منتهٍ منذ يومين");
  return Math.abs(days)<=10?tr(lang,"p4b4c38b8","منتهٍ منذ {a} أيام",{a:String(Math.abs(days))}):tr(lang,"p3abc42ef","منتهٍ منذ {a} يومًا",{a:String(Math.abs(days))});
 }
-export const certStatusClass:unknown={valid:'ok',expiring_soon:'soon',expired:'overdue',no_expiry:'closed'};
+export const certStatusClass:any={valid:'ok',expiring_soon:'soon',expired:'overdue',no_expiry:'closed'};
 // Live status preview inside the form: maps remaining days to the same badge
 // language used in the table (boundaries mirror certificateStatus: 30 days).
 export function certFormStatus(days:number|null):{id:string,label:string,cls:string}|null{const lang=currentLang();
@@ -36,7 +36,7 @@ export function certFormStatus(days:number|null):{id:string,label:string,cls:str
 // Warns when saving would silently replace an existing certificate for the same
 // aircraft+type pair (the API upserts on that pair). excludeId exempts the
 // edited record itself. Returns '' when there is no conflict.
-export function certDuplicateWarning(certs:unknown[],aircraftId:string,certificateType:string,excludeId?:string):string{const lang=currentLang();
+export function certDuplicateWarning(certs:any[],aircraftId:string,certificateType:string,excludeId?:string):string{const lang=currentLang();
  if(!aircraftId||!certificateType)return'';
  const dup=(certs||[]).find(c=>c&&c.aircraftId===aircraftId&&c.certificateType===certificateType&&c.id!==excludeId);
  if(!dup)return'';
@@ -44,20 +44,20 @@ export function certDuplicateWarning(certs:unknown[],aircraftId:string,certifica
  return tr(lang,"pe715e4df","تنبيه: توجد شهادة أخرى من هذا النوع لهذه الطائرة ({a}). الحفظ سيستبدل بياناتها وملفها المرفق — حدّث التواريخ للتجديد أو ألغِ للاحتفاظ بالبيانات.",{a:String(detail)});
 }
 // Per-type guidance shown under the expiry field in the form.
-export const certTypeHints=(lang:unknown):unknown=>({
+export const certTypeHints=(lang:any):any=>({
  cofa:tr(lang,"pec75d285","شهادة الصلاحية تبقى سارية ما دامت الطائرة مطابقة للشروط؛ اترك تاريخ الانتهاء فارغًا إن لم تحدد جهة الإصدار مدة."),
  noise:tr(lang,"p706b63e5","شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء؛ اتركه فارغًا إن لم تحدد جهة الإصدار مدة."),
  other:tr(lang,"pf62a3eb1","إن كانت هذه الوثيقة تتطلب تجديدًا دوريًا، أدخل تاريخ الانتهاء ليعمل تنبيه الاستحقاق التلقائي."),
 });
 // Fallback hint for settings-managed custom types (custom_*) that do not require
 // an expiry date; renewable custom types get RENEWABLE_HINT via expiryRequiredTypes.
-const CUSTOM_TYPE_OPTIONAL_HINT=(lang:unknown)=>tr(lang,"pfc0c8ab7","نوع مخصص: تاريخ الانتهاء اختياري؛ أدخله إن كانت الوثيقة قابلة للتجديد ليعمل تنبيه الاستحقاق التلقائي.");
+const CUSTOM_TYPE_OPTIONAL_HINT=(lang:any)=>tr(lang,"pfc0c8ab7","نوع مخصص: تاريخ الانتهاء اختياري؛ أدخله إن كانت الوثيقة قابلة للتجديد ليعمل تنبيه الاستحقاق التلقائي.");
 // Mirrors CERTIFICATES_REQUIRING_EXPIRY in lib/fleet-compliance.ts — used only
 // when the API response predates the field.
 const EXPIRY_REQUIRED_FALLBACK=['cofr','insurance','radio_license'];
-const EXPIRY_REQUIRED_MESSAGE=(lang:unknown)=>tr(lang,"p859104c1","تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)");
-const RENEWABLE_HINT=(lang:unknown)=>tr(lang,"p6594dd00","وثيقة قابلة للتجديد: تاريخ الانتهاء إلزامي، وتنبيه الاستحقاق يظهر تلقائيًا قبل 30 يومًا من الانتهاء.");
-export function certSummary(certs:unknown[],today:string):{total:number,valid:number,expiring_soon:number,expired:number,no_expiry:number}{
+const EXPIRY_REQUIRED_MESSAGE=(lang:any)=>tr(lang,"p859104c1","تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)");
+const RENEWABLE_HINT=(lang:any)=>tr(lang,"p6594dd00","وثيقة قابلة للتجديد: تاريخ الانتهاء إلزامي، وتنبيه الاستحقاق يظهر تلقائيًا قبل 30 يومًا من الانتهاء.");
+export function certSummary(certs:any[],today:string):{total:number,valid:number,expiring_soon:number,expired:number,no_expiry:number}{
  const s={total:Array.isArray(certs)?certs.length:0,valid:0,expiring_soon:0,expired:0,no_expiry:0};
  for(const c of certs||[]){
   const days=certDaysRemaining(c?.expiryDate||'',today);
@@ -70,23 +70,23 @@ export function certSummary(certs:unknown[],today:string):{total:number,valid:nu
 }
 // Urgency-first ordering for the planning workflow: expired first, then due-soon,
 // then valid; certificates without an expiry date come last. Stable within groups.
-export function filterCerts(certs:unknown[],aircraftList:unknown[],types:{id:string,label:string}[],f:{query:string,type:string,status:string,sort:string},today:string):unknown[]{
+export function filterCerts(certs:any[],aircraftList:any[],types:{id:string,label:string}[],f:{query:string,type:string,status:string,sort:string},today:string):any[]{
  const rows=(certs||[]).filter(c=>{
   if(f.type&&c.certificateType!==f.type)return false;
   const days=certDaysRemaining(c.expiryDate||'',today);
   const effectiveStatus=days===null?'no_expiry':days<0?'expired':days<=30?'expiring_soon':'valid';
   if(f.status&&effectiveStatus!==f.status)return false;
   if(f.query){
-   const aircraft=aircraftList.find((p:unknown)=>p.id===c.aircraftId);
+   const aircraft=aircraftList.find((p:any)=>p.id===c.aircraftId);
    const typeLabel=types.find(t=>t.id===c.certificateType)?.label||c.certificateType;
    const haystack=[aircraft?.name,aircraft?.model,c.certificateNumber,c.issuingAuthority,c.notes,typeLabel,c.expiryDate,c.issueDate].map(v=>String(v||'')).join(' ').toLowerCase();
    if(!haystack.includes(f.query.trim().toLowerCase()))return false;
   }
   return true;
  });
- const nameOf=(id:string)=>aircraftList.find((p:unknown)=>p.id===id)?.name||'';
+ const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||'';
  const labelOf=(id:string)=>types.find(t=>t.id===id)?.label||id||'';
- const cmp=(a:unknown,b:unknown)=>String(a).localeCompare(String(b),'ar');
+ const cmp=(a:any,b:any)=>String(a).localeCompare(String(b),'ar');
  const sorted=[...rows];
  if(f.sort==='aircraft')sorted.sort((a,b)=>cmp(nameOf(a.aircraftId),nameOf(b.aircraftId))||cmp(labelOf(a.certificateType),labelOf(b.certificateType)));
  else if(f.sort==='type')sorted.sort((a,b)=>cmp(labelOf(a.certificateType),labelOf(b.certificateType))||cmp(nameOf(a.aircraftId),nameOf(b.aircraftId)));
@@ -102,36 +102,36 @@ export function filterCerts(certs:unknown[],aircraftList:unknown[],types:{id:str
 
 const EMPTY_FILTERS={query:'',type:'',status:'',sort:'expiry'};
 const EMPTY_FORM={aircraftId:'',certificateType:'cofa',certificateNumber:'',issueDate:'',expiryDate:'',issuingAuthority:'',notes:''};
-const statusIcons:unknown={valid:Check,expiring_soon:Clock,expired:AlertTriangle};
+const statusIcons:any={valid:Check,expiring_soon:Clock,expired:AlertTriangle};
 
 export default function AircraftCertificates({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){const {lang}=useLanguage();
- const [view,setView]=useState<unknown>(null),[modal,setModal]=useState<unknown>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFile,setSelectedFile]=useState<File|null>(null),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [view,setView]=useState<any>(null),[modal,setModal]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFile,setSelectedFile]=useState<File|null>(null),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [dragOver,setDragOver]=useState(false);
  const [filters,setFilters]=useState<{query:string,type:string,status:string,sort:string}>(EMPTY_FILTERS);
  const [today]=useState(()=>new Date().toISOString().slice(0,10));
  const can=permissions.includes('manage_technical');
- async function load(){try{const r=await apiFetch('/api/aircraft-certificates'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setView(j)}catch(e:unknown){setError(e.message)}}
+ async function load(){try{const r=await apiFetch('/api/aircraft-certificates'),j:any=await r.json();if(!r.ok)throw Error(j.error);setView(j)}catch(e:any){setError(e.message)}}
  useEffect(()=>{load()},[]);
  useEffect(()=>()=>{if(toastTimer.current)clearTimeout(toastTimer.current)},[]);
  function showToast(message:string,ms=3000){if(toastTimer.current)clearTimeout(toastTimer.current);setToast(message);toastTimer.current=setTimeout(()=>setToast(''),ms)}
- function acceptFile(f:File){const lang=currentLang();setError('');try{const allowedTypes=view?.allowedFileTypes||['application/pdf','image/jpeg','image/png'];const maxSize=view?.maxFileSize||10485760;if(!allowedTypes.includes(f.type)){throw Error(tr(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"))}if(f.size>maxSize){throw Error(tr(lang,"pd053eccd","حجم الملف يتجاوز {a} ميجابايت",{a:String(Math.round(maxSize/1048576))}))}setSelectedFile(f)}catch(err:unknown){setError(err.message);if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}}
+ function acceptFile(f:File){const lang=currentLang();setError('');try{const allowedTypes=view?.allowedFileTypes||['application/pdf','image/jpeg','image/png'];const maxSize=view?.maxFileSize||10485760;if(!allowedTypes.includes(f.type)){throw Error(tr(lang,"pd181c3e6","نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG"))}if(f.size>maxSize){throw Error(tr(lang,"pd053eccd","حجم الملف يتجاوز {a} ميجابايت",{a:String(Math.round(maxSize/1048576))}))}setSelectedFile(f)}catch(err:any){setError(err.message);if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}}
  function onFileChange(e:React.ChangeEvent<HTMLInputElement>){const f=e.target.files?.[0];if(f)acceptFile(f)}
  function clearSelectedFile(){if(fileInputRef.current)fileInputRef.current.value='';setSelectedFile(null)}
  // يقترح تاريخ الانتهاء تلقائيًا من المدة الافتراضية للنوع (تاريخ الإصدار + N شهرًا
  // مع تثبيت اليوم في نهاية الشهر). لا يتجاوز إدخالًا يدويًا: يملأ فقط عندما يكون
  // الحقل فارغًا أو كانت قيمته الحالية اقتراحًا آليًا سابقًا (expiryAuto).
- function suggest(base:unknown,patch:unknown):unknown{
+ function suggest(base:any,patch:any):any{
   const next={...base,...patch};
-  const months=(view?.types||[]).find((t:unknown)=>t.id===next.certificateType)?.defaultValidityMonths||0;
+  const months=(view?.types||[]).find((t:any)=>t.id===next.certificateType)?.defaultValidityMonths||0;
   if(months>0&&next.issueDate&&(!next.expiryDate||next.expiryAuto===true)){
    const s=addMonthsISO(next.issueDate,months);
    if(s){next.expiryDate=s;next.expiryAuto=true}
   }
   return next;
  }
- function openAdd(){setError('');clearSelectedFile();setModal(suggest({mode:'add',...EMPTY_FORM,expiryAuto:false},{certificateType:(view?.types||[]).find((t:unknown)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
- function openEdit(cert:unknown){setError('');clearSelectedFile();setModal({mode:'edit',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:cert.issueDate||'',expiryDate:cert.expiryDate||'',issuingAuthority:cert.issuingAuthority||'',notes:cert.notes||'',currentFile:cert.file||null,expiryAuto:false})}
- function openRenew(cert:unknown){setError('');clearSelectedFile();setModal(suggest({mode:'renew',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:today,expiryDate:'',issuingAuthority:cert.issuingAuthority||'',notes:cert.notes||'',currentFile:cert.file||null,previousExpiry:cert.expiryDate||'',expiryAuto:false},{}))}
+ function openAdd(){setError('');clearSelectedFile();setModal(suggest({mode:'add',...EMPTY_FORM,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
+ function openEdit(cert:any){setError('');clearSelectedFile();setModal({mode:'edit',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:cert.issueDate||'',expiryDate:cert.expiryDate||'',issuingAuthority:cert.issuingAuthority||'',notes:cert.notes||'',currentFile:cert.file||null,expiryAuto:false})}
+ function openRenew(cert:any){setError('');clearSelectedFile();setModal(suggest({mode:'renew',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:today,expiryDate:'',issuingAuthority:cert.issuingAuthority||'',notes:cert.notes||'',currentFile:cert.file||null,previousExpiry:cert.expiryDate||'',expiryAuto:false},{}))}
  function closeModal(){if(busy)return;setModal(null);setError('');clearSelectedFile()}
  useEffect(()=>{
   if(!modal)return;
@@ -139,7 +139,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
  },[modal,busy]);
- async function save(e:unknown){const lang=currentLang();
+ async function save(e:any){const lang=currentLang();
   e.preventDefault();setError('');
   if(modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate){setError(tr(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده"));return}
   if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!/\d{4}-\d{2}-\d{2}/.test(modal.expiryDate||'')){setError(EXPIRY_REQUIRED_MESSAGE);return}
@@ -148,37 +148,37 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    const form=new FormData();
    form.set('aircraftId',modal.aircraftId);form.set('certificateType',modal.certificateType);form.set('certificateNumber',modal.certificateNumber||'');form.set('issueDate',modal.issueDate||'');form.set('expiryDate',modal.expiryDate||'');form.set('issuingAuthority',modal.issuingAuthority||'');form.set('notes',modal.notes||'');
    if(selectedFile)form.set('file',selectedFile);
-   const r=await apiFetch('/api/aircraft-certificates',{method:'POST',body:form}),j:unknown=await r.json();
+   const r=await apiFetch('/api/aircraft-certificates',{method:'POST',body:form}),j:any=await r.json();
    if(!r.ok)throw Error(j.error);
    setModal(null);clearSelectedFile();await load();await onChanged();
    showToast(modal.mode==='renew'?tr(lang,"p39edb1bd","تم تجديد الشهادة"):modal.mode==='edit'?tr(lang,"p906d864b","تم حفظ تعديلات الشهادة"):tr(lang,"p5bdd608b","تم حفظ الشهادة"));
-  }catch(e:unknown){setError(e.message)}finally{setBusy(false)}
+  }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
- async function remove(cert:unknown){const lang=currentLang();
-  const aircraft=view.aircraft.find((p:unknown)=>p.id===cert.aircraftId);
-  if(!confirm(tr(lang,"p0fba5650","حذف شهادة \"{a}\" للطائرة {b}؟ سيُحذف الملف المرفق أيضًا ولا يمكن التراجع.",{a:String(view.types.find((t:unknown)=>t.id===cert.certificateType)?.label||cert.certificateType),b:String(aircraft?.name||cert.aircraftId)})))return;
+ async function remove(cert:any){const lang=currentLang();
+  const aircraft=view.aircraft.find((p:any)=>p.id===cert.aircraftId);
+  if(!confirm(tr(lang,"p0fba5650","حذف شهادة \"{a}\" للطائرة {b}؟ سيُحذف الملف المرفق أيضًا ولا يمكن التراجع.",{a:String(view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType),b:String(aircraft?.name||cert.aircraftId)})))return;
   setBusy(true);
   try{
-   const r=await apiFetch('/api/aircraft-certificates',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:cert.id})}),j:unknown=await r.json();
+   const r=await apiFetch('/api/aircraft-certificates',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:cert.id})}),j:any=await r.json();
    if(!r.ok)throw Error(j.error);
    await load();await onChanged();showToast(tr(lang,"p2696f5d7","تم حذف الشهادة"),2000);
-  }catch(e:unknown){showToast(e.message,4000)}finally{setBusy(false)}
+  }catch(e:any){showToast(e.message,4000)}finally{setBusy(false)}
  }
  const summary=view?certSummary(view.certificates,today):null;
  const rows=useMemo(()=>view?filterCerts(view.certificates,view.aircraft,view.types,filters,today):[],[view,filters,today]);
  const filteredCount=view?rows.length:0;
  const expiryDays=modal&&modal.expiryDate?certDaysRemaining(modal.expiryDate,today):null;
  const expiryHint=expiryDays!==null?certDaysPhrase(expiryDays):'';
- const typeItem=modal&&view?(view.types||[]).find((t:unknown)=>t.id===modal.certificateType):null;
+ const typeItem=modal&&view?(view.types||[]).find((t:any)=>t.id===modal.certificateType):null;
  const expiryRequired=!!modal&&!!view&&(view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType);
  const typeHint=modal&&view?((view.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)?RENEWABLE_HINT(lang):certTypeHints(lang)[modal.certificateType]||(typeItem&&!typeItem.builtin?CUSTOM_TYPE_OPTIONAL_HINT(lang):'')):'';
  const dupWarning=modal&&modal.mode==='add'?certDuplicateWarning(view.certificates,modal.aircraftId,modal.certificateType):'';
  // قائمة جهات الإصدار للنموذج: النشطات دائمًا، وتُضاف قيمة السجل المحفوظة النصية
  // (سجلات قديمة بنص حر) عند التعديل/التجديد حتى تبقى معروضة وتُقبل كما هي عند الحفظ.
- const activeAuthorities=(view?.authorities||[]).filter((a:unknown)=>a.active!==false);
+ const activeAuthorities=(view?.authorities||[]).filter((a:any)=>a.active!==false);
  // عند التعديل/التجديد تبقى قيمة السجل الحالية معروضة حتى لو كانت جهة مُدارة عُطّلت
  // لاحقًا من الإعدادات أو نصًا حرًا من سجل قديم — والخادم يقبلها ما دامت لم تتغير.
- const currentAuthorityItem=modal&&modal.mode!=='add'&&modal.issuingAuthority&&!activeAuthorities.some((a:unknown)=>a.id===modal.issuingAuthority)?(view?.authorities||[]).find((a:unknown)=>a.id===modal.issuingAuthority)||null:null;
+ const currentAuthorityItem=modal&&modal.mode!=='add'&&modal.issuingAuthority&&!activeAuthorities.some((a:any)=>a.id===modal.issuingAuthority)?(view?.authorities||[]).find((a:any)=>a.id===modal.issuingAuthority)||null:null;
  const legacyAuthority=modal&&modal.mode!=='add'&&modal.issuingAuthority&&!currentAuthorityItem?{id:modal.issuingAuthority,label:modal.issuingAuthority,active:true}:null;
  const authorityOptions=currentAuthorityItem?[currentAuthorityItem,...activeAuthorities]:legacyAuthority?[legacyAuthority,...activeAuthorities]:activeAuthorities;
  const dateOrderError=modal&&modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate?tr(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده"):'';
@@ -197,7 +197,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   </div>}
   {!!view.certificates.length&&<div className="toolbar" aria-label={tr(lang,"pf670f16d","تصفية الشهادات")}>
    <input aria-label={tr(lang,"p1f367ff3","بحث في الشهادات")} placeholder={tr(lang,"p0e1cb1a4","بحث برقم الشهادة أو الطائرة أو جهة الإصدار…")} value={filters.query} onChange={e=>setFilters({...filters,query:e.target.value})}/>
-   <select aria-label={tr(lang,"p94c91abc","تصفية نوع الشهادة")} value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option value="">{tr(lang,"pd7dbbe51","كل الأنواع")}</option>{view.types.map((t:unknown)=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
+   <select aria-label={tr(lang,"p94c91abc","تصفية نوع الشهادة")} value={filters.type} onChange={e=>setFilters({...filters,type:e.target.value})}><option value="">{tr(lang,"pd7dbbe51","كل الأنواع")}</option>{view.types.map((t:any)=><option key={t.id} value={t.id}>{t.label}</option>)}</select>
    <select aria-label={tr(lang,"pf049b6b8","تصفية حالة الشهادة")} value={filters.status} onChange={e=>setFilters({...filters,status:e.target.value})}>
     <option value="">{tr(lang,"p8029f660","كل الحالات")}</option><option value="valid">{tr(lang,"peaa256fc","سارية")}</option><option value="expiring_soon">{tr(lang,"p9d59aa94","قريب الانتهاء")}</option><option value="expired">{tr(lang,"p17a45aa7","منتهية")}</option><option value="no_expiry">{tr(lang,"p6f8f03ec","بدون تاريخ انتهاء")}</option>
    </select>
@@ -206,10 +206,10 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   {!view.certificates.length?<div className="empty"><FileText size={36}/><h3>{tr(lang,"p69d357f6","لا توجد شهادات بعد")}</h3><p>{tr(lang,"pb725b0a4","أضف أول شهادة طائرة لبدء التتبّع وتنبيهات الانتهاء.")}</p>{can&&<button type="button" className="secondary" onClick={openAdd}><Plus size={14}/> {tr(lang,"pd3d9ddbf","إضافة شهادة")}</button>}</div>:
   !filteredCount?<div className="empty"><FileText size={30}/><h3>{tr(lang,"p2d6c0412","لا نتائج مطابقة")}</h3><p>{tr(lang,"p2c0dfb57","لا توجد شهادات تطابق عوامل التصفية الحالية؛ عدّل البحث أو الفلاتر.")}</p></div>:
   <div className="tablewrap"><table aria-label={tr(lang,"p913a731e","جدول شهادات الطائرات")}><thead><tr><th>{tr(lang,"pbd1c8c01","الطائرة")}</th><th>{tr(lang,"p03362615","النوع")}</th><th>{tr(lang,"p3a4ffd08","الرقم")}</th><th>{tr(lang,"pf9cfac51","الإصدار")}</th><th>{tr(lang,"p653f67ab","الانتهاء")}</th><th>{tr(lang,"p04e4b462","الحالة والمتبقي")}</th><th>{tr(lang,"p1529edde","الملف")}</th><th></th></tr></thead>
-  <tbody>{rows.map((cert:unknown)=>{
+  <tbody>{rows.map((cert:any)=>{
    const Icon=statusIcons[cert.status];
-   const aircraft=view.aircraft.find((p:unknown)=>p.id===cert.aircraftId);
-   const typeLabel=view.types.find((t:unknown)=>t.id===cert.certificateType)?.label||cert.certificateType;
+   const aircraft=view.aircraft.find((p:any)=>p.id===cert.aircraftId);
+   const typeLabel=view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType;
    const days=certDaysRemaining(cert.expiryDate||'',today);
    return <tr key={cert.id}>
    <td><strong className="mono">{aircraft?.name||cert.aircraftId}</strong>{aircraft?.model&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{aircraft.model}</small>}</td>
@@ -226,11 +226,11 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
  {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)closeModal()}}><section className="modal certmodal" role="dialog" aria-modal="true" aria-label={modal.mode==='renew'?tr(lang,"p52121d51","تجديد شهادة طائرة"):modal.mode==='edit'?tr(lang,"p83527a92","تعديل شهادة طائرة"):tr(lang,"p4d039bed","شهادة طائرة جديدة")}><div className="sectionhead"><div><h2>{modal.mode==='renew'?tr(lang,"p5936840f","تجديد الشهادة"):modal.mode==='edit'?tr(lang,"p3c5bbb33","تعديل / تجديد الشهادة"):tr(lang,"p4d039bed","شهادة طائرة جديدة")}</h2><p>{modal.mode==='renew'?tr(lang,"p1f14e7bd","وثّق تجديد الشهادة: حدّث التواريخ وارفع نسخة الوثيقة الجديدة؛ الحفظ يستبدل بيانات السجل القائم وملفه إن اخترت ملفًا جديدًا."):modal.mode==='edit'?tr(lang,"p2088c115","حدّث بيانات الشهادة أو جدّدها؛ حفظ البيانات دون اختيار ملف جديد يُبقي الملف الحالي كما هو."):tr(lang,"p66ae15cc","سجّل بيانات الشهادة وأرفق نسختها الموثقة؛ الوثائق القابلة للتجديد (التسجيل / التأمين / الرخصة) تتطلب تاريخ انتهاء وينبّهك النظام قبل 30 يومًا من انتهائها.")}</p></div><button type="button" className="iconbutton" aria-label={tr(lang,"p5bf826c5","إغلاق")} onClick={closeModal}><X/></button></div>
  <form onSubmit={save}><fieldset disabled={busy}>
  <div className="formgrid"><div className="cert-section-heading">{tr(lang,"p97933e02","الطائرة ونوع الشهادة")}</div>
-  <label>{tr(lang,"p6acdcfc7","الطائرة *")}<select required autoFocus value={modal.aircraftId} onChange={e=>setModal({...modal,aircraftId:e.target.value})} disabled={modal.mode!=='add'} aria-label={tr(lang,"pbd1c8c01","الطائرة")}><option value="">{tr(lang,"p8f90a9f0","اختر الطائرة")}</option>{view.aircraft.map((p:unknown)=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>{modal.mode!=='add'&&<small style={{display:'block',color:COLORS.muted}}>{tr(lang,"p09b8d904","الطائرة والنوع ثابتان عند التعديل والتجديد؛ لتغييرهما احذف الشهادة وأضفها من جديد.")}</small>}</label>
-  <label>{tr(lang,"p18d69bcc","النوع *")}<select value={modal.certificateType} onChange={e=>setModal(suggest(modal,{certificateType:e.target.value}))} disabled={modal.mode!=='add'} aria-label={tr(lang,"p0d9db458","نوع الشهادة")}>{view.types.filter((t:unknown)=>t.active!==false||(modal.mode!=='add'&&t.id===modal.certificateType)).map((x:unknown)=><option key={x.id} value={x.id}>{x.label}{x.active===false?tr(lang,"p9bdd9e0d"," — معطل"):''}</option>)}</select></label>
+  <label>{tr(lang,"p6acdcfc7","الطائرة *")}<select required autoFocus value={modal.aircraftId} onChange={e=>setModal({...modal,aircraftId:e.target.value})} disabled={modal.mode!=='add'} aria-label={tr(lang,"pbd1c8c01","الطائرة")}><option value="">{tr(lang,"p8f90a9f0","اختر الطائرة")}</option>{view.aircraft.map((p:any)=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>{modal.mode!=='add'&&<small style={{display:'block',color:COLORS.muted}}>{tr(lang,"p09b8d904","الطائرة والنوع ثابتان عند التعديل والتجديد؛ لتغييرهما احذف الشهادة وأضفها من جديد.")}</small>}</label>
+  <label>{tr(lang,"p18d69bcc","النوع *")}<select value={modal.certificateType} onChange={e=>setModal(suggest(modal,{certificateType:e.target.value}))} disabled={modal.mode!=='add'} aria-label={tr(lang,"p0d9db458","نوع الشهادة")}>{view.types.filter((t:any)=>t.active!==false||(modal.mode!=='add'&&t.id===modal.certificateType)).map((x:any)=><option key={x.id} value={x.id}>{x.label}{x.active===false?tr(lang,"p9bdd9e0d"," — معطل"):''}</option>)}</select></label>
  </div>
  {dupWarning&&<p role="status" style={{margin:'4px 25px 0',padding:'11px 14px',borderRadius:7,background:COLORS.warningSurface,border:`1px solid ${COLORS.warningBorder}`,color:COLORS.warningText,fontSize:11,lineHeight:1.8}}>{dupWarning}</p>}
- <div className="formgrid"><div className="cert-section-heading">{tr(lang,"p1aef4ea0","بيانات الشهادة")}</div><label>{tr(lang,"p60b82054","رقم الشهادة")}<input value={modal.certificateNumber} onChange={e=>setModal({...modal,certificateNumber:e.target.value})} maxLength={100} aria-label={tr(lang,"p60b82054","رقم الشهادة")} placeholder={tr(lang,"p679bc396","مثال: CofA JY-2026-0041")}/></label><label>{tr(lang,"p33ae67fc","جهة الإصدار")}<select value={modal.issuingAuthority} onChange={e=>setModal({...modal,issuingAuthority:e.target.value})} aria-label={tr(lang,"p33ae67fc","جهة الإصدار")}><option value="">{tr(lang,"p5d4b855b","— اختر جهة الإصدار —")}</option>{authorityOptions.map((a:unknown)=><option key={a.id} value={a.id}>{a.label}{a.active===false?tr(lang,"pb5d54706"," — معطّلة"):''}</option>)}</select>{legacyAuthority&&<small style={{display:'block',color:COLORS.muted}}>{tr(lang,"p660a1bc7","قيمة محفوظة من سجل قديم — تبقى كما هي حتى تغييرها، والقائمة المُدارة تُطبق على السجلات الجديدة.")}</small>}</label></div>
+ <div className="formgrid"><div className="cert-section-heading">{tr(lang,"p1aef4ea0","بيانات الشهادة")}</div><label>{tr(lang,"p60b82054","رقم الشهادة")}<input value={modal.certificateNumber} onChange={e=>setModal({...modal,certificateNumber:e.target.value})} maxLength={100} aria-label={tr(lang,"p60b82054","رقم الشهادة")} placeholder={tr(lang,"p679bc396","مثال: CofA JY-2026-0041")}/></label><label>{tr(lang,"p33ae67fc","جهة الإصدار")}<select value={modal.issuingAuthority} onChange={e=>setModal({...modal,issuingAuthority:e.target.value})} aria-label={tr(lang,"p33ae67fc","جهة الإصدار")}><option value="">{tr(lang,"p5d4b855b","— اختر جهة الإصدار —")}</option>{authorityOptions.map((a:any)=><option key={a.id} value={a.id}>{a.label}{a.active===false?tr(lang,"pb5d54706"," — معطّلة"):''}</option>)}</select>{legacyAuthority&&<small style={{display:'block',color:COLORS.muted}}>{tr(lang,"p660a1bc7","قيمة محفوظة من سجل قديم — تبقى كما هي حتى تغييرها، والقائمة المُدارة تُطبق على السجلات الجديدة.")}</small>}</label></div>
  <div className="formgrid"><div className="cert-section-heading">{tr(lang,"p0f981a9e","التواريخ والصلاحية")}</div><label>{tr(lang,"p6dd03402","تاريخ الإصدار")}<input type="date" value={modal.issueDate} onChange={e=>setModal(suggest(modal,{issueDate:e.target.value}))} aria-label={tr(lang,"p6dd03402","تاريخ الإصدار")}/></label>
   <label><span>{tr(lang,"p4ea6e4d5","تاريخ الانتهاء")}{expiryRequired&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="date" min={modal.issueDate||undefined} value={modal.expiryDate} onChange={e=>setModal({...modal,expiryDate:e.target.value,expiryAuto:false})} aria-label={tr(lang,"p4ea6e4d5","تاريخ الانتهاء")}/>{formStatus&&<span className={`badge ${formStatus.cls}`} style={{alignSelf:'flex-start',marginTop:2}}>{FormStatusIcon&&<FormStatusIcon size={12} style={{verticalAlign:'-2px',marginInlineEnd:4}}/>}{formStatus.label}</span>}{dateOrderError&&<small className="cert-inline-error" role="alert">{dateOrderError}</small>}{modal.expiryAuto===true&&<small style={{display:'block',marginTop:4,color:COLORS.brandText}}>{tr(lang,"p5386793a","مقترح تلقائيًا من المدة الافتراضية لهذا النوع — عدّله بحرية")}</small>}{expiryHint&&<small style={{display:'block',marginTop:4,color:expiryDays!==null&&expiryDays<0?COLORS.danger:COLORS.muted}}>{expiryHint}</small>}{typeHint&&<small style={{display:'block',marginTop:4,color:COLORS.hint}}>{typeHint}</small>}{modal.mode==='renew'&&modal.previousExpiry&&<small style={{display:'block',marginTop:4,color:COLORS.muted}}>{tr(lang,"p645b9082","الانتهاء السابق: {a}{b}",{a:modal.previousExpiry,b:prevPhrase?' — '+prevPhrase:''})}</small>}</label></div>
  <div className="formgrid"><div className="cert-section-heading">{tr(lang,"p51a9d313","المرفق والملاحظات")}</div><label className="cert-notes">{tr(lang,"p48065634","ملاحظات")}<textarea value={modal.notes} onChange={e=>setModal({...modal,notes:e.target.value})} maxLength={2000} placeholder={tr(lang,"p70aab3f0","ملاحظات إضافية حول الشهادة (اختياري)")} aria-label={tr(lang,"p48065634","ملاحظات")}/></label></div>

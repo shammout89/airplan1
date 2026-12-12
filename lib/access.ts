@@ -1,7 +1,7 @@
 import {headers} from 'next/headers';
 import {getDb} from '../db';
 import {members,workspaces,records,audit,extensionItems} from '../db/schema';
-import { and, eq, isNull, sql, desc } from 'drizzle-orm';
+import {and,eq,isNull,sql,desc} from 'drizzle-orm';
 import {AccessError,requirePermission,rolePermissions,permissionCeiling} from './permissions';
 import {AircraftScopePolicy,DEFAULT_AIRCRAFT_SCOPE,extractScopedAircraftIds,normalizeAircraftScope,requireAircraftInScope} from './aircraft-scope';
 import {programToday} from './program';
@@ -38,10 +38,10 @@ export async function requireAircraftIdInScope(a:AccessContext,aircraftId:string
  if(!row)throw new AccessError('الطائرة غير موجودة',404);
  requireAircraftInScope(a,{id:row.id,...JSON.parse(row.data)});
 }
-export async function scopedAircraftSet(a:AccessContext,planesInput?:unknown[]):Promise<Set<string>|null>{
+export async function scopedAircraftSet(a:AccessContext,planesInput?:any[]):Promise<Set<string>|null>{
  if(a.isOwner||!a.aircraftScope||a.aircraftScope.mode!=='restricted')return null;
  const rows=planesInput||(await a.db.select().from(records).where(and(eq(records.owner,a.scope),eq(records.kind,'aircraft'))));
- const normalized=rows.map((r:unknown)=>{const raw:unknown=r.data,d=typeof raw==='string'?JSON.parse(raw):(raw||r);return {id:r.id,model:d.model,type:d.type,name:d.name}});
+ const normalized=rows.map((r:any)=>{const raw:any=r.data,d=typeof raw==='string'?JSON.parse(raw):(raw||r);return {id:r.id,model:d.model,type:d.type,name:d.name}});
  return extractScopedAircraftIds(a.aircraftScope,normalized);
 }
 export function checkOrigin(req:Request){const origin=req.headers.get('origin');if(!origin)throw new AccessError('طلب غير مسموح');let originUrl:URL;try{originUrl=new URL(origin)}catch{throw new AccessError('طلب غير مسموح')}const reqUrl=new URL(req.url);if(originUrl.origin===reqUrl.origin)return;const host=(req.headers.get('x-forwarded-host')||req.headers.get('host')||'').split(',')[0].trim();if(host&&originUrl.host===host)return;throw new AccessError('طلب غير مسموح')}

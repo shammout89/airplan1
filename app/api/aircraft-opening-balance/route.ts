@@ -83,14 +83,14 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!(file instanceof File)||file.size===0)throw Error('اختر ملفًا غير فارغ');
  // Verify the aircraft exists and is in the user's scope.
  const ctx=await domainContext(db,a.scope);
- const aircraft=ctx.records.find((r:unknown)=>r.id===aircraftId&&r.kind==='aircraft');
+ const aircraft=ctx.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  await requireAircraftIdInScope(a,aircraftId);
  // Enforce the per-aircraft file cap before any bucket write.
  const documentId=openingBalanceDocumentId(aircraftId);
  const existing=(await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND document_id=?').bind(a.scope,documentId).all()).results;
  assertUnderFileCap(existing.length);
- // Document type comes from the form's type picker. An unknown non-empty value
+ // Document type comes from the form's type picker. An any non-empty value
  // is refused instead of being stored, so the taxonomy cannot drift; a missing
  // value falls back to «other» for older clients.
  const requestedType=String(form.get('type')||'').trim();
@@ -142,7 +142,7 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  requirePermission(a,'manage_technical');
  lease=await acquireWrite(a,req);
  const db=env.DB!,bucket=env.BUCKET!;
- const b:unknown=await readWriteBody(req);
+ const b:any=await readWriteBody(req);
  const aircraftId=String(b.aircraftId||''),versionId=String(b.versionId||'');
  if(!aircraftId||!versionId)throw Error('معرف الطائرة ومعرف المستند مطلوبان');
  await requireAircraftIdInScope(a,aircraftId);
@@ -161,4 +161,4 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
 // R2Bucket exposes .delete(key); legacy MinIO/SDK stores expose .remove(key).
 // Same pattern as the aircraft-certificates route — `any` is intentional because
 // the Workers R2 type and the self-host storage adapter diverge on this name.
-async function bucketDelete(bucket:unknown,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}
+async function bucketDelete(bucket:any,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}

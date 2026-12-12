@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { getQueue, retryAll, drainQueue, removeEntry, registerQueueListener, onQueueMessage } from '../../lib/offline-flight-queue';
 import { t, currentLang } from '../../lib/i18n';
-import { RefreshCw, AlertTriangle, X, CloudOff } from 'lucide-react';
+import {RefreshCw, AlertTriangle, X, CloudOff} from 'lucide-react';
 
-type Entry = { id: string; status: string; lastError?: string; attempts: number; body?: unknown };
+type Entry = { id: string; status: string; lastError?: string; attempts: number; body?: any };
 
 export default function OfflineSyncStatus() {
   const [queue, setQueue] = useState<Entry[]>([]);
@@ -17,7 +17,7 @@ export default function OfflineSyncStatus() {
   useEffect(() => {
     refresh();
     const unlisten = registerQueueListener();
-    const unsub = onQueueMessage((msg: unknown) => {
+    const unsub = onQueueMessage((msg: any) => {
       if (msg && (msg.type === 'QUEUE_CHANGED' || msg.type === 'FLIGHT_POSTED' || msg.type === 'FLIGHT_CONFLICT' || msg.type === 'FLIGHT_FAILED')) {
         refresh();
       }

@@ -8,7 +8,7 @@ import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
 export const dynamic='force-dynamic';
 
-type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
+type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,any>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
 
 export async function GET(){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
@@ -24,7 +24,7 @@ export async function GET(){try{
  const ceMap=new Map<string,string[]>();
  if(cutover){
   const ceRows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(a.scope).all()).results||[];
-  for(const ce of ceRows as unknown[]){let dd:unknown={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
+  for(const ce of ceRows as any[]){let dd:any={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
  }
  // One cell shape for aircraft and component compliance records.
  const complianceRecord=(row:DomainRow|undefined|null)=>row?{id:row.id,state:String(row.state||''),status:String(row.data.status||''),applicability:String(row.data.applicability||'pending'),applicabilityReason:String(row.data.applicabilityReason||''),assessedBy:String(row.data.assessedBy||''),assessedAt:String(row.data.assessedAt||''),complianceDate:String(row.data.complianceDate||''),complianceReference:String(row.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(row.id)||[])[0]||'':String(row.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(row.id)||[]): (Array.isArray(row.data.evidenceVersionIds)?row.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(row.data.accomplishedParts)?row.data.accomplishedParts:[],notes:String(row.data.notes||''),plannedDate:String(row.data.plannedDate||''),dueDate:String(row.data.dueDate||''),complianceHours:row.data.complianceHours!=null?String(row.data.complianceHours):'',complianceCycles:row.data.complianceCycles!=null?String(row.data.complianceCycles):''}:null;
@@ -44,12 +44,12 @@ export async function GET(){try{
   });
   return {directive:d,aircraft:aircraftCells,components:componentCells};
  });
- return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,categories:adComplianceCategories,directives,archived,summary:adMatrixSummary(matrix),aircraft:aircraft.map(p=>{const refs=(p.data.catalogRefs||{}) as Record<string,unknown>;const snapshots=(p.data.catalogSnapshot||{}) as Record<string,unknown>;return{id:p.id,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||''),variantId:String(refs.variant||''),catalogRefs:refs,catalogSnapshot:snapshots,hours:p.data.hours!=null&&String(p.data.hours).trim()!==''?String(p.data.hours):'',cycles:p.data.cycles!=null&&String(p.data.cycles).trim()!==''?String(p.data.cycles):''}})});
+ return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,categories:adComplianceCategories,directives,archived,summary:adMatrixSummary(matrix),aircraft:aircraft.map(p=>{const refs=(p.data.catalogRefs||{}) as Record<string,any>;const snapshots=(p.data.catalogSnapshot||{}) as Record<string,any>;return{id:p.id,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||''),variantId:String(refs.variant||''),catalogRefs:refs,catalogSnapshot:snapshots,hours:p.data.hours!=null&&String(p.data.hours).trim()!==''?String(p.data.hours):'',cycles:p.data.cycles!=null&&String(p.data.cycles).trim()!==''?String(p.data.cycles):''}})});
 }catch(e){return failure(e)}}
 
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);
- const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
+ const db=env.DB!,b=await readWriteBody(req) as Record<string,any>;
  if(JSON.stringify(b).length>12000)throw Error('حجم السجل كبير');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const isComponent=!!b.componentId;
@@ -67,7 +67,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!b.directiveId)throw new AccessError('directiveId مطلوب',400);
  const directive=(c.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===b.directiveId);
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
- let aircraft:unknown=null;
+ let aircraft:any=null;
  let componentRecord:DomainRow|null=null;
  if(isComponent){
   componentRecord=(c.records as DomainRow[]).find(r=>r.kind==='component'&&r.id===b.componentId)||null;
@@ -76,14 +76,14 @@ export async function POST(req:Request){let lease:string|null=null;try{
   aircraft=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===b.aircraftId);
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  }
- let data:unknown;
+ let data:any;
  if(isComponent){
   // Same evidence contract as the aircraft path: `normalizeCompliance` validates the
   // status, the compliance date/reference and the counter rules. The host aircraft
   // supplies current counters; a stored component (no host) keeps the date/reference
   // rule and skips the counter comparison.
   const host=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===String(componentRecord?.data?.currentAircraftId||''));
-  const validated=normalizeCompliance({...b,status:String(b.status||'pending')},old,directive,host||{id:'component:'+String(b.componentId),data:{}}) as Record<string,unknown>;
+  const validated=normalizeCompliance({...b,status:String(b.status||'pending')},old,directive,host||{id:'component:'+String(b.componentId),data:{}}) as Record<string,any>;
   // Keep the whole validated record, like the aircraft path, so no validated field is
   // dropped and no raw field is stored. Only the synthetic aircraft identity used for
   // validation is removed; the component key takes its place.

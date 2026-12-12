@@ -5,16 +5,16 @@ import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
 import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 
-export default function AttachmentCategoriesField({modelKey,recordId,value,onChange}:{modelKey:string;recordId:string|null;value:unknown[];onChange:(next:unknown[])=>void}){
+export default function AttachmentCategoriesField({modelKey,recordId,value,onChange}:{modelKey:string;recordId:string|null;value:any[];onChange:(next:any[])=>void}){
  const {lang}=useLanguage();
  const [categories,setCategories]=useState<AttachmentCategoryItem[]>([]);
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [rowErrors,setRowErrors]=useState<Record<string,string>>({});
- useEffect(()=>{let live=true;(async()=>{try{const r=await apiFetch('/api/settings');const j:unknown=await r.json();if(!r.ok)throw new Error(j.error);const s=(j.settings||[]).find((x:unknown)=>x.kind==='attachment_categories'&&(x.code===modelKey||x.code==='list'&&modelKey==='lease_contract'));setCategories(attachmentCategoriesFromSetting(s));}catch(e:unknown){if(live)setError(e.message)}})();return()=>{live=false}},[modelKey]);
+ useEffect(()=>{let live=true;(async()=>{try{const r=await apiFetch('/api/settings');const j:any=await r.json();if(!r.ok)throw new Error(j.error);const s=(j.settings||[]).find((x:any)=>x.kind==='attachment_categories'&&(x.code===modelKey||x.code==='list'&&modelKey==='lease_contract'));setCategories(attachmentCategoriesFromSetting(s));}catch(e:any){if(live)setError(e.message)}})();return()=>{live=false}},[modelKey]);
  if(!recordId) return <small className="hint">{t(lang,'attach.saveFirst','احفظ السجل أولًا لتمكين رفع المرفقات.')}</small>;
  const activeCats=categories.filter(c=>c.active!==false);
- const existing=(catId:string)=>(value||[]).find((a:unknown)=>a.categoryId===catId);
+ const existing=(catId:string)=>(value||[]).find((a:any)=>a.categoryId===catId);
  async function upload(cat:AttachmentCategoryItem,file:File,replace:boolean){
   const err=attachmentCategoryFileError(cat,file.name,file.size);
   if(err){setRowErrors(prev=>({...prev,[cat.id]:err}));return;}
@@ -22,16 +22,16 @@ export default function AttachmentCategoriesField({modelKey,recordId,value,onCha
   setError('');setBusy(true);
   try{
    const fd=new FormData();fd.append('action','upload');fd.append('kind',modelKey);fd.append('recordId',String(recordId));fd.append('categoryId',cat.id);fd.append('file',file,file.name);
-   const r=await apiFetch('/api/attachments',{method:'POST',body:fd});const j:unknown=await r.json();if(!r.ok)throw new Error(j.error);
+   const r=await apiFetch('/api/attachments',{method:'POST',body:fd});const j:any=await r.json();if(!r.ok)throw new Error(j.error);
    onChange(Array.isArray(j.attachments)?j.attachments:(value||[]));
-  }catch(e:unknown){setError(e.message)}finally{setBusy(false)}
+  }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
  async function remove(versionId:string){
   setBusy(true);setError('');
   try{
-   const r=await apiFetch('/api/attachments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',kind:modelKey,recordId,versionId})});const j:unknown=await r.json();if(!r.ok)throw new Error(j.error);
-   onChange(Array.isArray(j.attachments)?j.attachments:(value||[]).filter((a:unknown)=>a.versionId!==versionId));
-  }catch(e:unknown){setError(e.message)}finally{setBusy(false)}
+   const r=await apiFetch('/api/attachments',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'remove',kind:modelKey,recordId,versionId})});const j:any=await r.json();if(!r.ok)throw new Error(j.error);
+   onChange(Array.isArray(j.attachments)?j.attachments:(value||[]).filter((a:any)=>a.versionId!==versionId));
+  }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
  return <div className="lease-attachments">
   <div className="lease-attachments-head"><h4>{t(lang,'attach.title','مرفقات (تصنيفات مُعرّفة)')}</h4><small className="hint">{t(lang,'attach.hint','لكل تصنيف مرفق واحد (اختياري). القيود تُعرّف من «تهيئة النظام ← تصنيفات المرفقات».')}</small></div>

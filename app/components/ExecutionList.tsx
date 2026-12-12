@@ -1,6 +1,6 @@
 'use client';
 import {useState,useMemo} from 'react';
-import { Search } from 'lucide-react';
+import {Search} from 'lucide-react';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
 import {executionStates} from './executionStates';
@@ -13,28 +13,28 @@ import {executionStates} from './executionStates';
  *   - Filter by aircraft
  *   - Summary counts at the top
  */
-export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:unknown){
+export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:any){
  const {lang}=useLanguage();
  const [query,setQuery]=useState('');
  const [statusFilter,setStatusFilter]=useState('all');
  const [aircraftFilter,setAircraftFilter]=useState('all');
 
  // Build lookup maps
- const taskMap=useMemo(()=>new Map(tasks.map((t:unknown)=>[t.id,t])),[tasks]);
- const aircraftMap=useMemo(()=>new Map(aircraft.map((a:unknown)=>[a.id,a])),[aircraft]);
+ const taskMap=useMemo(()=>new Map(tasks.map((t:any)=>[t.id,t])),[tasks]);
+ const aircraftMap=useMemo(()=>new Map(aircraft.map((a:any)=>[a.id,a])),[aircraft]);
 
  // Summary counts
  const counts=useMemo(()=>{
-  const c:unknown={total:entries.length,draft:0,submitted:0,reviewed:0,approved:0};
+  const c:any={total:entries.length,draft:0,submitted:0,reviewed:0,approved:0};
   for(const e of entries){const s=e.state||'draft';if(c[s]!==undefined)c[s]++;else c[s]=1;}
   return c;
  },[entries]);
 
  // Filtered entries
  const filtered=useMemo(()=>{
-  return entries.filter((e:unknown)=>{
-   const task:unknown=taskMap.get(e.task_id);
-   const plane:unknown=aircraftMap.get(task?.data?.aircraftId);
+  return entries.filter((e:any)=>{
+   const task:any=taskMap.get(e.task_id);
+   const plane:any=aircraftMap.get(task?.data?.aircraftId);
    // Status filter
    if(statusFilter!=='all'&&(e.state||'draft')!==statusFilter)return false;
    // Aircraft filter
@@ -52,11 +52,11 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:u
  // Aircraft that have execution records (for the filter dropdown)
  const aircraftWithExec=useMemo<any[]>(()=>{
   const ids=new Set<string>();
-  for(const e of entries){const task:unknown=taskMap.get(e.task_id);if(task?.data?.aircraftId)ids.add(task.data.aircraftId);}
-  return aircraft.filter((a:unknown)=>ids.has(a.id));
+  for(const e of entries){const task:any=taskMap.get(e.task_id);if(task?.data?.aircraftId)ids.add(task.data.aircraftId);}
+  return aircraft.filter((a:any)=>ids.has(a.id));
  },[entries,taskMap,aircraft]);
 
- const summaryItems=(lang:unknown):unknown=>([
+ const summaryItems=(lang:any):any=>([
   {label:t(lang,'el.all','الكل'),value:'all',count:counts.total,color:'blue'},
   {label:t(lang,'el.draft','مسودة'),value:'draft',count:counts.draft||0,color:'amber'},
   {label:t(lang,'el.submitted','قيد المراجعة'),value:'submitted',count:counts.submitted||0,color:'amber'},
@@ -69,7 +69,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:u
 
   {/* Summary bar */}
   <div className="exec-summary-bar">
-   {summaryItems(lang).map((s:unknown)=>(
+   {summaryItems(lang).map((s:any)=>(
     <button type="button" key={s.value} className={'exec-summary-chip'+(statusFilter===s.value?' active':'')} onClick={()=>setStatusFilter(s.value)}>
      <span className={'exec-summary-count statdot '+s.color}/>{s.count}<small>{s.label}</small>
     </button>
@@ -82,7 +82,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:u
    <input placeholder={t(lang,'el.search','بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…')} value={query} onChange={e=>setQuery(e.target.value)}/>
    {aircraftWithExec.length>1&&<select value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}>
     <option value="all">{t(lang,'el.allAircraft','كل الطائرات')}</option>
-    {aircraftWithExec.map((a:unknown)=><option key={a.id} value={a.id}>{a.data.name}</option>)}
+    {aircraftWithExec.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}
    </select>}
    <span>{filtered.length}  {t(lang,"p84d28ac9","من {a}",{a:entries.length})}</span>
   </div>
@@ -90,9 +90,9 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:u
   {/* Table */}
   <div className="tablewrap"><table><thead><tr><th>{t(lang,'el.taskAircraft','المهمة / الطائرة')}</th><th>{t(lang,'el.dateCounters','التاريخ والعدادات')}</th><th>{t(lang,'el.execRef','مرجع التنفيذ')}</th><th>{t(lang,'el.status','الحالة')}</th><th></th></tr></thead>
    <tbody>
-    {filtered.map((e:unknown)=>{
-     const task:unknown=taskMap.get(e.task_id);
-     const plane:unknown=aircraftMap.get(task?.data?.aircraftId);
+    {filtered.map((e:any)=>{
+     const task:any=taskMap.get(e.task_id);
+     const plane:any=aircraftMap.get(task?.data?.aircraftId);
      return <tr key={e.id}>
       <td><strong>{task?.data?.name||'—'}</strong><small>{plane?.data?.name||'—'}</small></td>
       <td>{e.data.date}<small>FH {e.data.hours} · FC {e.data.cycles}</small></td>

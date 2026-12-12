@@ -9,12 +9,12 @@ const text=(value:unknown,label:string,max:number,required=false)=>{
  if(/[\u0000-\u001f\u007f]/.test(value)||normalized.length>max||(required&&normalized.length<2))throw Error('تحقق من '+label);
  return normalized;
 };
-export function normalizeCompanyProfile(raw:unknown):CompanyProfile{
+export function normalizeCompanyProfile(raw:any):CompanyProfile{
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['schemaVersion','companyName','departmentName','reference','changeReason'].includes(k))||(raw.schemaVersion!==undefined&&raw.schemaVersion!==1))throw Error('بيانات الشركة غير صالحة');
  return {schemaVersion:1,companyName:text(raw.companyName,'اسم الشركة',120,true),departmentName:text(raw.departmentName,'اسم القسم',120,true),reference:text(raw.reference??'','مرجع بيانات الشركة',300),changeReason:text(raw.changeReason,'سبب حفظ البيانات',500,true)};
 }
-export function requireCompanyOwner(a:unknown){if(a.isOwner!==true)throw new AccessError('إعداد الشركة متاح لمالك مساحة العمل فقط');}
-export async function companySetup(db:unknown,a:unknown){
+export function requireCompanyOwner(a:any){if(a.isOwner!==true)throw new AccessError('إعداد الشركة متاح لمالك مساحة العمل فقط');}
+export async function companySetup(db:any,a:any){
  requireCompanyOwner(a);
  const [profile,aircraft,members,programs,tasks,history]=await Promise.all([
   currentSetting(db,a.scope,'company','profile'),
@@ -24,9 +24,9 @@ export async function companySetup(db:unknown,a:unknown){
   db.prepare("SELECT COUNT(*) total FROM records WHERE owner=? AND kind='task'").bind(a.scope).first(),
   db.prepare("SELECT id,data,created_by,created FROM settings_versions WHERE workspace_id=? AND kind='company' AND code='profile' ORDER BY rowid DESC LIMIT 20").bind(a.scope).all()
  ]);
- return {profile:profile?.data||null,versionId:profile?.id||null,workspaceName:a.workspace.name,counts:{aircraft:{total:aircraft.results.length,verified:aircraft.results.filter((r:unknown)=>aircraftPlanningReady(JSON.parse(r.data))).length},members:{total:Number(members.total),active:Number(members.active)},programs:{total:Number(programs.total),approved:Number(programs.approved)},tasks:Number(tasks.total)},history:history.results.map((r:unknown)=>({...r,data:JSON.parse(r.data)})),operationalAcceptance:'requires_independent_verification'};
+ return {profile:profile?.data||null,versionId:profile?.id||null,workspaceName:a.workspace.name,counts:{aircraft:{total:aircraft.results.length,verified:aircraft.results.filter((r:any)=>aircraftPlanningReady(JSON.parse(r.data))).length},members:{total:Number(members.total),active:Number(members.active)},programs:{total:Number(programs.total),approved:Number(programs.approved)},tasks:Number(tasks.total)},history:history.results.map((r:any)=>({...r,data:JSON.parse(r.data)})),operationalAcceptance:'requires_independent_verification'};
 }
-export async function saveCompanyProfile(db:unknown,a:unknown,raw:unknown,expectedVersion:unknown){
+export async function saveCompanyProfile(db:any,a:any,raw:any,expectedVersion:any){
  requireCompanyOwner(a);
  if(expectedVersion!==null&&(typeof expectedVersion!=='string'||expectedVersion.length>100))throw Error('أعد تحميل إصدار بيانات الشركة');
  const data=normalizeCompanyProfile(raw),prior=await currentSetting(db,a.scope,'company','profile');

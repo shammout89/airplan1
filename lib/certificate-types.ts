@@ -51,9 +51,9 @@ export const defaultCertificateTypeItems=BUILTIN_CERTIFICATE_TYPE_ITEMS;
 
 // قائمة الأنواع المُدارة: إضافة وتعديل تسمية وتعطيل فقط — لا حذف ولا تغيير المفتاح
 // الثابت (حماية سلسلة التدقيق)، وسلوك «يتطلب تاريخ انتهاء» للأنواع المدمجة ثابت.
-export function normalizeCertificateTypeList(raw:unknown,prior?:unknown):{items:CertificateTypeItem[]}{
+export function normalizeCertificateTypeList(raw:any,prior?:any):{items:CertificateTypeItem[]}{
  if(!raw||typeof raw!=='object'||!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>60)throw Error('قائمة أنواع شهادات الطائرات غير صالحة');
- const items:CertificateTypeItem[]=raw.items.map((it:unknown,n:number)=>{
+ const items:CertificateTypeItem[]=raw.items.map((it:any,n:number)=>{
   const id=String(it?.id||'').trim(),label=String(it?.label||'').trim();
   const builtin=BUILTIN_CERTIFICATE_TYPE_IDS.includes(id);
   if(!builtin&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test(id))throw Error('معرّف نوع الشهادة رقم '+(n+1)+' غير صالح — الأنواع المضافة تبدأ بـ custom_');
@@ -79,7 +79,7 @@ export function normalizeCertificateTypeList(raw:unknown,prior?:unknown):{items:
 
 // قراءة متسامحة للقائمة المُدارة عند العرض: تتجاهل العناصر التالفة بدل أن تفشل
 // الشاشة، وتعود للقائمة الافتراضية عند غياب الإعداد أو إفراغه.
-export function certificateItemsFromSetting(setting:unknown):CertificateTypeItem[]{
+export function certificateItemsFromSetting(setting:any):CertificateTypeItem[]{
  const raw=setting?.data?.items;
  if(!Array.isArray(raw))return defaultCertificateTypeItems.map(i=>({...i}));
  const items:CertificateTypeItem[]=[],seen=new Set<string>();

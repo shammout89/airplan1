@@ -18,7 +18,7 @@ const kindPermission: Record<string, string> = {
   directive: 'manage_technical',
 };
 
-async function context(db: unknown, scope: string) {
+async function context(db: any, scope: string) {
   const records = (await db.prepare('SELECT * FROM records WHERE owner=? ORDER BY id').bind(scope).all()).results;
   const stock = (
     await db.prepare("SELECT id,code,data FROM extension_items WHERE workspace_id=? AND kind='stock' ORDER BY id").bind(scope).all()
@@ -38,24 +38,24 @@ async function context(db: unknown, scope: string) {
   const catalog = await aircraftReferences(db, scope);
   return {
     catalog,
-    sqlCatalog: JSON.stringify(catalog.map((r: unknown) => r.id + ':' + r.etag).sort()),
+    sqlCatalog: JSON.stringify(catalog.map((r: any) => r.id + ':' + r.etag).sort()),
     fingerprint: await sha256(
       canonical({
         records,
         stock,
-        planning: planning.map((r: unknown) => r.id + ':' + r.code),
-        directives: directives.map((r: unknown) => r.id + ':' + r.code),
+        planning: planning.map((r: any) => r.id + ':' + r.code),
+        directives: directives.map((r: any) => r.id + ':' + r.code),
         catalog,
       }),
     ),
-    records: records.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) })),
+    records: records.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
     stock,
-    planning: planning.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) })),
-    directives: directives.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) })),
-    sqlRecords: JSON.stringify(records.map((r: unknown) => r.id + ':' + r.data)),
-    sqlStock: JSON.stringify(stock.map((r: unknown) => r.id + ':' + r.code + ':' + r.data)),
-    sqlPlanning: JSON.stringify(planning.map((r: unknown) => r.id + ':' + r.code)),
-    sqlDirectives: JSON.stringify(directives.map((r: unknown) => r.id + ':' + r.code)),
+    planning: planning.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
+    directives: directives.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
+    sqlRecords: JSON.stringify(records.map((r: any) => r.id + ':' + r.data)),
+    sqlStock: JSON.stringify(stock.map((r: any) => r.id + ':' + r.code + ':' + r.data)),
+    sqlPlanning: JSON.stringify(planning.map((r: any) => r.id + ':' + r.code)),
+    sqlDirectives: JSON.stringify(directives.map((r: any) => r.id + ':' + r.code)),
   };
 }
 
@@ -67,7 +67,7 @@ export async function GET() {
       .DB!.prepare('SELECT id,kind,state,created_by,created,updated,data FROM import_batches WHERE workspace_id=? ORDER BY created DESC LIMIT 30')
       .bind(a.scope)
       .all();
-    return Response.json({ batches: rows.results.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) })) });
+    return Response.json({ batches: rows.results.map((r: any) => ({ ...r, data: JSON.parse(r.data) })) });
   } catch (e) {
     return failure(e);
   }
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
     const db = env.DB!;
     requirePermission(a, 'import_data');
     lease = await acquireWrite(a, req);
-    const b: unknown = await readWriteBody(req);
+    const b: any = await readWriteBody(req);
     if (JSON.stringify(b).length > 500000) throw Error('الملف أكبر من المسموح');
     const now = new Date().toISOString();
 
@@ -113,7 +113,7 @@ export async function POST(req: Request) {
     }
 
     if (b.action !== 'commit') throw Error('إجراء غير معروف');
-    const batch: unknown = await db.prepare('SELECT * FROM import_batches WHERE id=? AND workspace_id=?').bind(b.id, a.scope).first();
+    const batch: any = await db.prepare('SELECT * FROM import_batches WHERE id=? AND workspace_id=?').bind(b.id, a.scope).first();
     if (!batch) throw new AccessError('دفعة الاستيراد غير موجودة', 404);
     if (batch.state === 'applied') return Response.json({ ok: true, alreadyApplied: true });
     if (batch.state !== 'previewed') throw Error('الدفعة غير قابلة للتطبيق');
@@ -176,10 +176,10 @@ export async function POST(req: Request) {
       if (fresh.op === 'skip') continue;
       const id = saved.prepared[index].id;
       if (fresh.op === 'update') {
-        const current = ctx.records.find((r: unknown) => r.id === id);
+        const current = ctx.records.find((r: any) => r.id === id);
         if (!current) throw new AccessError('السجل المراد تحديثه غير موجود', 409);
         await requireAircraftIdInScope(a, id);
-        const merged: unknown = { ...current.data };
+        const merged: any = { ...current.data };
         for (const change of fresh.changes) merged[change.field] = fresh.data[change.field];
         merged._revision = crypto.randomUUID();
         merged.importBatchId = batch.id;

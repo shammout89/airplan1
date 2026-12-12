@@ -34,7 +34,7 @@ export interface AircraftData{
  variant?:string;
  catalogVersion?:number;
  catalogRefs?:Record<string,string>;
- catalogSnapshot?:Record<string,unknown>;
+ catalogSnapshot?:Record<string,any>;
  msn?:string;
  registrationCountry?:string;
  authority?:string;
@@ -77,7 +77,7 @@ export interface AircraftData{
  apuModel?:string;              // APU model (e.g., Honeywell 131-9B, APS 2300)
  mtow?:number;                  // Maximum Takeoff Weight in kg
  nextAirworthinessReview?:string; // Next airworthiness review date (ARC) — optional, jurisdiction-dependent
- custom?:Record<string,unknown>;
+ custom?:Record<string,any>;
  _revision?:string;
  usageOpening?:boolean;
  counterSnapshot?:{hours:string;cycles:string;asOf:string;reference:string};
@@ -148,19 +148,19 @@ export interface TaskData{
  completionId?:string;
  nextTaskId?:string|null;
  planningApprovalOrigin?:{type:'opening_status'|'accomplishment';id:string};
- custom?:Record<string,unknown>;
+ custom?:Record<string,any>;
  _revision?:string;
 }
 
 export interface TaskRecord{id:string;kind:'task';data:TaskData;etag?:string;updated?:string}
 
 // ─── Program ──────────────────────────────────────────────────────────────
-export interface ProgramTaskDefinition{code:string;title:string;reference?:string;first:unknown;repeat:unknown}
+export interface ProgramTaskDefinition{code:string;title:string;reference?:string;first:any;repeat:any}
 
 export interface ProgramData{
  aircraftIds:string[];
  tasks:ProgramTaskDefinition[];
- [key:string]:unknown;
+ [key:string]:any;
 }
 
 export interface ProgramRevision{id:string;code:string;revision:string|number;state:'approved'|'superseded'|'draft';data:ProgramData}
@@ -203,7 +203,7 @@ export interface AssignmentRecord{id:string;data:AssignmentData}
 
 // ─── Generic record ──────────────────────────────────────────────────────
 export type RecordKind='aircraft'|'task'|'field'|'package'|'component'|'movement';
-export interface GenericRecord{id:string;kind:RecordKind;data:Record<string,unknown>;etag?:string;updated?:string}
+export interface GenericRecord{id:string;kind:RecordKind;data:Record<string,any>;etag?:string;updated?:string}
 
 // ─── Audit ───────────────────────────────────────────────────────────────
 export interface AuditEntry{id:string;action:string;created:string}

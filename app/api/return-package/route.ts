@@ -8,26 +8,26 @@ import {emitWebhookEvent} from '../../../lib/webhooks';
 
 export const dynamic='force-dynamic';
 
-async function generate(a:unknown,aircraftId:string,sign:boolean,signer:string){
+async function generate(a:any,aircraftId:string,sign:boolean,signer:string){
   const db=env.DB!;
-  const c:unknown=await domainContext(db,a.scope);
-  const aircraft=c.records.find((r:unknown)=>r.id===aircraftId&&r.kind==='aircraft');
+  const c:any=await domainContext(db,a.scope);
+  const aircraft=c.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
   await requireAircraftIdInScope(a,aircraftId);
   let pkg=await buildReturnPackage({
     aircraft,
-    directives:c.items.filter((r:unknown)=>r.kind==='ad_directive'),
-    compliance:c.items.filter((r:unknown)=>r.kind==='ad_compliance'),
-    components:c.planning.filter((r:unknown)=>r.kind==='component'),
-    defects:c.items.filter((r:unknown)=>['defect','deferral','defect_extension','rectification'].includes(r.kind)),
-    tasks:c.records.filter((r:unknown)=>r.kind==='task'),
+    directives:c.items.filter((r:any)=>r.kind==='ad_directive'),
+    compliance:c.items.filter((r:any)=>r.kind==='ad_compliance'),
+    components:c.planning.filter((r:any)=>r.kind==='component'),
+    defects:c.items.filter((r:any)=>['defect','deferral','defect_extension','rectification'].includes(r.kind)),
+    tasks:c.records.filter((r:any)=>r.kind==='task'),
     completions:c.completions,
-    assemblies:c.items.filter((r:unknown)=>r.kind==='assembly'),
-    packages:c.planning.filter((r:unknown)=>r.kind==='package'),
-    workCards:c.items.filter((r:unknown)=>r.kind==='work_card'),
-    leaseContracts:c.items.filter((r:unknown)=>r.kind==='lease_contract'),
-    settlements:c.items.filter((r:unknown)=>r.kind==='lease_settlement'),
-    documents:c.items.filter((r:unknown)=>r.kind==='document'),
+    assemblies:c.items.filter((r:any)=>r.kind==='assembly'),
+    packages:c.planning.filter((r:any)=>r.kind==='package'),
+    workCards:c.items.filter((r:any)=>r.kind==='work_card'),
+    leaseContracts:c.items.filter((r:any)=>r.kind==='lease_contract'),
+    settlements:c.items.filter((r:any)=>r.kind==='lease_settlement'),
+    documents:c.items.filter((r:any)=>r.kind==='document'),
     versions:c.versions,
     flights:c.flights,
   });
@@ -57,7 +57,7 @@ export async function GET(req:Request){
 export async function POST(req:Request){
   try{
     const a=await access();
-    const b:unknown=await readWriteBody(req).catch(()=>({}));
+    const b:any=await readWriteBody(req).catch(()=>({}));
     const aircraftId=String(b?.aircraftId||'').trim();
     if(!aircraftId)throw new Error('aircraftId مطلوب');
     const {pkg,signed}=await generate(a,aircraftId,b.sign===true,b.signer||a.userId);

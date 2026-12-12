@@ -37,7 +37,7 @@ export type LegacyStateMigrationResult = {
   updated: number;
 };
 
-export function classifyLegacy(record: unknown): { cls: 'A'|'B'|'C'|'D'|'X'; newState: string | null } {
+export function classifyLegacy(record: any): { cls: 'A'|'B'|'C'|'D'|'X'; newState: string | null } {
   const d = record.data || {};
   const status = String(d.status || '');
   const complianceDate = typeof d.complianceDate === 'string' ? d.complianceDate.trim() : '';
@@ -57,7 +57,7 @@ export function classifyLegacy(record: unknown): { cls: 'A'|'B'|'C'|'D'|'X'; new
 }
 
 export async function migrateLegacyComplianceStates(
-  db: unknown,
+  db: any,
   scope: string,
   acceptedBy: string,
   runId?: string
@@ -69,7 +69,7 @@ export async function migrateLegacyComplianceStates(
   const now = new Date().toISOString();
   for (const r of rows) {
     processed++;
-    let data: unknown = {};
+    let data: any = {};
     try { data = JSON.parse(r.data); } catch { data = {}; }
     const rec = { id: r.id, state: r.state, data };
     const { cls, newState } = classifyLegacy(rec);
@@ -91,7 +91,7 @@ export async function migrateLegacyComplianceStates(
 }
 
 export async function migrateEvidenceToComplianceEvidence(
-  db: unknown,
+  db: any,
   scope: string,
   acceptedBy: string,
   runId?: string
@@ -114,7 +114,7 @@ export async function migrateEvidenceToComplianceEvidence(
     const complianceKind = r.kind === 'ad_compliance' ? 'aircraft' : 'component';
     const complianceId = String(r.id);
     const priorState = r.state;
-    let data: unknown = {};
+    let data: any = {};
     try { data = JSON.parse(r.data); } catch { data = {}; }
     const versionSet = new Set<string>();
     if (typeof data.evidenceVersionId === 'string' && data.evidenceVersionId.trim()) versionSet.add(data.evidenceVersionId.trim());

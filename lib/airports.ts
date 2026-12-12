@@ -9,11 +9,11 @@ export interface AirportData{
  country:string;   // e.g., Jordan
 }
 
-const text=(v:unknown,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
+const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
 const ICAO=/^[A-Z]{4}$/;
 const IATA=/^[A-Z]{3}$/;
 
-export function normalizeAirport(raw:unknown,old?:unknown):{data:AirportData,code:string}{
+export function normalizeAirport(raw:any,old?:any):{data:AirportData,code:string}{
  if(!raw||typeof raw!=='object')throw Error('بيانات المطار غير صالحة');
  const icaoCode=(typeof raw.icaoCode==='string'?raw.icaoCode.trim().toUpperCase():'');
  if(!ICAO.test(icaoCode))throw Error('رمز ICAO يجب أن يكون 4 أحرف لاتينية (مثل OJAI)');

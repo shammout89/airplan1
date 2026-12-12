@@ -59,9 +59,9 @@ export const certificateTypes:{id:string,label:string}[]=BUILTIN_CERTIFICATE_TYP
 // Control characters except tab (\x09), line feed (\x0a) and carriage return (\x0d):
 // textarea fields keep their line breaks, while other control characters stay rejected.
 const CONTROL_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f]/;
-const text=(v:unknown,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!CONTROL_CHARS.test(v);
+const text=(v:any,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!CONTROL_CHARS.test(v);
 
-export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string){
+export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(!raw||typeof raw!=='object')throw Error('بيانات التوجيه غير صالحة');
  const directiveNumber=(typeof raw.directiveNumber==='string'?raw.directiveNumber.trim():'');
  if(!text(directiveNumber,3,100))throw Error('رقم التوجيه مطلوب (3-100 حرف)');
@@ -88,8 +88,8 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
   const seenRefs=new Set<string>();
   for(const item of raw.applicableModelRefs){
    if(!item||typeof item!=='object'||Array.isArray(item))throw Error('مرجع طراز منطبق غير صالح');
-   const id=typeof (item as unknown).id==='string'?(item as unknown).id.trim():'';
-   const name=typeof (item as unknown).name==='string'?(item as unknown).name.trim():'';
+   const id=typeof (item as any).id==='string'?(item as any).id.trim():'';
+   const name=typeof (item as any).name==='string'?(item as any).name.trim():'';
    if(!text(id,1,100)||!text(name,1,100))throw Error('مرجع طراز منطبق غير صالح');
    if(!applicableModels.includes(name))throw Error('مرجع الطراز يجب أن يطابق طرازاً منطبقاً محدداً');
    if(seenRefs.has(id))continue;
@@ -150,7 +150,7 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
  if(raw.dueEvaluationMethodReviewedAt!=null&&String(raw.dueEvaluationMethodReviewedAt).trim()!==''){const v=String(raw.dueEvaluationMethodReviewedAt).trim();if(!text(v,10,10))throw Error('تاريخ مراجعة طريقة التقييم غير صالح');dueEvaluationMethodReviewedAt=v}
  const dueEvaluationMethodConfirmed=raw.dueEvaluationMethodConfirmed===true;
  // gracePeriod array: [{value, unit, source}], at most one per unit
- const gracePeriod:unknown[]=[];
+ const gracePeriod:any[]=[];
  if(raw.gracePeriod!=null){
   if(!Array.isArray(raw.gracePeriod))throw Error('فترة السماح غير صالحة (يجب أن تكون مصفوفة)');
   const seenUnits=new Set<string>();
@@ -165,9 +165,9 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
    gracePeriod.push({value,unit,source});
   }
  }
- const applicableComponentTypes=Array.isArray(raw.applicableComponentTypes)?raw.applicableComponentTypes.filter((x:unknown)=>typeof x==='string'&&x.length<=100):[];
- const applicablePartNumbers=Array.isArray(raw.applicablePartNumbers)?raw.applicablePartNumbers.filter((x:unknown)=>typeof x==='string'&&x.length<=100):[];
- const applicableSerialNumbers=Array.isArray(raw.applicableSerialNumbers)?raw.applicableSerialNumbers.filter((x:unknown)=>typeof x==='string'&&x.length<=100):[];
+ const applicableComponentTypes=Array.isArray(raw.applicableComponentTypes)?raw.applicableComponentTypes.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicablePartNumbers=Array.isArray(raw.applicablePartNumbers)?raw.applicablePartNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicableSerialNumbers=Array.isArray(raw.applicableSerialNumbers)?raw.applicableSerialNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
  // initial compliance limits
  const icDays=raw.initialComplianceDays==null||String(raw.initialComplianceDays).trim()===''?null:Number(raw.initialComplianceDays);
  if(icDays!=null){if(!Number.isSafeInteger(icDays)||icDays<0||icDays>36500)throw Error('الحد الأول (أيام) غير صالح');}
@@ -183,7 +183,7 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
  // 0.18.0 optional management fields. Each key is included in the result only when the input
  // provides it, so records stored by 0.17.1 (without these keys) still canonical-match the
  // backup validator unchanged.
- const result:{[k:string]:unknown}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
+ const result:{[k:string]:any}={directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,deadline,sourceReference,state,code:directiveNumber};
  if(modelRefs.length)result.applicableModelRefs=modelRefs;
  // 0.70.0 — حقول فنية إضافية تُكتب فقط عند توفرها
  if(effectiveDate)result.effectiveDate=effectiveDate;
@@ -239,7 +239,7 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
  // 0.60.0 — انطباق MSN (رقم الهيكل): التوجيهات الحقيقية تحدد مجال تسلسلي لا طرازاً فقط.
  // الحدّان يُكتبان معاً أو لا يُكتبان؛ المفاتيح تُضاف فقط عند وجودها فتبقى سجلات ما قبل
  // 0.60.0 مطابقة canonical في مدقق النسخ الاحتياطي.
- const msnInput=(v:unknown,label:string)=>{if(v==null||String(v).trim()==='')return null;const n=Number(String(v).trim());if(!Number.isSafeInteger(n)||n<0||n>1e9)throw Error(label+' غير صالح (رقم صحيح بين 0 و1,000,000,000)');return n};
+ const msnInput=(v:any,label:string)=>{if(v==null||String(v).trim()==='')return null;const n=Number(String(v).trim());if(!Number.isSafeInteger(n)||n<0||n>1e9)throw Error(label+' غير صالح (رقم صحيح بين 0 و1,000,000,000)');return n};
  const msnFrom=msnInput(raw.msnFrom,'بداية مجال MSN'),msnTo=msnInput(raw.msnTo,'نهاية مجال MSN');
  if((msnFrom==null)!==(msnTo==null))throw Error('مجال MSN يحتاج الحدّين معاً (من/إلى)');
  if(msnFrom!=null&&msnTo!=null){if(msnFrom>msnTo)throw Error('بداية مجال MSN يجب ألا تتجاوز نهايته');result.msnFrom=msnFrom;result.msnTo=msnTo}
@@ -249,9 +249,9 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
  // الواجهة ترسل 0 للحقول الفارغة دائماً كما في recurringIntervalDays منذ 0.18.0.
  // المفاتيح تُكتب فقط عند توفرها بفاعلية فتبقى سجلات 0.55.0 والأقدم مطابقة canonical
  // في مدقق النسخ الاحتياطي.
- const present=(v:unknown)=>v!=null&&String(v).trim()!=='';
- const disabled=(v:unknown)=>present(v)&&Number(v)===0;
- const active=(v:unknown)=>present(v)&&!disabled(v);
+ const present=(v:any)=>v!=null&&String(v).trim()!=='';
+ const disabled=(v:any)=>present(v)&&Number(v)===0;
+ const active=(v:any)=>present(v)&&!disabled(v);
  if(raw.recurring===true){
   let hasCalendar=false,hasHours=false,hasCycles=false;
   if(active(raw.recurringIntervalDays)){
@@ -274,7 +274,7 @@ export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string
  return result;
 }
 
-export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,aircraft:unknown){
+export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(!raw||typeof raw!=='object')throw Error('بيانات الامتثال غير صالحة');
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
@@ -289,7 +289,7 @@ export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,ai
  if(status==='compliant'&&!text(complianceReference,3,200))throw Error('مرجع الامتثال مطلوب عند حالة «ممتثل»');
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
  if(notes&&!text(notes,3,2000))throw Error('الملاحظات طويلة جداً');
- const result:{[k:string]:unknown}={directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
+ const result:{[k:string]:any}={directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
  // 0.18.0 optional per-tail planning fields — included only when the input provides them,
  // keeping 0.17.1 stored records canonical-match the backup validator unchanged.
  // Legacy fields keep their original validation so stored records stay canonical-match.
@@ -299,7 +299,7 @@ export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,ai
  // عبر الإجراء المعتمد (طلب التصحيح الموثق) كما في حماية عدادات الطائرة. المحفوظ القديم
  // يُحفظ كما هو عند غياب القراءة من المدخل فلا يضيع عبر تعديل عرضي، والمفاتيح تُكتب فقط
  // عند وجود قيمة فتبقى السجلات الأقدم مطابقة canonical في مدقق النسخ الاحتياطي.
- const counterRead=(v:unknown,label:string,integer=false)=>{
+ const counterRead=(v:any,label:string,integer=false)=>{
   const s=String(v??'').trim();
   if(!s)return null;
   const n=Number(s);
@@ -354,14 +354,14 @@ export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,ai
  if(verifiedBy&&!text(verifiedBy,1,150))throw Error('المسؤول عن التحقق غير صالح');
  if(verifiedBy)result.verifiedBy=verifiedBy;
  const accomplishedPartsRaw=raw.accomplishedParts===undefined?old?.data?.accomplishedParts:raw.accomplishedParts;
- if(Array.isArray(accomplishedPartsRaw))result.accomplishedParts=accomplishedPartsRaw.filter((x:unknown)=>typeof x==='string'&&x.length<=200);
- if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:unknown)=>typeof x==='string'&&x.length<=200); if(!result.evidenceVersionId && result.evidenceVersionIds.length) result.evidenceVersionId=result.evidenceVersionIds[0]}
+ if(Array.isArray(accomplishedPartsRaw))result.accomplishedParts=accomplishedPartsRaw.filter((x:any)=>typeof x==='string'&&x.length<=200);
+ if(Array.isArray(raw.evidenceVersionIds)){result.evidenceVersionIds=raw.evidenceVersionIds.filter((x:any)=>typeof x==='string'&&x.length<=200); if(!result.evidenceVersionId && result.evidenceVersionIds.length) result.evidenceVersionId=result.evidenceVersionIds[0]}
  if(raw.evidenceVersionId!=null&&raw.evidenceVersionId!=='')result.evidenceVersionId=raw.evidenceVersionId;
  return result;
 }
 
 // ─── 0.18.0 Compliance forecasting & lifecycle (international MRO model) ──
-const isoDate=(v:unknown)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
+const isoDate=(v:any)=>typeof v==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(v)?v:'';
 export function addDays(iso:string,days:number):string{const t=Date.parse(iso);if(!Number.isFinite(t))return '';return new Date(t+days*86400000).toISOString().slice(0,10)}
 export function daysBetween(fromIso:string,toIso:string):number{const f=Date.parse(fromIso),t=Date.parse(toIso);if(!Number.isFinite(f)||!Number.isFinite(t))return 0;return Math.round((t-f)/86400000)}
 
@@ -386,10 +386,10 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
 // mirror the managed catalog (a saved card keeps the snapshot name equal to its
 // field), so the card alone states the operator text, the family and the exact model;
 // the variant reference stays on `catalogRefs.variant`.
-export type AdScopeCard={model?:unknown;family?:unknown;msn?:unknown;variantId?:unknown;catalogRefs?:Record<string,unknown>};
+export type AdScopeCard={model?:any;family?:any;msn?:any;variantId?:any;catalogRefs?:Record<string,any>};
 export type AdScopeAircraft=(AdScopeCard&{data?:AdScopeCard})|null|undefined;
 
-type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:unknown;msnTo?:unknown}}|null|undefined;
+type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:any;msnTo?:any}}|null|undefined;
 /** Numeric MSN window of a directive, or null when it applies to every serial. */
 export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|null{
  const from=directive?.data?.msnFrom,to=directive?.data?.msnTo;
@@ -415,7 +415,7 @@ export const AD_REASON_FALLBACK:Record<string,string>={
  'ad.reason.msnUnregistered':'MSN غير مسجل — تحقق من الانطباق يدوياً',
  'ad.reason.msnOutOfRange':'MSN {msn} خارج مجال {from}–{to}',
 };
-export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string,reasonVars?:Record<string,unknown>}{
+export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string,reasonVars?:Record<string,any>}{
  const card=(aircraft?.data||aircraft||{}) as AdScopeCard;
  const msn=String(card.msn??'').trim();
  // Model scope: an empty list applies to the whole fleet. 0.69.x — a stored variant
@@ -424,12 +424,12 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
  // directive reaches its variants without relying on the operator text.
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels:[];
  if(models.length){
-  const refs=Array.isArray(directive?.data?.applicableModelRefs)?directive.data.applicableModelRefs.filter((r:unknown)=>r&&typeof r.id==='string'&&typeof r.name==='string'):[];
+  const refs=Array.isArray(directive?.data?.applicableModelRefs)?directive.data.applicableModelRefs.filter((r:any)=>r&&typeof r.id==='string'&&typeof r.name==='string'):[];
   const variantId=String(card.variantId??card.catalogRefs?.variant??'');
-  const referenced=refs.length&&variantId&&refs.some((r:unknown)=>r.id===variantId);
+  const referenced=refs.length&&variantId&&refs.some((r:any)=>r.id===variantId);
   if(!referenced){
    const names=[card.model,card.family].map(value=>modelToken(String(value??''))).filter(Boolean);
-   const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:unknown)=>r.name===m)):models;
+   const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
    if(!nameOnly.some((m:string)=>names.some(token=>familyMatch(modelToken(m),token))))return{applicable:false,unverified:false,reason:'ad.reason.modelMismatch'};
   }
  }
@@ -444,7 +444,7 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
 
 /** Calendar workload of the next 30/60/90 days (cumulative), overdue counted separately. */
 // 0.73.0 — Phase 1: component-level applicability (§4.2). Returns {applicable, reason}.
-export function adComponentApplicability(directive:unknown, component:unknown, installedAircraft:unknown):{applicable:boolean, reason:string}{
+export function adComponentApplicability(directive:any, component:any, installedAircraft:any):{applicable:boolean, reason:string}{
  const d=directive?.data||{};
  const scope=d.applicabilityScope||'aircraft';
  const isEngine=component?.componentType==='engine';
@@ -470,7 +470,7 @@ export function adComponentApplicability(directive:unknown, component:unknown, i
  return {applicable:true, reason:''};
 }
 
-export function adDueHorizon(matrix:{aircraft?:{forecast?:{nextDueDate?:unknown}}[]}[]|null|undefined,today:string):{d30:number,d60:number,d90:number}{
+export function adDueHorizon(matrix:{aircraft?:{forecast?:{nextDueDate?:any}}[]}[]|null|undefined,today:string):{d30:number,d60:number,d90:number}{
  let d30=0,d60=0,d90=0;
  for(const row of matrix||[])for(const cell of row?.aircraft||[]){
   const ref=cell?.forecast?.nextDueDate;
@@ -508,8 +508,8 @@ export function counterDueLabel(counter:AdDueCounter|null|undefined):string{
  return parts.join(' / ');
 }
 interface AdForecastDirective { state?: string; data?: { recurring?: boolean; recurringIntervalDays?: number; recurringIntervalHours?: number; recurringIntervalCycles?: number; deadline?: string } }
-interface AdForecastCompliance { status?: string; complianceDate?: string; complianceHours?: unknown; complianceCycles?: unknown; dueDate?: string; plannedDate?: string }
-interface AdForecastAircraft { data?: { hours?: unknown; cycles?: unknown } }
+interface AdForecastCompliance { status?: string; complianceDate?: string; complianceHours?: any; complianceCycles?: any; dueDate?: string; plannedDate?: string }
+interface AdForecastAircraft { data?: { hours?: any; cycles?: any } }
 export function complianceForecast(directive:AdForecastDirective,comp:AdForecastCompliance|null,today:string,aircraft?:AdForecastAircraft):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
  const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue',nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}=>{
    const diff=daysBetween(today,ref);
@@ -538,7 +538,7 @@ export function complianceForecast(directive:AdForecastDirective,comp:AdForecast
     items.push(c);nextDueDate=c.nextDueDate;
    }
    // Counter dimensions: last compliance reading + interval vs the aircraft's current counters.
-   const counter=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const counter=(v:any)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
    const lastHours=counter(comp?.complianceHours);
    const lastCycles=counter(comp?.complianceCycles);
    const nowHours=aircraft?counter(aircraft?.data?.hours):null;
@@ -587,7 +587,7 @@ export function complianceForecast(directive:AdForecastDirective,comp:AdForecast
 }
 
 /** Fleet-wide counters for the active matrix, matching the computed forecasts. */
-export function adMatrixSummary(matrix:unknown[]):{total:number,compliant:number,partiallyComplied:number,inProgress:number,overdue:number,dueSoon:number,notApplicable:number,pending:number,archived:number}{
+export function adMatrixSummary(matrix:any[]):{total:number,compliant:number,partiallyComplied:number,inProgress:number,overdue:number,dueSoon:number,notApplicable:number,pending:number,archived:number}{
  let compliant=0,partiallyComplied=0,inProgress=0,overdue=0,dueSoon=0,notApplicable=0,pending=0,total=0;
  for(const row of matrix||[])for(const cell of row?.aircraft||[]){
   total++;
@@ -601,21 +601,21 @@ export function adMatrixSummary(matrix:unknown[]):{total:number,compliant:number
   else if(status==='not_applicable')notApplicable++;
   else pending++;
  }
- const archived=(matrix||[]).filter((row:unknown)=>row.directive?.state&&row.directive.state!=='active').length;
+ const archived=(matrix||[]).filter((row:any)=>row.directive?.state&&row.directive.state!=='active').length;
  return{total,compliant,partiallyComplied,inProgress,overdue,dueSoon,notApplicable,pending,archived};
 }
 
-const csvCell=(v:unknown)=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+const csvCell=(v:any)=>{const s=String(v??'');return /[",\n\r]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
 
 /** Regulator-facing CSV of the compliance matrix (UTF-8 BOM, CRLF). */
-export function adMatrixCsv(matrix:unknown[],aircraftList:unknown[],types:{id:string,label:string}[],categories:{id:string,label:string}[],lang:Lang='ar',today?:string):string{
+export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,label:string}[],categories:{id:string,label:string}[],lang:Lang='ar',today?:string):string{
  const todayStr=today||(new Date().toISOString().slice(0,10));
  const typeLabel=(id:string)=>types.find(t=>t.id===id)?.label||id;
  const categoryLabel=(id:string)=>categories.find(c=>c.id===id)?.label||id;
  const statusLabel=(id:string)=>adComplianceStates.find(s=>s.id===id)?.label||'';
  const dueLabel:(Record<string,string>)={overdue:'متجاوز الموعد',due_soon:'قريب الاستحقاق',ok:'منتظم'};
- const nameOf=(id:string)=>aircraftList.find((p:unknown)=>p.id===id)?.name||id;
- const modelOf=(id:string)=>aircraftList.find((p:unknown)=>p.id===id)?.model||'';
+ const nameOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.name||id;
+ const modelOf=(id:string)=>aircraftList.find((p:any)=>p.id===id)?.model||'';
  const serialOf=(id:string)=>aircraftList.find((p:{id:string;msn?:string})=>p.id===id)?.msn||'';
  // 0.69.x — نفس مرجع الطراز المستخدم في المصفوفة، حتى يطابق تقرير المنظم الشاشة.
  // 0.70.x — regulator package names the catalog chain from one point (family and
@@ -625,7 +625,7 @@ export function adMatrixCsv(matrix:unknown[],aircraftList:unknown[],types:{id:st
  // an out-of-scope tail must be auditable without re-deriving the model/MSN rule outside the system.
  const scopeOf=(directive:AdScopeDirective,id:string)=>{
   // 0.71.0 — the same aircraft card claims as the screen, family and exact model included.
-  const verdict=adEffectivity(directive,aircraftList.find((p:unknown)=>p.id===id));
+  const verdict=adEffectivity(directive,aircraftList.find((p:any)=>p.id===id));
   const reasonText=verdict.reason?t(lang,verdict.reason,AD_REASON_FALLBACK[verdict.reason]||verdict.reason,verdict.reasonVars):'';
   const outOfScope=t(lang,'خارج النطاق','خارج النطاق');
   const inScope=t(lang,'داخل النطاق','داخل النطاق');
@@ -638,7 +638,7 @@ export function adMatrixCsv(matrix:unknown[],aircraftList:unknown[],types:{id:st
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
-  const cells=[...(row?.aircraft||[]).map((c:unknown)=>({cell:c,target:'aircraft'})),...(row?.components||[]).map((c:unknown)=>({cell:c,target:'component'}))];
+  const cells=[...(row?.aircraft||[]).map((c:any)=>({cell:c,target:'aircraft'})),...(row?.components||[]).map((c:any)=>({cell:c,target:'component'}))];
   for(const {cell,target} of cells){
    const comp=cell.compliance||{};
    const forecast=cell.forecast||{};
@@ -646,7 +646,7 @@ export function adMatrixCsv(matrix:unknown[],aircraftList:unknown[],types:{id:st
    const isComp=target==='component';
    const compInfo=isComp?cell.component||{}:{};
    const hostId=isComp?String(compInfo.currentAircraftId||''):String(cell.aircraft?.id||'');
-   const a=aircraftList.find((p:unknown)=>p.id===hostId);
+   const a=aircraftList.find((p:any)=>p.id===hostId);
    const aHours=Number(a?.data?.hours??a?.hours);const aCycles=Number(a?.data?.cycles??a?.cycles);
    const nextDueDateVal=forecast.nextDueDate||'';
    const nextDueFHVal=forecast.nextDueCounter?.hours??'';
@@ -709,7 +709,7 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  return 'تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)';
 }
 
- export function normalizeCertificate(raw:unknown,old:unknown,aircraft:unknown){
+ export function normalizeCertificate(raw:any,old:any,aircraft:any){
  if(!raw||typeof raw!=='object')throw Error('بيانات الشهادة غير صالحة');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  const certificateType=raw.certificateType;

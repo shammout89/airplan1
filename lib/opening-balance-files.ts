@@ -52,15 +52,15 @@ export const OPENING_BALANCE_DOC_TYPES:OpeningBalanceDocType[]=[
 export const OPENING_BALANCE_REQUIRED_TYPES=OPENING_BALANCE_DOC_TYPES.filter(t=>t.required).map(t=>t.code);
 export const DEFAULT_OPENING_BALANCE_DOC_TYPE='other';
 const DOC_TYPE_CODES=new Set(OPENING_BALANCE_DOC_TYPES.map(t=>t.code));
-export function openingBalanceDocTypeKnown(code:unknown){return DOC_TYPE_CODES.has(String(code||''))}
-export function openingBalanceDocType(code:unknown):OpeningBalanceDocType{return OPENING_BALANCE_DOC_TYPES.find(t=>t.code===String(code||''))||OPENING_BALANCE_DOC_TYPES[OPENING_BALANCE_DOC_TYPES.length-1]}
-export function openingBalanceDocTypeLabel(code:unknown,lang:'ar'|'en'='ar'){const item=openingBalanceDocType(code);return lang==='en'?item.en:item.ar}
+export function openingBalanceDocTypeKnown(code:any){return DOC_TYPE_CODES.has(String(code||''))}
+export function openingBalanceDocType(code:any):OpeningBalanceDocType{return OPENING_BALANCE_DOC_TYPES.find(t=>t.code===String(code||''))||OPENING_BALANCE_DOC_TYPES[OPENING_BALANCE_DOC_TYPES.length-1]}
+export function openingBalanceDocTypeLabel(code:any,lang:'ar'|'en'='ar'){const item=openingBalanceDocType(code);return lang==='en'?item.en:item.ar}
 // The type lives in document_versions.note as `opening_balance:<code>`, so the
 // existing schema, backup format and audit trail keep working with no migration.
 // Rows uploaded before this version carry the old free-text note and read back as
 // «other»: old evidence stays visible without inventing a type for it.
-export function openingBalanceNoteForType(code:unknown){return 'opening_balance:'+openingBalanceDocType(code).code}
-export function openingBalanceTypeFromNote(note:unknown){const m=/^opening_balance:([a-z0-9_]+)$/.exec(String(note||'').trim());return m&&DOC_TYPE_CODES.has(m[1])?m[1]:DEFAULT_OPENING_BALANCE_DOC_TYPE}
+export function openingBalanceNoteForType(code:any){return 'opening_balance:'+openingBalanceDocType(code).code}
+export function openingBalanceTypeFromNote(note:any){const m=/^opening_balance:([a-z0-9_]+)$/.exec(String(note||'').trim());return m&&DOC_TYPE_CODES.has(m[1])?m[1]:DEFAULT_OPENING_BALANCE_DOC_TYPE}
 // Required types with no attached file yet. Only files listed on the aircraft
 // row count, so deleting a file cannot keep its type «covered».
 export function missingOpeningBalanceTypes(types:Record<string,string>|null|undefined,fileIds:string[]=[]){
@@ -85,7 +85,7 @@ export function validateOpeningBalanceFile(file:{name:string;type:string;size:nu
  const sanitized=file.name.replace(/[\/\\]/g,'').replace(CONTROL_CHARS,'').replace(/\.{2,}/g,'.').trim();
  if(!sanitized||sanitized.length>200)throw Error('اسم الملف غير صالح أو طويل جداً');
  const ext=sanitized.toLowerCase().match(/\.([^./\\]+)$/);
- if(!ext||!ALLOWED_OPENING_BALANCE_FILE_EXTENSIONS.includes(('.'+ext[1]) as unknown))throw Error('نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG, DOCX, XLSX');
+ if(!ext||!ALLOWED_OPENING_BALANCE_FILE_EXTENSIONS.includes(('.'+ext[1]) as any))throw Error('نوع الملف غير مسموح. الأنواع المسموحة: PDF, JPG, PNG, DOCX, XLSX');
  if(!(ALLOWED_OPENING_BALANCE_FILE_TYPES as readonly string[]).includes(file.type))throw Error('نوع المحتوى غير مسموح');
  if(file.size<=0)throw Error('الملف فارغ');
  if(file.size>MAX_OPENING_BALANCE_FILE_SIZE)throw Error('حجم الملف يتجاوز 10 ميجابايت');
@@ -107,7 +107,7 @@ export function openingBalanceStorageKey(scope:string,aircraftId:string,versionI
 
 // Map a document_versions row to the shape the form expects. The form also
 // uses this in the GET path so the same projection runs on server and client.
-export function projectOpeningBalanceFile(v:unknown):{id:string,name:string,size:number,type:string,docType:string,uploadedBy:string,uploadedAt:string,revision:string}{
+export function projectOpeningBalanceFile(v:any):{id:string,name:string,size:number,type:string,docType:string,uploadedBy:string,uploadedAt:string,revision:string}{
  return {
   id:String(v.id),
   name:String(v.file_name||''),

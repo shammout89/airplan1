@@ -5,21 +5,21 @@ import {canonical, normalizeDamagePayload} from './field-protocol';
 // engineering review, evidence and approval are the same as every other technical record.
 export const damageKinds = ['damage_finding'];
 
-function note(value: unknown) {
+function note(value: any) {
   if (value === null || value === undefined || value === '') return '';
   if (typeof value !== 'string' || value.trim().length > 2000) throw Error('تحقق من ملاحظات بلاغ الضرر');
   return value.trim();
 }
 
-export function normalizeDamageFinding(raw: unknown, old: unknown, c: unknown) {
+export function normalizeDamageFinding(raw: any, old: any, c: any) {
   const dep = newDependencies();
-  const plane = dep.add('records', c.records.find((p: unknown) => p.kind === 'aircraft' && p.id === raw.aircraftId));
+  const plane = dep.add('records', c.records.find((p: any) => p.kind === 'aircraft' && p.id === raw.aircraftId));
   if (plane.data.profileStatus !== 'verified') throw Error('أكمل بطاقة الطائرة والتحقق منها قبل تسجيل ضرر');
   if (old && old.data.aircraftId !== plane.id) throw Error('طائرة بلاغ الضرر ثابتة بعد الإنشاء');
   const payload = normalizeDamagePayload(raw);
   let sourceReportId: string | null = null;
   if (raw.sourceReportId) {
-    const report = dep.add('extension_items', c.items.find((i: unknown) => i.id === raw.sourceReportId && i.kind === 'field_report'));
+    const report = dep.add('extension_items', c.items.find((i: any) => i.id === raw.sourceReportId && i.kind === 'field_report'));
     if (report.data.aircraftId !== plane.id) throw Error('تقرير الميدان لا يخص هذه الطائرة');
     if (report.data.type === 'damage_update') throw Error('تحديث ضرر مسجل لا يُحوَّل إلى بلاغ جديد؛ استخدم السجل الأصلي');
     sourceReportId = report.id;
@@ -31,10 +31,10 @@ export function normalizeDamageFinding(raw: unknown, old: unknown, c: unknown) {
 
 // Restore-time check: the stored assessment must match a fresh evaluation of the stored
 // dimensions and SRM allowable, so an edited assessment cannot survive a restore.
-export function validateDamageFinding(data: unknown) {
+export function validateDamageFinding(data: any) {
   const check = normalizeDamagePayload(data);
   for (const key of ['zoneCode', 'zoneLabel', 'view', 'x', 'y', 'damageType', 'dimensions', 'srm', 'assessment', 'description', 'discoveredAt']) {
-    if (canonical((check as unknown)[key]) !== canonical(data[key])) throw Error('بيانات ضرر غير مطابقة لتقييمها المسجل');
+    if (canonical((check as any)[key]) !== canonical(data[key])) throw Error('بيانات ضرر غير مطابقة لتقييمها المسجل');
   }
   return check;
 }

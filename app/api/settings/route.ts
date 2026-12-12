@@ -21,7 +21,7 @@ export async function GET() {
     const history = a.permissions.includes('configure')
       ? (await env.DB!.prepare('SELECT id,kind,code,previous_id,created_by,created FROM settings_versions WHERE workspace_id=? ORDER BY rowid DESC LIMIT 100').bind(a.scope).all()).results
       : [];
-    return Response.json({ settings: all.filter((s: unknown) => s.kind === 'layout' || s.kind === 'correction_reasons' || s.kind === 'correction_kinds' || s.kind === 'correction_document_types' || a.permissions.includes('configure') || ['report', 'alert', 'lessors'].includes(s.kind)), history, baseFields, reportBase, canEdit: a.isOwner === true });
+    return Response.json({ settings: all.filter((s: any) => s.kind === 'layout' || s.kind === 'correction_reasons' || s.kind === 'correction_kinds' || s.kind === 'correction_document_types' || a.permissions.includes('configure') || ['report', 'alert', 'lessors'].includes(s.kind)), history, baseFields, reportBase, canEdit: a.isOwner === true });
   } catch (e) {
     return failure(e);
   }
@@ -34,12 +34,12 @@ export async function POST(req: Request) {
     const a = await access();
     requirePermission(a, 'configure');
     lease = await acquireWrite(a, req);
-    const b: unknown = await readJson(req, settingsWriteSchema, 65536);
-    const rows = (await env.DB!.prepare('SELECT * FROM records WHERE owner=?').bind(a.scope).all()).results.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) }));
-    const fields = rows.filter((r: unknown) => r.kind === 'field').map((r: unknown) => r.data);
+    const b: any = await readJson(req, settingsWriteSchema, 65536);
+    const rows = (await env.DB!.prepare('SELECT * FROM records WHERE owner=?').bind(a.scope).all()).results.map((r: any) => ({ ...r, data: JSON.parse(r.data) }));
+    const fields = rows.filter((r: any) => r.kind === 'field').map((r: any) => r.data);
 
     if (b.kind === 'fieldPreview') {
-      const prior = rows.find((r: unknown) => r.id === b.id && r.kind === 'field');
+      const prior = rows.find((r: any) => r.id === b.id && r.kind === 'field');
       if (b.id && !prior) throw Error('الحقل غير موجود');
       return Response.json(normalizeField(b.data, prior?.data, fields, rows));
     }
@@ -65,9 +65,9 @@ export async function POST(req: Request) {
         await env.DB!.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)")
           .bind(incidentId, a.scope, 'alert_incident', code, 'open', JSON.stringify({ title: 'تم تحديث سياسة الاعتماد: ' + b.code, target: b.code, entity: 'approval_policy', targetId: saved.id, roles: ['admin'], severity: 'info', openedAt: now, lastSeenAt: now, cycle }), crypto.randomUUID(), a.email, now, now)
           .run();
-        const members = (await env.DB!.prepare("SELECT user_id,email FROM members WHERE workspace_id=? AND state='active'").bind(a.scope).all()).results as unknown[];
+        const members = (await env.DB!.prepare("SELECT user_id,email FROM members WHERE workspace_id=? AND state='active'").bind(a.scope).all()).results as any[];
         for (const uid of data.approvers) {
-          const m = members.find((x: unknown) => x.user_id === uid);
+          const m = members.find((x: any) => x.user_id === uid);
           if (!m || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m.email)) continue;
           const jobCode = 'approval-job:' + saved.id + ':' + uid;
           await env.DB!.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)")

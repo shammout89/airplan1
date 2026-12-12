@@ -20,20 +20,20 @@ import {csv} from '../../lib/flexibility';
  *   4. CSV export of the full tree
  *   5. Existing event cards and form preserved
  */
-export default function Assemblies({permissions,onChanged}:unknown){
+export default function Assemblies({permissions,onChanged}:any){
  const {lang}=useLanguage();
- const [data,setData]=useState<unknown>({components:[],items:[],evidence:[],aircraft:[]}),[modal,setModal]=useState<unknown>(null),[form,setForm]=useState<unknown>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ const [data,setData]=useState<any>({components:[],items:[],evidence:[],aircraft:[]}),[modal,setModal]=useState<any>(null),[form,setForm]=useState<any>({}),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const [query,setQuery]=useState('');
  const [expanded,setExpanded]=useState<Record<string,boolean>>({});
- async function load(){const r=await apiFetch('/api/assemblies'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setData(j);const roots=j.components.filter((c:unknown)=>!c.data.assembly);setExpanded(Object.fromEntries(roots.map((r:unknown)=>[r.id,true])))}
+ async function load(){const r=await apiFetch('/api/assemblies'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j);const roots=j.components.filter((c:any)=>!c.data.assembly);setExpanded(Object.fromEntries(roots.map((r:any)=>[r.id,true])))}
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
- async function request(body:unknown){setBusy(true);setError('');try{const r=await apiFetch('/api/assemblies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:unknown=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:unknown){setError(e.message);return null}finally{setBusy(false)}}
- function open(row?:unknown){setModal(row||{});setForm(row?.data||{operation:'attach',componentId:'',parentId:'',position:'',at:'',recordType:'movement',reference:'',afterCondition:'quarantine',location:'',notes:'',evidenceVersionIds:[]})}
+ async function request(body:any){setBusy(true);setError('');try{const r=await apiFetch('/api/assemblies',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged?.();return j}catch(e:any){setError(e.message);return null}finally{setBusy(false)}}
+ function open(row?:any){setModal(row||{});setForm(row?.data||{operation:'attach',componentId:'',parentId:'',position:'',at:'',recordType:'movement',reference:'',afterCondition:'quarantine',location:'',notes:'',evidenceVersionIds:[]})}
 
  // Build tree structure: roots are components without assembly parent
  const tree=useMemo(()=>{
   const byParent=new Map<string,any[]>();
-  const roots:unknown[]=[];
+  const roots:any[]=[];
   for(const c of data.components){
    if(c.data.assembly){
     const arr=byParent.get(c.data.assembly.parentId)||[];
@@ -44,7 +44,7 @@ export default function Assemblies({permissions,onChanged}:unknown){
  },[data.components]);
 
  // Search filter — matches PN, SN, position, ATA, name
- const matchesQuery=(c:unknown)=>{
+ const matchesQuery=(c:any)=>{
   if(!query.trim())return true;
   const q=query.toLowerCase().trim();
   const haystack=[c.code||'',c.data?.partNumber||'',c.data?.serialNumber||'',c.data?.name||'',c.data?.ata||'',c.data?.assembly?.position||'',c.data?.location||''].join(' ').toLowerCase();
@@ -52,13 +52,13 @@ export default function Assemblies({permissions,onChanged}:unknown){
  };
 
  // Check if a component or any descendant matches the query (for tree expansion)
- const subtreeMatches=(c:unknown):boolean=>{
+ const subtreeMatches=(c:any):boolean=>{
   if(matchesQuery(c))return true;
   return tree.children(c.id).some(subtreeMatches);
  };
 
  // LLP life status: returns color class
- const lifeColor=(c:unknown)=>{
+ const lifeColor=(c:any)=>{
   if(!c.life)return '';
   if(c.life.status==='expired')return 'llp-red';
   if(c.data.category==='LLP'||c.life.limitsKnown){
@@ -77,16 +77,16 @@ export default function Assemblies({permissions,onChanged}:unknown){
 
  // CSV export
  function exportCSV(){const lang=currentLang();
-  const rows=data.components.map((c:unknown)=>({
+  const rows=data.components.map((c:any)=>({
    partNumber:c.data?.partNumber||'',
    serialNumber:c.data?.serialNumber||'',
    name:c.data?.name||'',
    ata:c.data?.ata||'',
    category:c.data?.category||'',
    condition:c.data?.condition||'',
-   parent:c.data.assembly?data.components.find((p:unknown)=>p.id===c.data.assembly.parentId)?.code||'':t(lang,"pe0c5992c","مخزن"),
+   parent:c.data.assembly?data.components.find((p:any)=>p.id===c.data.assembly.parentId)?.code||'':t(lang,"pe0c5992c","مخزن"),
    position:c.data.assembly?.position||c.data.installation?.position||'',
-   aircraft:data.aircraft.find((p:unknown)=>p.id===c.aircraftId)?.data.name||'',
+   aircraft:data.aircraft.find((p:any)=>p.id===c.aircraftId)?.data.name||'',
    tsnHours:c.life?.hours||'',
    tsnCycles:c.life?.cycles||'',
    limitHours:c.data?.limitHours||'',
@@ -102,14 +102,14 @@ export default function Assemblies({permissions,onChanged}:unknown){
  }
 
  // Recursive tree node renderer
- function TreeNode({node,depth}:{node:unknown;depth:number}){const lang=currentLang();
+ function TreeNode({node,depth}:{node:any;depth:number}){const lang=currentLang();
   const children=tree.children(node.id);
   const hasChildren=children.length>0;
   const isExpanded=!!expanded[node.id];
   const show=matchesQuery(node)||subtreeMatches(node);
   if(!show)return null;
   const colorClass=lifeColor(node);
-  const plane=data.aircraft.find((p:unknown)=>p.id===node.aircraftId);
+  const plane=data.aircraft.find((p:any)=>p.id===node.aircraftId);
   return <>
    <tr className={'assembly-row depth-'+depth+' '+colorClass}>
     <td style={{paddingInlineStart:depth*24+12}}>
@@ -133,7 +133,7 @@ export default function Assemblies({permissions,onChanged}:unknown){
      </>}
     </td>
    </tr>
-   {hasChildren&&isExpanded&&children.map((child:unknown)=><TreeNode key={child.id} node={child} depth={depth+1}/>)}
+   {hasChildren&&isExpanded&&children.map((child:any)=><TreeNode key={child.id} node={child} depth={depth+1}/>)}
   </>;
  }
 
@@ -151,13 +151,13 @@ export default function Assemblies({permissions,onChanged}:unknown){
   <div className="tablewrap"><table className="assembly-tree-table">
    <thead><tr><th>{t(lang,"p3088db38","المكوّن / التكوين")}</th><th>{t(lang,"p47f22546","الموضع")}</th><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p075eafa4","العمر / المتبقي")}</th></tr></thead>
    <tbody>
-    {tree.roots.length?tree.roots.map((root:unknown)=><TreeNode key={root.id} node={root} depth={0}/>)
+    {tree.roots.length?tree.roots.map((root:any)=><TreeNode key={root.id} node={root} depth={0}/>)
     :<tr><td colSpan={4}><div className="empty">{t(lang,"pd797964d","لا توجد مكوّنات معتمدة بعد.")}</div></td></tr>}
    </tbody>
   </table></div>
   {/* Event cards — preserved from original */}
   {data.items.length>0&&<h3 style={{padding:'16px 24px 8px'}}>{t(lang,"p0c073a7d","سجل حركات التكوين")}</h3>}
-  {data.items.map((r:unknown)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?t(lang,"p264cb44f","تركيب"):t(lang,"pbd676d89","فك")} · {r.data.reference}</h3><p>{data.components.find((p:unknown)=>p.id===r.data.componentId)?.code} / {data.components.find((p:unknown)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {t(lang,planningStateLabels[r.state])}</p><p>{t(lang,"p9e0dd9a3","مرجع عدّادات الأم: {a} / {b}",{a:r.data.parentCounters.hours,b:r.data.parentCounters.cycles})}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
+  {data.items.map((r:any)=><article className="event-card" key={r.id}><h3>{r.data.operation==='attach'?t(lang,"p264cb44f","تركيب"):t(lang,"pbd676d89","فك")} · {r.data.reference}</h3><p>{data.components.find((p:any)=>p.id===r.data.componentId)?.code} / {data.components.find((p:any)=>p.id===r.data.parentId)?.code} · {r.data.position} · {r.data.at} · {t(lang,planningStateLabels[r.state])}</p><p>{t(lang,"p9e0dd9a3","مرجع عدّادات الأم: {a} / {b}",{a:r.data.parentCounters.hours,b:r.data.parentCounters.cycles})}</p><EvidenceList rows={r.data.evidenceSnapshot}/><WorkflowActions row={r} permissions={permissions} busy={busy} onEdit={()=>open(r)} onAction={action=>request({action,id:r.id,etag:r.etag})}/></article>)}
   {/* Form modal — preserved from original */}
   {modal&&<AssemblyWizard data={data} form={form} setForm={setForm} modal={modal} onSave={async e=>{e.preventDefault();if(await request({action:'save',id:modal.id,etag:modal.etag,data:form}))setModal(null)}} onClose={()=>setModal(null)} busy={busy} error={error}/>}
  </section>;

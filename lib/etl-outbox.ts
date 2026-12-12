@@ -66,7 +66,7 @@ export async function drainEtlOutbox(deps: {
   post: (body: EtlSaveBody) => Promise<FetchResult>;
   now?: () => number;
   maxAttempts?: number;
-  onPosted?: (id: string, result: unknown) => void;
+  onPosted?: (id: string, result: any) => void;
   onConflict?: (id: string, error: string) => void;
   onFailed?: (id: string, error: string) => void;
 }): Promise<QueueEntry[]> {

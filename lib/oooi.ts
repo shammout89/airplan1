@@ -35,21 +35,21 @@ export type OooiEvent = {
   openingAsOf: string;
 };
 
-function instant(value: unknown, label: string) {
+function instant(value: any, label: string) {
   if (typeof value !== 'string' || !ISO.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
     throw Error('تحقق من ' + label + ' بصيغة UTC (YYYY-MM-DDTHH:mm:ss.sssZ)');
   }
   return value;
 }
 
-function airport(value: unknown, label: string) {
+function airport(value: any, label: string) {
   if (typeof value !== 'string') throw Error('حقل مطلوب: ' + label);
   const code = value.trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(code)) throw Error('رمز ' + label + ' يجب أن يتكون من 3 أو 4 أحرف/أرقام');
   return code;
 }
 
-function text(value: unknown, label: string, max: number, required = true) {
+function text(value: any, label: string, max: number, required = true) {
   if (value == null || value === '') {
     if (required) throw Error('حقل مطلوب: ' + label);
     return '';
@@ -60,8 +60,8 @@ function text(value: unknown, label: string, max: number, required = true) {
   return trimmed;
 }
 
-/** One inbound report: unknown non-empty subset of the four phases. */
-export function normalizeOooiEvent(raw: unknown): OooiEvent {
+/** One inbound report: any non-empty subset of the four phases. */
+export function normalizeOooiEvent(raw: any): OooiEvent {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('رسالة OOOI يجب أن تكون كائنًا');
   for (const key of Object.keys(raw)) {
     if (!MESSAGE_FIELDS.has(key)) throw Error('حقل غير معروف في رسالة OOOI: ' + key.slice(0, 40));
@@ -148,11 +148,11 @@ export function oooiMessageFromEvent(event: OooiEvent) {
   };
 }
 
-export function normalizeOooiMessage(raw: unknown) {
+export function normalizeOooiMessage(raw: any) {
   return oooiMessageFromEvent(normalizeOooiEvent(raw));
 }
 
-function messagesOf(body: unknown) {
+function messagesOf(body: any) {
   const messages = Array.isArray(body) ? body : body && Array.isArray(body.messages) ? body.messages : null;
   if (!messages || !messages.length || messages.length > 200) throw Error('أرسل 1–200 رسالة OOOI في الطلب');
   if (JSON.stringify(body).length > 524288) throw Error('حجم دفعة OOOI أكبر من الحد');
@@ -160,11 +160,11 @@ function messagesOf(body: unknown) {
 }
 
 /** Batch of reports; each report may be partial. */
-export function normalizeOooiEvents(body: unknown) {
+export function normalizeOooiEvents(body: any) {
   return messagesOf(body).map(normalizeOooiEvent);
 }
 
 /** Batch of complete sectors (the original contract). */
-export function normalizeOooiBatch(body: unknown) {
+export function normalizeOooiBatch(body: any) {
   return messagesOf(body).map(normalizeOooiMessage);
 }

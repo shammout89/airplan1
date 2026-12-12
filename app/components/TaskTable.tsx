@@ -19,7 +19,7 @@ import type {TaskRecord,AircraftRecord,Accomplishment,ProgramRevision,Assignment
 
 
 
-const stateOf=(lang:unknown):unknown=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),unknown:tr(lang,'tt.unknown','غير محدد')});
+const stateOf=(lang:any):any=>({overdue:tr(lang,'tt.overdue','مستحق / متجاوز'),soon:tr(lang,'tt.soon','قريب الاستحقاق'),ok:tr(lang,'tt.ok','ضمن الحدود'),closed:tr(lang,'tt.closed','مغلق'),withdrawn:tr(lang,'tt.withdrawn','مسحوب بخطة انتقال'),any:tr(lang,'tt.any','غير محدد')});
 
 
 
@@ -53,7 +53,7 @@ interface TaskTableProps{
 
  onOpenApproval:(id:string)=>void;
 
- onAssign:(target:unknown)=>void;
+ onAssign:(target:any)=>void;
 
  onInlineEdit?:(taskId:string,key:string,value:string)=>void;
 
@@ -111,15 +111,15 @@ export default function TaskTable({
 
 
 
- const findAssignment=(targetType:'task'|'package',targetId:string)=>assignments.find((a:unknown)=>a.data?.targetType===targetType&&a.data?.targetId===targetId);
+ const findAssignment=(targetType:'task'|'package',targetId:string)=>assignments.find((a:any)=>a.data?.targetType===targetType&&a.data?.targetId===targetId);
 
  const isAssignedToMe=(targetType:'task'|'package',targetId:string)=>{const a=findAssignment(targetType,targetId)?.data;return Boolean(a&&session?.userId&&(a.primaryUserId===session.userId||a.backupUserId===session.userId))};
 
- const status=(t:unknown)=>due(t.data,aircraft.find((a:unknown)=>a.id===t.data.aircraftId)?.data);
+ const status=(t:any)=>due(t.data,aircraft.find((a:any)=>a.id===t.data.aircraftId)?.data);
 
 
 
- function nextWorkflowAction(t:unknown):[string,string]|null{const lang=currentLang();
+ function nextWorkflowAction(t:any):[string,string]|null{const lang=currentLang();
 
 
   if(['closed','withdrawn'].includes(t.data.status))return null;
@@ -144,7 +144,7 @@ export default function TaskTable({
 
 
 
- const canInlineEdit=(t:unknown)=>can('edit_task')&&(t.data.reviewState==='draft'||!t.data.taskApproval)&&!t.data.schedule;
+ const canInlineEdit=(t:any)=>can('edit_task')&&(t.data.reviewState==='draft'||!t.data.taskApproval)&&!t.data.schedule;
 
  const startEdit=(taskId:string,field:string,current:string)=>{setEditingKey(taskId+':'+field);setEditingValue(current||'')};
 
@@ -176,15 +176,15 @@ export default function TaskTable({
 
    <tbody>
 
-    {tasks.map((t:unknown)=>{
+    {tasks.map((t:any)=>{
 
      const d=status(t);
 
      const assigned=findAssignment('task',t.id);
 
-     const taskEntry=entries.find((e:unknown)=>e.task_id===t.id);
+     const taskEntry=entries.find((e:any)=>e.task_id===t.id);
 
-     const taskGuide=computeTaskWorkflowGuide({taskData:t.data as unknown,accomplishment:taskEntry as unknown,program:programs.find((p:unknown)=>p.id===t.data.programRevisionId) as unknown,session:session as unknown});
+     const taskGuide=computeTaskWorkflowGuide({taskData:t.data as any,accomplishment:taskEntry as any,program:programs.find((p:any)=>p.id===t.data.programRevisionId) as any,session:session as any});
 
      const eligibleForPkg=t.data.reviewState==='approved'&&!['closed','withdrawn'].includes(t.data.status);
 
@@ -194,7 +194,7 @@ export default function TaskTable({
 
      const primaryAction=nextWorkflowAction(t);
 
-     const plane=aircraft.find((a:unknown)=>a.id===t.data.aircraftId);
+     const plane=aircraft.find((a:any)=>a.id===t.data.aircraftId);
 
      const isExecutionFocus=t.data.reviewState==='approved'&&!['closed','withdrawn'].includes(t.data.status);
 
@@ -336,7 +336,7 @@ export default function TaskTable({
 
            {d.reason&&<small className="error-text">{d.reason}</small>}
 
-           {d.limits.length?d.limits.map((l:unknown)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {l.unit}</small>):<small className="hint">{tr(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
+           {d.limits.length?d.limits.map((l:any)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {l.unit}</small>):<small className="hint">{tr(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
 
            {d.variationStatus&&<small className="variation-label">{d.variationStatus==='within'?tr(lang,'tt.withinVariation','تسامح معتمد — راجع الحدود'):tr(lang,'tt.reachedVariation','بلغ حد التسامح المعتمد')}</small>}
 
@@ -348,7 +348,7 @@ export default function TaskTable({
 
            {t.data.schedule&&<small className="autotag">{tr(lang,'tt.autoDue','استحقاق آلي')} · {tr(lang,'tt.occurrence','المرة')} {t.data.schedule.sequence}</small>}
 
-           {t.data.programSnapshot&&<small className={programs.find((p:unknown)=>p.id===t.data.programRevisionId)?.state==='superseded'?'programold':'programtag'}>{t.data.programSnapshot.programCode} / Rev {t.data.programSnapshot.revision} · {t.data.programSnapshot.taskCode}{programs.find((p:unknown)=>p.id===t.data.programRevisionId)?.state==='superseded'?' — '+tr(lang,'tt.priorRevision','مرتبط بإصدار سابق'):''}</small>}
+           {t.data.programSnapshot&&<small className={programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?'programold':'programtag'}>{t.data.programSnapshot.programCode} / Rev {t.data.programSnapshot.revision} · {t.data.programSnapshot.taskCode}{programs.find((p:any)=>p.id===t.data.programRevisionId)?.state==='superseded'?' — '+tr(lang,'tt.priorRevision','مرتبط بإصدار سابق'):''}</small>}
 
            {isExecutionFocus&&<small className="lifecycle-subhint">{taskGuide.executionBadgeLabel} · {tr(lang,'tt.required','المطلوب:')} {taskGuide.waitingOn}</small>}
 

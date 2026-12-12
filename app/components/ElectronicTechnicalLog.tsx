@@ -22,8 +22,8 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
   const [online,setOnline]=useState(true);
   const [outbox,setOutbox]=useState<EtlOutboxSummary>(emptyOutbox);
   const [syncing,setSyncing]=useState(false);
-  const [modal,setModal]=useState<unknown>(null);
-  const [form,setForm]=useState<unknown>({aircraftId:'',flightReference:'',flightDate:new Date().toISOString().slice(0,10),defects:[],deferrals:[],notes:'',rtsStatement:'Release to service per approved ETL'});
+  const [modal,setModal]=useState<any>(null);
+  const [form,setForm]=useState<any>({aircraftId:'',flightReference:'',flightDate:new Date().toISOString().slice(0,10),defects:[],deferrals:[],notes:'',rtsStatement:'Release to service per approved ETL'});
   const [busy,setBusy]=useState(false);
 
   async function refreshOutbox(){
@@ -32,11 +32,11 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
 
   async function fetchList(){
     try{
-      const r=await apiFetch('/api/etl'),j:unknown=await r.json();
+      const r=await apiFetch('/api/etl'),j:any=await r.json();
       if(!r.ok)throw Error(j.error);
       const snapshot={items:j.items||[],aircraft:j.aircraft||[]};
       setItems(snapshot.items);setAircraft(snapshot.aircraft);writeEtlCache(snapshot);
-    }catch(e:unknown){
+    }catch(e:any){
       const cached=readEtlCache();
       if(cached){setItems(cached.items);setAircraft(cached.aircraft);setError(t(lang,'etl.offlineCache','لا اتصال بالخادم؛ تُعرض آخر قائمة محفوظة على هذا الجهاز.'))}
       else setError(e.message);
@@ -57,7 +57,7 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
       if(queued.some((e)=>e.status==='conflict'||e.status==='failed'))setError(t(lang,'etl.outboxProblem','بعض سجلات eTL في الطابور تحتاج معالجة يدوية (تعارض إصدار أو رفض من الخادم).'));
       else if(queued.length===0)setMessage(t(lang,'etl.outboxSynced','تمت مزامنة سجلات eTL المحفوظة على هذا الجهاز.'));
       await fetchList();await onChanged();
-    }catch(e:unknown){setError(e.message)}finally{setSyncing(false)}
+    }catch(e:any){setError(e.message)}finally{setSyncing(false)}
   }
 
   async function retryOutbox(){
@@ -77,7 +77,7 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
   },[]);
 
   function baseForm(){return{aircraftId:'',flightReference:'',flightDate:new Date().toISOString().slice(0,10),defects:[],deferrals:[],notes:'',rtsStatement:'Release to service per approved ETL'}}
-  function open(row?:unknown){setError('');setMessage('');if(row){setForm({...row.data,rtsStatement:row.data?.rts?.statement||'Release to service per approved ETL'});setModal({row})}else{setForm(baseForm());setModal({})}}
+  function open(row?:any){setError('');setMessage('');if(row){setForm({...row.data,rtsStatement:row.data?.rts?.statement||'Release to service per approved ETL'});setModal({row})}else{setForm(baseForm());setModal({})}}
 
   async function queueOffline(data:EtlEntry,id?:string,etag?:string){
     const key=etlIdempotencyKey();
@@ -86,17 +86,17 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
     setMessage(t(lang,'etl.savedOffline','حُفظ eTL على هذا الجهاز. سيُرسل تلقائيًا عند عودة الاتصال.'));
   }
 
-  async function save(e:unknown){
+  async function save(e:any){
     e.preventDefault();setBusy(true);setError('');setMessage('');
     const data:EtlEntry={aircraftId:form.aircraftId,flightReference:form.flightReference,flightDate:form.flightDate,defects:form.defects||[],deferrals:form.deferrals||[],notes:form.notes};
     try{
       if(isClientOffline()){await queueOffline(data,modal?.row?.id,modal?.row?.etag);return}
       const key=etlIdempotencyKey();
       const body=etlSaveBody({data,id:modal?.row?.id,etag:modal?.row?.etag},key);
-      const r=await apiFetch('/api/etl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:unknown=await r.json();
+      const r=await apiFetch('/api/etl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();
       if(!r.ok)throw Error(j.error);
       setModal(null);await load();await onChanged();
-    }catch(e:unknown){
+    }catch(e:any){
       if(e?.name==='TypeError'||/fetch|network/i.test(String(e?.message||''))){
         await queueOffline(data,modal?.row?.id,modal?.row?.etag);return;
       }
@@ -104,13 +104,13 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
     }finally{setBusy(false)}
   }
 
-  async function act(row:unknown,action:string){
+  async function act(row:any,action:string){
     setBusy(true);setError('');setMessage('');
     if(isClientOffline()){setError(t(lang,'etl.actionsOnline','إجراءات الإرسال والمراجعة والاعتماد تتطلب اتصالًا بالخادم.'));setBusy(false);return}
     try{
-      const r=await apiFetch('/api/etl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:row.id,etag:row.etag,rtsStatement:form.rtsStatement})}),j:unknown=await r.json();
+      const r=await apiFetch('/api/etl',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,id:row.id,etag:row.etag,rtsStatement:form.rtsStatement})}),j:any=await r.json();
       if(!r.ok)throw Error(j.error);await load();await onChanged();
-    }catch(e:unknown){setError(e.message)}finally{setBusy(false)}
+    }catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
 
   return <div className="modulegrid">
@@ -124,7 +124,7 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
     </div>}
     {message&&!modal&&<div className="notice" role="status">{message}</div>}
     {error&&!modal&&<div className="error" role="alert">{error}</div>}
-    {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<div className="airgrid">{items.map((r:unknown)=><section className="panel aircard" key={r.id}><span className={'badge '+(r.state==='approved'?'ok':r.state==='reviewed'?'soon':'')}>{r.state}</span><h2>{r.data.flightReference}</h2><p>{aircraft.find(a=>a.id===r.data.aircraftId)?.data?.name||r.data.aircraftId} · {r.data.flightDate}</p><p>{t(lang,'etl.defects','أعطال')}: {r.data.defects?.length||0} · {t(lang,'etl.deferrals','تأجيلات')}: {r.data.deferrals?.length||0}</p>{r.data.rts&&<small>{t(lang,'etl.rts','إفراج')}: {r.data.rts.signer} @ {r.data.rts.signedAt}</small>}{(can||canAct('review',r.id)||canAct('approve',r.id))&&r.state!=='approved'&&<div className="opactions"><button type="button" className="secondary" onClick={()=>act(r,'submit')}>{t(lang,'common.submit','إرسال')}</button><button type="button" className="secondary" onClick={()=>act(r,'review')}>{t(lang,'common.review','مراجعة')}</button><button type="button" className="primary" onClick={()=>act(r,'approve')}>{t(lang,'common.approve','اعتماد')}</button></div>}</section>)}</div>}
+    {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<div className="airgrid">{items.map((r:any)=><section className="panel aircard" key={r.id}><span className={'badge '+(r.state==='approved'?'ok':r.state==='reviewed'?'soon':'')}>{r.state}</span><h2>{r.data.flightReference}</h2><p>{aircraft.find(a=>a.id===r.data.aircraftId)?.data?.name||r.data.aircraftId} · {r.data.flightDate}</p><p>{t(lang,'etl.defects','أعطال')}: {r.data.defects?.length||0} · {t(lang,'etl.deferrals','تأجيلات')}: {r.data.deferrals?.length||0}</p>{r.data.rts&&<small>{t(lang,'etl.rts','إفراج')}: {r.data.rts.signer} @ {r.data.rts.signedAt}</small>}{(can||canAct('review',r.id)||canAct('approve',r.id))&&r.state!=='approved'&&<div className="opactions"><button type="button" className="secondary" onClick={()=>act(r,'submit')}>{t(lang,'common.submit','إرسال')}</button><button type="button" className="secondary" onClick={()=>act(r,'review')}>{t(lang,'common.review','مراجعة')}</button><button type="button" className="primary" onClick={()=>act(r,'approve')}>{t(lang,'common.approve','اعتماد')}</button></div>}</section>)}</div>}
     {modal&&<div className="overlay"><div className="modal"><h3>{modal.row?t(lang,'etl.edit','تعديل eTL'):t(lang,'etl.new','إدخال eTL جديد')}</h3><form onSubmit={save}>
       <label>{t(lang,'etl.aircraft','الطائرة')}<select value={form.aircraftId} onChange={e=>setForm({...form,aircraftId:e.target.value})} required><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
       <label>{t(lang,'etl.flightRef','مرجع الرحلة')}<input value={form.flightReference} onChange={e=>setForm({...form,flightReference:e.target.value})} required/></label>

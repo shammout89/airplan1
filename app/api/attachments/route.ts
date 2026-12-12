@@ -6,25 +6,25 @@ import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
-async function loadRecord(db: unknown, scope: string, kind: string, id: string) {
-  const row: unknown = await db.prepare('SELECT * FROM records WHERE id=? AND owner=? AND kind=?').bind(id, scope, kind).first();
+async function loadRecord(db: any, scope: string, kind: string, id: string) {
+  const row: any = await db.prepare('SELECT * FROM records WHERE id=? AND owner=? AND kind=?').bind(id, scope, kind).first();
   if (!row) throw new AccessError('السجل غير موجود', 404);
   return { ...row, data: JSON.parse(row.data) };
 }
 
-async function loadCategories(db: unknown, scope: string, kind: string) {
-  const setting: unknown = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code=? ORDER BY created DESC LIMIT 1").bind(scope, kind).first();
-  let fallback: unknown = null;
+async function loadCategories(db: any, scope: string, kind: string) {
+  const setting: any = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code=? ORDER BY created DESC LIMIT 1").bind(scope, kind).first();
+  let fallback: any = null;
   if (!setting && kind === 'lease_contract') {
-    const s: unknown = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code='list' ORDER BY created DESC LIMIT 1").bind(scope).first();
+    const s: any = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code='list' ORDER BY created DESC LIMIT 1").bind(scope).first();
     fallback = s;
   }
   const src = setting || fallback;
   if (!src) return [];
-  try { return attachmentCategoriesFromSetting({ data: JSON.parse(src.data) } as unknown); } catch { return []; }
+  try { return attachmentCategoriesFromSetting({ data: JSON.parse(src.data) } as any); } catch { return []; }
 }
 
-async function storeFile(env: unknown, buffer: Uint8Array, name: string, type: string, kind: string, recordId: string, index: number) {
+async function storeFile(env: any, buffer: Uint8Array, name: string, type: string, kind: string, recordId: string, index: number) {
   if (!env.BUCKET) throw new Error('خدمة تخزين الملفات غير متاحة');
   const bucket = env.BUCKET!;
   const safe = name.replace(/[\r\n/\\\x00]/g, '_').slice(0, 180);
@@ -66,7 +66,7 @@ export async function POST(req: Request) {
       const f = fd.get('file');
       if (f instanceof File) file = f;
     } else {
-      const b: unknown = await readWriteBody(req);
+      const b: any = await readWriteBody(req);
       action = b.action || 'upload';
       kind = b.kind || '';
       recordId = b.recordId || '';
@@ -76,11 +76,11 @@ export async function POST(req: Request) {
     if (!kind || !recordId) throw new AccessError('kind و recordId مطلوبان', 400);
     requirePermission(a, kind === 'field' ? 'configure' : kind === 'aircraft' ? 'edit_aircraft' : 'edit_task');
     const rec = await loadRecord(env.DB!, a.scope, kind, recordId);
-    const attachments: unknown[] = Array.isArray(rec.data?.attachments) ? [...rec.data.attachments] : [];
+    const attachments: any[] = Array.isArray(rec.data?.attachments) ? [...rec.data.attachments] : [];
 
     if (action === 'remove') {
       if (!versionId) throw new AccessError('versionId مطلوب', 400);
-      const next = attachments.filter((x: unknown) => x.versionId !== versionId);
+      const next = attachments.filter((x: any) => x.versionId !== versionId);
       rec.data.attachments = next;
       const now = new Date().toISOString();
       await env.DB!.prepare('UPDATE records SET data=?, updated=? WHERE id=? AND owner=? AND kind=?').bind(JSON.stringify(rec.data), now, recordId, a.scope, kind).run();
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
 
     if (!file) throw new AccessError('ملف مطلوب', 400);
     const categories = await loadCategories(env.DB!, a.scope, kind);
-    const category = categoryId ? categories.find((c: unknown) => c.id === categoryId) : undefined;
+    const category = categoryId ? categories.find((c: any) => c.id === categoryId) : undefined;
     if (categoryId && !category) throw new AccessError('تصنيف غير موجود', 404);
 
     const name = file.name.replace(/[\r\n/\\\x00]/g, '_').slice(0, 180);
@@ -120,8 +120,8 @@ export async function POST(req: Request) {
     }
 
     // cardinality 1: replace existing attachment with same categoryId
-    const filtered = categoryId ? attachments.filter((x: unknown) => x.categoryId !== categoryId) : attachments;
-    const att: unknown = { versionId, name, size: file.size, type: contentType, digest, uploadedAt: now };
+    const filtered = categoryId ? attachments.filter((x: any) => x.categoryId !== categoryId) : attachments;
+    const att: any = { versionId, name, size: file.size, type: contentType, digest, uploadedAt: now };
     if (category) { att.categoryId = category.id; att.categoryName = category.label; }
     else if (categoryId) { att.categoryId = categoryId; }
     filtered.push(att);

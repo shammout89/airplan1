@@ -5,7 +5,7 @@ import {counter} from './recurrence';
 type LimitRow={label:string,left:number,unit:string};
 type DueResult={limits:LimitRow[],reason:string|null,status:string,authorizedLimits:LimitRow[],variationStatus:string|null};
 
-export function due(task:unknown,aircraft:unknown,today=programToday(),knownBlock?:string|null):DueResult {
+export function due(task:any,aircraft:any,today=programToday(),knownBlock?:string|null):DueResult {
   const unknown=(reason:string):DueResult=>({limits:[],status:task.status==='closed'?'closed':'unknown',reason,authorizedLimits:[],variationStatus:null});
   const blocked=knownBlock===undefined?aircraftPlanningBlock(aircraft):knownBlock;
   if(blocked)return unknown(blocked);

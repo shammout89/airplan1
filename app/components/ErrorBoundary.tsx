@@ -16,7 +16,7 @@ interface State{hasError:boolean;message:string}
 export default class ErrorBoundary extends Component<Props,State>{
  constructor(props:Props){super(props);this.state={hasError:false,message:''}}
  static getDerivedStateFromError(error:Error):State{return{hasError:true,message:error.message}}
- componentDidCatch(error:Error,info:unknown){console.error('ErrorBoundary caught:',error,info)}
+ componentDidCatch(error:Error,info:any){console.error('ErrorBoundary caught:',error,info)}
  reset=()=>{this.setState({hasError:false,message:''});this.props.onReset?.()}
  render(){
   const lang=(typeof document!=='undefined'&&document.documentElement.lang==='en')?'en':'ar';

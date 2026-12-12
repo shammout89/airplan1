@@ -18,18 +18,18 @@ export type CorrectionDocItem={id:string,code:string,label:string,active:boolean
 
 export const defaultCorrectionDocItems:CorrectionDocItem[]=CORRECTION_DOC_TYPES.map(t=>({id:'builtin-'+t.code,code:t.code,label:t.ar,active:true,builtin:true}));
 
-export function correctionDocType(code:unknown):CorrectionDocType{
+export function correctionDocType(code:any):CorrectionDocType{
  return CORRECTION_DOC_TYPES.find(t=>t.code===String(code||''))||CORRECTION_DOC_TYPES[CORRECTION_DOC_TYPES.length-1];
 }
-export function correctionDocTypeLabel(code:unknown,lang:'ar'|'en'='ar'){
+export function correctionDocTypeLabel(code:any,lang:'ar'|'en'='ar'){
  const item=CORRECTION_DOC_TYPES.find(t=>t.code===String(code||''));
  return item?(lang==='en'?item.en:item.ar): (lang==='en'?'Other supporting document':'مستند داعم آخر');
 }
-export function correctionDocTypeKnown(code:unknown){return CORRECTION_DOC_TYPES.some(t=>t.code===String(code||''))}
+export function correctionDocTypeKnown(code:any){return CORRECTION_DOC_TYPES.some(t=>t.code===String(code||''))}
 
-export function normalizeCorrectionDocList(raw:unknown,prior?:unknown):{items:CorrectionDocItem[]}{
+export function normalizeCorrectionDocList(raw:any,prior?:any):{items:CorrectionDocItem[]}{
  if(!raw||typeof raw!=='object'||!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>60)throw Error('قائمة أنواع مستندات التصحيح غير صالحة');
- const items:CorrectionDocItem[]=raw.items.map((it:unknown,n:number)=>{
+ const items:CorrectionDocItem[]=raw.items.map((it:any,n:number)=>{
   const code=String(it?.code||'').trim(),label=String(it?.label||'').trim();
   if(!/^[A-Za-z0-9_-]{1,40}$/.test(code))throw Error('مفتاح نوع المستند رقم '+(n+1)+' غير صالح');
   if(!label||label.length>80)throw Error('تسمية نوع المستند رقم '+(n+1)+' مطلوبة بحد 80 حرفًا');
@@ -50,6 +50,6 @@ export function normalizeCorrectionDocList(raw:unknown,prior?:unknown):{items:Co
  }
  return {items};
 }
-export function isValidCorrectionDocType(v:unknown){return typeof v==='string'&&correctionDocTypeKnown(v)}
-export function correctionDocNoteForType(code:unknown){return 'correction:'+correctionDocType(code).code}
-export function correctionDocTypeFromNote(note:unknown){const m=/^correction:([a-z0-9_]+)$/.exec(String(note||'').trim());return m&&correctionDocTypeKnown(m[1])?m[1]:'other'}
+export function isValidCorrectionDocType(v:any){return typeof v==='string'&&correctionDocTypeKnown(v)}
+export function correctionDocNoteForType(code:any){return 'correction:'+correctionDocType(code).code}
+export function correctionDocTypeFromNote(note:any){const m=/^correction:([a-z0-9_]+)$/.exec(String(note||'').trim());return m&&correctionDocTypeKnown(m[1])?m[1]:'other'}

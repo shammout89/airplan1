@@ -10,10 +10,10 @@ export const rolePermissions:Record<string,string[]>={
 // manage_components is first-class; roles that hold manage_technical keep component access (0.73.0).
 export function expandPermissions(permissions:string[]){return permissions.includes('manage_technical')&&!permissions.includes('manage_components')?[...permissions,'manage_components']:permissions}
 export function permissionCeiling(role:string){return rolePermissions[role]?expandPermissions([...new Set([...rolePermissions[role],...referencePermissions])]):[]}
-export function allowed(role:unknown,permission:string){const name=typeof role==='string'?role:role?.role;return typeof role==='string'?!!expandPermissions(rolePermissions[name]||[]).includes(permission):permissionCeiling(name).includes(permission)&&expandPermissions(Array.isArray(role?.permissions)?role.permissions:rolePermissions[name]||[]).includes(permission)}
+export function allowed(role:any,permission:string){const name=typeof role==='string'?role:role?.role;return typeof role==='string'?!!expandPermissions(rolePermissions[name]||[]).includes(permission):permissionCeiling(name).includes(permission)&&expandPermissions(Array.isArray(role?.permissions)?role.permissions:rolePermissions[name]||[]).includes(permission)}
 export class AccessError extends Error{constructor(message:string,public status=403){super(message)}}
-export function requirePermission(role:unknown,p:string){if(!allowed(role,p))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء')}
-export function workflowTransition(data:unknown,action:string,actor:string,role:string,mode:'two_person'|'three_person'='three_person',approvers?:string[]){
+export function requirePermission(role:any,p:string){if(!allowed(role,p))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء')}
+export function workflowTransition(data:any,action:string,actor:string,role:string,mode:'two_person'|'three_person'='three_person',approvers?:string[]){
  // A user named in the ordered approver list may act even without the role permission.
  if(!(approvers?.length&&(action==='review'||action==='approve')))requirePermission(role,action);const state=data.reviewState||'draft';
  if(action==='close'&&state==='approved'&&data.status!=='closed')return {...data,status:'closed',closedBy:actor};

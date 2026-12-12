@@ -11,20 +11,20 @@ import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCa
 import {EvidenceList} from './OperationalForm';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 
-const fmt=(n:unknown)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
+const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 const basisLabel=(b:string)=>leaseReserveBases[b]||b;
 const badgeFor=(state:string)=>state==='approved'?'ok':state==='draft'?'unknown':state==='submitted'||state==='reviewed'?'soon':'unknown';
-const conditionOrder=(lang:unknown,code:string)=>leaseReturnConditions.findIndex(c=>c.code===code);
+const conditionOrder=(lang:any,code:string)=>leaseReturnConditions.findIndex(c=>c.code===code);
 type SettlementUiRow={id:string;state?:string;etag?:string;data:{contractId:string;periodIndex:number|string;claimed?:number|string;credited?:number|string;statementReference?:string;statementDate?:string;evidenceVersionIds?:string[];note?:string}};
 type SettlementPeriodUi={index:number;label:string;from:string;to:string;dueDate:string;state:string;elapsed:boolean;accrued:number;accrual:{hours:number;cycles:number;months:number};settlement?:{id?:string;statementReference?:string;statementDate?:string;claimed?:number;credited?:number;variance?:number;outstanding?:number;claimState:string;creditState:string}|null};
 type SettlementSummaryUi={overdue?:number;periods?:number;recorded?:number;pending?:number;outstanding?:number;disputed?:number;nextDue?:{aircraft?:string;dueDate?:string}|null};
 type ControlPayload={error?:string;items?:SettlementUiRow[]};
-type SettingsPayload={error?:string;settings?:{kind:string;code:string;data?:{items?:unknown}}[]};
-type LeasingPayload={error?:string;partial?:boolean;contracts?:unknown[];totals?:Record<string,unknown>;settlement?:SettlementSummaryUi};
+type SettingsPayload={error?:string;settings?:{kind:string;code:string;data?:{items?:any}}[]};
+type LeasingPayload={error?:string;partial?:boolean;contracts?:any[];totals?:Record<string,any>;settlement?:SettlementSummaryUi};
 
 export default function Leasing({permissions,onChanged}:{permissions:string[],onChanged?:()=>Promise<void>}){const {lang}=useLanguage();
  const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
- const [data,setData]=useState<unknown>({items:[],aircraft:[],total:0}),[report,setReport]=useState<unknown>({contracts:[],totals:{},settlement:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[attachmentCategories,setAttachmentCategories]=useState<AttachmentCategoryItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<unknown>(null),[settleForm,setSettleForm]=useState<unknown>(null),[focus,setFocus]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
+ const [data,setData]=useState<any>({items:[],aircraft:[],total:0}),[report,setReport]=useState<any>({contracts:[],totals:{},settlement:{}}),[lessors,setLessors]=useState<LessorItem[]>([]),[attachmentCategories,setAttachmentCategories]=useState<AttachmentCategoryItem[]>([]),[selected,setSelected]=useState<string|null>(null),[form,setForm]=useState<any>(null),[settleForm,setSettleForm]=useState<any>(null),[focus,setFocus]=useState('all'),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState('');
  const [leaseFileCategories,setLeaseFileCategories]=useState<string[]>([]);
  const [leaseCategoryErrors,setLeaseCategoryErrors]=useState<Record<string,string>>({});
  const [settlementRows,setSettlementRows]=useState<SettlementUiRow[]>([]);
@@ -41,14 +41,14 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
  useEffect(()=>{load().catch(e=>setError(e.message))},[]);
  async function reload(){await load();await onChanged?.()}
- async function request(body:unknown){const lang=currentLang();
+ async function request(body:any){const lang=currentLang();
   setBusy(true);setError('');setMessage('');
-  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:unknown=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang,"p6c5e0177","تم حفظ الإجراء وتسجيله في سجل التدقيق."));return j}
-  catch(e:unknown){setError(e.message);return null}finally{setBusy(false)}
+  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang,"p6c5e0177","تم حفظ الإجراء وتسجيله في سجل التدقيق."));return j}
+  catch(e:any){setError(e.message);return null}finally{setBusy(false)}
  }
- async function open(row?:unknown){
+ async function open(row?:any){
   setError('');setMessage('');  setLeaseFiles([]);setLeaseFileCategories([]);setLeaseCategoryErrors({});
-  const loaded:unknown=await load().catch(()=>null);
+  const loaded:any=await load().catch(()=>null);
   if(!row){setForm(leaseFormDefaults(loaded?.aircraft?.[0]?.id||data.aircraft[0]?.id||''));return}
   const d=structuredClone(row.data);
   setForm({...d,id:row.id,etag:row.etag,
@@ -57,17 +57,17 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    returnConditions:[...(d.returnConditions||[])],
    plannedUtilization:{hoursPerDay:String(d.plannedUtilization?.hoursPerDay??''),cyclesPerDay:String(d.plannedUtilization?.cyclesPerDay??'')},
    returnLimits:{hours:String(d.returnLimits?.hours??''),cycles:String(d.returnLimits?.cycles??'')},
-   reserves:(d.reserves||[]).map((r:unknown)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),
+   reserves:(d.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),
    attachments:[...(d.attachments||[])]});
  }
- function reserve(index:number,key:string,value:unknown){setForm({...form,reserves:form.reserves.map((r:unknown,i:number)=>i===index?{...r,[key]:value}:r)})}
+ function reserve(index:number,key:string,value:any){setForm({...form,reserves:form.reserves.map((r:any,i:number)=>i===index?{...r,[key]:value}:r)})}
  function condition(code:string,on:boolean){const current:string[]=form.returnConditions||[];setForm({...form,returnConditions:(on?[...current.filter(c=>c!==code),code]:current.filter(c=>c!==code)).sort((a,b)=>conditionOrder(lang,a)-conditionOrder(lang,b))})}
- async function save(e:unknown){const lang=currentLang();
+ async function save(e:any){const lang=currentLang();
   e.preventDefault();
   if(!form.reserves.length){setError(t(lang,"p32269a6c","أضف بندًا احتياطيًا واحدًا على الأقل"));return}
   const keptAttachments=Array.isArray(form.attachments)?form.attachments:[];
   const payload={action:'save',kind:'lease_contract',id:form.id,etag:form.etag,data:{...form,attachments:keptAttachments}};
-  let body:unknown=payload;
+  let body:any=payload;
   if(leaseFiles.length){
    const fd=new FormData();
    fd.append('payload',JSON.stringify(payload));
@@ -88,9 +88,9 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   const j=await request({action:'save',kind:'lease_settlement',id:settleForm.id,etag:settleForm.etag,data:settleForm});
   if(j){setSelected(settleForm.contractId);setSettleForm(null)}
  }
- const contracts:unknown[]=data.items||[];
- const active=contracts.find((r:unknown)=>r.id===selected)||null;
- const status=(row:unknown)=>report?.contracts?.find((c:unknown)=>c.contractId===row.id)||null;
+ const contracts:any[]=data.items||[];
+ const active=contracts.find((r:any)=>r.id===selected)||null;
+ const status=(row:any)=>report?.contracts?.find((c:any)=>c.contractId===row.id)||null;
  const detail=active?status(active):null;
  const totals=report?.totals||{};
  const canSave=can('manage_technical');
@@ -98,7 +98,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  // المحفوظة إن لم تعد في القائمة (عقد قديم أو جهة عُطّلت) فلا تنكسر قيمة العقد.
  const activeLessors:LessorItem[]=lessors.filter(l=>l.active!==false);
  const lessorChoices:string[]=[...activeLessors.map(l=>l.label),...(form?.lessor&&!activeLessors.some(l=>l.label===form.lessor)?[String(form.lessor)]:[])];
- const actions=(row:unknown)=><div className="programactions">
+ const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
   {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf48d0189","اعتماد العقد")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
   {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
@@ -120,7 +120,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const settleContract=settleForm?contracts.find((r)=>r.id===settleForm.contractId):null;
  const settlePeriod=settleContract?((status(settleContract)?.settlements||[]) as SettlementPeriodUi[]).find((p)=>String(p.index)===String(settleForm.periodIndex)):null;
  const todayISO=new Date().toISOString().slice(0,10);
- const returnCard=(label:string,value:unknown)=>{
+ const returnCard=(label:string,value:any)=>{
   if(!value)return null;
   return <div className="lease-return"><small>{label}</small><strong>{value.limit===null?t(lang,"p217215b7","غير مسجل"):fmt(value.limit)+t(lang,"p54530a75"," إجمالي")}</strong><span className={'badge '+(value.state==='exceeded'?'overdue':value.state==='due'?'soon':value.state==='ok'?'ok':'unknown')}>{leaseReturnLabels[value.state]||value.state}</span><small>{value.projected===null?t(lang,"p6bf5a046","لا توقع متاح"):t(lang,"pe374d075","متوقع ")+fmt(value.projected)+(value.remaining===null?'':t(lang,"p76146206"," · متبقٍ ")+fmt(value.remaining))}</small></div>;
  };
@@ -145,7 +145,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
     <td><button type="button" className="cellbutton" aria-label={t(lang,"p4bbf53d6","تفاصيل العقد ")+row.code} onClick={()=>setSelected(row.id)}><strong>{row.code}</strong></button><small className="mono">{row.data.reference}</small><small><Plane size={12}/> {s?.aircraft||data.aircraft.find((a:{id:string;name?:string})=>a.id===row.data.aircraftId)?.name||'—'}</small></td>
     <td>{row.data.lessor}<small>{leaseTypes[row.data.leaseType]||row.data.leaseType}</small></td>
     <td><small>{row.data.accrualStart} → {row.data.redeliveryDate}</small><small>{s?t(lang,"pd6b83c34","متبقٍ {a} يوم · {b} رحلة مسجلة",{a:String(fmt(s.daysToRedelivery)),b:String(s.accrual.flights)}):t(lang,"p050abd8f","يلزم اعتماد العقد للحساب")}</small></td>
-    <td>{s?<><strong>{fmt(s.totals.accrued)}</strong><small>{s.totals.remainingToCap===null?t(lang,"p02f4b482","بلا سقوف"):t(lang,"p4c646b44","متبقٍ حتى السقف ")+fmt(s.totals.remainingToCap)}</small></>:<span className="badge unknown">{t(lang,"pe1dff3b0","غير معتمد")}</span>}</td>
+    <td>{s?<><strong>{fmt(s.totals.accrued)}</strong><small>{s.totals.remainingToCap===null?t(lang,"p02f4b482","بلا سقوف"):t(lang,"p4c646b44","متبقٍ حتى السقف ")+fmt(s.totals.remainingToCap)}</small></>:<span className="badge any">{t(lang,"pe1dff3b0","غير معتمد")}</span>}</td>
     <td>{s?<><small>{leaseReturnLabels[s.projection.returnLimits.hours.state]}  {t(lang,"pc4ee7ae5","· ساعات")}</small><small>{leaseReturnLabels[s.projection.returnLimits.cycles.state]}  {t(lang,"pb362e58d","· دورات")}</small></>: '—'}</td>
     <td>{s?<><small className={'badge '+(s.notice.state==='open'?'soon':'unknown')}>{leaseNoticeStates[s.notice.state]}</small><small>{s.settlement.overdue?t(lang,"p39f5513e","{a} فترة تسوية متأخرة",{a:String(s.settlement.overdue)}):t(lang,"p6f16db4e","{a} من {b} فترة مسجلة",{a:String(s.settlement.recorded),b:String(s.settlement.periods)})}</small>{s.settlement.disputed>0&&<small className="badge soon">{s.settlement.disputed}  {t(lang,"p8015232e","مطالبة غير مطابقة")}</small>}</>: '—'}</td>
     <td><span className={'badge '+badgeFor(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span>{s&&<small>{leaseStateLabels[s.state]||s.state}</small>}</td>
@@ -166,7 +166,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
      <div><small>{t(lang,"pa0dfaa7d","إشعار الإرجاع قبل {a} يومًا",{a:detail.notice.days})}</small><strong>{leaseNoticeStates[detail.notice.state]||detail.notice.state}</strong><small>{t(lang,"pa86aa203","تُفتح النافذة {a}{b}",{a:detail.notice.opensOn,b:detail.notice.state==='upcoming'?t(lang,"p60a1e60a"," · بعد {a} يوم",{a:String(detail.notice.daysToOpen)}):''})}</small></div>
     </div>
     <div className="tablewrap"><table><thead><tr><th>{t(lang,"p81cf467c","البند")}</th><th>{t(lang,"pb92d8199","الأساس")}</th><th>{t(lang,"p4159f7f1","المعدل")}</th><th>{t(lang,"peb914a30","افتتاحي")}</th><th>{t(lang,"p4d85ce79","مستحق اليوم")}</th><th>{t(lang,"pbb09c6a6","السقف / المتبقي")}</th><th>{t(lang,"pb24df67b","متوقع عند الإرجاع")}</th><th>{t(lang,"p53b73f68","إضافة متوقعة")}</th></tr></thead><tbody>
-     {detail.reserves.map((r:unknown)=><tr key={r.code}><td><strong className="mono">{r.code}</strong>{r.capped&&<small className="badge soon">{t(lang,"p812c64c4","بلغ السقف")}</small>}</td><td>{basisLabel(r.basis)}</td><td>{fmt(r.rate)}</td><td>{fmt(r.openingBalance)}</td><td><strong>{fmt(r.accrued)}</strong></td><td>{r.cap>0?<><small>{fmt(r.cap)}</small><small>{t(lang,"p57406ccd","متبقٍ {a}",{a:fmt(r.remainingToCap)})}</small></>:t(lang,"p2beee240","بلا سقف")}</td><td>{fmt(r.projectedAtRedelivery)}</td><td>{fmt(r.additionalToRedelivery)}</td></tr>)}
+     {detail.reserves.map((r:any)=><tr key={r.code}><td><strong className="mono">{r.code}</strong>{r.capped&&<small className="badge soon">{t(lang,"p812c64c4","بلغ السقف")}</small>}</td><td>{basisLabel(r.basis)}</td><td>{fmt(r.rate)}</td><td>{fmt(r.openingBalance)}</td><td><strong>{fmt(r.accrued)}</strong></td><td>{r.cap>0?<><small>{fmt(r.cap)}</small><small>{t(lang,"p57406ccd","متبقٍ {a}",{a:fmt(r.remainingToCap)})}</small></>:t(lang,"p2beee240","بلا سقف")}</td><td>{fmt(r.projectedAtRedelivery)}</td><td>{fmt(r.additionalToRedelivery)}</td></tr>)}
     </tbody></table></div>
     <div className="lease-returngrid">
      <div className="lease-accrual"><small>{t(lang,"p0bbbd9a3","زمن الطيران المسجل داخل النافذة")}</small><strong>{fmt(detail.accrual.hours)} FH · {fmt(detail.accrual.cycles)} FC</strong><small>{detail.accrual.flights}  {t(lang,"pc6f76380","رحلة · {a} يومًا · {b} شهرًا كاملًا للاحتساب الشهري",{a:detail.accrual.windowDays,b:detail.accrual.months})}</small></div>
@@ -181,7 +181,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
        <td><strong>#{p.index+1}</strong><small>{p.label}</small></td>
        <td><strong>{fmt(p.accrued)}</strong><small>{fmt(p.accrual.hours)} FH · {fmt(p.accrual.cycles)} FC{p.accrual.months?t(lang,"p2ff693d9"," · {a} شهر",{a:String(p.accrual.months)}):''}</small></td>
        <td><small>{p.dueDate}</small>{p.state==='overdue'&&<small className="badge overdue">{t(lang,"p6c9994ae","فات موعد السداد")}</small>}</td>
-       <td>{p.settlement?<><strong>{p.settlement.statementReference}</strong><small>{p.settlement.statementDate}  {t(lang,"p4dd3dcb8","· مطالبة {a} · ائتمان {b}",{a:fmt(p.settlement.claimed),b:fmt(p.settlement.credited)})}</small></>:<span className="badge unknown">{t(lang,"pd28a5c84","لم يُسجل")}</span>}</td>
+       <td>{p.settlement?<><strong>{p.settlement.statementReference}</strong><small>{p.settlement.statementDate}  {t(lang,"p4dd3dcb8","· مطالبة {a} · ائتمان {b}",{a:fmt(p.settlement.claimed),b:fmt(p.settlement.credited)})}</small></>:<span className="badge any">{t(lang,"pd28a5c84","لم يُسجل")}</span>}</td>
        <td>{p.settlement?<><strong>{fmt(p.settlement.variance)}</strong><small className={'badge '+(p.settlement.claimState==='matched'?'ok':p.settlement.claimState==='unverified'?'unknown':'soon')}>{leaseClaimStates[p.settlement.claimState]||p.settlement.claimState}</small><small>{leaseCreditStates[p.settlement.creditState]||p.settlement.creditState}{p.settlement.outstanding?t(lang,"p76146206"," · متبقٍ ")+fmt(p.settlement.outstanding):''}</small></>: '—'}</td>
        <td><span className={'badge '+(p.state==='overdue'?'overdue':p.state==='due'||p.state==='pending'?'soon':p.state==='recorded'?'ok':'unknown')}>{leaseSettlementStates[p.state]||p.state}</span></td>
        <td>{p.settlement?settlementActions(p):p.elapsed&&canSave?<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(active.id,p.index)}>{t(lang,"p67c8f41d","تسجيل كشف المؤجر")}</button>:<small className="hint">{t(lang,"pc61ac449","بعد {a}",{a:p.to})}</small>}</td>
@@ -203,7 +203,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
       <div className="lease-form-section">
        <h3>{t(lang,"p57837eda","أطراف العقد ومرجعيته")}</h3>
        <div className="formgrid">
-        <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId} disabled={!!form.id} onChange={e=>setForm({...form,aircraftId:e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a:unknown)=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
+        <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.aircraftId} disabled={!!form.id} onChange={e=>setForm({...form,aircraftId:e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
         <label>{t(lang,"pc8420520","الجهة المؤجرة")}<select required value={form.lessor||''} onChange={e=>setForm({...form,lessor:e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{lessorChoices.map((label:string)=><option key={label} value={label}>{label}{activeLessors.some(l=>l.label===label)?'':t(lang,"p6d8c3356"," — معطّلة في الإعدادات")}</option>)}</select><small className="hint">{t(lang,"pf4133f79","تُدار القائمة من الإعدادات ← تهيئة النظام ← الجهات المؤجرة.")}</small></label>
         <label>{t(lang,"p5761b7e4","مرجع العقد")}<input required maxLength={100} readOnly={!!form.id} value={form.reference} onChange={e=>setForm({...form,reference:e.target.value})}/></label>
         <label>{t(lang,"p0060869e","نوع الإيجار")}<select value={form.leaseType} onChange={e=>setForm({...form,leaseType:e.target.value})}>{Object.entries(leaseTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
@@ -234,13 +234,13 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
       <div className="lease-form-section">
        <h3>{t(lang,"p806114d8","بنود احتياطي الصيانة — حتى {a} بنود",{a:maxLeaseReserves})}</h3>
        <div className="tablewrap"><table><thead><tr><th>{t(lang,"p9c64331d","الرمز")}</th><th>{t(lang,"pb92d8199","الأساس")}</th><th>{t(lang,"p21abcc01","المعدل لكل وحدة")}</th><th>{t(lang,"pf47e8bd9","السقف (0 = بلا سقف)")}</th><th>{t(lang,"p4dc348ae","رصيد افتتاحي")}</th><th></th></tr></thead><tbody>
-        {form.reserves.map((r:unknown,i:number)=><tr key={i}>
+        {form.reserves.map((r:any,i:number)=><tr key={i}>
          <td><input required maxLength={60} value={r.code} onChange={e=>reserve(i,'code',e.target.value.toUpperCase())}/></td>
          <td><select aria-label={t(lang,"p73ca0fa4","أساس احتساب البند ")+(i+1)} value={r.basis} onChange={e=>reserve(i,'basis',e.target.value)}>{Object.entries(leaseReserveBases).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></td>
          <td><input type="number" required min={0} step="any" aria-label={t(lang,"p31c3fcfd","معدل البند ")+(i+1)} value={r.rate} onChange={e=>reserve(i,'rate',e.target.value)}/></td>
          <td><input type="number" min={0} step="any" aria-label={t(lang,"p19985227","سقف البند ")+(i+1)} value={r.cap} onChange={e=>reserve(i,'cap',e.target.value)}/></td>
          <td><input type="number" min={0} step="any" aria-label={t(lang,"p0d535db0","الرصيد الافتتاحي للبند ")+(i+1)} value={r.openingBalance} onChange={e=>reserve(i,'openingBalance',e.target.value)}/></td>
-         <td>{form.reserves.length>1&&<button type="button" className="iconbutton" aria-label={t(lang,"p3d324578","حذف البند")} onClick={()=>setForm({...form,reserves:form.reserves.filter((_:unknown,j:number)=>j!==i)})}><Trash2 size={15}/></button>}</td>
+         <td>{form.reserves.length>1&&<button type="button" className="iconbutton" aria-label={t(lang,"p3d324578","حذف البند")} onClick={()=>setForm({...form,reserves:form.reserves.filter((_:any,j:number)=>j!==i)})}><Trash2 size={15}/></button>}</td>
         </tr>)}
        </tbody></table></div>
        {form.reserves.length<maxLeaseReserves&&<button type="button" className="secondary" onClick={()=>setForm({...form,reserves:[...form.reserves,{code:'',basis:'flight_hour',rate:'',cap:'',openingBalance:''}]})}><Plus size={15}/> {t(lang,"pdf1f6b31","إضافة بند")}</button>}
@@ -260,7 +260,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
         )}
         <div className="lease-category-grid" role="list">
          {attachmentCategories.filter(c=>c.active!==false).map((cat:AttachmentCategoryItem)=>{
-          const existing=(form.attachments||[]).find((a:unknown)=>a.categoryId===cat.id);
+          const existing=(form.attachments||[]).find((a:any)=>a.categoryId===cat.id);
           const pendingIndex=leaseFileCategories.findIndex((cid:string)=>cid===cat.id);
           const pendingFile=pendingIndex>=0?leaseFiles[pendingIndex]:null;
           const rowError=leaseCategoryErrors[cat.id];
@@ -270,7 +270,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
            const err=attachmentCategoryFileError(cat,f.name,f.size);
            if(err){setLeaseCategoryErrors(prev=>({...prev,[cat.id]:err}));return;}
            setLeaseCategoryErrors(prev=>{const next={...prev};delete next[cat.id];return next;});
-           if(existing&&replace)setForm({...form,attachments:(form.attachments||[]).filter((a:unknown)=>a.versionId!==existing.versionId)});
+           if(existing&&replace)setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)});
            setLeaseFiles(prev=>[...prev,f]);
            setLeaseFileCategories(prev=>[...prev,cat.id]);
           };
@@ -281,7 +281,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
            </div>
            <small className="lease-cat-constraints">{cat.extensions.join(', ')}  {t(lang,"pce46c05a","· حد {a} م.ب.",{a:cat.maxSizeMB})}</small>
            {rowError&&<small className="lease-cat-error" role="alert">{rowError}</small>}
-           {(existing&&!pendingFile)&&<div className="lease-cat-saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(existing.versionId)} target="_blank" rel="noreferrer">{existing.name}</a><span className="lease-attachment-size">{(Number(existing.size)/1024).toFixed(1)}  {t(lang,"pb82f53db","ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang,"p7a7b225d","إزالة المرفق")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((a:unknown)=>a.versionId!==existing.versionId)})}><X size={13}/></button></div>}
+           {(existing&&!pendingFile)&&<div className="lease-cat-saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(existing.versionId)} target="_blank" rel="noreferrer">{existing.name}</a><span className="lease-attachment-size">{(Number(existing.size)/1024).toFixed(1)}  {t(lang,"pb82f53db","ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang,"p7a7b225d","إزالة المرفق")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)})}><X size={13}/></button></div>}
            {pendingFile&&<div className="lease-cat-pending"><FileText size={13}/><span className="lease-attachment-name">{pendingFile.name}</span><span className="lease-attachment-size">{(pendingFile.size/1024).toFixed(1)}  {t(lang,"pb82f53db","ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang,"p705993e9","إزالة الملف")} onClick={()=>{const idx=pendingIndex;setLeaseFiles(prev=>prev.filter((_,j)=>j!==idx));setLeaseFileCategories(prev=>prev.filter((_,j)=>j!==idx))}}><X size={13}/></button></div>}
            <div className="lease-cat-actions">
             {state==='empty'&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{handleFile(e.target.files?.[0]??null,false);e.currentTarget.value=''}} aria-label={t(lang,"p2abab5b9","رفع ")+cat.label}/><Upload size={14}/> {t(lang,"pb3241849","رفع")}</label>}
@@ -290,10 +290,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
           </div>;
          })}
         </div>
-        {!!(form.attachments||[]).filter((a:unknown)=>!a.categoryId).length&&(
+        {!!(form.attachments||[]).filter((a:any)=>!a.categoryId).length&&(
          <div className="lease-attachments-legacy">
           <small className="hint">{t(lang,"p51f9999b","مرفقات بدون تصنيف (قديمة):")}</small>
-          <ul className="lease-attachment-list">{(form.attachments||[]).filter((a:unknown)=>!a.categoryId).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)}  {t(lang,"p2b0b09b4","كيلوبايت")}</span><button type="button" className="iconbutton" aria-label={t(lang,"p9c45b24d","إزالة المرفق المحفوظ")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((x:unknown)=>x.versionId!==a.versionId)})}><X size={13}/></button></li>)}</ul>
+          <ul className="lease-attachment-list">{(form.attachments||[]).filter((a:any)=>!a.categoryId).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)}  {t(lang,"p2b0b09b4","كيلوبايت")}</span><button type="button" className="iconbutton" aria-label={t(lang,"p9c45b24d","إزالة المرفق المحفوظ")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((x:any)=>x.versionId!==a.versionId)})}><X size={13}/></button></li>)}</ul>
          </div>
         )}
        </div>
@@ -318,7 +318,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
       <label>{t(lang,"p17d85a3e","فترة التسوية")}<input readOnly value={settlePeriod?'#'+(settlePeriod.index+1)+' · '+settlePeriod.label:'—'}/><small className="hint">{t(lang,"pb372a0c2","تُشتق من دورة العقد ولا تتغير بعد الحفظ؛ وتُسجل بعد نهاية الفترة فقط.")}</small></label>
      </div></div>
      <div className="lease-form-section"><h3>{t(lang,"p58f5d77a","الدليل والملاحظات")}</h3><div className="formgrid">
-      <label>{t(lang,"p7986b912","كشف المؤجر المنشور — مطلوب للاعتماد")}<select multiple value={settleForm.evidenceVersionIds||[]} onChange={e=>setSettleForm({...settleForm,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{(data.evidence||[]).map((v:unknown)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select><small className="hint">{t(lang,"pfce851f3","كما في بقية السجلات المتحكمة: لا اعتماد بلا دليل منشور.")}</small></label>
+      <label>{t(lang,"p7986b912","كشف المؤجر المنشور — مطلوب للاعتماد")}<select multiple value={settleForm.evidenceVersionIds||[]} onChange={e=>setSettleForm({...settleForm,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>{(data.evidence||[]).map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select><small className="hint">{t(lang,"pfce851f3","كما في بقية السجلات المتحكمة: لا اعتماد بلا دليل منشور.")}</small></label>
       <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={3} maxLength={1000} value={settleForm.note||''} onChange={e=>setSettleForm({...settleForm,note:e.target.value})}/></label>
      </div></div>
     </fieldset>

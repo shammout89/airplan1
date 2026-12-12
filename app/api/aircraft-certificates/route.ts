@@ -12,10 +12,10 @@ export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope,{flights:'none'});
  const aircraftId=new URL(req.url).searchParams.get('aircraftId');
- const certs=c.items.filter((r:unknown)=>r.kind==='aircraft_certificate').filter((r:unknown)=>!aircraftId||r.data.aircraftId===aircraftId);
+ const certs=c.items.filter((r:any)=>r.kind==='aircraft_certificate').filter((r:any)=>!aircraftId||r.data.aircraftId===aircraftId);
  // Attach file metadata from document_versions
- const result=certs.map((r:unknown)=>{const v=c.versions.find((ver:unknown)=>ver.id===r.data.fileVersionId);return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null,etag:r.etag,created:r.created,updated:r.updated}});
- const aircraft=c.records.filter((r:unknown)=>r.kind==='aircraft').map((r:unknown)=>({id:r.id,name:r.data.name,model:r.data.model}));
+ const result=certs.map((r:any)=>{const v=c.versions.find((ver:any)=>ver.id===r.data.fileVersionId);return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null,etag:r.etag,created:r.created,updated:r.updated}});
+ const aircraft=c.records.filter((r:any)=>r.kind==='aircraft').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
  // Synchronized type list: the settings-managed list (certificate_types/list) drives
  // the form dropdown; labels for deactivated types still resolve for old records.
  const certItems=certificateItemsFromSetting(await currentSetting(env.DB!,a.scope,'certificate_types','list'));
@@ -46,9 +46,9 @@ export async function POST(req:Request){let lease:string|null=null;try{
   }
  }else{
   // JSON body without file
-  const b:unknown=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
+  const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
  }
- // Synchronized managed list: unknown ids are rejected, deactivated ids only pass
+ // Synchronized managed list: any ids are rejected, deactivated ids only pass
  // when the save updates an existing record of that type (checked after `old` is
  // loaded). Strict checks run before any file/bucket write so a rejected save
  // leaves no orphan object.
@@ -60,12 +60,12 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const expiryErr=certificateExpiryError(certificateType,expiryDate,certItems);
  if(expiryErr)throw Error(expiryErr);
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
- const aircraft=c.records.find((r:unknown)=>r.id===aircraftId&&r.kind==='aircraft');
+ const aircraft=c.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  requireAircraftIdInScope(a,aircraftId);
- const old=c.items.find((r:unknown)=>r.kind==='aircraft_certificate'&&r.data.aircraftId===aircraftId&&r.data.certificateType===certificateType&&r.state==='active');
+ const old=c.items.find((r:any)=>r.kind==='aircraft_certificate'&&r.data.aircraftId===aircraftId&&r.data.certificateType===certificateType&&r.state==='active');
  if(!certTypeItem.active&&!old)throw Error('نوع الشهادة «'+certTypeItem.label+'» معطّل في الإعدادات؛ فعّله من «أنواع شهادات الطائرات» لحفظ شهادة جديدة به');
- // Synchronized managed authority list: same rule as types — unknown values rejected
+ // Synchronized managed authority list: same rule as types — any values rejected
  // for new records, legacy free-text values kept when updating the same record (the
  // write rule also accepts empty since the field is optional). Runs before any
  // file/bucket write so a rejected save leaves no orphan object.
@@ -107,16 +107,16 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
- const db=env.DB!,b:unknown=await readWriteBody(req);
+ const db=env.DB!,b:any=await readWriteBody(req);
  if(!b.id)throw Error('معرف الشهادة مطلوب');
  const c=await domainContext(db,a.scope);
- const cert=c.items.find((r:unknown)=>r.id===b.id&&r.kind==='aircraft_certificate');
+ const cert=c.items.find((r:any)=>r.id===b.id&&r.kind==='aircraft_certificate');
  if(!cert)throw new AccessError('الشهادة غير موجودة',404);
  // Delete the certificate record, its document_versions row and the stored object together;
  // keeping the row after deleting the object would break future backups (missing file).
- if(cert.data.fileVersionId){const v=c.versions.find((ver:unknown)=>ver.id===cert.data.fileVersionId);if(v){await bucketDelete(env.BUCKET!,v.storage_key).catch(()=>{});await db.prepare('DELETE FROM document_versions WHERE id=? AND workspace_id=?').bind(v.id,a.scope).run()}}
+ if(cert.data.fileVersionId){const v=c.versions.find((ver:any)=>ver.id===cert.data.fileVersionId);if(v){await bucketDelete(env.BUCKET!,v.storage_key).catch(()=>{});await db.prepare('DELETE FROM document_versions WHERE id=? AND workspace_id=?').bind(v.id,a.scope).run()}}
  const now=new Date().toISOString();
  await db.batch([db.prepare('DELETE FROM extension_items WHERE id=? AND workspace_id=?').bind(b.id,a.scope),db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف شهادة طائرة: ${cert.data.certificateType} للطائرة ${cert.data.aircraftId}`,now)]);
  return Response.json({ok:true});
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
-async function bucketDelete(bucket:unknown,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}
+async function bucketDelete(bucket:any,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}

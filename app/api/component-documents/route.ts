@@ -15,7 +15,7 @@ export const dynamic='force-dynamic';
 // القفل: الرفع والحذف في المسودة فقط («السجل مقفل بعد الإرسال للمراجعة»)، والعرض متاح للجميع عبر /api/documents?version=.
 const DOC_REVISION='1';
 const documentId=(componentId:string)=>'component|'+componentId;
-async function loadComponent(db:unknown,scope:string,componentId:string){
+async function loadComponent(db:any,scope:string,componentId:string){
  if(!componentId||typeof componentId!=='string')throw Error('معرف المكوّن مطلوب');
  const row=await db.prepare("SELECT * FROM planning_items WHERE id=? AND workspace_id=? AND kind='component'").bind(componentId,scope).first();
  if(!row)throw new AccessError('السجل غير موجود',404);
@@ -27,10 +27,10 @@ function magicError(ext:string,head:Uint8Array):string|null{
  if(['.jpg','.jpeg'].includes(ext)&&(head[0]!==255||head[1]!==216))return 'محتوى الملف لا يطابق امتداده (JPEG)';
  return null;
 }
-async function versionRow(db:unknown,scope:string,versionId:string,componentId:string){
+async function versionRow(db:any,scope:string,versionId:string,componentId:string){
  return await db.prepare('SELECT id,storage_key,file_name,content_type,size FROM document_versions WHERE id=? AND workspace_id=? AND document_id=? AND revision=?').bind(versionId,scope,documentId(componentId),DOC_REVISION).first();
 }
-async function bucketDelete(bucket:unknown,key:string|null){if(!key)return;if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}
+async function bucketDelete(bucket:any,key:string|null){if(!key)return;if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}
 export async function GET(req:Request){try{
  const a=await access(),url=new URL(req.url),componentId=url.searchParams.get('componentId')||'';
  const old=await loadComponent(env.DB!,a.scope,componentId);
@@ -77,7 +77,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'edit_planning');lease=await acquireWrite(a,req);
- const db=env.DB!,bucket=env.BUCKET!,b:unknown=await readWriteBody(req);
+ const db=env.DB!,bucket=env.BUCKET!,b:any=await readWriteBody(req);
  const c=await planningContext(db,a.scope),old=await loadComponent(db,a.scope,String(b?.componentId||''));
  if(old.state!=='draft')throw new AccessError('السجل مقفل بعد الإرسال للمراجعة',409);
  if(!b?.etag||b.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);

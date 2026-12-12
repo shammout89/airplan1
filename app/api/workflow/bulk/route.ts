@@ -15,27 +15,27 @@ import {taskLimits} from '../../../../lib/task-validation';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {access,checkOrigin,failure,requireAircraftInScope} from '../../../../lib/access';
 import {AccessError} from '../../../../lib/permissions';
-import { transitionTask } from '../../../../lib/task-approval';
+import {transitionTask} from '../../../../lib/task-approval';
 import {workflowTaskSnapshot,checkTaskEvidence,evidenceGuard,taskEventWrites,taskActorGuard} from '../../../../lib/task-approval-store';
 import {readWriteBody} from '../../../../lib/payload';
 
 export const dynamic='force-dynamic';
 
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:unknown=await readWriteBody(req);
+ checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);const body:any=await readWriteBody(req);
  if(!Array.isArray(body.ids)||!body.ids.length||body.ids.length>100)throw Error('حدد من 1 إلى 100 مهمة');
  if(!['submit','review','approve'].includes(body.action))throw Error('الإجراء الجماعي متاح للإرسال والمراجعة والاعتماد فقط');
  const db=env.DB!;
- const results:unknown[]=[];
+ const results:any[]=[];
  let succeeded=0,failed=0;
  // Process each task sequentially within the same write lease. Sequential (not parallel) avoids
  // SQLite write contention and keeps the audit trail in a deterministic order.
  for(const id of body.ids){
   try{
-   const row:unknown=await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(id,a.scope).first();
+   const row:any=await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(id,a.scope).first();
    if(!row){results.push({id,ok:false,error:'المهمة غير موجودة',status:404});failed++;continue;}
    const original=JSON.parse(row.data);
-   const plane:unknown=await db.prepare("SELECT data FROM records WHERE id=? AND owner=? AND kind='aircraft'").bind(original.aircraftId,a.scope).first();
+   const plane:any=await db.prepare("SELECT data FROM records WHERE id=? AND owner=? AND kind='aircraft'").bind(original.aircraftId,a.scope).first();
    requireAircraftInScope(a,plane?{id:original.aircraftId,...JSON.parse(plane.data)}:null);
    if(original.status==='withdrawn'){results.push({id,ok:false,error:'المهمة مسحوبة بخطة انتقال',status:409});failed++;continue;}
    if(original.status==='closed'){results.push({id,ok:false,error:'المهمة مغلقة',status:409});failed++;continue;}
@@ -46,7 +46,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
    const taskBody={...body,id,expectedRevision:original._revision,expectedAircraftRevision:plane?JSON.parse(plane.data)._revision:undefined};
    let prepared=await workflowTaskSnapshot(db,a,row.id,original);
    prepared=await checkTaskEvidence(db,a,row.id,prepared,taskBody.action);
-   const data=transitionTask(prepared,taskBody,a);
+   let data=transitionTask(prepared,taskBody,a);
    data._revision=crypto.randomUUID();
    const now=new Date().toISOString(),encoded=JSON.stringify(data);
    const documents=evidenceGuard(a.scope,row.id,data);
@@ -59,7 +59,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
    if(!updateResults[0].meta.changes){results.push({id,ok:false,error:'تغيرت المهمة أو الطائرة أو صلاحياتك أثناء العملية',status:409});failed++;continue;}
    results.push({id,ok:true,reviewState:data.reviewState,revision:data._revision});
    succeeded++;
-  }catch(e:unknown){
+  }catch(e:any){
    const status=e instanceof AccessError?e.status:400;
    results.push({id,ok:false,error:e.message,status});failed++;
   }

@@ -10,16 +10,16 @@ const DAY=86400000;
 const LIMIT=1e12;
 const round=(value:number,digits=2)=>Math.round(value*10**digits)/10**digits;
 
-function text(value:unknown,label:string,max=200,required=true){
+function text(value:any,label:string,max=200,required=true){
  if(typeof value!=='string'||value.trim().length>max||(required&&!value.trim()))throw Error('تحقق من '+label);
  return value.trim();
 }
-function day(value:unknown,label:string,required=true){
+function day(value:any,label:string,required=true){
  if((value===''||value===null||value===undefined)&&!required)return '';
  if(typeof value!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(value)||new Date(value+'T00:00:00.000Z').toISOString().slice(0,10)!==value)throw Error('تحقق من '+label+' بصيغة YYYY-MM-DD');
  return value;
 }
-function amount(value:unknown,label:string){
+function amount(value:any,label:string){
  if(value===''||value===null||value===undefined)return null;
  const number=Number(value);
  if(!Number.isFinite(number)||number<0||number>LIMIT)throw Error('تحقق من '+label);
@@ -29,7 +29,7 @@ const todayISO=(now:number)=>new Date(now).toISOString().slice(0,10);
 const daysBetween=(from:string,to:string)=>Math.round((Date.parse(to+'T00:00:00.000Z')-Date.parse(from+'T00:00:00.000Z'))/DAY);
 
 // Structural contract shared by the record normalizer and the backup reader.
-export function validateRepairOrderData(raw:unknown){
+export function validateRepairOrderData(raw:any){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('بيانات أمر الإصلاح غير صالحة');
  const vendor=text(raw.vendor,'ورشة الإصلاح',150);
  const orderNumber=text(raw.orderNumber,'رقم أمر الإصلاح',80);
@@ -58,26 +58,26 @@ export function validateRepairOrderData(raw:unknown){
  };
 }
 
-export function normalizeRepairOrder(raw:unknown,old:unknown,c:unknown){
+export function normalizeRepairOrder(raw:any,old:any,c:any){
  const dep=newDependencies();
  const data=validateRepairOrderData(raw);
  let planeId=data.aircraftId;
  if(data.componentId){
-  const component=dep.add('planning_items',c.planning.find((p:unknown)=>p.id===data.componentId&&p.kind==='component'));
+  const component=dep.add('planning_items',c.planning.find((p:any)=>p.id===data.componentId&&p.kind==='component'));
   if(!['approved','active'].includes(component.state))throw Error('المكون المحدد غير معتمد للاستخدام');
   const derived=componentAircraftId(component,c.planning);
   if(!derived)throw Error('تعذر تحديد طائرة المكون المحدد');
   planeId=derived;
  }
- const plane=dep.add('records',c.records.find((p:unknown)=>p.kind==='aircraft'&&p.id===planeId));
+ const plane=dep.add('records',c.records.find((p:any)=>p.kind==='aircraft'&&p.id===planeId));
  if(old&&(old.data.aircraftId!==data.aircraftId||old.data.componentId!==(data.componentId||'')||old.data.orderNumber!==data.orderNumber))throw Error('الهدف ورقم أمر الإصلاح ثابتان بعد الإنشاء');
- const clash=c.items.find((r:unknown)=>r.id!==old?.id&&r.kind==='repair_order'&&r.state!=='draft'&&r.data.vendor.trim().toLowerCase()===data.vendor.toLowerCase()&&r.data.orderNumber===data.orderNumber);
+ const clash=c.items.find((r:any)=>r.id!==old?.id&&r.kind==='repair_order'&&r.state!=='draft'&&r.data.vendor.trim().toLowerCase()===data.vendor.toLowerCase()&&r.data.orderNumber===data.orderNumber);
  if(clash)throw Error('يوجد أمر إصلاح آخر بالرقم نفسه لدى الورشة: '+clash.code);
  if(raw.evidenceVersionIds!==undefined&&!Array.isArray(raw.evidenceVersionIds))throw Error('أدلة أمر الإصلاح غير صالحة');
  return {checks:dep.checks,data:{...data,aircraftId:plane.id,componentId:data.componentId||'',evidenceVersionIds:Array.isArray(raw.evidenceVersionIds)?raw.evidenceVersionIds:[]}};
 }
 
-export function validateRepairReceiptData(raw:unknown){
+export function validateRepairReceiptData(raw:any){
  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('بيانات استلام الإصلاح غير صالحة');
  const orderId=text(raw.orderId,'أمر الإصلاح',100);
  const receivedDate=day(raw.receivedDate,'تاريخ الاستلام');
@@ -100,13 +100,13 @@ export function validateRepairReceiptData(raw:unknown){
  };
 }
 
-export function normalizeRepairReceipt(raw:unknown,old:unknown,c:unknown){
+export function normalizeRepairReceipt(raw:any,old:any,c:any){
  const dep=newDependencies();
  const data=validateRepairReceiptData(raw);
- const order=dep.add('extension_items',c.items.find((r:unknown)=>r.id===data.orderId&&r.kind==='repair_order'));
+ const order=dep.add('extension_items',c.items.find((r:any)=>r.id===data.orderId&&r.kind==='repair_order'));
  if(order.state!=='approved')throw Error('لا يُسجل الاستلام قبل اعتماد أمر الإصلاح');
  if(data.receivedDate<order.data.sentDate)throw Error('تاريخ الاستلام قبل إرسال الوحدة');
- const duplicate=c.items.find((r:unknown)=>r.id!==old?.id&&r.kind==='repair_receipt'&&r.data.orderId===order.id&&['submitted','reviewed','approved'].includes(r.state));
+ const duplicate=c.items.find((r:any)=>r.id!==old?.id&&r.kind==='repair_receipt'&&r.data.orderId===order.id&&['submitted','reviewed','approved'].includes(r.state));
  if(duplicate)throw Error('يوجد استلام مسجل لأمر الإصلاح: '+duplicate.code);
  if(old&&old.data.orderId!==order.id)throw Error('أمر الإصلاح ثابت بعد إنشاء الاستلام');
  if(raw.evidenceVersionIds!==undefined&&!Array.isArray(raw.evidenceVersionIds))throw Error('أدلة الاستلام غير صالحة');
@@ -115,9 +115,9 @@ export function normalizeRepairReceipt(raw:unknown,old:unknown,c:unknown){
 
 // Derived status: a receipt settles the order; otherwise the expected return date
 // decides between at_vendor, due_soon and overdue. No stored state is rewritten.
-export function repairOrderStatus(order:unknown,receipts:unknown[],now=Date.now()){
+export function repairOrderStatus(order:any,receipts:any[],now=Date.now()){
  const today=todayISO(now);
- const receipt=receipts.filter((r:unknown)=>r.data?.orderId===order.id&&['approved'].includes(r.state)).sort((a:unknown,b:unknown)=>b.data.receivedDate.localeCompare(a.data.receivedDate)||b.updated.localeCompare(a.updated))[0]||null;
+ const receipt=receipts.filter((r:any)=>r.data?.orderId===order.id&&['approved'].includes(r.state)).sort((a:any,b:any)=>b.data.receivedDate.localeCompare(a.data.receivedDate)||b.updated.localeCompare(a.updated))[0]||null;
  const expected=order.data.expectedReturnDate||'';
  const late=!receipt&&expected&&expected<today?daysBetween(expected,today):0;
  const state=receipt?'received':!expected?'unknown':late>0?'overdue':daysBetween(today,expected)<=7?'due_soon':'at_vendor';

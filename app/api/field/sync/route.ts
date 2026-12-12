@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     checkOrigin(req);
     const a = await access();
     requirePermission(a, 'record_execution');
-    const body: unknown = await readWriteBody(req);
+    const body: any = await readWriteBody(req);
     lease = await acquireWrite(a, req);
     const allowed = await scopedAircraftSet(a);
     return Response.json(await syncFieldPackets(env.DB!, a, body?.packets, allowed));
