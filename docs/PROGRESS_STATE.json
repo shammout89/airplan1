@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T23:45:00+00:00",
+  "updatedAt": "2026-12-12T13:13:54+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4265,6 +4265,15 @@
       "changes": "Test-only simplification after review (the four AD changes are committed in bcdac54 and 19272c7). Removed three duplicate assertions: the legacy scope-value check repeated the option deepEqual; the empty grace source exercised the same length<3 branch as the 2-character case; the control-character check repeated every char in all three fields, so one field covers the regex and one char in the other two proves the wiring. Removed the route source-string guard from the forecast unit test because ad-component-forecast-route.integration.mjs now proves the wiring with real data and fails on the old behavior.",
       "limitations": "Test-only change; no product behavior changed and no browser check repeated. Windows/Docker/company-data acceptance pending; finalClosure remains false",
       "nextStep": "Commit the test simplification with the progress files, then decide whether the AD matrix should render component cells."
+    },
+    {
+      "date": "2026-12-12T13:13:54+00:00",
+      "command": "git merge --no-ff origin/dependabot/npm_and_yarn/minor-and-patch-fcd1204ef1 && npm ci && npm run build && npm run test:docker && node tests/ad-multiline-text.test.mjs && node tests/ad-component-forecast.test.mjs && node tests/ad-directive-field-parity.integration.mjs && npx tsc --noEmit",
+      "result": "merge 5930ab9; npm ci exit 0; build exit 0; test:docker exit 0; AD checks exit 0; tsc exit 2 with 15,349 pre-existing errors (same count on the pre-merge commit)",
+      "evidence": "npm ci exited 0 after node_modules was cleared; two leftover local processes held locks on node_modules/axe-core (a vinext dev server from the earlier browser check and two python http.server 8765 processes from an earlier axe audit) and were stopped first. npm run build printed \"Build complete.\" npm run test:docker exited 0, last line \"313 production HTTP checks passed (Node process)\". AD multiline 11 checks, component forecast 9 checks, field parity 4 checks, all exit 0.",
+      "changes": "Merged the Dependabot minor-and-patch group (faa09bc) into main as 5930ab9: 30 package updates (next 16.4.6->16.5.1, vite 8.3.8->8.4.1, wrangler 4.162.0->4.171.1, vinext 1.4.5->1.4.8, @cloudflare/workers-types 5.20261115.1->5.20261205.1, @cloudflare/vite-plugin 1.69.1->1.72.1, lucide-react ^1.31.0->^1.88.0, recharts ^3.8.0->^3.11.3, react-hook-form ^7.85.0->^7.93.0, @types/react 19.2.14->19.3.3 and others) plus the matching package-lock.json. No source file changed.",
+      "limitations": "npx tsc --noEmit reports 15,349 errors (mostly TS18046 unknown on minified legacy modules such as app/aircraft-catalog-store.ts and app/api/acceptance/route.ts). The same 15,349 errors appear on the pre-merge commit 2141bcf with the same node_modules, checked in a temporary worktree, so the dependency merge did not add them; the production build and all executed tests pass. This contradicts older records that called tsc clean; the cause is not identified. A workers-types pin back to 5.20261115.1 changed nothing and was reverted. No browser, Windows service, Docker image or real company data check was run in this step. finalClosure remains false",
+      "nextStep": "Find the source of the pre-existing tsc errors, then decide whether the AD matrix should render component cells."
     }
   ]
 }

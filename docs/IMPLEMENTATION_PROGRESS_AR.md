@@ -4017,3 +4017,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **لم يُغيَّر أي سلوك**، ولا حُذف فحص يغطي قاعدة مختلفة.
 - **التحقق:** `tests/ad-multiline-text.test.mjs` 11 فحصاً؛ `tests/ad-component-forecast.test.mjs` 9؛ `tests/ad-directive-field-parity.integration.mjs` 4 فحوص واجهة مع فحوص الخادم؛ كلها exit 0.
 - **الحدود:** لا فحص متصفح جديد. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — دمج تحديثات Dependabot البسيطة والتحقق منها
+
+- **الطلب:** دمج حزمة `minor-and-patch` فقط في `main` (قرار المستخدم).
+- **الدمج:** `git merge --no-ff origin/dependabot/npm_and_yarn/minor-and-patch-fcd1204ef1` أنتج `5930ab9`. الملفان المتغيران فقط: `package.json` و`package-lock.json`، 30 تحديثاً منها `next` 16.4.6→16.5.1، `vite` 8.3.8→8.4.1، `wrangler` 4.162.0→4.171.1، `vinext` 1.4.5→1.4.8، `@cloudflare/workers-types` 5.20261115.1→5.20261205.1، و`lucide-react` و`recharts` و`react-hook-form`. لا ملف مصدري تغيّر.
+- **عائق التثبيت:** `npm ci` فشل بـ`EBUSY` على `node_modules/axe-core`. السبب: عمليتان قديمتان من الفحوص السابقة ما زالتا تعملان (خادم تطوير vinext وخادم `python3 -m http.server 8765`). أوقفتهما، ثم حُذف `node_modules` وتثبّت نظيفاً: `npm ci` = 0.
+- **التحقق:** `npm run build` = Build complete؛ `npm run test:docker` = exit 0 وآخر سطر «313 production HTTP checks passed (Node process)»؛ `tests/ad-multiline-text.test.mjs` 11؛ `tests/ad-component-forecast.test.mjs` 9؛ `tests/ad-directive-field-parity.integration.mjs` 4؛ كلها exit 0.
+- **ملاحظة صريحة:** `npx tsc --noEmit` يعيد 15,349 خطأ (أكثرها `TS18046` على وحدات قديمة مضغوطة مثل `app/aircraft-catalog-store.ts` و`app/api/acceptance/route.ts`). العدد نفسه يظهر على الـcommit السابق `2141bcf` بنفس `node_modules` (فُحص في worktree مؤقت)، فالدمج لم يضفها. هذا يخالف سجلات سابقة قالت إن tsc نظيف، والسبب غير معروف بعد. تثبيت `@cloudflare/workers-types` على النسخة القديمة لم يغيّر العدد فأُلغي.
+- **الحدود:** لا فحص متصفح ولا خدمة Windows ولا صورة Docker ولا بيانات شركة في هذه الخطوة. `finalClosure` يبقى false. الخطوة التالية: تحديد مصدر أخطاء tsc السابقة، ثم قرار عرض خلايا المكوّنات في مصفوفة AD.
