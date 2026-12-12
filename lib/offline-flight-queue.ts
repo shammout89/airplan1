@@ -9,7 +9,7 @@ export type QueueEntry = {
   nextRetry?: number;
 };
 
-export type QueueListener = (msg: any) => void;
+export type QueueListener = (msg: unknown) => void;
 
 const listeners = new Set<QueueListener>();
 

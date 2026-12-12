@@ -508,8 +508,8 @@ export function counterDueLabel(counter:AdDueCounter|null|undefined):string{
  return parts.join(' / ');
 }
 interface AdForecastDirective { state?: string; data?: { recurring?: boolean; recurringIntervalDays?: number; recurringIntervalHours?: number; recurringIntervalCycles?: number; deadline?: string } }
-interface AdForecastCompliance { status?: string; complianceDate?: string; complianceHours?: any; complianceCycles?: any; dueDate?: string; plannedDate?: string }
-interface AdForecastAircraft { data?: { hours?: any; cycles?: any } }
+interface AdForecastCompliance { status?: string; complianceDate?: string; complianceHours?: unknown; complianceCycles?: unknown; dueDate?: string; plannedDate?: string }
+interface AdForecastAircraft { data?: { hours?: unknown; cycles?: unknown } }
 export function complianceForecast(directive:AdForecastDirective,comp:AdForecastCompliance|null,today:string,aircraft?:AdForecastAircraft):{dueState:'ok'|'due_soon'|'overdue'|null,nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}{
  const due=(ref:string,label:string):{dueState:'ok'|'due_soon'|'overdue',nextDueDate:string|null,basis:string,nextDueCounter?:AdDueCounter|null}=>{
    const diff=daysBetween(today,ref);

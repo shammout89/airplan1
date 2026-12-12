@@ -4,7 +4,7 @@ import { getQueue, retryAll, drainQueue, removeEntry, registerQueueListener, onQ
 import { t, currentLang } from '../../lib/i18n';
 import {RefreshCw, AlertTriangle, X, CloudOff} from 'lucide-react';
 
-type Entry = { id: string; status: string; lastError?: string; attempts: number; body?: any };
+type Entry = { id: string; status: string; lastError?: string; attempts: number; body?: unknown };
 
 export default function OfflineSyncStatus() {
   const [queue, setQueue] = useState<Entry[]>([]);
@@ -17,8 +17,9 @@ export default function OfflineSyncStatus() {
   useEffect(() => {
     refresh();
     const unlisten = registerQueueListener();
-    const unsub = onQueueMessage((msg: any) => {
-      if (msg && (msg.type === 'QUEUE_CHANGED' || msg.type === 'FLIGHT_POSTED' || msg.type === 'FLIGHT_CONFLICT' || msg.type === 'FLIGHT_FAILED')) {
+    const unsub = onQueueMessage((msg: unknown) => {
+      const m = msg as { type?: string } | null;
+      if (m && (m.type === 'QUEUE_CHANGED' || m.type === 'FLIGHT_POSTED' || m.type === 'FLIGHT_CONFLICT' || m.type === 'FLIGHT_FAILED')) {
         refresh();
       }
     });

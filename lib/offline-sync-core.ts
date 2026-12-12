@@ -29,7 +29,7 @@ export interface DrainDeps {
   now?: () => number;
   maxAttempts?: number;
   backoffMs?: (attempts: number) => number;
-  onPosted?: (id: string, result: any) => void;
+  onPosted?: (id: string, result: unknown) => void;
   onConflict?: (id: string, error: string) => void;
   onFailed?: (id: string, error: string) => void;
   onRemoved?: (id: string, reason: string) => void;

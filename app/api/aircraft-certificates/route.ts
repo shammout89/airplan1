@@ -48,7 +48,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // JSON body without file
   const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
  }
- // Synchronized managed list: any ids are rejected, deactivated ids only pass
+ // Synchronized managed list: unknown ids are rejected, deactivated ids only pass
  // when the save updates an existing record of that type (checked after `old` is
  // loaded). Strict checks run before any file/bucket write so a rejected save
  // leaves no orphan object.

@@ -43,5 +43,5 @@ export const readDeviceState = () => withStore<FieldDeviceState | undefined>('st
 export const writeDeviceState = (value: FieldDeviceState) => withStore<void>('state', 'readwrite', (s) => s.put(value, 'device'));
 export const clearDeviceState = () => withStore<void>('state', 'readwrite', (s) => s.delete('device'));
 export const listOutbox = () => withStore<any[]>('outbox', 'readonly', (s) => s.getAll());
-export const putOutbox = (item: any) => withStore<void>('outbox', 'readwrite', (s) => s.put(item));
+export const putOutbox = (item: unknown) => withStore<void>('outbox', 'readwrite', (s) => s.put(item));
 export const deleteOutbox = (clientId: string) => withStore<void>('outbox', 'readwrite', (s) => s.delete(clientId));

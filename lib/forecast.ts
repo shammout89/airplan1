@@ -17,7 +17,7 @@
 export type Counter = { hours: number | null; cycles: number | null };
 export type FlightRow = { id: string; aircraft_id?: string; data: { departure?: string; durationMinutes?: number | string; cycles?: number | string } };
 export type AircraftRow = { id: string; data: { hours?: number | null; cycles?: number | null; counterAsOf?: string } };
-export type TaskRow = { id: string; data: { name?: string; aircraftId?: string; status?: string; hours?: number | string | null; cycles?: number | string | null; date?: string | null; schedule?: any } };
+export type TaskRow = { id: string; data: { name?: string; aircraftId?: string; status?: string; hours?: number | string | null; cycles?: number | string | null; date?: string | null; schedule?: unknown } };
 
 export type Trend = {
   aircraftId: string;
@@ -77,13 +77,13 @@ export type Prediction = {
 
 const DAY_MS = 86400000;
 
-function num(v: any): number | null {
+function num(v: unknown): number | null {
   if (v === null || v === undefined || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-function parseDate(s: any): number | null {
+function parseDate(s: unknown): number | null {
   if (typeof s !== 'string' || !s) return null;
   const t = Date.parse(s);
   return Number.isFinite(t) ? t : null;

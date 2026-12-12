@@ -75,7 +75,7 @@ export function createEtlOutboxStore(): QueueStore {
   return hasIndexedDb() ? indexedDbStore : localStorageStore;
 }
 
-export type EtlCache = { items: any[]; aircraft: any[]; cachedAt: string };
+export type EtlCache = { items: unknown[]; aircraft: unknown[]; cachedAt: string };
 
 export function readEtlCache(): EtlCache | null {
   try {
@@ -89,7 +89,7 @@ export function readEtlCache(): EtlCache | null {
   }
 }
 
-export function writeEtlCache(snapshot: { items: any[]; aircraft: any[] }): void {
+export function writeEtlCache(snapshot: { items: unknown[]; aircraft: unknown[] }): void {
   try {
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(CACHE_KEY, JSON.stringify({ items: snapshot.items, aircraft: snapshot.aircraft, cachedAt: new Date().toISOString() }));

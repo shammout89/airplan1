@@ -68,7 +68,7 @@ export async function POST(req:Request){
           if (bytes.length !== 32) throw new Error('مفتاح الختم يجب أن يكون 32 بايت Base64');
           key = bytes;
         }
-        const base: any = { statement, signer, signedAt: new Date().toISOString() };
+        const base: unknown = { statement, signer, signedAt: new Date().toISOString() };
         if (key) {
           valid.data = await signRts({ ...valid.data, rts: base }, signer, statement, key);
         } else {
