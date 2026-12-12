@@ -3848,3 +3848,57 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - Corrections (التصحيحات المعتمدة): 9 → 0 (أُصلح: blue-28 darkened, corr-metric small → blue-23, autotag → green-6, risk badges → red-5/amber-8/green-5).
 - **البناء:** `npm run build` ناجح.
 - **الحدود:** تدقيق 5 شاشات (Fleet/Usage/AD/Certificates/Corrections). شاشات أخرى (Planning, Execution, Resources, Reports, Settings, etc.) لم تُدقَّق. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — إصلاح تكافؤ حقول التوجيهات بين الواجهة والخادم
+
+- **العيب:** الواجهة ترسل `applicabilityScope` بقيم `aircraft_only/component_only/both` بينما الخادم يقبل `aircraft/engine/component/all` (فيفشل الحفظ، ويُحذف النطاق بصمت عند التعديل)؛ و`adCategory` حقل نصي حر مقابل `emergency/non_emergency`؛ و`mandatoryLevel` يعرض `optional` الذي يرفضه الخادم؛ و`gracePeriod` حقل ميت لا يُرسَل. التفاصيل في مراجعة الكود السابقة.
+- **الإصلاح:** `AirworthinessDirectives.tsx`: قيم نطاق الانطباق صارت `aircraft/engine/component/all`؛ `adCategory` قائمة `emergency/non_emergency`؛ حُذف `optional`؛ وُصل `gracePeriod` بأربعة حقول (أيام/ساعات/دورات + مصدر مشترك) يُبنى منها مصفوفة `{value,unit,source}` وتُرسل فقط عند استخدام وحدة، مع بوابة مصدر إلزامية. `lib/i18n-phrases.ts`: عبارات `ad.category*` و`ad.engineOnly` و`ad.allScopes` و`ad.grace*`، وتصحيح تسمية `ad.adCategory`.
+- **الاختبار الجديد:** `tests/ad-directive-field-parity.integration.mjs` (5 فحوص): يقبل الخادم كل قيم الواجهة، ويفتح النموذج ويحفظ توجيهاً بالنطاق والتصنيف والمستوى وفترة السماح، ويتحقق من الحمولة الفعلية، ثم يعدّل توجيهاً محفوظاً بنطاق `component` ويثبت بقاء النطاق وفترة السماح.
+- **التحقق:** `node tests/ad-directive-field-parity.integration.mjs` → 5 checks، exit 0. `npm run test:i18n` → 3986 عبارة، 0 فشل. `npm run build` → Build complete. `tests/airworthiness-directives-modal.integration.mjs` → 142 checks. `tests/airworthiness-directives.integration.mjs` → ناجح (عدّادات 0.56.0 واستبدال 0.59.0).
+- **الحدود:** فحص DOM للعقد لا بكسل متصفح. عيوب المراجعة 4–7 (تحقق النص متعدد الأسطر، توقع استحقاق مكوّن تكراري، تحقق إجراء التطبيق، تحقق امتثال المكوّن) لم تُصلَح بعد. Windows/Docker/بيانات الشركة ما زالت pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — إصلاح تحقق النص متعدد الأسطر في التوجيهات
+
+- **العيب:** `text()` في `lib/fleet-compliance.ts` كان يرفض كل نطاق `\x00-\x1f`، ومنه `\n`، فتفشل حقول textarea: `complianceRequirements`، `unsafeCondition`، `amoc`، و`notes` برسائل مضللة.
+- **الإصلاح:** نقل `CONTROL_CHARS` قبل `text()` واستخدامه فيه بنمط `[\x00-\x08\x0b\x0c\x0e-\x1f]`، فيبقى `\t` و`\n` و`\r` مقبولاً وترفض المحارف التحكمية الأخرى (bell، vertical tab، NUL).
+- **الاختبار الجديد:** `tests/ad-multiline-text.test.mjs` (10 checks): يحفظ نصاً متعدد الأسطر في الحقول الثلاثة، يقبل CRLF وtab، ويحفظ `notes` متعددة الأسطر، ويرفض `\x07` و`\x0b` و`\x00`.
+- **التحقق:** الاختبار الجديد 10 checks exit 0؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `tests/ad-directive-field-parity.integration.mjs` 5 checks؛ `npm run build` Build complete.
+- **الحدود:** اختبار وحدات/عقد فقط، دون فحص بصري. Windows/Docker/بيانات الشركة ما زالت pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — استحقاق التوجيه التكراري على مستوى المكوّن
+
+- **العيب:** مسار `compliance` كان يمرّر آخر قراءة امتثال (`complianceHours/Cycles`) كأنها عدادات الطائرة الحالية، فيصبح المتبقي دائماً = الفاصل، ولا يظهر «قريب الاستحقاق» أو «متجاوز» على خلايا المكوّنات.
+- **الإصلاح:** دالة مشتركة `componentComplianceForecast` في `lib/fleet-compliance.ts` تحلّ الطائرة المضيفة من `component.data.currentAircraftId` وتقارن آخر قراءة بعداداتها الحالية؛ المكوّن في المخزن (بلا مضيف) يتخطى بُعد العداد بدل المقارنة بنفسه. مسار `compliance` يستخدمها و حُذف `pseudoAircraft`.
+- **الاختبار الجديد:** `tests/ad-component-forecast.test.mjs` (12 checks): قريب (50 FH متبقية)، متجاوز (تجاوز 1500 FH)، منتظم، بُعد الدورات، مكوّن بلا مضيف، وأسوأ بُعد يفوز؛ مع حارس على ربط المسار بالدالة المشتركة.
+- **التحقق:** الاختبار الجديد 12 checks exit 0؛ `tests/ad-component-applicability.test.mjs` ناجح؛ `tests/component-compliance.integration.mjs` 26 checks؛ `npm run build` Build complete.
+- **الحدود:** اختبار دالة وربط مصدري؛ لم يُشغَّل المسار الكامل على قاعدة بيانات. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — تحقق الأدلة في إجراء apply وحفظ امتثال المكوّن
+
+- **العيب:** `runComplianceWorkflow` كان يضع `status:'compliant'` عند `apply` بلا تحقق، ومسار حفظ امتثال المكوّن يبني البيانات خاماً، فيمكن اعتماد «ممتثل» بلا تاريخ أو مرجع أو قراءة عداد.
+- **الإصلاح:** `apply` يستدعي `normalizeCompliance` (تاريخ + مرجع + قواعد العدادات) قبل تحويل الحالة إلى `applied`؛ يحل التوجيه والطائرة المضيفة من سياق النطاق، والمكوّن بلا مضيف يحتفظ بقاعدة التاريخ/المرجع ويتخطى مقارنة العداد. مسار حفظ امتثال المكوّن يستخدم `normalizeCompliance` أيضاً ويحل الطائرة المضيفة من `currentAircraftId`.
+- **الاختبارات:** `tests/component-compliance.integration.mjs` أضاف حالة apply بلا دليل → 400 وبقاء الحالة `approved` (29 checks). `tests/ad-compliance-post.integration.mjs` أضاف حالة apply بلا دليل → 400 وبقاء `pending` (30 checks). عُدّلت بيانات المضيف في اختبار المكوّن لتشمل تاريخاً ومرجعاً.
+- **التحقق:** الاختباران exit 0؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run build` Build complete.
+- **الحدود:** اختبارات مسارات حقيقية على SQLite فقط، دون فحص بصري. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — مراجعة ثانية لحقول التوجيهات (تبسيط)
+
+- **ما راجعته:** `applicabilityScope` و`adCategory` و`mandatoryLevel` و`gracePeriod` في النموذج والخادم واختبار التكافؤ.
+- **حالة غير لازمة حُذفت:** كان `applicabilityScope` يعرض خيارين متطابقين: «—» و«طائرة فقط»، والخادم يعتبر غياب النطاق = طائرة. صار الافتراضي `aircraft` في النموذج الجديد، وحُذف الخيار الفارغ، ومسارا التحميل (تعديل/نسخ) يرجعان إلى `aircraft` للسجلات القديمة.
+- **تكافؤ إضافي:** بوابة مصدر فترة السماح في الواجهة تطلب 3 أحرف على الأقل كما الخادم (كانت تقبل حرفاً واحداً وترفضه لاحقاً)؛ و`mandatoryBasis` صار `maxLength=2000` مثل الخادم (كان 100).
+- **لم أغيّر:** `adCategory` و`mandatoryLevel` يحتفظان بخيار فارغ لأن «غير مصنّف» حالة حقيقية، والخادم لا يكتب الحقل عند غيابه.
+- **الاختبار:** `tests/ad-directive-field-parity.integration.mjs` أضاف فحصاً أن النموذج الجديد يفتح على `aircraft`.
+- **التحقق:** `node tests/ad-directive-field-parity.integration.mjs` → 5 checks exit 0؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `npm run test:i18n` → 3986 عبارة، 0 فشل؛ `npm run build` → Build complete.
+- **فجوة مكتشفة (لم تُصلَح):** دليل التصميم يذكر `gracePeriodDays/gracePeriodBasis` كحقول قديمة مدعومة، لكن لا الخادم ولا الواجهة يقرآنها. لا يكتب هذا الإصدار سجلات بها، لكن إن وُجدت في بيانات سابقة فسيفقدها التعديل. القرار: دعم القراءة أو حذف الادعاء من الدليل.
+- **بديل مقترح:** `gracePeriod` مصفوفة بقيد «عنصر واحد لكل وحدة» ثم تحقق من التكرار. البديل الأبسط: كائن `grace:{days?,hours?,cycles?}` يحمل كل بُعد قيمته ومصدره، فيسقط فحص التكرار ويسهل القراءة. لا يُنفَّذ الآن لأنه يغيّر شكل السجل.
+- **الحدود:** فحص DOM للعقد فقط، دون فحص بصري. Windows/Docker/بيانات الشركة pending. finalClosure يبقى false.

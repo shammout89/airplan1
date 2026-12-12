@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission} from '../../../../lib/acce
 import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
-import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability} from '../../../../lib/fleet-compliance';
+import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability,componentComplianceForecast} from '../../../../lib/fleet-compliance';
 import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -35,9 +35,10 @@ export async function GET(){try{
   const componentCells=components.map(cp=>{
    const comp=componentCompliance.find(cr=>cr.data.directiveId===d.id&&cr.data.componentId===cp.id);
    const record=comp?{id:comp.id,state:String(comp.state||''),status:String(comp.data.status||''),applicability:String(comp.data.applicability||'pending'),applicabilityReason:String(comp.data.applicabilityReason||''),assessedBy:String(comp.data.assessedBy||''),assessedAt:String(comp.data.assessedAt||''),complianceDate:String(comp.data.complianceDate||''),complianceReference:String(comp.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(comp.id)||[])[0]||'':String(comp.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(comp.id)||[]): (Array.isArray(comp.data.evidenceVersionIds)?comp.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(comp.data.accomplishedParts)?comp.data.accomplishedParts:[],notes:String(comp.data.notes||''),plannedDate:String(comp.data.plannedDate||''),dueDate:String(comp.data.dueDate||''),complianceHours:comp.data.complianceHours!=null?String(comp.data.complianceHours):'',complianceCycles:comp.data.complianceCycles!=null?String(comp.data.complianceCycles):''}:null;
-   const pseudoAircraft={data:{hours:comp?.data?.complianceHours!=null?comp.data.complianceHours:cp.data?.hours,cycles:comp?.data?.complianceCycles!=null?comp.data.complianceCycles:cp.data?.cycles}};
+   // 0.73.x — a recurring AD on a component is evaluated against the counters of the
+   // host aircraft the component is installed on (not against the last reading itself).
    const scope=adComponentApplicability(d,cp.data,aircraft.find(p=>p.id===String(cp.data?.currentAircraftId||'')));
-   return {component:{id:cp.id,name:String(cp.data?.name||cp.id),componentType:String(cp.data?.componentType||''),partNumber:String(cp.data?.partNumber||''),serialNumber:String(cp.data?.serialNumber||''),currentAircraftId:String(cp.data?.currentAircraftId||'')},compliance:record,forecast:complianceForecast(d,record,today,pseudoAircraft),scope};
+   return {component:{id:cp.id,name:String(cp.data?.name||cp.id),componentType:String(cp.data?.componentType||''),partNumber:String(cp.data?.partNumber||''),serialNumber:String(cp.data?.serialNumber||''),currentAircraftId:String(cp.data?.currentAircraftId||'')},compliance:record,forecast:componentComplianceForecast(d,record,today,cp,aircraft),scope};
   });
   return {directive:d,aircraft:aircraftCells,components:componentCells};
  });
@@ -65,17 +66,23 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const directive=(c.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===b.directiveId);
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
  let aircraft:unknown=null;
+ let componentRecord:DomainRow|null=null;
  if(isComponent){
-  if(!(c.records as DomainRow[]).some(r=>r.kind==='component'&&r.id===b.componentId))throw new AccessError('المكوّن غير موجود',404);
+  componentRecord=(c.records as DomainRow[]).find(r=>r.kind==='component'&&r.id===b.componentId)||null;
+  if(!componentRecord)throw new AccessError('المكوّن غير موجود',404);
  } else {
   aircraft=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===b.aircraftId);
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  }
  let data:unknown;
  if(isComponent){
-  const status=String(b.status||'pending');
-  if(!adComplianceStates.some((s:unknown)=>s.id===status))throw Error('حالة الامتثال غير صالحة');
-  data={directiveId:b.directiveId,componentId:b.componentId,status,complianceDate:b.complianceDate||'',complianceReference:b.complianceReference||'',notes:b.notes||'',plannedDate:b.plannedDate||'',dueDate:b.dueDate||'',accomplishedParts:Array.isArray(b.accomplishedParts)?b.accomplishedParts:[],applicability:b.applicability||'pending',applicabilityReason:b.applicabilityReason||'',assessedBy:b.assessedBy||'',assessedAt:b.assessedAt||''};
+  // Same evidence contract as the aircraft path: `normalizeCompliance` validates the
+  // status, the compliance date/reference and the counter rules. The host aircraft
+  // supplies current counters; a stored component (no host) keeps the date/reference
+  // rule and skips the counter comparison.
+  const host=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===String(componentRecord?.data?.currentAircraftId||''));
+  const validated=normalizeCompliance({...b,status:String(b.status||'pending')},old,directive,host||{id:'component:'+String(b.componentId),data:{}}) as Record<string,unknown>;
+  data={directiveId:b.directiveId,componentId:b.componentId,status:validated.status,complianceDate:validated.complianceDate,complianceReference:validated.complianceReference,notes:validated.notes,plannedDate:validated.plannedDate||'',dueDate:validated.dueDate||'',accomplishedParts:Array.isArray(validated.accomplishedParts)?validated.accomplishedParts:[],applicability:validated.applicability||'pending',applicabilityReason:validated.applicabilityReason||'',assessedBy:validated.assessedBy||'',assessedAt:validated.assessedAt||'',...(validated.complianceHours!=null?{complianceHours:validated.complianceHours}:{}),...(validated.complianceCycles!=null?{complianceCycles:validated.complianceCycles}:{})};
  } else {
   data=normalizeCompliance(b,old,directive,aircraft);
  }

@@ -1,6 +1,7 @@
 import {AccessError,workflowTransition} from './permissions';
 import {policyGate,policyWrites} from './approval-policy';
-import {commitDomain} from './domain';
+import {commitDomain,domainContext} from './domain';
+import {normalizeCompliance} from './fleet-compliance';
 import {requirePermission} from './access';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
@@ -16,8 +17,25 @@ export async function runComplianceWorkflow(opts:{db:unknown;a:unknown;lock:unkn
  if(action==='apply'){
   requirePermission(a,'approve');
   if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
+  // Applying an approval means «ممتثل»: the same evidence contract as the save
+  // path must pass first (compliance date, reference, and the counter rules for a
+  // recurring AD). The host aircraft supplies the current counters; a component in
+  // storage keeps the date/reference rule but skips counter comparison.
+  const ctx=await domainContext(db,(a as {scope:string}).scope);
+  const source={...(data as Record<string,unknown>)}
+  const directive=(ctx.items as {id:string;kind?:string;data?:Record<string,unknown>}[]).find(r=>r.kind==='ad_directive'&&r.id===String(source.directiveId||''));
+  const component=isComponent?(ctx.records as {id:string;kind?:string;data?:Record<string,unknown>}[]).find(r=>r.kind==='component'&&r.id===String(source.componentId||'')):null;
+  const host=(ctx.records as {id:string;kind?:string;data?:Record<string,unknown>}[]).find(r=>r.kind==='aircraft'&&r.id===String(isComponent?component?.data?.currentAircraftId||'':source.aircraftId||''));
+  const evidenceAircraft=host||{id:isComponent?'component:'+String(source.componentId||''):String(source.aircraftId||''),data:{}};
+  // A component record may outlive its directive row in legacy fixtures; the evidence
+  // rule (date + reference) still applies, and the counter rule runs when the directive
+  // is present. An aircraft record keeps the strict 404 from normalizeCompliance.
+  const evidenceDirective=directive||(isComponent?{id:String(source.directiveId||''),data:{}}:directive);
+  const validated=normalizeCompliance({...source,status:'compliant'},old,evidenceDirective,evidenceAircraft) as Record<string,unknown>;
   state='applied';
-  data={...data,status:'compliant'};
+  data=isComponent
+   ?{...source,status:validated.status,complianceDate:validated.complianceDate,complianceReference:validated.complianceReference,notes:validated.notes,...(validated.complianceHours!=null?{complianceHours:validated.complianceHours}:{}),...(validated.complianceCycles!=null?{complianceCycles:validated.complianceCycles}:{})}
+   :validated;
  } else if(action==='return'){
   requirePermission(a,managePerm);
   if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);

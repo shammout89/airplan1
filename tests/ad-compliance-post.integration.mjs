@@ -89,6 +89,12 @@ try{
   eq(rec.state,'applied','apply');
   eq(JSON.parse(rec.data).status,'compliant','apply sets compliant');
 
+  // apply without compliance evidence is refused (date + reference required)
+  await db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind('ad-noevid',scope,'ad_compliance','ad-1|plane-2','approved',JSON.stringify({directiveId:'ad-1',aircraftId:'plane-2',status:'pending'}),'etag-ne','planner',now,now,'approver').run();
+  await call('approver',{id:'ad-noevid',etag:'etag-ne',action:'apply'},400);
+  const noEvidence=JSON.parse((await db.prepare('SELECT data FROM extension_items WHERE id=?').bind('ad-noevid').first()).data);
+  eq(noEvidence.status,'pending','apply without evidence does not claim compliant');
+
   // 4. invalid action
   rec=await row();
   await call('planner',{id:rec.id,etag:rec.etag,action:'frobnicate'},400);

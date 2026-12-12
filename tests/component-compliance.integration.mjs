@@ -30,7 +30,7 @@ try{
     checks++;return j
   }
   async function row(id){const r=await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(id).first();return r?{...r,data:JSON.parse(r.data)}:null}
-  function insert(id,state,modifiedBy='planner'){const data=JSON.stringify({directiveId:'ad-1',componentId:'comp-1',applicability:'applicable',status:'pending',installationContextId:'',aircraftIdAtTime:''});return db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,submitted_by,reviewed_by,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,scope,'component_compliance','ad-1|comp-1-'+id,state,data,'etag-'+id,modifiedBy,now,now,null,null,null).run()}
+  function insert(id,state,modifiedBy='planner'){const data=JSON.stringify({directiveId:'ad-1',componentId:'comp-1',applicability:'applicable',status:'pending',complianceDate:'2026-01-01',complianceReference:'WO-CC-1',installationContextId:'',aircraftIdAtTime:''});return db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,submitted_by,reviewed_by,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(id,scope,'component_compliance','ad-1|comp-1-'+id,state,data,'etag-'+id,modifiedBy,now,now,null,null,null).run()}
 
   // permission: viewer cannot submit
   await insert('cc-1','draft','planner');
@@ -74,6 +74,14 @@ try{
   r=await row('cc-1');
   eq(r.state,'applied','apply moves to applied');
   eq(r.data.status,'compliant','apply sets status compliant');
+
+  // apply without evidence is refused: «ممتثل» needs a date and a reference
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,submitted_by,reviewed_by,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind('cc-5',scope,'component_compliance','ad-1|comp-1-cc-5','approved',JSON.stringify({directiveId:'ad-1',componentId:'comp-1',applicability:'applicable',status:'pending'}),'etag-cc-5','planner',now,now,null,null,'approver').run();
+  r=await row('cc-5');
+  await call('approver','apply',{id:'cc-5',etag:r.etag},400);
+  eq((await row('cc-5')).state,'approved','apply without evidence keeps the approved state');
+  eq((await row('cc-5')).data.status,'pending','apply without evidence does not claim compliant');
 
   // return flow
   await insert('cc-2','submitted','planner');

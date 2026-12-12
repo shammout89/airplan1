@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T15:00:00+00:00",
+  "updatedAt": "2026-12-12T18:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -834,7 +834,7 @@
         "Test aircraft SYN-VIS-1205 remains in local dev data set as evidence; Docker installation not touched.",
         "No real company data, no sign-off; finalClosure stays false."
       ],
-      "nextAction": "Visual inspection + data entry point CLOSED for the aircraft input screen. Move on to testing the next settings tab (AircraftReferences / ط¸â€ڑط¸ث†ط·آ§ط·آ¹ط·آ¯ ط·آ§ط¸â€‍ط·آµط¸ظ¹ط·آ§ط¸â€ ط·آ©).",
+      "nextAction": "AD code review is closed; continue the remaining acceptance checks (browser, Windows/Docker, external systems, company data).",
       "finalOperationalAcceptance": "pending"
     },
     {
@@ -4130,6 +4130,51 @@
       "changes": "scripts/sbom.mjs: resolve npm via npm_execpath or fallback to npm with shell:true (Windows ENOENT fix)",
       "limitations": "Browser/Windows visual checks not performed; finalClosure remains false",
       "nextStep": "Perform remaining operational acceptance checks before final closure"
+    },
+    {
+      "date": "2026-12-12T16:00:00+00:00",
+      "command": "node tests/ad-directive-field-parity.integration.mjs && npm run test:i18n && npm run build && node tests/airworthiness-directives-modal.integration.mjs && node tests/airworthiness-directives.integration.mjs",
+      "result": "exit 0",
+      "evidence": "field parity test 5 checks; i18n 3986 wrapped strings 0 failures; build complete; modal contract 142 checks; directives integration (0.56.0 counters, 0.59.0 supersession) passed",
+      "changes": "AirworthinessDirectives.tsx: applicabilityScope options now aircraft/engine/component/all (was aircraft_only/component_only/both); adCategory is a select with emergency/non_emergency (was free text); mandatoryLevel optional removed; gracePeriod wired as four modal fields (days/hours/cycles per unit + shared source) and sent as a validated array. lib/i18n-phrases.ts: new ad.category*, ad.engineOnly, ad.allScopes, ad.grace* phrases; ad.adCategory label corrected. tests/ad-directive-field-parity.integration.mjs added.",
+      "limitations": "DOM contract test, no browser pixels; remaining AD review findings 4-7 not fixed; Windows/Docker/company-data acceptance still pending; finalClosure remains false",
+      "nextStep": "Fix remaining AD review findings (multiline text validation, component recurring forecast counters, workflow apply validation, component compliance validation)."
+    },
+    {
+      "date": "2026-12-12T16:30:00+00:00",
+      "command": "node tests/ad-multiline-text.test.mjs && node tests/airworthiness-directives.integration.mjs && node tests/ad-directive-field-parity.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "multiline text test 10 checks; directives integration passed; field parity 5 checks; build complete",
+      "changes": "lib/fleet-compliance.ts: text() now uses CONTROL_CHARS [/\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f/] so textarea fields keep \\n, \\r\\n and tab while other control characters stay rejected. tests/ad-multiline-text.test.mjs added.",
+      "limitations": "Unit/contract tests only, no browser pixels; remaining AD review findings (component recurring forecast counters, workflow apply validation, component compliance validation) not fixed; Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Fix remaining AD review findings (component recurring forecast counters, workflow apply validation, component compliance validation)."
+    },
+    {
+      "date": "2026-12-12T17:00:00+00:00",
+      "command": "node tests/ad-component-forecast.test.mjs && node tests/ad-component-applicability.test.mjs && node tests/component-compliance.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "component forecast test 12 checks; applicability passed; component compliance 26 checks; build complete",
+      "changes": "lib/fleet-compliance.ts: new componentComplianceForecast(directive,comp,today,component,aircraftList) resolves the host aircraft from component.data.currentAircraftId and delegates to complianceForecast. app/api/airworthiness-directives/compliance/route.ts: component cells now use the host-aircraft forecast; pseudoAircraft (which fed the last compliance reading as the aircraft counter) removed. tests/ad-component-forecast.test.mjs added.",
+      "limitations": "Function and wiring test via source guard; the full route was not run against a database. Remaining AD review findings (workflow apply validation, component compliance validation) not fixed; Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Fix remaining AD review findings (workflow apply validation, component compliance validation)."
+    },
+    {
+      "date": "2026-12-12T17:30:00+00:00",
+      "command": "node tests/component-compliance.integration.mjs && node tests/ad-compliance-post.integration.mjs && node tests/airworthiness-directives.integration.mjs && npm run build",
+      "result": "exit 0",
+      "evidence": "component compliance 29 checks; AD compliance POST 30 checks; directives integration passed; build complete",
+      "changes": "lib/compliance-workflow.ts: apply now calls normalizeCompliance (date, reference, counter rules) before state=applied, resolving the directive and host aircraft from the domain context; component records without a directive row keep the evidence rule. app/api/airworthiness-directives/compliance/route.ts: component save builds its record through normalizeCompliance with the host aircraft counters. Tests add apply-without-evidence rejection.",
+      "limitations": "Route-level SQLite tests only, no browser pixels; Windows/Docker/company-data acceptance still pending; finalClosure remains false",
+      "nextStep": "Continue the remaining acceptance checks (browser, Windows/Docker, external systems, company data)."
+    },
+    {
+      "date": "2026-12-12T18:00:00+00:00",
+      "command": "node tests/ad-directive-field-parity.integration.mjs && node tests/airworthiness-directives.integration.mjs && npm run test:i18n && npm run build",
+      "result": "exit 0",
+      "evidence": "field parity 5 checks (now also asserts the aircraft default); directives integration passed; i18n 3986 wrapped strings 0 failures; build complete",
+      "changes": "app/components/AirworthinessDirectives.tsx: applicabilityScope now defaults to aircraft and the duplicate blank option was removed (absence already meant aircraft on the server); both preload paths fall back to aircraft for older records; grace source requires 3+ characters in the UI to match the server; mandatoryBasis maxLength 100 -> 2000 to match the server bound. tests/ad-directive-field-parity.integration.mjs asserts the default scope.",
+      "limitations": "DOM contract test only, no browser pixels. Legacy gracePeriodDays/gracePeriodBasis are named in AD_COMPONENT_COMPLIANCE_DESIGN.md but neither the server nor the UI reads them; no such record is written by this version. Windows/Docker/company-data acceptance pending; finalClosure remains false",
+      "nextStep": "Decide the legacy grace keys: read and display them, or remove the claim from the design doc. Then continue the remaining acceptance checks."
     }
   ]
 }

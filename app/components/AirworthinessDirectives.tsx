@@ -352,7 +352,13 @@ interface DirectiveModalState{
 
  applicableSerialNumbers:string;
 
- gracePeriod:string;
+ graceDays:string;
+
+ graceHours:string;
+
+ graceCycles:string;
+
+ graceSource:string;
 
 }
 
@@ -423,9 +429,17 @@ const typeLabel=(lang:unknown,types:{id:string,label:string}[],id:string)=>{cons
 
 const wfStateLabels=(lang:unknown):unknown=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
 
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',gracePeriod:''});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
 
 
+
+// 0.73.0 — the grace-period array round-trips through four compact modal fields:
+// one value per unit plus a shared regulatory source. Empty value = unit not used.
+function graceModalFields(g?:{value:number;unit:string;source:string}[]){
+ const find=(unit:string)=>g?.find(x=>x&&x.unit===unit);
+ const value=(unit:string)=>{const row=find(unit);return row&&Number.isFinite(Number(row.value))?String(row.value):''};
+ return{graceDays:value('days'),graceHours:value('hours'),graceCycles:value('cycles'),graceSource:g?.find(x=>x&&x.source)?.source||''}
+}
 
 function clampDateYear(e: React.FormEvent<HTMLInputElement>){const el=e.currentTarget;const v=el.value;if(v&&v.length>10){const parts=v.split('-');if(parts[0]&&parts[0].length>4){parts[0]=parts[0].slice(0,4);el.value=parts.join('-')}}}
 
@@ -776,6 +790,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    if(msnFrom&&Number(msnFrom)>Number(msnTo)){setModalError(t(lang,"p6c4e3cb6","بداية مجال MSN يجب ألا تتجاوز نهايته"));return}
 
+   // 0.73.0 — grace period: each unit is optional, the source is mandatory when any unit is set
+   // (same rule as the server), and the array is written only when at least one unit is used.
+   const graceSource=modal!.graceSource.trim();
+   const gracePeriod=[['days',modal!.graceDays.trim()],['hours',modal!.graceHours.trim()],['cycles',modal!.graceCycles.trim()]]
+    .filter(([,v])=>v!=='')
+    .map(([unit,v])=>({value:Number(v),unit,source:graceSource}));
+   if(gracePeriod.length&&graceSource.length<3){setModalError(t(lang,"ad.graceSourceRequired","مصدر فترة السماح مطلوب (3-500 حرف)"));return}
+   if(gracePeriod.some(g=>!Number.isFinite(g.value)||g.value<0)){setModalError(t(lang,"ad.graceInvalid","قيمة فترة السماح غير صالحة"));return}
    const data:DirectiveData={
 
     directiveNumber:modal!.directiveNumber,
@@ -873,6 +895,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
     ...(msnFrom?{msnFrom:Number(msnFrom),msnTo:Number(msnTo)}:{}),
 
     ...(modal!.fileVersionId&&!adFile?{fileVersionId:modal!.fileVersionId,file:modal!.file||null}:{}),
+
+    ...(gracePeriod.length?{gracePeriod}:{}),
 
    };
 
@@ -1035,7 +1059,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),gracePeriod:'',
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1087,7 +1111,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),gracePeriod:'',
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1666,13 +1690,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <p className="ad-form-sec">{t(lang,"ad.phase1Section","انطباق المكونات والنسخ (0.73.0)")}</p>
 
-  <label>{t(lang,"ad.adCategory","فئة التوجيه (AD/SB/EO/OTHER)")}<input value={modal.adCategory} onChange={e=>setModal({...modal,adCategory:e.target.value})} maxLength={40}/></label>
+  <label>{t(lang,"ad.adCategory","تصنيف التوجيه")}<select value={modal.adCategory} onChange={e=>setModal({...modal,adCategory:e.target.value})}><option value="">—</option><option value="emergency">{t(lang,"ad.categoryEmergency","طارئ")}</option><option value="non_emergency">{t(lang,"ad.categoryNonEmergency","غير طارئ")}</option></select></label>
 
-  <label>{t(lang,"ad.mandatoryLevel","مستوى الإلزام")}<select value={modal.mandatoryLevel} onChange={e=>setModal({...modal,mandatoryLevel:e.target.value})}><option value="">—</option><option value="mandatory">{t(lang,"ad.mandatory","إلزامي")}</option><option value="recommended">{t(lang,"ad.recommended","موصى به")}</option><option value="optional">{t(lang,"ad.optional","اختياري")}</option></select></label>
+  <label>{t(lang,"ad.mandatoryLevel","مستوى الإلزام")}<select value={modal.mandatoryLevel} onChange={e=>setModal({...modal,mandatoryLevel:e.target.value})}><option value="">—</option><option value="mandatory">{t(lang,"ad.mandatory","إلزامي")}</option><option value="recommended">{t(lang,"ad.recommended","موصى به")}</option></select></label>
 
-  <label>{t(lang,"ad.mandatoryBasis","أساس الإلزام")}<input value={modal.mandatoryBasis} onChange={e=>setModal({...modal,mandatoryBasis:e.target.value})} maxLength={100}/></label>
+  <label>{t(lang,"ad.mandatoryBasis","أساس الإلزام")}<input value={modal.mandatoryBasis} onChange={e=>setModal({...modal,mandatoryBasis:e.target.value})} maxLength={2000}/></label>
 
-  <label>{t(lang,"ad.applicabilityScope","نطاق الانطباق")}<select value={modal.applicabilityScope} onChange={e=>setModal({...modal,applicabilityScope:e.target.value})}><option value="">—</option><option value="aircraft_only">{t(lang,"ad.aircraftOnly","طائرة فقط")}</option><option value="component_only">{t(lang,"ad.componentOnly","مكوّن فقط")}</option><option value="both">{t(lang,"ad.both","كلاهما")}</option></select></label>
+  <label>{t(lang,"ad.applicabilityScope","نطاق الانطباق")}<select value={modal.applicabilityScope} onChange={e=>setModal({...modal,applicabilityScope:e.target.value})}><option value="aircraft">{t(lang,"ad.aircraftOnly","طائرة فقط")}</option><option value="engine">{t(lang,"ad.engineOnly","محرك فقط")}</option><option value="component">{t(lang,"ad.componentOnly","مكوّن فقط")}</option><option value="all">{t(lang,"ad.allScopes","الكل")}</option></select></label>
 
   <label>{t(lang,"ad.dueEvaluationMethod","طريقة تقييم الاستحقاق")}<select value={modal.dueEvaluationMethod} onChange={e=>setModal({...modal,dueEvaluationMethod:e.target.value})}><option value="">—</option><option value="any">{t(lang,"ad.any","أي حد (OR)")}</option><option value="all">{t(lang,"ad.all","جميع الحدود (AND)")}</option><option value="calendar_only">{t(lang,"ad.calendarOnly","تقويمي فقط")}</option><option value="counter_only">{t(lang,"ad.counterOnly","عداد فقط")}</option></select></label>
 
@@ -1699,6 +1723,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label className="ad-wide">{t(lang,"ad.applicablePartNumbers","أرقام Part (مفصولة بفواصل)")}<input className="mono" value={modal.applicablePartNumbers} onChange={e=>setModal({...modal,applicablePartNumbers:e.target.value})} maxLength={1000}/></label>
 
   <label className="ad-wide">{t(lang,"ad.applicableSerialNumbers","الأرقام التسلسلية (مفصولة بفواصل)")}<input className="mono" value={modal.applicableSerialNumbers} onChange={e=>setModal({...modal,applicableSerialNumbers:e.target.value})} maxLength={2000}/></label>
+
+  <label>{t(lang,"ad.graceDays","فترة السماح — أيام")}<input type="number" min={0} max={36500} value={modal.graceDays} onChange={e=>setModal({...modal,graceDays:e.target.value})}/></label>
+
+  <label>{t(lang,"ad.graceHours","فترة السماح — ساعات")}<input type="number" min={0} max={1000000} step={0.5} value={modal.graceHours} onChange={e=>setModal({...modal,graceHours:e.target.value})}/></label>
+
+  <label>{t(lang,"ad.graceCycles","فترة السماح — دورات")}<input type="number" min={0} max={1000000} step={1} value={modal.graceCycles} onChange={e=>setModal({...modal,graceCycles:e.target.value})}/></label>
+
+  <label className="ad-wide">{t(lang,"ad.graceSource","مصدر فترة السماح")}<input value={modal.graceSource} onChange={e=>setModal({...modal,graceSource:e.target.value})} maxLength={500} placeholder={t(lang,"ad.graceSourceHint","المرجع التنظيمي الذي يسمح بفترة السماح")}/></label>
 
  </div>
 

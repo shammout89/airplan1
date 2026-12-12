@@ -56,8 +56,10 @@ export const AD_RECURRING_INTERVAL_MAX=1_000_000;
 export const certificateTypes:{id:string,label:string}[]=BUILTIN_CERTIFICATE_TYPE_ITEMS.map(({id,label})=>({id,label}));
 
 // ─── Validation ───────────────────────────────────────────────────────────
-const text=(v:unknown,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!/[\x00-\x1f]/.test(v);
+// Control characters except tab (\x09), line feed (\x0a) and carriage return (\x0d):
+// textarea fields keep their line breaks, while other control characters stay rejected.
 const CONTROL_CHARS=/[\x00-\x08\x0b\x0c\x0e-\x1f]/;
+const text=(v:unknown,min:number,max:number)=>typeof v==='string'&&v.trim().length>=min&&v.trim().length<=max&&!CONTROL_CHARS.test(v);
 
 export function normalizeDirective(raw:unknown,old:unknown,stateOverride?:string){
  if(!raw||typeof raw!=='object')throw Error('بيانات التوجيه غير صالحة');
@@ -437,6 +439,26 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
  if(!/^\d+$/.test(msn))return{applicable:true,unverified:true,reason:'ad.reason.msnUnregistered'};
  if(Number(msn)<range.from||Number(msn)>range.to)return{applicable:false,unverified:false,reason:'ad.reason.msnOutOfRange',reasonVars:{msn,from:range.from,to:range.to}};
  return{applicable:true,unverified:false,reason:''};
+}
+
+/**
+ * Due forecast for a COMPONENT compliance record. A component has no operating
+ * counters of its own for an AD interval: the recurring FH/FC dimension must be
+ * compared against the counters of the aircraft the component is installed on
+ * (the host), not against the last compliance reading itself. Resolution lives
+ * here so the route and the tests share one rule; a component in storage (no
+ * host) skips the counter dimension exactly like an unknown aircraft counter.
+ */
+export function componentComplianceForecast(
+ directive:unknown,
+ comp:AdForecastCompliance|null,
+ today:string,
+ component?:{data?:{currentAircraftId?:unknown}}|null,
+ aircraftList?:{id:string;data?:{hours?:unknown;cycles?:unknown}}[]|null,
+){
+ const hostId=String(component?.data?.currentAircraftId??'').trim();
+ const host=hostId&&Array.isArray(aircraftList)?aircraftList.find(p=>p&&p.id===hostId):undefined;
+ return complianceForecast(directive as AdForecastDirective,comp,today,host);
 }
 
 /** Calendar workload of the next 30/60/90 days (cumulative), overdue counted separately. */
