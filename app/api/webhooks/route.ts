@@ -29,7 +29,7 @@ export async function POST(req:Request){
     checkOrigin(req);
     const a=await access();requirePermission(a,'configure');
     const db=env.DB!;
-    const b:any=await readWriteBody(req);
+    const b= await readWriteBody(req);
     if(JSON.stringify(b).length>200000)throw new Error('طلب كبير');
     if(b.action==='save'||b.action==='toggle'){
       const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);

@@ -204,7 +204,7 @@ export async function dispatchWebhooks(db: any, scope: string, options: { master
   for (const delivery of rows) {
     const data = delivery.data || {};
     if (Number(data.attempts || 0) >= webhookMaxAttempts) { result.skipped++; continue; }
-    const subscriptionRow: any = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first();
+    const subscriptionRow= await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first();
     const subscription = subscriptionRow ? decode(subscriptionRow) : null;
     if (!subscription || subscription.state !== 'active' || !(subscription.data?.events || []).includes(data.type)) {
       const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'الاشتراك غير مفعّل أو لا يغطي الحدث', lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };

@@ -21,7 +21,7 @@ export async function POST(req:Request){
   checkOrigin(req);
   const a=await access();
   lease=await acquireWrite(a,req);
-  const b:any=await readJson(req,notificationInboxSchema,16384);
+  const b= await readJson(req,notificationInboxSchema,16384);
   const db=env.DB!,now=new Date().toISOString(),statements:any[]=[];
   for(const id of b.ids){
    // Only the owner of the notification can mark it read.

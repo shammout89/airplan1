@@ -77,7 +77,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'edit_planning');lease=await acquireWrite(a,req);
- const db=env.DB!,bucket=env.BUCKET!,b:any=await readWriteBody(req);
+ const db=env.DB!,bucket=env.BUCKET!,b= await readWriteBody(req);
  const c=await planningContext(db,a.scope),old=await loadComponent(db,a.scope,String(b?.componentId||''));
  if(old.state!=='draft')throw new AccessError('السجل مقفل بعد الإرسال للمراجعة',409);
  if(!b?.etag||b.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);

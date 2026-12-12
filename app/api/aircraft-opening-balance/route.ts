@@ -142,7 +142,7 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
  requirePermission(a,'manage_technical');
  lease=await acquireWrite(a,req);
  const db=env.DB!,bucket=env.BUCKET!;
- const b:any=await readWriteBody(req);
+ const b= await readWriteBody(req);
  const aircraftId=String(b.aircraftId||''),versionId=String(b.versionId||'');
  if(!aircraftId||!versionId)throw Error('معرف الطائرة ومعرف المستند مطلوبان');
  await requireAircraftIdInScope(a,aircraftId);

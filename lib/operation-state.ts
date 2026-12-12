@@ -52,7 +52,7 @@ export async function correctionPlan(db:any,scope:string,kind:string,targetId:st
  const recalculated=recalculateOccurrence(child.data,after),limits=recalculated.limits;
  if(child.data.status==='closed')impacts.push({taskId:child.id,historicalOnly:true,message:'تبقى حدود المرة المغلقة كما كانت وقت التنفيذ؛ التصحيح محفوظ كإضافة.',calculatedLimits:limits});
  else{
- const pending:any=await db.prepare('SELECT * FROM accomplishments WHERE workspace_id=? AND task_id=?').bind(scope,child.id).first();if(pending){if(pending.state!=='draft')throw Error('أعد تنفيذ المرة التالية إلى المسودة قبل التصحيح');normalizeAccomplishment(JSON.parse(pending.data),plane.data,after);}
+ const pending= await db.prepare('SELECT * FROM accomplishments WHERE workspace_id=? AND task_id=?').bind(scope,child.id).first();if(pending){if(pending.state!=='draft')throw Error('أعد تنفيذ المرة التالية إلى المسودة قبل التصحيح');normalizeAccomplishment(JSON.parse(pending.data),plane.data,after);}
  if(child.data.authorizedVariation&&JSON.stringify(nominalLimits(child.data))!==JSON.stringify(limits))throw Error('تصحيح التنفيذ سيغير حدود مرة لها تسامح معتمد؛ ألغِ التسامح أولًا ثم أعد طلبه على الحدود الجديدة');const data={...child.data,...limits,schedule:recalculated.schedule};updates.push({...child,newData:data});impacts.push({taskId:child.id,before:{hours:child.data.hours,cycles:child.data.cycles,date:child.data.date},after:limits,message:'إعادة حساب المرة التالية المفتوحة دون إنشاء مهمة إضافية'});
  }
  }

@@ -7,6 +7,6 @@ export const dynamic='force-dynamic';
 export async function GET(){try{const a=await access();return Response.json(await companySetup(env.DB!,a),{headers:{'Cache-Control':'no-store'}})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requireCompanyOwner(a);lease=await acquireWrite(a,req);
- const body:any=await readJson(req,companyWriteSchema,16384);if(JSON.stringify(body).length>8000||Object.keys(body).some(k=>!['data','expectedVersion'].includes(k)))throw Error('طلب بيانات الشركة غير صالح');
+ const body= await readJson(req,companyWriteSchema,16384);if(JSON.stringify(body).length>8000||Object.keys(body).some(k=>!['data','expectedVersion'].includes(k)))throw Error('طلب بيانات الشركة غير صالح');
  return Response.json(await saveCompanyProfile(env.DB!,a,body.data,body.expectedVersion),{headers:{'Cache-Control':'no-store'}});
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}

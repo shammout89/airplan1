@@ -13,7 +13,7 @@ export async function GET(){try{
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'configure');lease=await acquireWrite(a,req);
- const db=env.DB!,b:any=await readWriteBody(req);
+ const db=env.DB!,b= await readWriteBody(req);
  if(JSON.stringify(b).length>5000)throw Error('حجم السجل كبير');
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind==='airport'):null;
@@ -28,7 +28,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'configure');lease=await acquireWrite(a,req);
- const db=env.DB!,b:any=await readWriteBody(req);
+ const db=env.DB!,b= await readWriteBody(req);
  if(!b.id)throw Error('معرف المطار مطلوب');
  const now=new Date().toISOString();
  await db.batch([db.prepare('DELETE FROM extension_items WHERE id=? AND workspace_id=? AND kind=?').bind(b.id,a.scope,'airport'),db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(),a.scope,`${a.email} — حذف مطار`,now)]);

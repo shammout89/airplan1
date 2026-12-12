@@ -24,7 +24,7 @@ export async function POST(req:Request){
     checkOrigin(req);
     const a=await access(),db=env.DB!;
     lease=await acquireWrite(a,req);
-    const b:any=await readWriteBody(req);
+    const b= await readWriteBody(req);
     if(JSON.stringify(b).length>130000)throw new Error('حجم السجل كبير');
     const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
     const old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind===etlKind):null;

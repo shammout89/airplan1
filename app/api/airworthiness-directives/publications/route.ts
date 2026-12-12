@@ -19,7 +19,7 @@ export async function POST(req:Request){
   try{
     checkOrigin(req);
     const a=await access();requirePermission(a,'manage_technical');
-    const b:any=await readWriteBody(req);
+    const b= await readWriteBody(req);
     const action=String(b.action||'');
     if(!NEW_ACTIONS.includes(action))throw Error('إجراء منشور AD غير صالح');
     const db=env.DB!;
