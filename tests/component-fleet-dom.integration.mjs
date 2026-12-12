@@ -66,7 +66,7 @@ const {createRoot}=await import('react-dom/client');
 const {getByLabelText,getByRole,getAllByRole,fireEvent,waitFor}=await import('@testing-library/dom');
 const root=createRoot(win.document.getElementById('root'));
 
-await act(async()=>{root.render(React.createElement(Planning,{mode:'components',planning,records:aircraft,permissions:['edit_planning','approve','review','submit'],onChanged:async()=>{}}))});
+await act(async()=>{root.render(React.createElement(Planning,{mode:'components',planning,records:aircraft,permissions:['edit_planning','manage_components','approve','review','submit'],onChanged:async()=>{}}))});
 await waitFor(()=>win.document.querySelector('.comp-summary'),{timeout:3000});
 
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};

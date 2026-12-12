@@ -3,7 +3,7 @@ import {totp} from './mfa.mjs';
 // Exercises the built production server over real HTTP, in a disposable data directory.
 import assert from 'node:assert/strict';
 import {spawn,spawnSync,execFileSync} from 'node:child_process';
-import {randomUUID,createHash} from 'node:crypto';
+import {randomUUID,createHash,createHmac} from 'node:crypto';
 import {once} from 'node:events';
 import {mkdtemp,rm} from 'node:fs/promises';
 import path from 'node:path';
@@ -107,7 +107,7 @@ try{
   const scimList=await (await request('/scim/v2/Users',{headers:{authorization:'Bearer '+scimToken}})).json();assert.equal(scimList.schemas[0],'urn:ietf:params:scim:api:messages:2.0:ListResponse');assert(Array.isArray(scimList.Resources));assert.equal(scimList.Resources.some(user=>user.userName==='docker-owner@example.test'),true);
   await request('/scim/v2/Users',{headers:{authorization:'Bearer '+scimToken},body:{userName:'not-an-email'},status:400});
   const minted=await (await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'create',label:'HTTP SYNTHETIC ACARS'}})).json();assert.match(minted.token,/^aero_[A-Za-z0-9_-]{43}$/);checks++;
-  const pushed=await (await request('/api/ingest/oooi',{body:{messages:[{externalId:'HTTP-SYN-1',registration:'HTTP-UNKNOWN',flightNumber:'SYN1',from:'AAA',to:'BBB',out:'2026-11-05T08:00:00.000Z',off:'2026-11-05T08:10:00.000Z',on:'2026-11-05T09:40:00.000Z',in:'2026-11-05T09:55:00.000Z'}]},headers:{authorization:'Bearer '+minted.token}})).json();assert.equal(pushed.invalid,1);assert.match(pushed.messages[0].error,/تسجيل الطائرة/);checks+=2;
+  const oooiBody={messages:[{externalId:'HTTP-SYN-1',registration:'HTTP-UNKNOWN',flightNumber:'SYN1',from:'AAA',to:'BBB',out:'2026-11-05T08:00:00.000Z',off:'2026-11-05T08:10:00.000Z',on:'2026-11-05T09:40:00.000Z',in:'2026-11-05T09:55:00.000Z'}]};const oooiRaw=JSON.stringify(oooiBody);const oooiTs=String(Math.floor(Date.now()/1000));const oooiSig='v1='+createHmac('sha256',minted.token).update(oooiTs+'.'+oooiRaw).digest('base64');const pushed=await (await request('/api/ingest/oooi',{body:oooiBody,headers:{authorization:'Bearer '+minted.token,'x-aeroplan-timestamp':oooiTs,'x-aeroplan-signature':oooiSig}})).json();assert.equal(pushed.invalid,1);assert.match(pushed.messages[0].error,/تسجيل الطائرة/);checks+=2;
   await request('/api/ingest-tokens',{cookie:ownerCookie,body:{action:'revoke',id:minted.id}});
   await request('/api/ingest/oooi',{body:{messages:[]},headers:{authorization:'Bearer '+minted.token},status:401});
   const setupBefore=await (await request('/api/company',{cookie:ownerCookie})).json();assert.equal(setupBefore.versionId,null);assert.equal(setupBefore.operationalAcceptance,'requires_independent_verification');

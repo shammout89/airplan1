@@ -57,12 +57,10 @@ function supplement(bom) {
 }
 
 export function buildSbom() {
-  const raw = execFileSync('npm', ['sbom', '--sbom-format=cyclonedx', '--omit=dev', '--json'], {
-    cwd: root,
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    shell: true,
-  }).toString();
+  const npmExec = process.env.npm_execpath;
+  const raw = npmExec
+    ? execFileSync(process.execPath, [npmExec, 'sbom', '--sbom-format=cyclonedx', '--omit=dev', '--json'], { cwd: root, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'] }).toString()
+    : execFileSync('npm', ['sbom', '--sbom-format=cyclonedx', '--omit=dev', '--json'], { cwd: root, maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'pipe'], shell: true }).toString();
   const bom = JSON.parse(raw);
   const supplemented = supplement(bom);
   return {bom, text: JSON.stringify(bom, null, 2) + '\n', supplemented};

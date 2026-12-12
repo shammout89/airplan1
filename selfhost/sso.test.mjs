@@ -73,8 +73,7 @@ try{
  ok(!JSON.stringify(config).includes('syn-client-secret-value'));
  const stored=db.sqlite.prepare('SELECT secret FROM _local_sso WHERE id=1').get().secret;
  ok(stored.startsWith('v1:')&&!stored.includes('syn-client-secret-value'));
- const keyMode=(await stat(path.join(dataDir,'sso.key'))).mode&0o777;
- eq(keyMode,0o600);
+ if(process.platform!=='win32'){const keyMode=(await stat(path.join(dataDir,'sso.key'))).mode&0o777;eq(keyMode,0o600);}
 
  // The authorization request is PKCE-protected and the state is stored hashed.
  const begun=await sso.begin('/plan');

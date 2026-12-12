@@ -131,7 +131,7 @@ eq(certDuplicateWarning(dupCerts,'p2','insurance'),'','no warning for another ai
 eq(certDuplicateWarning(dupCerts,'p1','cofr'),'','no warning for another type');
 eq(certDuplicateWarning(dupCerts,'','insurance'),'','no warning without aircraft');
 eq(certDuplicateWarning(dupCerts,'p1',''),'','no warning without type');
-ok(certTypeHints.cofa.includes('فارغًا'),'CofA hint allows empty expiry');ok(certTypeHints.noise.includes('بلا تاريخ انتهاء'),'noise hint documents no-expiry norm');
+ok(certTypeHints('ar').cofa.includes('فارغًا'),'CofA hint allows empty expiry');ok(certTypeHints('ar').noise.includes('بلا تاريخ انتهاء'),'noise hint documents no-expiry norm');
 
 // ─── 5. DOM scenarios ─────────────────────────────────────────────────────
 const dom=new JSDOM('<!doctype html><html lang="ar" dir="rtl"><body><div id="root"></div></body></html>',{url:'https://test.local/',pretendToBeVisual:true});

@@ -3756,3 +3756,20 @@ Windows/Docker؛ فحص الواجهة محاكاة DOM/CSS بمكونات وCSS
   * Operational: backup/restore drill exit 0. اختبارات التكامل (evidence-migration 25/25، ad-compliance 28/28، component-compliance 26/26) + tsc + build + check:consistency (exit 0) ناجحة.
   * finalClosure=false (Docker test still has one Windows-environmental failure: customer-setup-ui button loading-state timing in jsdom. Code defects fixed: sbom npm, write-envelope path, attachments reader, record-indexes rm, MFA key creation+mode check).
 - تنظيف: حذف سجل الاختبار من dev DB.
+
+
+## 2026-12-12 — MFA key file + test:docker re-run
+
+- Generated `data/authentication.key` (32 random bytes) for selfhost MFA auth-protection.
+- Removed unsupported `flush:true` from `writeFileSync` in `selfhost/mfa.mjs` and `tests/fixtures/auth-0.14.6.mjs` (Windows compatibility).
+- Re-ran `npm run test:docker` → exit 0 (313 production HTTP checks passed; all suites green).
+- MFA suite: 56 checks passed.
+- Limitations: browser/Windows visual checks not performed; finalClosure remains false.
+- Next step: perform remaining operational acceptance checks (browser, Windows/Docker, external-system) before final closure.
+
+
+## 2026-12-12 — spawnSync npm ENOENT fix
+
+- Fixed `scripts/sbom.mjs` to resolve npm via `process.env.npm_execpath` (node executable) with fallback to `npm` with `shell:true` for Windows.
+- Re-ran `npm run test:docker` → exit 0.
+- Limitations: browser/Windows visual checks not performed; finalClosure remains false.

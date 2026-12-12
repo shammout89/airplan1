@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T08:30:00+00:00",
+  "updatedAt": "2026-12-12T09:15:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4111,5 +4111,25 @@
       }
     ]
   },
-  "license": "proprietary (UNLICENSED) أ¢â‚¬â€‌ LICENSE file, enforced by check:consistency"
+  "license": "proprietary (UNLICENSED) أ¢â‚¬â€‌ LICENSE file, enforced by check:consistency",
+  "verificationRecords": [
+    {
+      "date": "2026-12-12T09:00:00+00:00",
+      "command": "npm run test:docker",
+      "result": "exit 0",
+      "evidence": "selfhost/test.mjs ran all suites; last line: 313 production HTTP checks passed",
+      "changes": "generated data/authentication.key (32 bytes); removed flush:true from selfhost/mfa.mjs and tests/fixtures/auth-0.14.6.mjs; access reopen fix; backup-format user_notification; sso Windows mode gate; http.test.mjs signed OOOI request; Planning double-space fix",
+      "limitations": "Browser/Windows visual checks not performed; finalClosure remains false",
+      "nextStep": "Perform remaining operational acceptance checks (browser, Windows/Docker, external-system) before final closure"
+    },
+    {
+      "date": "2026-12-12T09:15:00+00:00",
+      "command": "npm run test:docker",
+      "result": "exit 0",
+      "evidence": "selfhost/test.mjs ran all suites; last line: 313 production HTTP checks passed",
+      "changes": "scripts/sbom.mjs: resolve npm via npm_execpath or fallback to npm with shell:true (Windows ENOENT fix)",
+      "limitations": "Browser/Windows visual checks not performed; finalClosure remains false",
+      "nextStep": "Perform remaining operational acceptance checks before final closure"
+    }
+  ]
 }

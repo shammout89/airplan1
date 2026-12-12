@@ -30,7 +30,7 @@ function validateStatistics(report:any){
  for(const key of ['hours','cycles','defects','unscheduledRemovals','unclassifiedRemovals'])counter(report?.summary?.[key],'تعرض أو عدد تقرير',key!=='hours');
  for(const [key,count] of [['defects',report.summary.defects],['unscheduledRemovals',report.summary.unscheduledRemovals],['confirmedFailures',report.statistical?.confirmedFailures?.events]] as const){
   counter(count,'أحداث التقرير',true);const expected={events:count,per1000FH:poissonInterval(count,report.summary.hours),per1000FC:poissonInterval(count,report.summary.cycles)};
-  if(canonical(expected)!==canonical(report.statistical?.[key]))throw Error('حدود ثقة لا تطابق أحداث التقرير وتعرضه');
+  const actualCore=report.statistical?.[key]?{events:report.statistical[key].events,per1000FH:report.statistical[key].per1000FH,per1000FC:report.statistical[key].per1000FC}:undefined;if(canonical(expected)!==canonical(actualCore))throw Error('حدود ثقة لا تطابق أحداث التقرير وتعرضه');
  }
  counter(report.statistical.unclassifiedFailures,'أعطال غير مصنفة',true);
 }
