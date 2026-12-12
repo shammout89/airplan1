@@ -61,6 +61,7 @@ try{
   eq(crow.state,'draft','component record state draft');
   eq(JSON.parse(crow.data).componentId,'comp-1','componentId stored');
 
+
   // 2. upsert update preserves state and updates fields
   r=await call('planner',{directiveId:'ad-1',aircraftId:'plane-1',status:'partially_complied',complianceDate:'2026-01-01',complianceReference:'WO-2',notes:'updated',id:rec.id,etag:rec.etag});
   rec=await row();
@@ -69,6 +70,35 @@ try{
   eq(data2.complianceReference,'WO-2','reference updated');
   const auditAfterUpdate=(await db.prepare('SELECT COUNT(*) AS n FROM audit WHERE owner=?').bind(scope).first()).n;
   eq(auditAfterUpdate,3,'audit entry written on upsert update');
+
+  // 1c. component save shares the aircraft-path validation: dates, applicability, limits.
+  const compRow=()=>db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='component_compliance'").bind(scope).first();
+  for(const extra of [
+    {applicability:'bogus'},
+    {plannedDate:'13/12/2026'},
+    {assessedAt:'2026-13-45'},
+    {assessedBy:'x'.repeat(151)},
+    {applicability:'not_applicable'},
+    {notes:'x'.repeat(2001)},
+    {status:'compliant',complianceDate:'2026-01-01'},
+    {status:'compliant',complianceDate:'2026-13-45',complianceReference:'WO-BAD-DATE'},
+    {complianceDate:'13/12/2026'}
+  ]){
+    await call('planner',{directiveId:'ad-1',componentId:'comp-1',status:'pending',...extra},400);
+  }
+  const cBefore=JSON.parse((await compRow()).data);
+  eq(cBefore.status,'pending','rejected component saves leave the record unchanged');
+  eq(cBefore.applicability,undefined,'the invalid applicability value is not stored');
+
+  // A valid component save keeps every validated field and drops unknown raw keys.
+  r2=await call('planner',{directiveId:'ad-1',componentId:'comp-1',status:'in_progress',applicability:'applicable',plannedDate:'2026-02-01',workOrderReference:'WO-C-1',verifiedBy:'inspector',notAField:'drop-me'});
+  eq(r2.ok,true,'valid component save ok');
+  const cData=JSON.parse((await compRow()).data);
+  eq(cData.status,'in_progress','component status stored');
+  eq(cData.plannedDate,'2026-02-01','component save keeps the validated planned date');
+  eq(cData.workOrderReference,'WO-C-1','component save keeps the validated work order reference');
+  eq(cData.verifiedBy,'inspector','component save keeps the validated verifier');
+  eq(cData.notAField,undefined,'raw unknown fields are not stored');
 
   // 3. workflow submit/review/approve/apply
   rec=await row();
@@ -88,12 +118,40 @@ try{
   rec=await row();
   eq(rec.state,'applied','apply');
   eq(JSON.parse(rec.data).status,'compliant','apply sets compliant');
+  eq(JSON.parse(rec.data).state,'applied','stored data.state matches the workflow state');
 
-  // apply without compliance evidence is refused (date + reference required)
-  await db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)").bind('ad-noevid',scope,'ad_compliance','ad-1|plane-2','approved',JSON.stringify({directiveId:'ad-1',aircraftId:'plane-2',status:'pending'}),'etag-ne','planner',now,now,'approver').run();
-  await call('approver',{id:'ad-noevid',etag:'etag-ne',action:'apply'},400);
-  const noEvidence=JSON.parse((await db.prepare('SELECT data FROM extension_items WHERE id=?').bind('ad-noevid').first()).data);
-  eq(noEvidence.status,'pending','apply without evidence does not claim compliant');
+  // apply without compliance evidence is refused. The date and the reference are
+  // each required, so one without the other is also refused.
+  const insertApproved=(id,extra)=>db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?)")
+    .bind(id,scope,'ad_compliance','ad-1|plane-2-'+id,'approved',JSON.stringify({directiveId:'ad-1',aircraftId:'plane-2',status:'pending',...extra}),'etag-'+id,'planner',now,now,'approver').run();
+  for(const [id,extra,label] of [['ad-noevid',{},'without evidence'],['ad-nodate',{complianceReference:'WO-9'},'with a reference but no date'],['ad-noref',{complianceDate:'2026-01-01'},'with a date but no reference']]){
+    await insertApproved(id,extra);
+    await call('approver',{id,etag:'etag-'+id,action:'apply'},400);
+    const after=await db.prepare('SELECT state,data FROM extension_items WHERE id=?').bind(id).first();
+    eq(after.state,'approved',`apply ${label} keeps the approved state`);
+    eq(JSON.parse(after.data).status,'pending',`apply ${label} does not claim compliant`);
+  }
+
+  // Counter rules on apply: a recurring hours AD needs a reading, and the reading
+  // cannot pass the host aircraft counter (plane-1 has 1000 FH).
+  await db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)").bind('ad-rec',scope,'ad_directive','AD-REC','active',JSON.stringify({directiveNumber:'AD-REC',subject:'recurring hours directive',recurring:true,recurringIntervalHours:500}),'e-rec','owner',now,now).run();
+  for(const [id,extra,label] of [
+    ['ad-recnone',{directiveId:'ad-rec',aircraftId:'plane-1',complianceDate:'2026-01-01',complianceReference:'WO-R1'},'a recurring hours AD without a reading'],
+    ['ad-rechigh',{directiveId:'ad-rec',aircraftId:'plane-1',complianceDate:'2026-01-01',complianceReference:'WO-R2',complianceHours:'2000'},'a reading above the aircraft counter']
+  ]){
+    await insertApproved(id,extra);
+    await call('approver',{id,etag:'etag-'+id,action:'apply'},400);
+    const after=await db.prepare('SELECT state,data FROM extension_items WHERE id=?').bind(id).first();
+    eq(after.state,'approved',`apply with ${label} keeps the approved state`);
+    eq(JSON.parse(after.data).status,'pending',`apply with ${label} does not claim compliant`);
+  }
+  await insertApproved('ad-recok',{directiveId:'ad-rec',aircraftId:'plane-1',complianceDate:'2026-01-01',complianceReference:'WO-R3',complianceHours:'900'});
+  await call('approver',{id:'ad-recok',etag:'etag-ad-recok',action:'apply'});
+  const recOk=await db.prepare('SELECT state,data FROM extension_items WHERE id=?').bind('ad-recok').first();
+  const recOkData=JSON.parse(recOk.data);
+  eq(recOk.state,'applied','apply with a valid recurring reading succeeds');
+  eq(recOkData.status,'compliant','apply stores compliant');
+  eq(recOkData.complianceHours,900,'apply stores the counter reading');
 
   // 4. invalid action
   rec=await row();

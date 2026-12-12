@@ -75,13 +75,17 @@ try{
   eq(r.state,'applied','apply moves to applied');
   eq(r.data.status,'compliant','apply sets status compliant');
 
-  // apply without evidence is refused: «ممتثل» needs a date and a reference
-  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,submitted_by,reviewed_by,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-    .bind('cc-5',scope,'component_compliance','ad-1|comp-1-cc-5','approved',JSON.stringify({directiveId:'ad-1',componentId:'comp-1',applicability:'applicable',status:'pending'}),'etag-cc-5','planner',now,now,null,null,'approver').run();
-  r=await row('cc-5');
-  await call('approver','apply',{id:'cc-5',etag:r.etag},400);
-  eq((await row('cc-5')).state,'approved','apply without evidence keeps the approved state');
-  eq((await row('cc-5')).data.status,'pending','apply without evidence does not claim compliant');
+  // apply without evidence is refused: «ممتثل» needs a date AND a reference,
+  // and each one is checked on its own.
+  const insertApproved=(id,extra)=>db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated,submitted_by,reviewed_by,approved_by) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+    .bind(id,scope,'component_compliance','ad-1|comp-1-'+id,'approved',JSON.stringify({directiveId:'ad-1',componentId:'comp-1',applicability:'applicable',status:'pending',...extra}),'etag-'+id,'planner',now,now,null,null,'approver').run();
+  for(const [id,extra,label] of [['cc-5',{},'without evidence'],['cc-6',{complianceDate:'2026-01-01'},'with a date but no reference'],['cc-7',{complianceReference:'WO-9'},'with a reference but no date']]){
+    await insertApproved(id,extra);
+    r=await row(id);
+    await call('approver','apply',{id,etag:r.etag},400);
+    eq((await row(id)).state,'approved',`apply ${label} keeps the approved state`);
+    eq((await row(id)).data.status,'pending',`apply ${label} does not claim compliant`);
+  }
 
   // return flow
   await insert('cc-2','submitted','planner');

@@ -36,6 +36,9 @@ export async function runComplianceWorkflow(opts:{db:unknown;a:unknown;lock:unkn
   data=isComponent
    ?{...source,status:validated.status,complianceDate:validated.complianceDate,complianceReference:validated.complianceReference,notes:validated.notes,...(validated.complianceHours!=null?{complianceHours:validated.complianceHours}:{}),...(validated.complianceCycles!=null?{complianceCycles:validated.complianceCycles}:{})}
    :validated;
+  // Keep data.state equal to the workflow state, as the save path does; the backup
+  // validator re-normalizes the record with the row state and compares it.
+  data={...(data as Record<string,unknown>),state};
  } else if(action==='return'){
   requirePermission(a,managePerm);
   if(!['submitted','reviewed'].includes(state))throw new AccessError('لا يمكن إعادة هذه الحالة',409);

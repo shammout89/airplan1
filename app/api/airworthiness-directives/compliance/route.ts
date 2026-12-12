@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission} from '../../../../lib/acce
 import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
-import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability,componentComplianceForecast} from '../../../../lib/fleet-compliance';
+import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability} from '../../../../lib/fleet-compliance';
 import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -26,19 +26,21 @@ export async function GET(){try{
   const ceRows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(a.scope).all()).results||[];
   for(const ce of ceRows as unknown[]){let dd:unknown={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
  }
+ // One cell shape for aircraft and component compliance records.
+ const complianceRecord=(row:DomainRow|undefined|null)=>row?{id:row.id,state:String(row.state||''),status:String(row.data.status||''),applicability:String(row.data.applicability||'pending'),applicabilityReason:String(row.data.applicabilityReason||''),assessedBy:String(row.data.assessedBy||''),assessedAt:String(row.data.assessedAt||''),complianceDate:String(row.data.complianceDate||''),complianceReference:String(row.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(row.id)||[])[0]||'':String(row.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(row.id)||[]): (Array.isArray(row.data.evidenceVersionIds)?row.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(row.data.accomplishedParts)?row.data.accomplishedParts:[],notes:String(row.data.notes||''),plannedDate:String(row.data.plannedDate||''),dueDate:String(row.data.dueDate||''),complianceHours:row.data.complianceHours!=null?String(row.data.complianceHours):'',complianceCycles:row.data.complianceCycles!=null?String(row.data.complianceCycles):''}:null;
  const matrix=directives.map(d=>{
   const aircraftCells=aircraft.map(p=>{
    const comp=compliance.find(cr=>cr.data.directiveId===d.id&&cr.data.aircraftId===p.id);
-   const record=comp?{id:comp.id,state:String(comp.state||''),status:String(comp.data.status||''),applicability:String(comp.data.applicability||'pending'),applicabilityReason:String(comp.data.applicabilityReason||''),assessedBy:String(comp.data.assessedBy||''),assessedAt:String(comp.data.assessedAt||''),complianceDate:String(comp.data.complianceDate||''),complianceReference:String(comp.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(comp.id)||[])[0]||'':String(comp.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(comp.id)||[]): (Array.isArray(comp.data.evidenceVersionIds)?comp.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(comp.data.accomplishedParts)?comp.data.accomplishedParts:[],notes:String(comp.data.notes||''),plannedDate:String(comp.data.plannedDate||''),dueDate:String(comp.data.dueDate||''),complianceHours:comp.data.complianceHours!=null?String(comp.data.complianceHours):'',complianceCycles:comp.data.complianceCycles!=null?String(comp.data.complianceCycles):''}:null;
+   const record=complianceRecord(comp);
    return {aircraft:p,compliance:record,forecast:complianceForecast(d,record,today,p),scope:adEffectivity(d,p)};
   });
   const componentCells=components.map(cp=>{
    const comp=componentCompliance.find(cr=>cr.data.directiveId===d.id&&cr.data.componentId===cp.id);
-   const record=comp?{id:comp.id,state:String(comp.state||''),status:String(comp.data.status||''),applicability:String(comp.data.applicability||'pending'),applicabilityReason:String(comp.data.applicabilityReason||''),assessedBy:String(comp.data.assessedBy||''),assessedAt:String(comp.data.assessedAt||''),complianceDate:String(comp.data.complianceDate||''),complianceReference:String(comp.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(comp.id)||[])[0]||'':String(comp.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(comp.id)||[]): (Array.isArray(comp.data.evidenceVersionIds)?comp.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(comp.data.accomplishedParts)?comp.data.accomplishedParts:[],notes:String(comp.data.notes||''),plannedDate:String(comp.data.plannedDate||''),dueDate:String(comp.data.dueDate||''),complianceHours:comp.data.complianceHours!=null?String(comp.data.complianceHours):'',complianceCycles:comp.data.complianceCycles!=null?String(comp.data.complianceCycles):''}:null;
-   // 0.73.x — a recurring AD on a component is evaluated against the counters of the
-   // host aircraft the component is installed on (not against the last reading itself).
-   const scope=adComponentApplicability(d,cp.data,aircraft.find(p=>p.id===String(cp.data?.currentAircraftId||'')));
-   return {component:{id:cp.id,name:String(cp.data?.name||cp.id),componentType:String(cp.data?.componentType||''),partNumber:String(cp.data?.partNumber||''),serialNumber:String(cp.data?.serialNumber||''),currentAircraftId:String(cp.data?.currentAircraftId||'')},compliance:record,forecast:componentComplianceForecast(d,record,today,cp,aircraft),scope};
+   const record=complianceRecord(comp);
+   // A recurring AD on a component is evaluated against the counters of the host
+   // aircraft it is installed on, not against the last compliance reading itself.
+   const host=aircraft.find(p=>p.id===String(cp.data?.currentAircraftId||''));
+   return {component:{id:cp.id,name:String(cp.data?.name||cp.id),componentType:String(cp.data?.componentType||''),partNumber:String(cp.data?.partNumber||''),serialNumber:String(cp.data?.serialNumber||''),currentAircraftId:String(cp.data?.currentAircraftId||'')},compliance:record,forecast:complianceForecast(d,record,today,host),scope:adComponentApplicability(d,cp.data,host)};
   });
   return {directive:d,aircraft:aircraftCells,components:componentCells};
  });
@@ -82,7 +84,13 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // rule and skips the counter comparison.
   const host=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===String(componentRecord?.data?.currentAircraftId||''));
   const validated=normalizeCompliance({...b,status:String(b.status||'pending')},old,directive,host||{id:'component:'+String(b.componentId),data:{}}) as Record<string,unknown>;
-  data={directiveId:b.directiveId,componentId:b.componentId,status:validated.status,complianceDate:validated.complianceDate,complianceReference:validated.complianceReference,notes:validated.notes,plannedDate:validated.plannedDate||'',dueDate:validated.dueDate||'',accomplishedParts:Array.isArray(validated.accomplishedParts)?validated.accomplishedParts:[],applicability:validated.applicability||'pending',applicabilityReason:validated.applicabilityReason||'',assessedBy:validated.assessedBy||'',assessedAt:validated.assessedAt||'',...(validated.complianceHours!=null?{complianceHours:validated.complianceHours}:{}),...(validated.complianceCycles!=null?{complianceCycles:validated.complianceCycles}:{})};
+  // Keep the whole validated record, like the aircraft path, so no validated field is
+  // dropped and no raw field is stored. Only the synthetic aircraft identity used for
+  // validation is removed; the component key takes its place.
+  const validatedRecord={...validated};
+  delete validatedRecord.aircraftId;
+  delete validatedRecord.code;
+  data={...validatedRecord,directiveId:String(b.directiveId),componentId:String(b.componentId)};
  } else {
   data=normalizeCompliance(b,old,directive,aircraft);
  }

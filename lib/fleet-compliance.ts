@@ -280,8 +280,11 @@ export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,ai
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  const status=raw.status;
  if(!adComplianceStates.some(s=>s.id===status))throw Error('حالة الامتثال غير صالحة');
- const complianceDate=raw.complianceDate||'';
+ // Strict ISO calendar dates (YYYY-MM-DD) — shared by both compliance paths.
+ const validIsoDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
+ const complianceDate=typeof raw.complianceDate==='string'?raw.complianceDate.trim():'';
  if(status==='compliant'&&!text(complianceDate,10,10))throw Error('تاريخ الامتثال مطلوب عند حالة «ممتثل»');
+ if(complianceDate&&!validIsoDate(complianceDate))throw Error('تاريخ الامتثال غير صالح (YYYY-MM-DD)');
  const complianceReference=(typeof raw.complianceReference==='string'?raw.complianceReference.trim():'');
  if(status==='compliant'&&!text(complianceReference,3,200))throw Error('مرجع الامتثال مطلوب عند حالة «ممتثل»');
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
@@ -289,9 +292,7 @@ export function normalizeCompliance(raw:unknown,old:unknown,directive:unknown,ai
  const result:{[k:string]:unknown}={directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
  // 0.18.0 optional per-tail planning fields — included only when the input provides them,
  // keeping 0.17.1 stored records canonical-match the backup validator unchanged.
- // Strict ISO calendar dates (YYYY-MM-DD) — stricter than the legacy deadline check on purpose;
- // legacy fields keep their original validation so stored records stay canonical-match.
- const validIsoDate=(v:string)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&Number.isFinite(Date.parse(v));
+ // Legacy fields keep their original validation so stored records stay canonical-match.
  // 0.56.0 — قراءات العدادات عند الامتثال (نمط normalizeAccomplishment في خطة الصيانة):
  // إلزامية عند الامتثال لتوجيه تكراري أساسه ساعات/دورات، واختيارية لبقية التوجيهات. القيمة
  // يجب ألا تتجاوز عدادات الطائرة الحالية وألا ترجع عن آخر قراءة مسجلة — تصحيح القراءات
@@ -441,26 +442,6 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
  return{applicable:true,unverified:false,reason:''};
 }
 
-/**
- * Due forecast for a COMPONENT compliance record. A component has no operating
- * counters of its own for an AD interval: the recurring FH/FC dimension must be
- * compared against the counters of the aircraft the component is installed on
- * (the host), not against the last compliance reading itself. Resolution lives
- * here so the route and the tests share one rule; a component in storage (no
- * host) skips the counter dimension exactly like an unknown aircraft counter.
- */
-export function componentComplianceForecast(
- directive:unknown,
- comp:AdForecastCompliance|null,
- today:string,
- component?:{data?:{currentAircraftId?:unknown}}|null,
- aircraftList?:{id:string;data?:{hours?:unknown;cycles?:unknown}}[]|null,
-){
- const hostId=String(component?.data?.currentAircraftId??'').trim();
- const host=hostId&&Array.isArray(aircraftList)?aircraftList.find(p=>p&&p.id===hostId):undefined;
- return complianceForecast(directive as AdForecastDirective,comp,today,host);
-}
-
 /** Calendar workload of the next 30/60/90 days (cumulative), overdue counted separately. */
 // 0.73.0 — Phase 1: component-level applicability (§4.2). Returns {applicable, reason}.
 export function adComponentApplicability(directive:unknown, component:unknown, installedAircraft:unknown):{applicable:boolean, reason:string}{
@@ -557,12 +538,11 @@ export function complianceForecast(directive:AdForecastDirective,comp:AdForecast
     items.push(c);nextDueDate=c.nextDueDate;
    }
    // Counter dimensions: last compliance reading + interval vs the aircraft's current counters.
-   const readCounter=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
-   const readAircraft=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
-   const lastHours=readCounter(comp?.complianceHours);
-   const lastCycles=readCounter(comp?.complianceCycles);
-   const nowHours=aircraft?readAircraft(aircraft?.data?.hours):null;
-   const nowCycles=aircraft?readAircraft(aircraft?.data?.cycles):null;
+   const counter=(v:unknown)=>{const n=Number(v);return v!=null&&String(v).trim()!==''&&Number.isFinite(n)&&n>=0?n:null};
+   const lastHours=counter(comp?.complianceHours);
+   const lastCycles=counter(comp?.complianceCycles);
+   const nowHours=aircraft?counter(aircraft?.data?.hours):null;
+   const nowCycles=aircraft?counter(aircraft?.data?.cycles):null;
    if(d.recurringIntervalHours!=null&&lastHours!=null){
     const target=Math.round((lastHours+d.recurringIntervalHours)*1e6)/1e6;
     nextDueCounter={...(nextDueCounter||{}),hours:target};
