@@ -4044,3 +4044,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** عكس commit `b1b7052` (any→unknown + إزالة imports غير مستخدمة) مع الحفاظ على التغييرات الوظيفية لل commits اللاحقة. حل 18 تعارضًا بأخذ نسخة HEAD (ours) ثم إعادة `:any` إلى الملفات المتعارضة. أُزيلت declarations غير مستخدمة (72+ import + 26 يدويًا) عبر prune-imports/prune3/fix_unused. tsc --noEmit = 0، tsc --noEmit --noUnusedLocals = 0، npm run build ناجح، AD tests ناجحة (ad-multiline-text 11، ad-component-forecast 9، ad-directive-field-parity 4).
 - **الأدلة:** commit `99642dc` pushed to main (227 files، +2183/-2181). `finalClosure` يبقى false.
 - **الحدود:** lint:gate يبقى red (3882/145 vs baseline 3247/193) — consequence متوقعة للعكس؛ phase (ب) ستُخفضه. 42 ملف components/ui غير مستخدمة لم تُلمس (بانتظار قرار المستخدم).
+
+## 2026-12-12 — review of phase (أ): safe any→unknown conversions
+
+- **ما نُفِّذ:** مراجعة commit phase (أ) (99642dc) وتحويل `any` → `unknown` في المواقع التي تُجمَّع بنجاح (aircraft-certificates، etl، field-store، forecast، fleet-compliance، etl-outbox-store، etl-outbox، offline-sync-core)، وتشديد `QueueListener` (unknown) و narrowing رسالة الطابور في OfflineSyncStatus.
+- **الأدلة:** tsc --noEmit = 0، npm run build ناجح، lint errors 3933 → 3915 (-18). commit d2b7c88 pushed.
+- **الحدود:** lint:gate يبقى red (3915/147 vs 3247/193)؛ تحويل الـ `any` المتبقي (3842) يتطلب type guards (phase ب).
