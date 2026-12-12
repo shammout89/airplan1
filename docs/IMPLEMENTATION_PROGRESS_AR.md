@@ -3825,3 +3825,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **NVDA:** قارئ شاشة Windows؛ لا يمكن تثبيته في هذه البيئة (أداة Windows). يُثبت على Windows host من قبل المستخدم.
 - **الحدود:** التدقيق شمل شاشة "الأسطول" فقط (أول شاشة). شاشات أخرى (استخدام/تصحيحات/AD/شهادات/...) لم تُدقَّق. finalClosure يبقى false.
 - **التالي:** darkening muted text tokens on aircraft card to meet 4.5:1 (اختياري، بطلب من المستخدم) + تدقيق بقية الشاشات.
+
+---
+
+## 2026-12-12 — إصلاح 8 انتهاكات تباين على بطاقة الطائرة
+
+- **التغيير:** `app/globals.css`: darkened `--color-blue-87` from #9caab6 to #42586b (toolbar span) + scoped `.aircard` overrides for `p`, `p .mono`, `small` to `--color-blue-4`. `app/components/AircraftGrid.tsx`: opacity .7 → 1 on icaoType span.
+- **التحقق (axe-core 4.11.4, color-contrast):** 0 violations / 0 nodes على شاشة "الأسطول" (أُعيد التدقيق بعد الإصلاح).
+- **البناء:** `npm run build` ناجح. tsc أخطاؤه مسبقة (write-gate.ts) وغير متأثرة.
+- **الحدود:** تدقيق شاشة "الأسطول" فقط؛ بقية الشاشات لم تُدقَّق. finalClosure يبقى false.
