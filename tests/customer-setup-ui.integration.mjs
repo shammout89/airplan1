@@ -20,7 +20,7 @@ const headers=()=>{globalThis.__headers=new Headers({'oai-authenticated-user-id'
 async function route(body){headers();return api[body?'saveCompany':'readCompany'](new Request('https://test.local/api/company',{method:body?'POST':'GET',headers:{origin:'https://test.local','Content-Type':'application/json'},body:body?JSON.stringify(body):undefined}))}
 globalThis.fetch=async(url,init={})=>{assert.equal(new URL(String(url),'https://test.local').pathname,'/api/company');if(init.method==='POST'){posts++;if(hold)await hold;const body=JSON.parse(init.body),r=await route(body);writes.push({body,status:r.status});return r}if(getFailure)return Response.json({error:'SYNTHETIC network read failure'},{status:503});return route()};
 const oldCreate=URL.createObjectURL,oldRevoke=URL.revokeObjectURL;URL.createObjectURL=value=>{blob=value;return 'blob:synthetic-view-export'};URL.revokeObjectURL=()=>{};win.HTMLAnchorElement.prototype.click=function(){filename=this.download};
-async function settled(){await act(async()=>{await new Promise(resolve=>setTimeout(resolve,20))})}
+async function settled(){await act(async()=>{await new Promise(resolve=>setTimeout(resolve,100))})}
 async function click(el){await act(async()=>user.click(el));await settled()}
 async function change(label,value){await act(async()=>fireEvent.change(getByLabelText(win.document.body,label,{exact:true}),{target:{value}}))}
 const button=name=>getByRole(win.document.body,'button',{name,exact:true});
@@ -29,8 +29,8 @@ try{
  getFailure=true;await act(async()=>root.render(React.createElement(CompanySetup,{onChanged:async()=>{changes++},onNavigate:target=>navigation.push(target)})));await settled();ok(getByRole(win.document.body,'alert').textContent.includes('SYNTHETIC network read failure'));
  getFailure=false;await click(button('إعادة المحاولة'));ok(getByRole(win.document.body,'heading',{name:'خطوات بدء الاستخدام'}));eq(win.document.querySelectorAll('.company-step').length,6);eq(getByLabelText(win.document.body,'اسم الشركة').value,'');ok(win.document.body.textContent.includes('حفظ بيانات الشركة لا يمثل قبولًا تشغيليًا'));
  await click(button('حفظ بيانات الشركة'));eq(posts,0,'Native required validation must prevent an empty company');
- await change('اسم الشركة','SYN Airline UI');await change('اسم القسم','SYN UI Planning');await change('مرجع بيانات الشركة — اختياري','SYN UI SOURCE');
- hold=new Promise(resolve=>{releaseHold=resolve});await act(async()=>user.click(button('حفظ بيانات الشركة')));eq(button('جارٍ الحفظ…').disabled,true);eq(getByLabelText(win.document.body,'اسم الشركة').matches(':disabled'),true);eq(posts,1);
+ await change('اسم الشركة','SYN Airline UI');await change('اسم القسم','SYN UI Planning');await change('مرجع بيانات الشركة — اختياري','SYN UI SOURCE');await change('سبب الحفظ أو التغيير','SYN intended revision');
+ hold=new Promise(resolve=>{releaseHold=resolve});await act(async()=>user.click(button('حفظ بيانات الشركة')));await waitFor(()=>assert.ok(button('جارٍ الحفظ…').disabled));eq(getByLabelText(win.document.body,'اسم الشركة').matches(':disabled'),true);eq(posts,1);
  await act(async()=>{releaseHold();hold=null});await settled();await waitFor(()=>assert.equal(writes.length,1));eq(writes[0].status,200);eq(changes,1);eq(getByLabelText(win.document.body,'اسم الشركة').value,'SYN Airline UI');eq(getByLabelText(win.document.body,'سبب الحفظ أو التغيير').value,'');ok(win.document.body.textContent.includes('حُفظت بيانات الشركة'));
  const stored=await f.db.prepare("SELECT name FROM workspaces WHERE id=?").bind(f.scope).first();eq(stored.name,'SYN Airline UI');eq(win.document.querySelectorAll('tbody tr').length,1);
  // An independent request changes the head. The stale form keeps its unsaved text.
@@ -56,7 +56,7 @@ try{
   if(!handler)throw Error('Unexpected full-page request: '+pathname);if(pathname==='/api/data'&&new URL(request.url).searchParams.get('q')==='SYN UI export 52'&&workspaceHold)await workspaceHold;return handler(request);
  };
  await act(async()=>root.render(React.createElement(Page)));await settled();
- await click(button('الإعدادات'));await settled();await click(button('بيانات الشركة وبدء الاستخدام'));await settled();ok(getByRole(document.body,'heading',{name:'خطوات بدء الاستخدام'}));
+ await click(button('الإعدادات'));await settled();await waitFor(()=>getByRole(document.body,'button',{name:/بيانات الشركة وبدء الاستخدام/}));await click(getByRole(document.body,'button',{name:/بيانات الشركة وبدء الاستخدام/}));await settled();ok(getByRole(document.body,'heading',{name:'خطوات بدء الاستخدام'}));
  await click(button('خطة الصيانة'));await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300))});
  await click(button('تصدير البيانات'));await click(button('تنزيل بيانات العرض الحالي'));let fullPageFile=JSON.parse(await blob.text());eq(fullPageFile.counts.task,50);eq(fullPageFile.context.matchingTasks,53);eq(fullPageFile.context.query,'');
  workspaceHold=new Promise(resolve=>{releaseWorkspace=resolve});await act(async()=>fireEvent.change(getByPlaceholderText(document.body,'بحث باسم المهمة أو المرجع…'),{target:{value:'SYN UI export 52'}}));await act(async()=>{await new Promise(resolve=>setTimeout(resolve,300))});
