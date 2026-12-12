@@ -4050,3 +4050,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** مراجعة commit phase (أ) (99642dc) وتحويل `any` → `unknown` في المواقع التي تُجمَّع بنجاح (aircraft-certificates، etl، field-store، forecast، fleet-compliance، etl-outbox-store، etl-outbox، offline-sync-core)، وتشديد `QueueListener` (unknown) و narrowing رسالة الطابور في OfflineSyncStatus.
 - **الأدلة:** tsc --noEmit = 0، npm run build ناجح، lint errors 3933 → 3915 (-18). commit d2b7c88 pushed.
 - **الحدود:** lint:gate يبقى red (3915/147 vs 3247/193)؛ تحويل الـ `any` المتبقي (3842) يتطلب type guards (phase ب).
+
+## 2026-12-12 — phase (ب) start: lang:any → Lang + safe any conversions
+
+- **ما نُفِّذ:** تحويل `lang: any` → `Lang` في 29 component، وإصلاح bug 잠재ي في AircraftCertificates (EXPIRY_REQUIRED_MESSAGE(lang)). تحويل `(x: any)` → `unknown` في correction-meta/reasons، وtyping attachments array + members query.
+- **الأدلة:** tsc --noEmit = 0، build ناجح، lint 3915 → 3852 (-63). commit 766074a pushed.
+- **الحدود:** lint:gate يبقى red (3852/147 vs 3247/193)؛ 605 errors متبقية. quality.ts (94)، Operations.tsx (118)، reporting-controls.ts (67) والأخرى (page, Planning, etc.) بانتظار phase (ب) continuation.
