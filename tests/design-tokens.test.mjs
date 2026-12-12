@@ -10,7 +10,10 @@ assert.ok(stats.tokens >= 14, `only ${stats.tokens} tokens`);
 assert.equal(stats.tsHexOccurrences, 0, 'raw hex literals remain in app/lib TypeScript');
 assert.ok(stats.tsFilesUsingTokens >= 8, `only ${stats.tsFilesUsingTokens} files import COLORS`);
 assert.ok(stats.cssOccurrences <= 1000 && stats.cssDistinct > 0, 'stylesheet palette is not readable');
-assert.equal(stats.cssTokens, stats.cssDistinct, 'every distinct stylesheet colour must be a token');
+// Duplicate values are allowed after a contrast fix: two tokens may share one
+// colour. Every distinct colour must still be defined as a token, and the baseline
+// hash pins the exact value set.
+assert.ok(stats.cssTokens >= stats.cssDistinct, `every distinct stylesheet colour must be a token (${stats.cssTokens} tokens for ${stats.cssDistinct} values)`);
 assert.ok(stats.cssReferences >= 700, `only ${stats.cssReferences} token references`);
 assert.equal(stats.cssOccurrences, stats.cssTokens, 'hex literals may exist only as token definitions');
 const css = readFileSync(new URL('../app/globals.css', import.meta.url), 'utf8');

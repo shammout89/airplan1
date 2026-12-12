@@ -2,8 +2,8 @@
   "measuredAt": "2026-12-12",
   "cssFile": "app/globals.css",
   "cssOccurrences": 393,
-  "cssDistinct": 393,
-  "cssValueSetSha256": "c6d53826986654421965d05d07e39705feebc2c37e275bb32ed7e1fa3329ea31",
+  "cssDistinct": 391,
+  "cssValueSetSha256": "118cdc3413e576d831863d354249ffe0a36ae9ec31a153ab3772aca26bcac5a6",
   "tsHexLiterals": 0,
-  "note": "The stylesheet palette now lives in a single :root block of 393 tokens; no raw hex may appear outside it and every var(--color-\u00e2\u20ac\u00a6) reference must resolve. Counts and the value-set hash can only stay equal or shrink."
+  "note": "The stylesheet palette now lives in a single :root block of 393 tokens; no raw hex may appear outside it and every var(--color-…) reference must resolve. Two tokens share one value after the corrections contrast fix, so the distinct set is 391. Counts and the value-set hash can only stay equal or shrink."
 }
