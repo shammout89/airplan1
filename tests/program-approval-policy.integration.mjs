@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {mkdir} from 'node:fs/promises';
 import React,{act} from 'react';
-import {JSDOM} from 'jsdom';
 import {fixture} from './controlled-fixture.mjs';
 
 const f=await fixture(),{api,db,scope,planeId,call,row,eq}=f;

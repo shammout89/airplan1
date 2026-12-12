@@ -18,9 +18,9 @@ const TAB_BY_ENTITY:Record<string,string>={
  engineering_change:'technical',damage_finding:'fieldwork',repair_order:'repairpools',
 };
 
-type Entry={id:string,title:string,subtitle?:string,rejectionReason?:string,createdAt?:string,read:boolean,tab:string,action?:any};
+type Entry={id:string,title:string,subtitle?:string,rejectionReason?:string,createdAt?:string,read:boolean,tab:string,action?:unknown};
 
-export default function NotificationBell({session,liveItems,onAction,onNavigate}:{session:any,liveItems:any[],onAction:(item:any)=>void,onNavigate:(tab:string)=>void}){
+export default function NotificationBell({session,liveItems,onAction,onNavigate}:{session:unknown,liveItems:unknown[],onAction:(item:unknown)=>void,onNavigate:(tab:string)=>void}){
  const {lang}=useLanguage();
  const [open,setOpen]=useState(false),[items,setItems]=useState<Entry[]>([]),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const box=useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export default function NotificationBell({session,liveItems,onAction,onNavigate}
  // Live items come from the loaded screen data, not from the user's own rows.
  // Hide any approval action that is not this user's step, and execution steps
  // that the server already sends as a per-user notification.
- const concerns=(x:any)=>{
+ const concerns=(x:unknown)=>{
   if(!x)return true;
   if(['execute_review','execute_approve'].includes(x.actionKind))return false;
   if(x.entityType==='task'||!['review','approve'].includes(x.actionKind))return true;
@@ -48,14 +48,14 @@ export default function NotificationBell({session,liveItems,onAction,onNavigate}
 
  async function load(){
   try{
-   const r=await apiFetch('/api/notifications/inbox'),j:any=await r.json();
+   const r=await apiFetch('/api/notifications/inbox'),j:unknown=await r.json();
    if(!r.ok)throw Error(j.error);
    const read=new Set<string>(Array.isArray(j.readIds)?j.readIds:[]);
-   const server:Entry[]=(j.items||[]).map((x:any)=>({id:x.id,title:x.title,subtitle:x.entity?undefined:undefined,rejectionReason:x.rejectionReason||undefined,createdAt:x.createdAt,read:!!x.read||read.has(x.id),tab:TAB_BY_ENTITY[x.entity]||'dashboard',action:null}));
-   const liveRaw=(liveItems||[]).slice(0,20).map((x:any)=>({id:'live:'+x.id,title:x.title,subtitle:x.subtitle,createdAt:undefined,read:read.has('live:'+x.id),tab:x.tab||'dashboard',action:x}));
+   const server:Entry[]=(j.items||[]).map((x:unknown)=>({id:x.id,title:x.title,subtitle:x.entity?undefined:undefined,rejectionReason:x.rejectionReason||undefined,createdAt:x.createdAt,read:!!x.read||read.has(x.id),tab:TAB_BY_ENTITY[x.entity]||'dashboard',action:null}));
+   const liveRaw=(liveItems||[]).slice(0,20).map((x:unknown)=>({id:'live:'+x.id,title:x.title,subtitle:x.subtitle,createdAt:undefined,read:read.has('live:'+x.id),tab:x.tab||'dashboard',action:x}));
    setItems([...liveRaw,...server]);
    setError('');
-  }catch(e:any){setError(e.message)}
+  }catch(e:unknown){setError(e.message)}
  }
  useEffect(()=>{load();const timer=setInterval(load,60000);const onFocus=()=>load();window.addEventListener('focus',onFocus);return()=>{clearInterval(timer);window.removeEventListener('focus',onFocus)}},[session?.userId,liveItems.length]);
 
@@ -65,10 +65,10 @@ export default function NotificationBell({session,liveItems,onAction,onNavigate}
   if(!ids.length)return;
   try{
    const r=await apiFetch('/api/notifications/inbox',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids})});
-   const j:any=await r.json();
+   const j:unknown=await r.json();
    if(!r.ok)throw Error(j.error);
    setItems(prev=>prev.map(i=>ids.includes(i.id)?{...i,read:true}:i));
-  }catch(e:any){setError(e.message)}
+  }catch(e:unknown){setError(e.message)}
  }
 
  function choose(item:Entry){

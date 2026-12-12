@@ -172,7 +172,7 @@ export async function POST(req: Request) {
   try {
     const token = await authenticateIngest(env.DB, req);
     if (token.scope !== integrationScope) throw new AccessError('رمز الاستقبال لا يخص مساحة عمل الموصلات', 403);
-    const control: any = await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
+    const control: unknown = await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);
     if (Number(req.headers.get('content-length') || 0) > 1048576) throw new AccessError('حجم دفعة OOOI أكبر من الحد', 413);
     const raw = await req.text().catch(() => { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); });
@@ -185,7 +185,7 @@ export async function POST(req: Request) {
       await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
       signed = true;
     }
-    let body: any;
+    let body: unknown;
     try { body = JSON.parse(raw); } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
     // Two documented sources share one journal: the canonical OOOI contract, and the
     // external ACARS envelope (raw ARINC 620/SITA telegrams or provider JSON) adapted
@@ -235,7 +235,7 @@ export async function POST(req: Request) {
         error: merged.error || '',
       };
     }
-    const received: any[] = [];
+    const received: unknown[] = [];
     for (const entry of staged) {
       const hash = await sha256(canonical(entry.message.payload));
       const prior = await eventFor(db, integrationScope, entry.message.externalId, hash);

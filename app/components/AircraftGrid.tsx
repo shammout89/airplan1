@@ -9,7 +9,7 @@ import {COLORS} from '../../lib/design-tokens';
  * AircraftGrid (Recommendation 5.1): extracted from page.tsx.
  * Renders the tab==='aircraft' screen — a searchable grid of aircraft cards.
  */
-export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen}:{aircraft:any[];fields:any[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:any)=>void}){
+export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen}:{aircraft:unknown[];fields:unknown[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:unknown)=>void}){
  const {lang}=useLanguage();
  const filtered=aircraft.filter(a=>JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase()));
  // Airworthiness review status

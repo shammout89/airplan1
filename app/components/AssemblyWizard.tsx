@@ -2,7 +2,7 @@
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
 import {useState,useMemo} from 'react';
-import {X,ChevronLeft,ChevronRight,Check,AlertTriangle,Lock,FileText} from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Check, AlertTriangle } from 'lucide-react';
 import DocumentReferenceField from './DocumentReferenceField';
 import {COLORS} from '../../lib/design-tokens';
 
@@ -17,21 +17,21 @@ import {COLORS} from '../../lib/design-tokens';
  */
 export default function AssemblyWizard({
  data,form,setForm,onSave,onClose,busy,error,modal
-}:{data:any;form:any;setForm:(v:any)=>void;onSave:(e:any)=>void;onClose:()=>void;busy:boolean;error:string;modal:any}){const {lang}=useLanguage();
+}:{data:unknown;form:unknown;setForm:(v:unknown)=>void;onSave:(e:unknown)=>void;onClose:()=>void;busy:boolean;error:string;modal:unknown}){const {lang}=useLanguage();
  const [step,setStep]=useState(1);
  const total=3;
  const isEdit=!!modal?.id;
 
  // Find selected component and parent
- const selectedComponent=data.components.find((c:any)=>c.id===form.componentId);
- const selectedParent=data.components.find((c:any)=>c.id===form.parentId);
+ const selectedComponent=data.components.find((c:unknown)=>c.id===form.componentId);
+ const selectedParent=data.components.find((c:unknown)=>c.id===form.parentId);
 
  // Occupied positions in the selected parent
  const occupiedPositions=useMemo(():Set<string>=>{
   if(!form.parentId)return new Set<string>();
   return new Set<string>(data.components
-   .filter((c:any)=>c.data.assembly?.parentId===form.parentId&&c.id!==form.componentId)
-   .map((c:any)=>String(c.data.assembly.position)));
+   .filter((c:unknown)=>c.data.assembly?.parentId===form.parentId&&c.id!==form.componentId)
+   .map((c:unknown)=>String(c.data.assembly.position)));
  },[form.parentId,form.componentId,data.components]);
 
  // Standard positions (used by international systems for engine modules)
@@ -60,7 +60,7 @@ export default function AssemblyWizard({
  const parentCounters=selectedParent?(()=>{
   if(selectedParent.life)return{hours:selectedParent.life.hours,cycles:selectedParent.life.cycles};
   if(selectedParent.data.installation){
-   const plane=data.aircraft.find((a:any)=>a.id===selectedParent.data.installation.aircraftId);
+   const plane=data.aircraft.find((a:unknown)=>a.id===selectedParent.data.installation.aircraftId);
    return{hours:plane?.data.hours,cycles:plane?.data.cycles};
   }
   return null;
@@ -77,7 +77,7 @@ export default function AssemblyWizard({
  const next=()=>{if(step<total&&((step===1&&step1Valid)||(step===2&&step2Valid)))setStep(step+1)};
  const prev=()=>{if(step>1)setStep(step-1)};
 
- const stepLabels=(lang:any):any=>([t(lang,"pc1e06592","العملية والمكوّن"),t(lang,"p97e4b19c","الهدف والموضع"),t(lang,"p82bdc655","المرجع والتأكيد")]);
+ const stepLabels=(lang:unknown):unknown=>([t(lang,"pc1e06592","العملية والمكوّن"),t(lang,"p97e4b19c","الهدف والموضع"),t(lang,"p82bdc655","المرجع والتأكيد")]);
 
  return <div className="overlay"><section className="modal assembly-wizard" role="dialog" aria-modal="true" aria-label={t(lang,"p8d7e3775","تكوين تجميعة")}>
   <div className="sectionhead"><h2>{isEdit?t(lang,"pb4f76c3a","تعديل"):t(lang,"p4394417c","تكوين")}  {t(lang,"pf9d06b19","تجميعة")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
@@ -106,7 +106,7 @@ export default function AssemblyWizard({
      </select></label>
      <label>{t(lang,"p5f803cc5","المكوّن الفرعي *")}<select required value={form.componentId||''} onChange={e=>setForm({...form,componentId:e.target.value})} disabled={isEdit}>
       <option value="">{t(lang,"pbfb9bd45","اختر…")}</option>
-      {data.components.map((r:any)=><option key={r.id} value={r.id}>{r.code} — {r.data.partNumber}/{r.data.serialNumber}</option>)}
+      {data.components.map((r:unknown)=><option key={r.id} value={r.id}>{r.code} — {r.data.partNumber}/{r.data.serialNumber}</option>)}
      </select></label>
     </div>
 
@@ -121,7 +121,7 @@ export default function AssemblyWizard({
       <span>TSN: {selectedComponent.life.hours} FH / {selectedComponent.life.cycles} FC</span>
       {selectedComponent.life.leftHours!==null&&<span>{t(lang,"pe60fb0b5","متبقي: {a} FH",{a:selectedComponent.life.leftHours})}</span>}
       {selectedComponent.life.leftCycles!==null&&<span>{t(lang,"pa2c0929a","متبقي: {a} FC",{a:selectedComponent.life.leftCycles})}</span>}
-      {selectedComponent.data.assembly&&<small className="hint">{t(lang,"p4f7b36aa","⚠ مركّب حالياً في: {a} / {b}",{a:data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code,b:selectedComponent.data.assembly.position})}</small>}
+      {selectedComponent.data.assembly&&<small className="hint">{t(lang,"p4f7b36aa","⚠ مركّب حالياً في: {a} / {b}",{a:data.components.find((p:unknown)=>p.id===selectedComponent.data.assembly.parentId)?.code,b:selectedComponent.data.assembly.position})}</small>}
       {!selectedComponent.data.assembly&&!selectedComponent.data.installation&&<small className="hint">📍 {selectedComponent.data.location||t(lang,"pe0c5992c","مخزن")}</small>}
      </div>}
      {llpWarning&&<div className="assembly-llp-warning"><AlertTriangle size={14}/> {t(lang,"pfc29d8d3","تحذير: هذا المكوّن منتهي العمر — لا يمكن تركيبه. حدّد حالة «حجر» أو «مستبعد» بدلاً من التركيب.")}</div>}
@@ -136,7 +136,7 @@ export default function AssemblyWizard({
      <div className="formgrid">
       <label>{t(lang,"pefd9c9d0","التجميعة الأم *")}<select required value={form.parentId||''} onChange={e=>setForm({...form,parentId:e.target.value,position:''})}>
        <option value="">{t(lang,"pbfb9bd45","اختر…")}</option>
-       {data.components.filter((r:any)=>r.id!==form.componentId).map((r:any)=><option key={r.id} value={r.id}>{r.code} — {r.data.partNumber}/{r.data.serialNumber}</option>)}
+       {data.components.filter((r:unknown)=>r.id!==form.componentId).map((r:unknown)=><option key={r.id} value={r.id}>{r.code} — {r.data.partNumber}/{r.data.serialNumber}</option>)}
       </select></label>
       <label>{t(lang,"p1ff7da42","الموضع *")}<select required value={form.position||''} onChange={e=>setForm({...form,position:e.target.value})}>
        <option value="">{t(lang,"pf9384c46","اختر موضعاً متاحاً…")}</option>
@@ -153,7 +153,7 @@ export default function AssemblyWizard({
      {selectedParent&&parentCounters&&<div className="assembly-parent-counters">
       <strong>{t(lang,"p260b8b18","عدّادات التجميعة الأم:")}</strong>
       <span>FH {parentCounters.hours} / FC {parentCounters.cycles}</span>
-      {selectedParent.data.installation&&<small>{t(lang,"p3297c67b","على الطائرة: {a}",{a:data.aircraft.find((a:any)=>a.id===selectedParent.data.installation.aircraftId)?.data.name||'—'})}</small>}
+      {selectedParent.data.installation&&<small>{t(lang,"p3297c67b","على الطائرة: {a}",{a:data.aircraft.find((a:unknown)=>a.id===selectedParent.data.installation.aircraftId)?.data.name||'—'})}</small>}
      </div>}
 
      {/* Custom position input */}
@@ -180,7 +180,7 @@ export default function AssemblyWizard({
      {selectedComponent?.data.assembly&&<div className="assembly-current-info">
       <strong>{t(lang,"p806021dd","الموضع الحالي:")}</strong>
       <span>{selectedComponent.data.assembly.position}</span>
-      <small>{t(lang,"pfae6cd86","في: {a}",{a:data.components.find((p:any)=>p.id===selectedComponent.data.assembly.parentId)?.code})}</small>
+      <small>{t(lang,"pfae6cd86","في: {a}",{a:data.components.find((p:unknown)=>p.id===selectedComponent.data.assembly.parentId)?.code})}</small>
      </div>}
     </>}
 
@@ -203,7 +203,7 @@ export default function AssemblyWizard({
 
     {/* Evidence */}
     <label>{t(lang,"p40f03abb","شهادات وسجلات منشورة")}<select multiple value={form.evidenceVersionIds||[]} onChange={e=>setForm({...form,evidenceVersionIds:Array.from(e.target.selectedOptions).map(o=>o.value)})}>
-     {data.evidence.map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}
+     {data.evidence.map((v:unknown)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}
     </select></label>
 
     {/* LLP final warning */}

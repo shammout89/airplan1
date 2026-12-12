@@ -60,14 +60,14 @@ export async function prepareAircraftRecord({a,raw,all,prior,body,data}:{
  a:AccessContext;raw:D1Database;all:RecordRow[];prior:RecordRow|null;body:WriteBody;data:WriteData;
 }):Promise<AircraftPreparation>{
  const old=parsed(prior);
- const en=(body as any)?.lang==='en';
+ const en=(body as unknown)?.lang==='en';
  if(prior)requireAircraftInScope(a,{id:prior.id,...old});
  if(prior&&data._revision!==old?._revision)throw new AccessError(en?'The aircraft card changed; refresh the page':'تغيرت بطاقة الطائرة؛ حدّث الصفحة',409);
  const aircraftReason=String(data.profileChangeReason||'').trim();
  if(aircraftReason.length>500||/[\x00-\x1f]/.test(aircraftReason))throw Error(en?'Invalid edit reason':'سبب التعديل غير صالح');
  const resolved=await resolveAircraftReferences(data,old,await aircraftReferences(raw,a.scope),body.action==='activateAircraft');
  const catalogProofs=(resolved.proofs||[]) as {id:string;etag:string}[];
- const normalized=normalizeAircraft(resolved.data,old,{activate:body.action==='activateAircraft',userId:a.userId,email:a.email,reason:aircraftReason,lang:(body as any).lang==='en'?'en':'ar',catalog:resolved.catalog});
+ const normalized=normalizeAircraft(resolved.data,old,{activate:body.action==='activateAircraft',userId:a.userId,email:a.email,reason:aircraftReason,lang:(body as unknown).lang==='en'?'en':'ar',catalog:resolved.catalog});
  requireAircraftInScope(a,{id:body.id||'__new__',model:normalized.model,type:normalized.type});
  for(const key of Object.keys(data))delete data[key];
  Object.assign(data,normalized);

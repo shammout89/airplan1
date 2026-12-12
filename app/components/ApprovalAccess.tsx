@@ -13,7 +13,7 @@ export function ApprovalAccessProvider({children}:{children:React.ReactNode}){
  const [managed,setManaged]=useState<Set<string>>(new Set());
  useEffect(()=>{
   let alive=true;
-  const load=()=>{apiFetch('/api/approvals/mine').then(r=>r.ok?r.json():null).then((j:any)=>{if(!alive)return;if(Array.isArray(j?.keys))setSteps(new Map(j.keys.map((k:any)=>[String(k.targetId),String(k.action)])));if(Array.isArray(j?.managed))setManaged(new Set(j.managed.map(String)))}).catch(()=>{})};
+  const load=()=>{apiFetch('/api/approvals/mine').then(r=>r.ok?r.json():null).then((j:unknown)=>{if(!alive)return;if(Array.isArray(j?.keys))setSteps(new Map(j.keys.map((k:unknown)=>[String(k.targetId),String(k.action)])));if(Array.isArray(j?.managed))setManaged(new Set(j.managed.map(String)))}).catch(()=>{})};
   load();
   window.addEventListener('approval-access-refresh',load);
   return()=>{alive=false;window.removeEventListener('approval-access-refresh',load)};

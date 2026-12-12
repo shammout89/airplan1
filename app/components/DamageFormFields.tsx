@@ -24,7 +24,7 @@ export function newDamageDraft(aircraftId = '') {
   };
 }
 
-export function draftFromFinding(row: any) {
+export function draftFromFinding(row: unknown) {
   const d = row.data;
   return {
     ...structuredClone(d),
@@ -37,7 +37,7 @@ export function draftFromFinding(row: any) {
 }
 
 // Draft → wire payload. Throws a readable error instead of sending an invalid date.
-export function damagePayloadFromDraft(draft: any) {const lang=currentLang();
+export function damagePayloadFromDraft(draft: unknown) {const lang=currentLang();
   if (!draft.discoveredAt || !Number.isFinite(Date.parse(fromUtcInput(draft.discoveredAt)))) throw Error(t(lang,"p6c7aff56","تحقق من وقت اكتشاف الضرر (UTC)"));
   return {
     zoneCode: String(draft.zoneCode || '').toUpperCase(),
@@ -53,9 +53,9 @@ export function damagePayloadFromDraft(draft: any) {const lang=currentLang();
   };
 }
 
-export default function DamageFormFields({value, onChange}: {value: any; onChange: (next: any) => void}) {
+export default function DamageFormFields({value, onChange}: {value: unknown; onChange: (next: unknown) => void}) {
   const {lang}=useLanguage();
-  const set = (patch: any) => onChange({...value, ...patch});
+  const set = (patch: unknown) => onChange({...value, ...patch});
   const setDim = (key: string, next: string) => onChange({...value, dimensions: {...value.dimensions, [key]: next}});
   const setSrm = (key: string, next: string) => onChange({...value, srm: {...value.srm, [key]: next}});
   return <>

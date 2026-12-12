@@ -1,6 +1,6 @@
 import {prepareTaskApproval,taskPolicyHeadGuard,taskEventWrites,taskActorGuard} from '../../../lib/task-approval-store';
 import {programDefinition} from '../../../lib/program-store';
-import { initializeSchedule, nextOccurrence, controlledExecution } from '../../../lib/scheduling';
+import { initializeSchedule, nextOccurrence } from '../../../lib/scheduling';
 import {taskLimits} from '../../../lib/task-validation';
 import {executionRecord} from '../../../lib/execution-record';
 import { pinScheduleEvidence } from '../../../lib/schedule-evidence';
@@ -10,33 +10,33 @@ import { acquireWrite, releaseWrite } from '../../../lib/write-gate';
 import { env } from 'cloudflare:workers';
 import { access, checkOrigin, failure, requirePermission, requireAircraftInScope, requireAircraftIdInScope, scopedAircraftSet } from '../../../lib/access';
 import { AccessError, workflowTransition } from '../../../lib/permissions';
-import { calculateLimits, serviceBaseline, normalizeAccomplishment } from '../../../lib/recurrence';
+import { serviceBaseline } from '../../../lib/recurrence';
 import { applies, programToday } from '../../../lib/program';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic = 'force-dynamic';
 export async function GET(req?: Request) {
     try {
         const a = await access(), db = env.DB!, url = new URL(req?.url || 'https://local/api/execution'), taskId = url.searchParams.get('taskId');
-        let chain: any = null, taskIds: string[] = [];
+        let chain: unknown = null, taskIds: string[] = [];
         if (taskId) {
-            const selected: any = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(taskId, a.scope).first();
+            const selected: unknown = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(taskId, a.scope).first();
             if (!selected)
                 throw new AccessError('المهمة غير موجودة', 404);
             const task = JSON.parse(selected.data);
             await requireAircraftIdInScope(a, task.aircraftId);
-            const root = task.schedule?.rootTaskId || selected.id, offset = Math.max(0, Math.min(1000000, Math.floor(Number(url.searchParams.get('offset')) || 0))), where = "owner=? AND kind='task' AND (id=? OR json_extract(data,'$.schedule.rootTaskId')=?)", args = [a.scope, root, root], count: any = await db.prepare('SELECT COUNT(*) total FROM records WHERE ' + where).bind(...args).first(), rows = await db.prepare("SELECT * FROM records WHERE " + where + " ORDER BY CAST(json_extract(data,'$.schedule.sequence') AS INTEGER) DESC,id LIMIT 50 OFFSET ?").bind(...args, offset).all();
-            chain = { records: rows.results.map((r: any) => ({ ...r, data: JSON.parse(r.data) })), total: Number(count.total), limit: 50, offset };
-            taskIds = chain.records.map((r: any) => r.id);
+            const root = task.schedule?.rootTaskId || selected.id, offset = Math.max(0, Math.min(1000000, Math.floor(Number(url.searchParams.get('offset')) || 0))), where = "owner=? AND kind='task' AND (id=? OR json_extract(data,'$.schedule.rootTaskId')=?)", args = [a.scope, root, root], count: unknown = await db.prepare('SELECT COUNT(*) total FROM records WHERE ' + where).bind(...args).first(), rows = await db.prepare("SELECT * FROM records WHERE " + where + " ORDER BY CAST(json_extract(data,'$.schedule.sequence') AS INTEGER) DESC,id LIMIT 50 OFFSET ?").bind(...args, offset).all();
+            chain = { records: rows.results.map((r: unknown) => ({ ...r, data: JSON.parse(r.data) })), total: Number(count.total), limit: 50, offset };
+            taskIds = chain.records.map((r: unknown) => r.id);
         }
         const allowedPlanes = !taskId ? await scopedAircraftSet(a) : null;
         let scopedTaskIds: Set<string> | null = null;
         if (allowedPlanes) {
             const taskRows = await db.prepare("SELECT id, json_extract(data,'$.aircraftId') aircraftId FROM records WHERE owner=? AND kind='task'").bind(a.scope).all();
-            scopedTaskIds = new Set((taskRows.results || []).filter((t: any) => allowedPlanes.has(t.aircraftId)).map((t: any) => t.id));
+            scopedTaskIds = new Set((taskRows.results || []).filter((t: unknown) => allowedPlanes.has(t.aircraftId)).map((t: unknown) => t.id));
         }
         const filter = taskId ? ' AND task_id IN (' + (taskIds.length ? taskIds.map(() => '?').join(',') : 'NULL') + ')' : '', result = await db.prepare('SELECT * FROM accomplishments WHERE workspace_id=?' + filter + ' ORDER BY updated DESC').bind(a.scope, ...taskIds).all(), overrides = await db.prepare("SELECT * FROM effective_values WHERE workspace_id=? AND kind='completion'").bind(a.scope).all();
-        const filteredAccomplishments = scopedTaskIds ? result.results.filter((r: any) => scopedTaskIds!.has(r.task_id)) : result.results;
-        return Response.json({ chain, accomplishments: filteredAccomplishments.map((r: any) => { const original = JSON.parse(r.data), o: any = overrides.results.find((v: any) => v.target_id === r.id); return { ...r, originalData: original, data: o ? { ...original, ...JSON.parse(o.data) } : original, correctionId: o?.version || null }; }) });
+        const filteredAccomplishments = scopedTaskIds ? result.results.filter((r: unknown) => scopedTaskIds!.has(r.task_id)) : result.results;
+        return Response.json({ chain, accomplishments: filteredAccomplishments.map((r: unknown) => { const original = JSON.parse(r.data), o: unknown = overrides.results.find((v: unknown) => v.target_id === r.id); return { ...r, originalData: original, data: o ? { ...original, ...JSON.parse(o.data) } : original, correctionId: o?.version || null }; }) });
     }
     catch (e) {
         return failure(e);
@@ -48,25 +48,25 @@ export async function POST(req: Request) {
         checkOrigin(req);
         const a = await access(), db = env.DB!;
         lease = await acquireWrite(a, req);
-        const body: any = await readWriteBody(req);
+        const body: unknown = await readWriteBody(req);
         const pendingPolicy = await routePolicy(env.DB!, a, 'execution', body);
         if (JSON.stringify(body).length > 16000)
             throw Error('حجم بيانات التنفيذ كبير');
-        const task: any = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.taskId, a.scope).first();
+        const task: unknown = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.taskId, a.scope).first();
         if (!task)
             throw new AccessError('المهمة غير موجودة', 404);
         const t = JSON.parse(task.data);Object.defineProperty(t,'_taskId',{value:task.id});
         taskLimits(t);if(t.continuationUntil&&t.continuationUntil<new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Amman'}))throw Error('انتهت مهلة الاستمرار بالإصدار السابق؛ اعتمد خطة انتقال محدثة');
         if (['closed','withdrawn'].includes(t.status))
             throw new AccessError('تم إغلاق هذه المرة بالفعل', 409);
-        const plane: any = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='aircraft'").bind(t.aircraftId, a.scope).first();
+        const plane: unknown = await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='aircraft'").bind(t.aircraftId, a.scope).first();
         if (!plane)
             throw Error('الطائرة غير موجودة');
         const aircraft = JSON.parse(plane.data);
         requireAircraftInScope(a, { id: plane.id, ...aircraft });
         if (body.action !== 'return')
             requireAircraftReady(aircraft);
-        const program: any = t.programRevisionId ? await db.prepare('SELECT * FROM program_revisions WHERE id=? AND workspace_id=?').bind(t.programRevisionId, a.scope).first() : null;
+        const program: unknown = t.programRevisionId ? await db.prepare('SELECT * FROM program_revisions WHERE id=? AND workspace_id=?').bind(t.programRevisionId, a.scope).first() : null;
         if ((t.schedule||t.programRevisionId) && (!program || !['approved', 'superseded'].includes(program.state)))
             throw Error('يلزم برنامج معتمد لهذه المهمة');
         const p = program?JSON.parse(program.data):null, definition = program?await programDefinition(db,a.scope,program,t.programTaskCode):null;
@@ -81,7 +81,7 @@ export async function POST(req: Request) {
         const touchedPlane = JSON.stringify({ ...aircraft, _revision: token });
         const touch = (id: string, table = 'accomplishments', proof = token) => db.prepare(`UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND EXISTS(SELECT 1 FROM ${table} WHERE id=? AND ${table === 'records' ? 'data' : 'etag'}=?)`).bind(touchedPlane, now, plane.id, a.scope, id, proof);
         const audit = (action: string, table: string, id: string) => db.prepare(`INSERT INTO audit (id,owner,action,created) SELECT ?,?,?,? WHERE EXISTS (SELECT 1 FROM ${table} WHERE id=? AND ${table === 'records' ? 'owner' : 'workspace_id'}=? AND ${table === 'records' ? 'data' : 'etag'}=?)`).bind(crypto.randomUUID(), a.scope, `${a.email} — ${action}: ${t.name}`, now, id, a.scope, table === 'records' ? JSON.stringify(nextData) : token);
-        let nextData: any;
+        let nextData: unknown;
         if (body.action === 'initialize') {
             requirePermission(a, 'edit_task');
             if(!program||!definition)throw Error('اربط المهمة ببرنامج معتمد لتهيئة التكرار');
@@ -102,7 +102,7 @@ export async function POST(req: Request) {
         }
         if (t.programRevisionId&&(!t.schedule || t.schedule.mode !== 'automatic'))
             throw Error('هيئ الاستحقاق الآلي أولًا');
-        const existing: any = await db.prepare('SELECT * FROM accomplishments WHERE workspace_id=? AND task_id=?').bind(a.scope, task.id).first();
+        const existing: unknown = await db.prepare('SELECT * FROM accomplishments WHERE workspace_id=? AND task_id=?').bind(a.scope, task.id).first();
         if (body.action === 'save') {
             requirePermission(a, 'record_execution');
             if (existing && existing.state !== 'draft')
@@ -143,8 +143,8 @@ export async function POST(req: Request) {
             reviewed = next.reviewedBy ?? reviewed;
             approved = next.approvedBy ?? approved;
         }
-        const resultData: any = { ...completion };
-        let nextId: string | null = null, nextTask: any = null;
+        const resultData: unknown = { ...completion };
+        let nextId: string | null = null, nextTask: unknown = null;
         if (state === 'approved') {
             if (program?.state === 'superseded') {
                 const ref = String(body.continuationReference || t.programTransitionReference || '').trim();

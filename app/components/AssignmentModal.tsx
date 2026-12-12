@@ -5,7 +5,6 @@ import { UserCheck, X } from 'lucide-react';
 import { apiFetch } from '../client-fetch';
 import { useLanguage } from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
-import { roleLabels } from '../../lib/permissions';
 import { roleLabel } from '../../lib/i18n';
 import { ActiveMemberRef } from '../../lib/assignment';
 import { InboxAssignmentRecord } from '../../lib/action-inbox';

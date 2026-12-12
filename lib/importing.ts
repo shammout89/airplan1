@@ -18,7 +18,7 @@ import { normalizeDirective } from './fleet-compliance';
 export const importKinds = ['aircraft', 'task', 'stock', 'component', 'directive'] as const;
 export type ImportKind = (typeof importKinds)[number];
 
-export type ImportChange = { field: string; from: any; to: any };
+export type ImportChange = { field: string; from: unknown; to: unknown };
 
 export type ImportRow = {
   row: number;
@@ -27,7 +27,7 @@ export type ImportRow = {
   op: 'create' | 'update' | 'skip';
   changes: ImportChange[];
   reason?: string;
-  data: any;
+  data: unknown;
 };
 
 export type ImportReport = {
@@ -38,7 +38,7 @@ export type ImportReport = {
   summary: { create: number; update: number; skip: number };
 };
 
-export type ImportExtra = { planning?: any[]; directives?: any[] };
+export type ImportExtra = { planning?: unknown[]; directives?: unknown[] };
 
 /** Descriptive aircraft fields an import may refresh; identity, evidence and
  * counters are deliberately excluded — counters need a documented source. */
@@ -59,16 +59,16 @@ const aircraftEditable = [
   'notes',
 ];
 
-function same(a: any, b: any) {
+function same(a: unknown, b: unknown) {
   return String(a ?? '').trim() === String(b ?? '').trim();
 }
 
 export function prepareImport(
   kind: string,
-  rows: any[],
-  existing: any[],
-  stock: any[],
-  catalogRows?: any[],
+  rows: unknown[],
+  existing: unknown[],
+  stock: unknown[],
+  catalogRows?: unknown[],
   extra: ImportExtra = {},
 ): ImportReport {
   if (!importKinds.includes(kind as ImportKind) || !Array.isArray(rows) || !rows.length || rows.length > 100) {
@@ -82,7 +82,7 @@ export function prepareImport(
   const prepared: ImportRow[] = [];
   const errors: { row: number; error: string }[] = [];
 
-  const number = (value: any, label: string, integer = false) => {
+  const number = (value: unknown, label: string, integer = false) => {
     if (
       value === undefined ||
       value === null ||
@@ -101,7 +101,7 @@ export function prepareImport(
     const line = index + 2;
     try {
       if (!raw || JSON.stringify(raw).length > 20000) throw Error('صف غير صالح');
-      let data: any;
+      let data: unknown;
       let code = '';
       let targetId = '';
       let op: ImportRow['op'] = 'create';
@@ -130,7 +130,7 @@ export function prepareImport(
           }
           for (const field of aircraftEditable) {
             if (!(field in resolved.data) && !(field in raw)) continue;
-            const next = (data as any)[field];
+            const next = (data as unknown)[field];
             const prev = match.data[field];
             if (!same(prev, next)) changes.push({ field, from: prev ?? '', to: next ?? '' });
           }
@@ -220,7 +220,7 @@ export function prepareImport(
       if (kind === 'aircraft' || kind === 'task') data = applyCustom(fields, kind, data, undefined, true, kind === 'aircraft').data;
 
       prepared.push({ row: line, id: targetId || crypto.randomUUID(), code, op, changes, reason, data });
-    } catch (e: any) {
+    } catch (e: unknown) {
       errors.push({ row: line, error: e.message });
     }
   });

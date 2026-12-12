@@ -10,28 +10,28 @@ import RoleMatrix from './RoleMatrix';
 
 const emptyForm=()=>({id:'',accountId:'',pendingId:'',name:'',email:'',role:'viewer',state:'active',password:'',confirm:'',invitation:false});
 export default function LocalUsers({permissions,isOwner,onChanged}:{permissions:string[],isOwner:boolean,onChanged:()=>void}){const {lang}=useLanguage();
- const [users,setUsers]=useState<any[]>([]),[owner,setOwner]=useState(''),[form,setForm]=useState(emptyForm),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[activation,setActivation]=useState(''),[reset,setReset]=useState<any>(null);
+ const [users,setUsers]=useState<any[]>([]),[owner,setOwner]=useState(''),[form,setForm]=useState(emptyForm),[loading,setLoading]=useState(true),[busy,setBusy]=useState(false),[error,setError]=useState(''),[message,setMessage]=useState(''),[activation,setActivation]=useState(''),[reset,setReset]=useState<unknown>(null);
  const pending=useRef(false),panel=useRef<HTMLElement>(null),editing=!!form.accountId;
- async function load(){const response=await apiFetch('/api/team'),data:any=await response.json();if(!response.ok)throw Error(data.error);setUsers(data.members);setOwner(data.ownerUserId)}
- async function reload(){setLoading(true);setError('');try{await load()}catch(e:any){setError(e.message)}finally{setLoading(false)}}
+ async function load(){const response=await apiFetch('/api/team'),data:unknown=await response.json();if(!response.ok)throw Error(data.error);setUsers(data.members);setOwner(data.ownerUserId)}
+ async function reload(){setLoading(true);setError('');try{await load()}catch(e:unknown){setError(e.message)}finally{setLoading(false)}}
  useEffect(()=>{reload()},[]);
- function begin(user:any){setError('');setMessage('');setActivation('');setReset(null);setForm({...emptyForm(),id:user.id||'',accountId:user.accountId||'',pendingId:user.accountId?'':user.id,name:user.name===user.email?'':user.name,email:user.email,role:user.role,state:user.state});panel.current?.scrollIntoView?.({block:'start',behavior:'smooth'})}
- async function submit(e:any){const lang=currentLang();
+ function begin(user:unknown){setError('');setMessage('');setActivation('');setReset(null);setForm({...emptyForm(),id:user.id||'',accountId:user.accountId||'',pendingId:user.accountId?'':user.id,name:user.name===user.email?'':user.name,email:user.email,role:user.role,state:user.state});panel.current?.scrollIntoView?.({block:'start',behavior:'smooth'})}
+ async function submit(e:unknown){const lang=currentLang();
   e.preventDefault();if(pending.current)return;
   setError('');setMessage('');setActivation('');
   if(!editing&&!form.invitation&&form.password!==form.confirm){setError(t(lang,"p3c26da10","كلمتا المرور غير متطابقتين"));return}
   pending.current=true;setBusy(true);
   try{
    const body=editing?{action:'update',id:form.id||undefined,accountId:form.accountId,role:form.role,state:form.state}:{action:form.invitation?'invite':'create',name:form.name,email:form.email,role:form.role,state:form.state,...(!form.invitation?{password:form.password,confirm:form.confirm}:{})};
-   const response=await apiFetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),data:any=await response.json();if(!response.ok)throw Error(data.error);
+   const response=await apiFetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),data:unknown=await response.json();if(!response.ok)throw Error(data.error);
    setForm(emptyForm());setMessage(data.message);setActivation(data.activationURL||'');
    try{await load()}catch{setError(t(lang,"p349a4ae3","تم الحفظ، لكن تعذر تحديث القائمة. اضغط تحديث المستخدمين."))}
    onChanged();
-  }catch(e:any){setError(e.message);setForm(old=>({...old,password:'',confirm:''}))}finally{pending.current=false;setBusy(false)}
+  }catch(e:unknown){setError(e.message);setForm(old=>({...old,password:'',confirm:''}))}finally{pending.current=false;setBusy(false)}
  }
  async function resetPassword(){const lang=currentLang();
   if(!reset||pending.current)return;pending.current=true;setBusy(true);setError('');setMessage('');setActivation('');
-  try{const response=await apiFetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset',accountId:reset.accountId})}),data:any=await response.json();if(!response.ok)throw Error(data.error);setReset(null);setMessage(data.message);setActivation(data.activationURL);try{await load()}catch{setError(t(lang,"pe98c3632","تم إصدار الرابط، لكن تعذر تحديث القائمة. اضغط تحديث المستخدمين."))}onChanged()}catch(e:any){setError(e.message)}finally{pending.current=false;setBusy(false)}
+  try{const response=await apiFetch('/api/team',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'reset',accountId:reset.accountId})}),data:unknown=await response.json();if(!response.ok)throw Error(data.error);setReset(null);setMessage(data.message);setActivation(data.activationURL);try{await load()}catch{setError(t(lang,"pe98c3632","تم إصدار الرابط، لكن تعذر تحديث القائمة. اضغط تحديث المستخدمين."))}onChanged()}catch(e:unknown){setError(e.message)}finally{pending.current=false;setBusy(false)}
  }
  return <div className="users-management">
   <div className="configintro"><div><h2>{t(lang,"p097e05fd","المستخدمون والصلاحيات")}</h2><p>{t(lang,"p61f5add6","أنشئ حساب المستخدم وحدّد دوره وحالته، ثم أدر صلاحياته من هذه الصفحة.")}</p></div><button type="button" className="secondary" disabled={busy||loading} onClick={reload}>{t(lang,"p827e4b0b","تحديث المستخدمين")}</button></div>

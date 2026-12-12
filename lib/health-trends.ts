@@ -11,7 +11,7 @@ const round=(n:number,digits=2)=>Math.round(n*10**digits)/10**digits;
 const clamp=(n:number,min:number,max:number)=>Math.min(max,Math.max(min,n));
 const median=(values:number[])=>{const s=[...values].sort((a,b)=>a-b);if(!s.length)return null;const mid=Math.floor(s.length/2);return s.length%2?s[mid]:round((s[mid-1]+s[mid])/2)};
 function bandFor(score:number){return healthBands.find(b=>score>=b.min)||healthBands[0]}
-export function normalizeHealthOptions(raw:any){
+export function normalizeHealthOptions(raw:unknown){
   const months=raw?.months===undefined||raw?.months===''?12:Number(raw.months);
   if(!Number.isInteger(months)||months<6||months>24)throw Error('نافذة تحليل الصحة من 6 إلى 24 شهرًا');
   const threshold=raw?.threshold===undefined||raw?.threshold===''?60:Number(raw.threshold);
@@ -32,31 +32,31 @@ export function healthFlightWindow(rawOptions:{months?:unknown}={},today=program
   const options=normalizeHealthOptions(rawOptions);
   return addMonths(today,-(options.months-1)).slice(0,7)+'-01T00:00:00.000Z';
 }
-export function healthTrends(c:any,rawOptions:any={},today=programToday()){
+export function healthTrends(c:unknown,rawOptions:unknown={},today=programToday()){
   const options=normalizeHealthOptions(rawOptions),start=healthFlightWindow(rawOptions,today),from=start.slice(0,10),end=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString();
   const keys=Array.from({length:options.months},(_,i)=>addMonths(from,i).slice(0,7));
-  const records:any[]=c.records||[],items:any[]=c.items||[],planning:any[]=c.planning||[],allFlights:any[]=c.flights||[];
-  const planes=records.filter((r:any)=>r.kind==='aircraft'&&(!options.aircraftId||r.id===options.aircraftId));
+  const records:unknown[]=c.records||[],items:unknown[]=c.items||[],planning:unknown[]=c.planning||[],allFlights:unknown[]=c.flights||[];
+  const planes=records.filter((r:unknown)=>r.kind==='aircraft'&&(!options.aircraftId||r.id===options.aircraftId));
   if(options.aircraftId&&!planes.length)throw Error('الطائرة غير موجودة');
-  const defects=items.filter((r:any)=>r.kind==='defect'&&r.state!=='void'&&typeof r.data?.discoveredAt==='string'&&r.data.discoveredAt>=start&&r.data.discoveredAt<end);
-  const removals=planning.filter((r:any)=>r.kind==='movement'&&r.state==='approved'&&r.data?.action==='remove');
+  const defects=items.filter((r:unknown)=>r.kind==='defect'&&r.state!=='void'&&typeof r.data?.discoveredAt==='string'&&r.data.discoveredAt>=start&&r.data.discoveredAt<end);
+  const removals=planning.filter((r:unknown)=>r.kind==='movement'&&r.state==='approved'&&r.data?.action==='remove');
   const dataQuality:string[]=[];
-  const rows=planes.map((plane:any)=>{
-    const id=plane.id,flights=allFlights.filter((f:any)=>f.aircraft_id===id&&typeof f.data?.departure==='string'&&f.data.departure>=start&&f.data.departure<end);
-    const mine=defects.filter((d:any)=>d.data.aircraftId===id);
-    const removed=removals.filter((m:any)=>m.data.aircraftId===id&&String(m.data.at||m.data.date||m.updated||'')>=start&&String(m.data.at||m.data.date||m.updated||'')<end);
-    const series=keys.map(month=>{const f=flights.filter((x:any)=>x.data.departure.startsWith(month)),d=mine.filter((x:any)=>x.data.discoveredAt.startsWith(month)),hours=round(f.reduce((n:number,x:any)=>n+Number(x.data.durationMinutes||0)/60,0),2);return {month,hours,cycles:f.reduce((n:number,x:any)=>n+Number(x.data.cycles||0),0),sectors:f.length,defects:d.length,removals:removed.filter((x:any)=>String(x.data.at||x.data.date||x.updated||'').startsWith(month)).length,rate:hours>0?round(d.length/hours*1000,2):null}});
+  const rows=planes.map((plane:unknown)=>{
+    const id=plane.id,flights=allFlights.filter((f:unknown)=>f.aircraft_id===id&&typeof f.data?.departure==='string'&&f.data.departure>=start&&f.data.departure<end);
+    const mine=defects.filter((d:unknown)=>d.data.aircraftId===id);
+    const removed=removals.filter((m:unknown)=>m.data.aircraftId===id&&String(m.data.at||m.data.date||m.updated||'')>=start&&String(m.data.at||m.data.date||m.updated||'')<end);
+    const series=keys.map(month=>{const f=flights.filter((x:unknown)=>x.data.departure.startsWith(month)),d=mine.filter((x:unknown)=>x.data.discoveredAt.startsWith(month)),hours=round(f.reduce((n:number,x:unknown)=>n+Number(x.data.durationMinutes||0)/60,0),2);return {month,hours,cycles:f.reduce((n:number,x:unknown)=>n+Number(x.data.cycles||0),0),sectors:f.length,defects:d.length,removals:removed.filter((x:unknown)=>String(x.data.at||x.data.date||x.updated||'').startsWith(month)).length,rate:hours>0?round(d.length/hours*1000,2):null}});
     const hours=round(series.reduce((n,s)=>n+s.hours,0),2),cycles=series.reduce((n,s)=>n+s.cycles,0),sectors=series.reduce((n,s)=>n+s.sectors,0);
     const rate=hours>0?round(mine.length/hours*1000,2):null;
     const ratePoints=series.map((s,i)=>({x:i,y:s.rate})).filter((p):p is {x:number,y:number}=>p.y!==null);
     const rateSlope=slopeOf(ratePoints),hoursSlope=slopeOf(series.map((s,i)=>({x:i,y:s.hours})));
-    const openDefects=items.filter((r:any)=>r.kind==='defect'&&r.data?.aircraftId===id&&!['closed','void'].includes(r.state));
-    const tasks=records.filter((r:any)=>r.kind==='task'&&r.data?.aircraftId===id&&!['closed','withdrawn'].includes(r.data?.status));
-    const statuses=tasks.map((t:any)=>due(t.data,plane.data,today).status);
+    const openDefects=items.filter((r:unknown)=>r.kind==='defect'&&r.data?.aircraftId===id&&!['closed','void'].includes(r.state));
+    const tasks=records.filter((r:unknown)=>r.kind==='task'&&r.data?.aircraftId===id&&!['closed','withdrawn'].includes(r.data?.status));
+    const statuses=tasks.map((t:unknown)=>due(t.data,plane.data,today).status);
     const overdue=statuses.filter(s=>s==='overdue').length,soon=statuses.filter(s=>s==='soon').length;
     let exposure:number|null=null,lifeUnavailable=0;
-    for(const unit of planning.filter((r:any)=>r.kind==='component'&&r.state==='approved')){
-      let mounted:string|null=null,life:any=null;
+    for(const unit of planning.filter((r:unknown)=>r.kind==='component'&&r.state==='approved')){
+      let mounted:string|null=null,life:unknown=null;
       try{mounted=componentAircraftId(unit,c.planning);if(mounted!==id)continue;life=resolvedComponentLife(unit,c.planning,c.records)}catch{lifeUnavailable++;continue}
       const percent=componentMaxConsumedPercent({data:unit.data,life});
       if(percent!==null)exposure=Math.max(exposure??0,percent);

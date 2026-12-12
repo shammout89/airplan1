@@ -1,10 +1,10 @@
 import {env} from 'cloudflare:workers';
-import {access,checkOrigin,failure,requirePermission,requireAircraftInScope,requireAircraftIdInScope,scopedAircraftSet} from '../../../lib/access';
+import { access, checkOrigin, failure, requirePermission, requireAircraftIdInScope, scopedAircraftSet } from '../../../lib/access';
 import {AccessError,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeEtlEntry,validateEtlLinks,etlKind,signRts} from '../../../lib/etl';
-import {policyGate,policyWrites} from '../../../lib/approval-policy';
+import { policyGate } from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
 import {emitWebhookEvent} from '../../../lib/webhooks';
 export const dynamic='force-dynamic';
@@ -12,9 +12,9 @@ export const dynamic='force-dynamic';
 export async function GET(req:Request){
   try{
     const a=await access(),c=await domainContext(env.DB!,a.scope);
-    const allowed=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));
-    const items=c.items.filter((r:any)=>r.kind===etlKind).filter((r:any)=>!allowed||allowed.has(r.data?.aircraftId));
-    return Response.json({items,aircraft:c.records.filter((r:any)=>r.kind==='aircraft'&&(!allowed||allowed.has(r.id)))});
+    const allowed=await scopedAircraftSet(a,c.records.filter((r:unknown)=>r.kind==='aircraft'));
+    const items=c.items.filter((r:unknown)=>r.kind===etlKind).filter((r:unknown)=>!allowed||allowed.has(r.data?.aircraftId));
+    return Response.json({items,aircraft:c.records.filter((r:unknown)=>r.kind==='aircraft'&&(!allowed||allowed.has(r.id)))});
   }catch(e){return failure(e)}
 }
 
@@ -24,21 +24,21 @@ export async function POST(req:Request){
     checkOrigin(req);
     const a=await access(),db=env.DB!;
     lease=await acquireWrite(a,req);
-    const b:any=await readWriteBody(req);
+    const b:unknown=await readWriteBody(req);
     if(JSON.stringify(b).length>130000)throw new Error('حجم السجل كبير');
     const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
-    const old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind===etlKind):null;
+    const old=b.id?c.items.find((r:unknown)=>r.id===b.id&&r.kind===etlKind):null;
     if(b.id&&!old)throw new AccessError('السجل غير موجود',404);
     if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);
-    let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
-    const linkDeps=(data:any)=>[...new Set<string>([...(data.defects||[]),...(data.deferrals||[])])].flatMap((id:string)=>{const it=c.items.find((r:any)=>r.id===id);return it?[{table:'extension_items',column:'etag',scopeColumn:'workspace_id',id,proof:it.etag}]:[];});
+    let state=old?.state||'draft',valid:unknown,actors:unknown={modified:old?.modified_by||a.userId},pending:unknown;
+    const linkDeps=(data:unknown)=>[...new Set<string>([...(data.defects||[]),...(data.deferrals||[])])].flatMap((id:string)=>{const it=c.items.find((r:unknown)=>r.id===id);return it?[{table:'extension_items',column:'etag',scopeColumn:'workspace_id',id,proof:it.etag}]:[];});
     if(b.action==='save'){
       requirePermission(a,'manage_technical');
       // Offline drafts replay with the key they were saved under; a lost response must not create
       // a second record for the same entry.
       const idempotencyKey=typeof b.idempotencyKey==='string'?b.idempotencyKey.trim().slice(0,100):'';
       if(idempotencyKey){
-        const prior=c.items.find((r:any)=>r.kind===etlKind&&r.data?.clientRequestId===idempotencyKey);
+        const prior=c.items.find((r:unknown)=>r.kind===etlKind&&r.data?.clientRequestId===idempotencyKey);
         if(prior)return Response.json({id:prior.id,etag:prior.etag,state:prior.state,duplicate:true});
       }
       if(old&&state!=='draft')throw new Error('السجل مقفل؛ استخدم الإجراء المناسب');
@@ -57,7 +57,7 @@ export async function POST(req:Request){
       pending=await policyGate(db,a,etlKind,old,b.action);
       const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,undefined,pending?.policy?.approvers);
       state=next.reviewState;actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
-      const extra:any[]=[];
+      const extra:unknown[]=[];
       if(state==='approved'){
         const statement = (typeof b.rtsStatement==='string' && b.rtsStatement.trim()) ? b.rtsStatement.trim() : (valid.data.rts?.statement || 'Release to service per approved ETL');
         const signer = a.userId;
@@ -68,7 +68,7 @@ export async function POST(req:Request){
           if (bytes.length !== 32) throw new Error('مفتاح الختم يجب أن يكون 32 بايت Base64');
           key = bytes;
         }
-        const base: any = { statement, signer, signedAt: new Date().toISOString() };
+        const base: unknown = { statement, signer, signedAt: new Date().toISOString() };
         if (key) {
           valid.data = await signRts({ ...valid.data, rts: base }, signer, statement, key);
         } else {

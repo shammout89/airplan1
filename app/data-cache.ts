@@ -7,21 +7,21 @@
 
 import {apiFetch} from './client-fetch';
 
-interface CacheEntry{data:any;timestamp:number;ttl:number}
+interface CacheEntry{data:unknown;timestamp:number;ttl:number}
 const cache=new Map<string,CacheEntry>();
-const inflight=new Map<string,Promise<any>>();
+const inflight=new Map<string,Promise<unknown>>();
 
 /** Cached GET: returns parsed JSON. Deduplicates concurrent requests for the same URL.
  *  TTL defaults to 30s; set to 0 to always re-fetch. */
-export async function cachedGet(url:string,ttl=30000):Promise<any>{
+export async function cachedGet(url:string,ttl=30000):Promise<unknown>{
  const key='GET '+url;
  const entry=cache.get(key);
  if(ttl>0&&entry&&Date.now()-entry.timestamp<ttl)return entry.data;
  if(inflight.has(key))return inflight.get(key);
  const p=(async()=>{
   const r=await apiFetch(url);
-  if(!r.ok){const j:any=await r.json().catch(()=>({error:r.statusText}));throw new Error(j.error||'فشل الطلب')}
-  const data:any=await r.json();
+  if(!r.ok){const j:unknown=await r.json().catch(()=>({error:r.statusText}));throw new Error(j.error||'فشل الطلب')}
+  const data:unknown=await r.json();
   cache.set(key,{data,timestamp:Date.now(),ttl});
   inflight.delete(key);
   return data;
@@ -31,9 +31,9 @@ export async function cachedGet(url:string,ttl=30000):Promise<any>{
 }
 
 /** POST/PUT/DELETE: invalidates cache entries matching the path pattern after success. */
-export async function cachedMutate(url:string,init:RequestInit,invalidatePattern?:string):Promise<any>{
+export async function cachedMutate(url:string,init:RequestInit,invalidatePattern?:string):Promise<unknown>{
  const r=await apiFetch(url,init);
- const j:any=await r.json().catch(()=>null);
+ const j:unknown=await r.json().catch(()=>null);
  if(!r.ok)throw new Error(j?.error||'فشل الطلب');
  if(invalidatePattern!==undefined)invalidateCache(invalidatePattern);
  else invalidateCache();

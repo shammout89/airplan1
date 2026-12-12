@@ -137,15 +137,15 @@ export function defaultCorrectionMeta(): CorrectionMeta {
   };
 }
 
-function str(v: any): string { return v == null ? '' : String(v).trim(); }
-function bool(v: any): boolean { return v === true || v === 'true' || v === 1; }
-function numOrNull(v: any): number | null {
+function str(v: unknown): string { return v == null ? '' : String(v).trim(); }
+function bool(v: unknown): boolean { return v === true || v === 'true' || v === 1; }
+function numOrNull(v: unknown): number | null {
   if (v == null || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
+export function normalizeCorrectionMeta(raw: unknown): CorrectionMeta {
   const d = defaultCorrectionMeta();
   if (!raw || typeof raw !== 'object') return d;
   const priority = CORRECTION_PRIORITIES.includes(raw.priority) ? raw.priority : d.priority;
@@ -157,12 +157,12 @@ export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
   const qs = raw.qualitySignOff && typeof raw.qualitySignOff === 'object' ? raw.qualitySignOff : null;
   const related = Array.isArray(raw.relatedReferences)
     ? raw.relatedReferences
-        .filter((r: any) => r && typeof r === 'object')
-        .map((r: any) => ({ type: str(r.type) || 'other', id: str(r.id), label: str(r.label) }))
-        .filter((r: any) => r.id || r.label)
+        .filter((r: unknown) => r && typeof r === 'object')
+        .map((r: unknown) => ({ type: str(r.type) || 'other', id: str(r.id), label: str(r.label) }))
+        .filter((r: unknown) => r.id || r.label)
         .slice(0, 50)
     : [];
-  const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: any) => str(x)).filter(Boolean).slice(0, 50) : [];
+  const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: unknown) => str(x)).filter(Boolean).slice(0, 50) : [];
   return {
     effectiveAsOf: str(raw.effectiveAsOf),
     rootCause: str(raw.rootCause).slice(0, 2000),

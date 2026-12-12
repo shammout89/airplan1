@@ -24,7 +24,7 @@ export async function GET(){try{
  const ceMap=new Map<string,string[]>();
  if(cutover){
   const ceRows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(a.scope).all()).results||[];
-  for(const ce of ceRows as any[]){let dd:any={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
+  for(const ce of ceRows as unknown[]){let dd:unknown={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
  }
  const matrix=directives.map(d=>{
   const aircraftCells=aircraft.map(p=>{
@@ -64,17 +64,17 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!b.directiveId)throw new AccessError('directiveId مطلوب',400);
  const directive=(c.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===b.directiveId);
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
- let aircraft:any=null;
+ let aircraft:unknown=null;
  if(isComponent){
   if(!(c.records as DomainRow[]).some(r=>r.kind==='component'&&r.id===b.componentId))throw new AccessError('المكوّن غير موجود',404);
  } else {
   aircraft=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===b.aircraftId);
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  }
- let data:any;
+ let data:unknown;
  if(isComponent){
   const status=String(b.status||'pending');
-  if(!adComplianceStates.some((s:any)=>s.id===status))throw Error('حالة الامتثال غير صالحة');
+  if(!adComplianceStates.some((s:unknown)=>s.id===status))throw Error('حالة الامتثال غير صالحة');
   data={directiveId:b.directiveId,componentId:b.componentId,status,complianceDate:b.complianceDate||'',complianceReference:b.complianceReference||'',notes:b.notes||'',plannedDate:b.plannedDate||'',dueDate:b.dueDate||'',accomplishedParts:Array.isArray(b.accomplishedParts)?b.accomplishedParts:[],applicability:b.applicability||'pending',applicabilityReason:b.applicabilityReason||'',assessedBy:b.assessedBy||'',assessedAt:b.assessedAt||''};
  } else {
   data=normalizeCompliance(b,old,directive,aircraft);

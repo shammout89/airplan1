@@ -20,7 +20,7 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
 
 const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
 
-export async function policyGate(db:any,a:any,entity:string,row:any,action:string){
+export async function policyGate(db:unknown,a:unknown,entity:string,row:unknown,action:string){
  if(!['submit','review','approve','return'].includes(action)||!row)return;
  const source=typeof row.data==='string'?JSON.parse(row.data):row.data;
  const state=row.state||source.reviewState||'draft';
@@ -28,7 +28,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   requirePermission(a,action);
   const setting=await currentSetting(db,a.scope,'approval',entity);
   const policy=setting?.data||fallbackPolicy;
-  if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
+  if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:unknown)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=entity==='program'&&policy.mode==='two_person'?'two_person':entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person';
   const approvers=Array.isArray(policy.approvers)?policy.approvers:[];
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify:approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null};
@@ -67,19 +67,19 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  }
 }
 
-export async function routePolicy(db:any,a:any,entity:string,body:any){if(!['submit','review','approve','return'].includes(body.action))return;let row:any;
+export async function routePolicy(db:unknown,a:unknown,entity:string,body:unknown){if(!['submit','review','approve','return'].includes(body.action))return;let row:unknown;
  if(entity==='task')row=await db.prepare("SELECT * FROM records WHERE id=? AND owner=? AND kind='task'").bind(body.id,a.scope).first();
  else if(entity==='execution')row=await db.prepare('SELECT * FROM accomplishments WHERE task_id=? AND workspace_id=?').bind(body.taskId,a.scope).first();
- else{const table=({program:'program_revisions',correction:'corrections',planning:'planning_items'} as any)[entity];row=await db.prepare(`SELECT * FROM ${table} WHERE id=? AND workspace_id=?`).bind(body.id,a.scope).first();if(entity==='planning')entity=row?.kind||'package'}
- const _r=await policyGate(db,a,entity,row,body.action);if(_r?.notify&&body.action==='return'){const _reason=String(body.rejectionReason||'').trim();const _code=String(body.rejectionReasonCode||'').trim();(_r.notify as any).rejectionReason=_code?`${_code}: ${_reason}`:_reason;}return _r;
+ else{const table=({program:'program_revisions',correction:'corrections',planning:'planning_items'} as unknown)[entity];row=await db.prepare(`SELECT * FROM ${table} WHERE id=? AND workspace_id=?`).bind(body.id,a.scope).first();if(entity==='planning')entity=row?.kind||'package'}
+ const _r=await policyGate(db,a,entity,row,body.action);if(_r?.notify&&body.action==='return'){const _reason=String(body.rejectionReason||'').trim();const _code=String(body.rejectionReasonCode||'').trim();(_r.notify as unknown).rejectionReason=_code?`${_code}: ${_reason}`:_reason;}return _r;
 }
 
 // One incident per entity+target, one queued job for the next approver per step,
 // and resolution of the incident on the final approval. All statements carry the
 // same record guard so nothing is written when the underlying update did not land.
-export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,notify:any,guard:{sql:string,args:any[]}){
+export function approvalStepWrite(db:unknown,a:unknown,entity:string,targetId:string,notify:unknown,guard:{sql:string,args:unknown[]}){
  if(!notify)return [];
- const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity),statements:any[]=[];
+ const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity),statements:unknown[]=[];
  // Each new step closes the open in-app notifications of the previous step(s) for this record.
  statements.push(db.prepare(`UPDATE extension_items SET state='read',etag=?,updated=? WHERE workspace_id=? AND kind='user_notification' AND state='open' AND json_extract(data,'$.entity')=? AND json_extract(data,'$.targetId')=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,entity,targetId,...guard.args));
  const infoTitle=(act:string)=>act==='review'?'تمت المراجعة: ':act==='approve'?'تم الاعتماد: ':act==='return'?'تم الرفض: ':'تحديث: ';
@@ -93,7 +93,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
      json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
      ?, 'system:approvals', ?, ?
     WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as unknown).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
   }
   return statements;
  }
@@ -123,12 +123,12 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as unknown).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
  }
  return statements;
 }
 
-export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if(!pending?.policy)return [];const entity=pending.entity,table=({task:'records',program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items',document:'extension_items',material:'extension_items',stock_move:'extension_items',technical_revision:'extension_items',applicability:'extension_items',technical_execution:'extension_items',unit_classification:'extension_items',unit_usage:'extension_items',unit_correction:'extension_items',unit_service:'extension_items',deferral_rule:'extension_items',deferral:'extension_items',defect_extension:'extension_items',schedule_variation:'extension_items',assembly:'extension_items',opening_status:'extension_items',rectification:'extension_items',component_compliance:'extension_items',ad_compliance:'extension_items'} as any)[entity]||(controlEntities.includes(entity)?'extension_items':null);if(!table)throw Error('مسار موافقة غير مدعوم');const scope=table==='records'?'owner':'workspace_id',column=table==='records'?'data':'etag',guard={sql:`EXISTS(SELECT 1 FROM ${table} WHERE id=? AND ${scope}=? AND ${column}=?)`,args:[id,a.scope,proof]};const statements:any[]=[];
+export function policyWrites(db:unknown,a:unknown,pending:unknown,id:string,proof:string){if(!pending?.policy)return [];const entity=pending.entity,table=({task:'records',program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items',document:'extension_items',material:'extension_items',stock_move:'extension_items',technical_revision:'extension_items',applicability:'extension_items',technical_execution:'extension_items',unit_classification:'extension_items',unit_usage:'extension_items',unit_correction:'extension_items',unit_service:'extension_items',deferral_rule:'extension_items',deferral:'extension_items',defect_extension:'extension_items',schedule_variation:'extension_items',assembly:'extension_items',opening_status:'extension_items',rectification:'extension_items',component_compliance:'extension_items',ad_compliance:'extension_items'} as unknown)[entity]||(controlEntities.includes(entity)?'extension_items':null);if(!table)throw Error('مسار موافقة غير مدعوم');const scope=table==='records'?'owner':'workspace_id',column=table==='records'?'data':'etag',guard={sql:`EXISTS(SELECT 1 FROM ${table} WHERE id=? AND ${scope}=? AND ${column}=?)`,args:[id,a.scope,proof]};const statements:unknown[]=[];
  const now=new Date().toISOString();
  if(pending.action==='submit')statements.push(db.prepare(`INSERT OR IGNORE INTO approval_bindings(id,workspace_id,entity,target_id,source_etag,data,created) SELECT ?,?,?,?,?,?,? WHERE ${guard.sql}`).bind(crypto.randomUUID(),a.scope,entity,id,proof,JSON.stringify(pending.policy),now,...guard.args));
  statements.push(db.prepare(`UPDATE approval_bindings SET data=json_set(data,'$.signoffs',json_insert(COALESCE(json_extract(data,'$.signoffs'),json('[]')),'$[#]',json_object('userId',?,'action',?,'at',?))) WHERE id=(SELECT id FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1) AND ${guard.sql}`).bind(a.userId,pending.action,now,a.scope,entity,id,...guard.args));
@@ -140,15 +140,15 @@ export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if
 // their role lacks the review or approve permission. Each submitted record keeps
 // its frozen approver list in approval_bindings, so the expected user and the
 // expected action come from that list and the record state. Keys are targetId|action.
-export async function myApprovalSteps(db:any,a:any){
- const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
+export async function myApprovalSteps(db:unknown,a:unknown){
+ const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as unknown[];
  const tables:Record<string,string>={program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items'};
- const mine=bindings.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:Array.isArray(d.approvers)?d.approvers as string[]:[]}}).filter((b:any)=>b.approvers.includes(a.userId));
+ const mine=bindings.filter((b:unknown)=>b.entity!=='task').map((b:unknown)=>{let d:unknown={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:Array.isArray(d.approvers)?d.approvers as string[]:[]}}).filter((b:unknown)=>b.approvers.includes(a.userId));
  const idsByTable:Record<string,string[]>={};
  for(const b of mine){const table=tables[b.entity]||'extension_items';(idsByTable[table]||(idsByTable[table]=[])).push(b.target_id)}
  const stateById:Record<string,{state:string,reviewed_by:string|null}>={};
  for(const [table,ids] of Object.entries(idsByTable)){
-  for(let i=0;i<ids.length;i+=80){const chunk=ids.slice(i,i+80);const found=(await db.prepare(`SELECT id,state,reviewed_by FROM ${table} WHERE workspace_id=? AND id IN (${chunk.map(()=>'?').join(',')})`).bind(a.scope,...chunk).all()).results as any[];for(const r of found)stateById[r.id]={state:r.state,reviewed_by:r.reviewed_by}}
+  for(let i=0;i<ids.length;i+=80){const chunk=ids.slice(i,i+80);const found=(await db.prepare(`SELECT id,state,reviewed_by FROM ${table} WHERE workspace_id=? AND id IN (${chunk.map(()=>'?').join(',')})`).bind(a.scope,...chunk).all()).results as unknown[];for(const r of found)stateById[r.id]={state:r.state,reviewed_by:r.reviewed_by}}
  }
  const keys:{targetId:string,action:'review'|'approve'}[]=[];
  for(const b of mine){
@@ -162,9 +162,9 @@ export async function myApprovalSteps(db:any,a:any){
 
 // Targets whose submitted record carries a named approver list. The bell uses
 // this to hide a role-based action from users who are not the next approver.
-export async function managedApprovalTargets(db:any,a:any){
- const rows=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
- return rows.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return Array.isArray(d.approvers)&&d.approvers.length?String(b.target_id):null}).filter(Boolean) as string[];
+export async function managedApprovalTargets(db:unknown,a:unknown){
+ const rows=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as unknown[];
+ return rows.filter((b:unknown)=>b.entity!=='task').map((b:unknown)=>{let d:unknown={};try{d=JSON.parse(b.data||'{}')}catch{}return Array.isArray(d.approvers)&&d.approvers.length?String(b.target_id):null}).filter(Boolean) as string[];
 }
 
-export async function programApprovalMode(db:any,scope:string,targetId:string):Promise<'two_person'|'three_person'>{const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(scope,'program',targetId).first();const policy=binding?JSON.parse(binding.data):null;return policy?.mode==='two_person'?'two_person':'three_person';}
+export async function programApprovalMode(db:unknown,scope:string,targetId:string):Promise<'two_person'|'three_person'>{const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(scope,'program',targetId).first();const policy=binding?JSON.parse(binding.data):null;return policy?.mode==='two_person'?'two_person':'three_person';}

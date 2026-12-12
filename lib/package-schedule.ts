@@ -4,7 +4,7 @@ import {validDate} from './program';
 export type TaskSlot={taskId:string,start:string,end:string,manHours:number,dependencies:string[],resourceIds:string[]};
 const instant=(v:unknown)=>typeof v==='string'&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString()===v;
 
-export function packageSchedule(raw:any,tasks:any[],allocations:any[],resources:any[]){
+export function packageSchedule(raw:unknown,tasks:unknown[],allocations:unknown[],resources:unknown[]){
  const ids=new Set<string>(tasks.map(t=>t.id));
  const source=raw.taskPlan??tasks.map(t=>({taskId:t.id,start:raw.start,end:raw.end,manHours:Number(raw.plannedManHours)/tasks.length,dependencies:[],resourceIds:[]}));
  if(!Array.isArray(source)||source.length!==tasks.length||new Set(source.map(s=>s.taskId)).size!==tasks.length)throw Error('يلزم موعد تنفيذ واحد لكل مهمة في الحزمة');
@@ -32,7 +32,7 @@ export function packageSchedule(raw:any,tasks:any[],allocations:any[],resources:
  return {rows,totalManHours:Math.round(total*1e6)/1e6,criticalPathHours:Math.max(0,...byDuration.values()),explicit:raw.taskPlan!==undefined};
 }
 
-export function packageDueWarnings(tasks:any[],schedule:ReturnType<typeof packageSchedule>,forecasts:any[]){
+export function packageDueWarnings(tasks:unknown[],schedule:ReturnType<typeof packageSchedule>,forecasts:unknown[]){
  return tasks.flatMap(t=>{
   const slot=schedule.rows.find(r=>r.taskId===t.id)!,f=forecasts.find(r=>r.taskId===t.id),calendar=t.data.date;
   if(calendar&&!validDate(calendar))throw Error('تاريخ استحقاق غير صالح في الحزمة');

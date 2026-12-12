@@ -26,14 +26,14 @@ function sequence(times: {out: string; off: string; on: string; in: string}) {
   return {out, off, on, in: arrival};
 }
 
-function messageFor(input: any, index: number, provider: string, date: string | undefined, defaults: {confirmOpening?: boolean; openingAsOf?: string}) {
+function messageFor(input: unknown, index: number, provider: string, date: string | undefined, defaults: {confirmOpening?: boolean; openingAsOf?: string}) {
   const parsed = parseAcarsMessage(typeof input === 'string' ? input : input, date ? date + 'T00:00:00.000Z' : undefined);
   if (!parsed.oooi.out || !parsed.oooi.off || !parsed.oooi.on || !parsed.oooi.in) {
     throw Error(`رسالة ACARS #${index + 1} جزئية (${parsed.type}) — يلزم OUT وOFF وON وIN لترحيل القطاع`);
   }
   const times = sequence(parsed.oooi as {out: string; off: string; on: string; in: string});
   const externalId = String(parsed.messageId || `ACARS-${provider.replace(/\s+/g, '-')}-${parsed.registration}-${parsed.flightNumber}-${times.out}`).slice(0, 200);
-  const raw: any = typeof input === 'object' && input ? input : {};
+  const raw: unknown = typeof input === 'object' && input ? input : {};
   return normalizeOooiMessage({
     externalId,
     registration: parsed.registration,
@@ -56,7 +56,7 @@ function messageFor(input: any, index: number, provider: string, date: string | 
  * A message is a raw ARINC 620 telegram string or a provider JSON object; both are parsed
  * by lib/acars. The batch is validated whole: one malformed message rejects the request.
  */
-export function normalizeAcarsBatch(body: any) {
+export function normalizeAcarsBatch(body: unknown) {
   if (!body || typeof body !== 'object' || Array.isArray(body)) throw Error('ظرف ACARS يجب أن يكون كائنًا');
   if (body.format !== ACARS_ENVELOPE_FORMAT) throw Error('صيغة مصدر ACARS غير مدعومة؛ استخدم format=acars.v1');
   const provider = typeof body.provider === 'string' ? body.provider.trim() : '';
@@ -69,5 +69,5 @@ export function normalizeAcarsBatch(body: any) {
   const messages = Array.isArray(body.messages) ? body.messages : null;
   if (!messages || !messages.length || messages.length > 200) throw Error('أرسل 1–200 رسالة ACARS في الطلب');
   if (JSON.stringify(body).length > 524288) throw Error('حجم دفعة ACARS أكبر من الحد');
-  return messages.map((message: any, index: number) => messageFor(message, index, provider, date, {confirmOpening: body.confirmOpening, openingAsOf}));
+  return messages.map((message: unknown, index: number) => messageFor(message, index, provider, date, {confirmOpening: body.confirmOpening, openingAsOf}));
 }

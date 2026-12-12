@@ -24,7 +24,7 @@ export async function POST(req: Request) {
   try {
     checkOrigin(req);
     const a = await access();
-    const body: any = await readWriteBody(req);
+    const body: unknown = await readWriteBody(req);
     if (body?.action === 'register') requirePermission(a, 'record_execution');
     else if (body?.action === 'revoke') requirePermission(a, 'read');
     else return Response.json({error: 'إجراء غير صالح'}, {status: 400});

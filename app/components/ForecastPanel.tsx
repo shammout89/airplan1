@@ -4,9 +4,9 @@ import type { Prediction } from '../../lib/forecast';
 
 type Props = {
   lang: 'ar' | 'en';
-  aircraft: any[];
-  tasks: any[];
-  flights: any[];
+  aircraft: unknown[];
+  tasks: unknown[];
+  flights: unknown[];
 };
 
 export default function ForecastPanel({ lang, aircraft, tasks, flights }: Props) {
@@ -73,7 +73,7 @@ export default function ForecastPanel({ lang, aircraft, tasks, flights }: Props)
             {preds.map((p: Prediction) => (
               <tr key={p.taskId}>
                 <td>{p.taskName}</td>
-                <td>{aircraft.find((a: any) => a.id === p.aircraftId)?.data?.name || p.aircraftId}</td>
+                <td>{aircraft.find((a: unknown) => a.id === p.aircraftId)?.data?.name || p.aircraftId}</td>
                 <td className="mono">{p.nextDue.hours ?? '—'}</td>
                 <td className="mono">{p.remainingFH !== null ? p.remainingFH.toFixed(1) : '—'}</td>
                 <td className="mono">

@@ -8,17 +8,17 @@ const LIMIT = 1e12;
 
 const round = (value: number, digits = 4) => Math.round(value * 10 ** digits) / 10 ** digits;
 
-function text(value: any, label: string, max = 200, required = true) {
+function text(value: unknown, label: string, max = 200, required = true) {
   if (typeof value !== 'string' || value.trim().length > max || (required && !value.trim())) throw Error('تحقق من ' + label);
   return value.trim();
 }
 
-function day(value: any, label: string) {
+function day(value: unknown, label: string) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || Number(value.slice(0, 4)) < 1900 || new Date(value + 'T00:00:00.000Z').toISOString().slice(0, 10) !== value) throw Error('تحقق من ' + label + ' بصيغة YYYY-MM-DD');
   return value;
 }
 
-function amount(value: any, label: string, min = 0, max = LIMIT) {
+function amount(value: unknown, label: string, min = 0, max = LIMIT) {
   const number = Number(value);
   if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < min || number > max) throw Error('تحقق من ' + label);
   return round(number);
@@ -26,9 +26,9 @@ function amount(value: any, label: string, min = 0, max = LIMIT) {
 
 const startOf = (date: string) => Date.parse(date + 'T00:00:00.000Z');
 const endOf = (date: string) => Date.parse(date + 'T23:59:59.999Z');
-const flightHours = (flight: any) => Number(flight?.data?.durationMinutes || 0) / 60;
-const flightCycles = (flight: any) => Number(flight?.data?.cycles || 0);
-const flightDeparture = (flight: any) => Date.parse(flight?.data?.departure || flight?.departure || '');
+const flightHours = (flight: unknown) => Number(flight?.data?.durationMinutes || 0) / 60;
+const flightCycles = (flight: unknown) => Number(flight?.data?.cycles || 0);
+const flightDeparture = (flight: unknown) => Date.parse(flight?.data?.departure || flight?.departure || '');
 const isoDay = (timestamp: number) => new Date(timestamp).toISOString().slice(0, 10);
 
 function addDays(date: string, days: number) {
@@ -89,7 +89,7 @@ export function completeMonths(from: string, to: number) {
 }
 
 // Structural validation shared by the record normalizer and the backup reader.
-export function validateLeaseData(raw: any) {
+export function validateLeaseData(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('بيانات عقد الإيجار غير صالحة');
   const lessor = text(raw.lessor, 'الجهة المؤجرة', 150);
   const reference = text(raw.reference, 'مرجع عقد الإيجار', 100);
@@ -121,7 +121,7 @@ export function validateLeaseData(raw: any) {
   };
   if (!Array.isArray(raw.reserves) || !raw.reserves.length || raw.reserves.length > maxLeaseReserves) throw Error('أضف من 1 إلى ' + maxLeaseReserves + ' بند احتياطي');
   const seen = new Set<string>();
-  const reserves = raw.reserves.map((line: any) => {
+  const reserves = raw.reserves.map((line: unknown) => {
     const code = text(line?.code, 'رمز بند الاحتياطي', 60).toUpperCase();
     if (seen.has(code)) throw Error('بند احتياطي مكرر: ' + code);
     seen.add(code);
@@ -157,9 +157,9 @@ export function validateLeaseData(raw: any) {
   return {lessor, reference, contractDate, ampReference, leaseType: raw.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(raw.notes || '', 'ملاحظات', 2000, false), attachments};
 }
 
-export function normalizeLease(raw: any, old: any, c: any) {
+export function normalizeLease(raw: unknown, old: unknown, c: unknown) {
   const dep = newDependencies();
-  const plane = dep.add('records', c.records.find((p: any) => p.kind === 'aircraft' && p.id === raw.aircraftId));
+  const plane = dep.add('records', c.records.find((p: unknown) => p.kind === 'aircraft' && p.id === raw.aircraftId));
   if (plane.data.profileStatus !== 'verified') throw Error('أكمل بطاقة الطائرة والتحقق منها قبل تسجيل عقد الإيجار');
   const data = validateLeaseData(raw);
   // حفظ المرفقات anteriores عند عدم تمرير قائمة جديدة (تحرير عقد قديم)
@@ -167,25 +167,25 @@ export function normalizeLease(raw: any, old: any, c: any) {
     data.attachments = old.data.attachments;
   }
   if (old && (old.data.aircraftId !== plane.id || old.data.reference !== data.reference)) throw Error('الطائرة ومرجع العقد ثابتان بعد الإنشاء');
-  const clash = c.items.find((r: any) => r.id !== old?.id && r.kind === 'lease_contract' && ['submitted', 'reviewed', 'approved'].includes(r.state) && r.data.aircraftId === plane.id && r.data.accrualStart <= data.redeliveryDate && data.accrualStart <= r.data.redeliveryDate);
+  const clash = c.items.find((r: unknown) => r.id !== old?.id && r.kind === 'lease_contract' && ['submitted', 'reviewed', 'approved'].includes(r.state) && r.data.aircraftId === plane.id && r.data.accrualStart <= data.redeliveryDate && data.accrualStart <= r.data.redeliveryDate);
   if (clash) throw Error('يوجد عقد إيجار آخر للطائرة يتداخل مع هذه الفترة: ' + clash.code);
   return {checks: dep.checks, data: {aircraftId: plane.id, ...data}};
 }
 
-function accruedAmount(reserve: any, hours: number, cycles: number, months: number) {
+function accruedAmount(reserve: unknown, hours: number, cycles: number, months: number) {
   const base = reserve.openingBalance + (reserve.basis === 'flight_hour' ? hours * reserve.rate : reserve.basis === 'flight_cycle' ? cycles * reserve.rate : months * reserve.rate);
   return reserve.cap > 0 ? Math.min(reserve.cap, base) : base;
 }
 
 // Accrual and redelivery forecast for one approved contract.
-export function leaseAccrual(row: any, c: any, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
+export function leaseAccrual(row: unknown, c: unknown, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
   const data = row.data;
-  const plane = c.records.find((p: any) => p.kind === 'aircraft' && p.id === data.aircraftId);
+  const plane = c.records.find((p: unknown) => p.kind === 'aircraft' && p.id === data.aircraftId);
   if (!plane) throw Error('طائرة عقد الإيجار غير موجودة');
   const from = startOf(data.accrualStart), redelivery = endOf(data.redeliveryDate), observedTo = Math.min(now, redelivery);
-  const flights = c.flights.filter((f: any) => f.aircraft_id === data.aircraftId && flightDeparture(f) >= from && flightDeparture(f) <= observedTo);
-  const hours = round(flights.reduce((n: number, f: any) => n + flightHours(f), 0));
-  const cycles = round(flights.reduce((n: number, f: any) => n + flightCycles(f), 0));
+  const flights = c.flights.filter((f: unknown) => f.aircraft_id === data.aircraftId && flightDeparture(f) >= from && flightDeparture(f) <= observedTo);
+  const hours = round(flights.reduce((n: number, f: unknown) => n + flightHours(f), 0));
+  const cycles = round(flights.reduce((n: number, f: unknown) => n + flightCycles(f), 0));
   const windowDays = Math.max(0, (observedTo - from) / DAY);
   const planned = data.plannedUtilization || {hoursPerDay: 0, cyclesPerDay: 0};
   const observed = windowDays >= 30 && (hours > 0 || cycles > 0);
@@ -196,7 +196,7 @@ export function leaseAccrual(row: any, c: any, now = Date.now(), settlements: Le
   const monthsAtRedelivery = completeMonths(data.accrualStart, Math.max(from, redelivery));
   const hoursAtRedelivery = hours + rates.hoursPerDay * daysToRedelivery;
   const cyclesAtRedelivery = cycles + rates.cyclesPerDay * daysToRedelivery;
-  const reserves = data.reserves.map((reserve: any) => {
+  const reserves = data.reserves.map((reserve: unknown) => {
     const accrued = accruedAmount(reserve, hours, cycles, monthsNow);
     const projected = accruedAmount(reserve, hoursAtRedelivery, cyclesAtRedelivery, monthsAtRedelivery);
     return {
@@ -212,10 +212,10 @@ export function leaseAccrual(row: any, c: any, now = Date.now(), settlements: Le
       additionalToRedelivery: canForecast ? round(Math.max(0, projected - accrued), 2) : null,
     };
   });
-  const total = (key: string) => reserves.some((r: any) => r[key] !== null) ? round(reserves.reduce((n: number, r: any) => n + Number(r[key] || 0), 0), 2) : null;
+  const total = (key: string) => reserves.some((r: unknown) => r[key] !== null) ? round(reserves.reduce((n: number, r: unknown) => n + Number(r[key] || 0), 0), 2) : null;
   const currentHours = Number(plane.data.hours), currentCycles = Number(plane.data.cycles);
   const usable = Number.isFinite(currentHours) && Number.isFinite(currentCycles);
-  const evaluate = (limit: any, projected: number | null) => {
+  const evaluate = (limit: unknown, projected: number | null) => {
     if (limit === '' || limit === null || limit === undefined) return {limit: null, projected: null, remaining: null, state: 'unset'};
     if (projected === null) return {limit, projected: null, remaining: null, state: 'unknown'};
     const remaining = round(limit - projected, 1);
@@ -337,7 +337,7 @@ export function leaseAccrual(row: any, c: any, now = Date.now(), settlements: Le
   };
 }
 
-export function leasePortfolio(rows: any[], c: any, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
+export function leasePortfolio(rows: unknown[], c: unknown, now = Date.now(), settlements: LeaseSettlementRecord[] = []) {
   const approved = (rows as LeaseContractRow[]).filter((r) => r.kind === 'lease_contract' && r.state === 'approved');
   const contracts = approved.map((r) => leaseAccrual(r, c, now, settlements)).sort((a, b) => a.daysToRedelivery - b.daysToRedelivery || a.aircraft.localeCompare(b.aircraft));
   const totalsOf = (r: (typeof contracts)[number]) => r.totals as Record<string, number | null>;

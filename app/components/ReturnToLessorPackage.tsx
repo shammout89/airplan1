@@ -9,21 +9,21 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
   const [aircraft,setAircraft]=useState<any[]>([]);
   const [aircraftId,setAircraftId]=useState('');
   const [sign,setSign]=useState(false);
-  const [pkg,setPkg]=useState<any>(null);
+  const [pkg,setPkg]=useState<unknown>(null);
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
 
-  useEffect(()=>{(async()=>{try{const r=await apiFetch('/api/leasing'),j:any=await r.json();if(!r.ok)throw Error(j.error);const planes=j.aircraft||[];setAircraft(planes);if(planes[0])setAircraftId(planes[0].id)}catch(e:any){setError(e.message)}finally{setLoading(false)}})()},[]);
+  useEffect(()=>{(async()=>{try{const r=await apiFetch('/api/leasing'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);const planes=j.aircraft||[];setAircraft(planes);if(planes[0])setAircraftId(planes[0].id)}catch(e:unknown){setError(e.message)}finally{setLoading(false)}})()},[]);
 
   async function generate(){
     if(!aircraftId)return;
     setBusy(true);setError('');setPkg(null);
     try{
-      const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aircraftId,sign})}),j:any=await r.json();
+      const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({aircraftId,sign})}),j:unknown=await r.json();
       if(!r.ok)throw Error(j.error);
       setPkg(j.package);
-    }catch(e:any){setError(e.message)}finally{setBusy(false)}
+    }catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
 
   function download(){
@@ -35,7 +35,7 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
     a.click();URL.revokeObjectURL(url);
   }
 
-  const stat=(label:string,value:any)=> <div className="stat" key={label}><div>{label}</div><strong>{value==null?'—':String(value)}</strong></div>;
+  const stat=(label:string,value:unknown)=> <div className="stat" key={label}><div>{label}</div><strong>{value==null?'—':String(value)}</strong></div>;
   const viaFallback:Record<string,string>={direct:'رابط مباشر',task:'مهمة',execution:'سجل تنفيذ',work_card:'بطاقة عمل',package:'حزمة عمل',program:'إصدار برنامج',assembly:'تجميعة',deferral:'تأجيل / إصلاح',ad_citation:'استشهاد امتثال AD'};
   const viaLabel=(via:string)=>t(lang,'returnpkg.via.'+via,viaFallback[via]||via);
 
@@ -66,9 +66,9 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
         {stat(t(lang,'returnpkg.reserveAccrued','MR المستحق'),pkg.totals.reserveAccrued)}
         {stat(t(lang,'returnpkg.evidence','شواهد منشورة'),pkg.totals.evidencePublished)}
       </section>
-      {pkg.sections.map((sec:any)=><section className="panel" key={sec.kind}>
+      {pkg.sections.map((sec:unknown)=><section className="panel" key={sec.kind}>
         <div className="sectionhead"><h2>{sec.label}</h2><span className="badge">{sec.count}</span></div>
-        {sec.items.length?<ul className="plainlist">{sec.items.map((item:any)=><li key={item.id}><span className={'badge '+(item.state==='compliant'||item.state==='within'||item.state==='published'?'ok':item.state==='expired'||item.state==='overdue'?'overdue':item.state==='critical'||item.state==='due_soon'?'soon':'')}>{item.state}</span>{item.via&&<span className="badge">{viaLabel(item.via)}</span>} {item.summary}</li>)}</ul>:<p>{t(lang,'returnpkg.empty','لا توجد عناصر مسجلة لهذا القسم.')}</p>}
+        {sec.items.length?<ul className="plainlist">{sec.items.map((item:unknown)=><li key={item.id}><span className={'badge '+(item.state==='compliant'||item.state==='within'||item.state==='published'?'ok':item.state==='expired'||item.state==='overdue'?'overdue':item.state==='critical'||item.state==='due_soon'?'soon':'')}>{item.state}</span>{item.via&&<span className="badge">{viaLabel(item.via)}</span>} {item.summary}</li>)}</ul>:<p>{t(lang,'returnpkg.empty','لا توجد عناصر مسجلة لهذا القسم.')}</p>}
       </section>)}
       <section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.assumptions','الافتراضات وحدود البيانات')}</h2></div><ul className="plainlist">{pkg.assumptions.map((line:string)=><li key={line}>{line}</li>)}</ul></section>
     </>}

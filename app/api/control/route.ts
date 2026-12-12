@@ -12,7 +12,7 @@ import {currentSetting} from '../../../lib/settings';
 import {lessorItemsFromSetting,lessorWriteError} from '../../../lib/lessors';
 import {attachmentCategoriesFromSetting,attachmentCategoryFileError} from '../../../lib/attachment-categories';
 export const dynamic='force-dynamic';
-function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
+function controlAircraftIds(kind:string,d:unknown,c:unknown):string[]|null{
  if(!d)return null;
  if(kind==='lease_contract'||kind==='lease_settlement'||kind==='damage_finding')return d.aircraftId?[d.aircraftId]:[];
  if(['repair_order','repair_receipt','pool_loan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
@@ -21,62 +21,62 @@ function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(kind==='engineering_change'){
   if(d.aircraftId)return [d.aircraftId];
   if(d.targetType==='aircraft'&&d.targetId)return [d.targetId];
-  if(d.targetType==='component'&&d.targetId){const comp=c.planning.find((p:any)=>p.id===d.targetId&&p.kind==='component');const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
+  if(d.targetType==='component'&&d.targetId){const comp=c.planning.find((p:unknown)=>p.id===d.targetId&&p.kind==='component');const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
   return [];
  }
  if(['reliability_action','reliability_review','report_snapshot'].includes(kind))return Array.isArray(d.aircraftIds)?d.aircraftIds:[];
  if(kind==='program_transition'){
   const ids:string[]=[...(Array.isArray(d.aircraftIds)?d.aircraftIds:[])];
-  for(const cid of Array.isArray(d.componentIds)?d.componentIds:[]){const comp=c.planning.find((p:any)=>p.id===cid&&p.kind==='component');const aid=comp?componentAircraftId(comp,c.planning):null;if(aid)ids.push(aid);}
+  for(const cid of Array.isArray(d.componentIds)?d.componentIds:[]){const comp=c.planning.find((p:unknown)=>p.id===cid&&p.kind==='component');const aid=comp?componentAircraftId(comp,c.planning):null;if(aid)ids.push(aid);}
   return ids;
  }
  if(kind==='work_card'){
   if(d.aircraftId)return [d.aircraftId];
-  if(d.taskType==='task'){const t=c.records.find((r:any)=>r.id===d.taskId&&r.kind==='task');return t?.data?.aircraftId?[t.data.aircraftId]:[];}
-  if(d.taskType==='unit_task'){const ut=c.items.find((r:any)=>r.id===d.taskId&&r.kind==='unit_task');const comp=ut?c.planning.find((p:any)=>p.id===ut.data.componentId&&p.kind==='component'):null;const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
+  if(d.taskType==='task'){const t=c.records.find((r:unknown)=>r.id===d.taskId&&r.kind==='task');return t?.data?.aircraftId?[t.data.aircraftId]:[];}
+  if(d.taskType==='unit_task'){const ut=c.items.find((r:unknown)=>r.id===d.taskId&&r.kind==='unit_task');const comp=ut?c.planning.find((p:unknown)=>p.id===ut.data.componentId&&p.kind==='component'):null;const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
   return [];
  }
  if(kind==='lot_issue'){
-  if(d.targetType==='task'){const t=c.records.find((r:any)=>r.id===d.targetId&&r.kind==='task');return t?.data?.aircraftId?[t.data.aircraftId]:[];}
-  if(d.targetType==='package'){const pkg=c.planning.find((p:any)=>p.id===d.targetId&&p.kind==='package');return pkg?.data?.aircraftId?[pkg.data.aircraftId]:[];}
-  if(d.targetType==='unit_task'){const ut=c.items.find((r:any)=>r.id===d.targetId&&r.kind==='unit_task');const comp=ut?c.planning.find((p:any)=>p.id===ut.data.componentId&&p.kind==='component'):null;const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
+  if(d.targetType==='task'){const t=c.records.find((r:unknown)=>r.id===d.targetId&&r.kind==='task');return t?.data?.aircraftId?[t.data.aircraftId]:[];}
+  if(d.targetType==='package'){const pkg=c.planning.find((p:unknown)=>p.id===d.targetId&&p.kind==='package');return pkg?.data?.aircraftId?[pkg.data.aircraftId]:[];}
+  if(d.targetType==='unit_task'){const ut=c.items.find((r:unknown)=>r.id===d.targetId&&r.kind==='unit_task');const comp=ut?c.planning.find((p:unknown)=>p.id===ut.data.componentId&&p.kind==='component'):null;const aid=comp?componentAircraftId(comp,c.planning):null;return aid?[aid]:[];}
   return [];
  }
  if(['unit_task','unit_execution','unit_variation','unit_classification','unit_usage','unit_correction','unit_service'].includes(kind)){
   let cid=d.componentId;
-  if(!cid&&d.taskId){const ut=c.items.find((r:any)=>r.id===d.taskId&&r.kind==='unit_task');cid=ut?.data?.componentId;}
-  const comp=cid?c.planning.find((p:any)=>p.id===cid&&p.kind==='component'):null;
+  if(!cid&&d.taskId){const ut=c.items.find((r:unknown)=>r.id===d.taskId&&r.kind==='unit_task');cid=ut?.data?.componentId;}
+  const comp=cid?c.planning.find((p:unknown)=>p.id===cid&&p.kind==='component'):null;
   const aid=comp?componentAircraftId(comp,c.planning):null;
   return aid?[aid]:[];
  }
  return null;
 }
-function itemInAircraftScope(r:any,c:any,allowedPlanes:Set<string>|null){
+function itemInAircraftScope(r:unknown,c:unknown,allowedPlanes:Set<string>|null){
  if(!allowedPlanes)return true;
  const ids=controlAircraftIds(r.kind,r.data,c);
  if(ids===null)return true;
  if(!ids.length)return ['program_transition','engineering_change','unit_task','unit_execution','unit_variation','unit_classification','unit_usage','unit_correction','unit_service'].includes(r.kind);
  return ids.every((id:string)=>allowedPlanes.has(id));
 }
-export async function GET(req:Request){try{const a=await access(),c=await domainContext(env.DB!,a.scope),u=new URL(req.url),kind=u.searchParams.get('kind'),componentId=u.searchParams.get('componentId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.floor(Number(u.searchParams.get('offset'))||0)),allowedPlanes=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));const all=c.items.slice().sort((a:any,b:any)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id)).filter((r:any)=>controlledKinds.includes(r.kind)&&(!kind||r.kind===kind)&&(!componentId||r.data.componentId===componentId)&&(!q||r.code.toLowerCase().includes(q)||String(r.data.name||r.data.reference||'').toLowerCase().includes(q))&&itemInAircraftScope(r,c,allowedPlanes));const programs=(await env.DB!.prepare("SELECT * FROM program_revisions WHERE workspace_id=? ORDER BY updated DESC").bind(a.scope).all()).results.map((p:any)=>({...p,data:{...JSON.parse(p.data),tasks:[]}}));return Response.json({ownerUserId:a.workspace.ownerUserId,items:all.slice(offset,offset+50).map((r:any)=>r.kind==='unit_task'?unitTaskView(r,c):r),total:all.length,offset,limit:50,programs,tasks:c.records.filter((r:any)=>r.kind==='task'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))).map((r:any)=>({id:r.id,kind:r.kind,data:{name:r.data.name,aircraftId:r.data.aircraftId,status:r.data.status,reference:r.data.reference}})),registers:c.items.filter((r:any)=>[...controlledKinds,'stock','material','defect','integration_event'].includes(r.kind)&&['approved','superseded','active','open','deferred','closed','applied'].includes(r.state)&&(!allowedPlanes||(r.kind==='defect'?allowedPlanes.has(r.data.aircraftId):itemInAircraftScope(r,c,allowedPlanes)))),packages:c.planning.filter((r:any)=>r.kind==='package'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),resources:c.planning.filter((r:any)=>r.kind==='resource'),members:c.members.filter((r:any)=>r.state==='active').map((r:any)=>({id:r.user_id,name:r.email,role:r.role})),components:c.planning.filter((p:any)=>p.kind==='component'&&p.state==='approved'&&(!allowedPlanes||!componentAircraftId(p,c.planning)||allowedPlanes.has(componentAircraftId(p,c.planning)!))),aircraft:c.records.filter((p:any)=>p.kind==='aircraft'&&(!allowedPlanes||allowedPlanes.has(p.id))),evidence:c.versions.filter((v:any)=>v.published).map(({storage_key,...v}:any)=>v)})}catch(e){return failure(e)}}
+export async function GET(req:Request){try{const a=await access(),c=await domainContext(env.DB!,a.scope),u=new URL(req.url),kind=u.searchParams.get('kind'),componentId=u.searchParams.get('componentId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.floor(Number(u.searchParams.get('offset'))||0)),allowedPlanes=await scopedAircraftSet(a,c.records.filter((r:unknown)=>r.kind==='aircraft'));const all=c.items.slice().sort((a:unknown,b:unknown)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id)).filter((r:unknown)=>controlledKinds.includes(r.kind)&&(!kind||r.kind===kind)&&(!componentId||r.data.componentId===componentId)&&(!q||r.code.toLowerCase().includes(q)||String(r.data.name||r.data.reference||'').toLowerCase().includes(q))&&itemInAircraftScope(r,c,allowedPlanes));const programs=(await env.DB!.prepare("SELECT * FROM program_revisions WHERE workspace_id=? ORDER BY updated DESC").bind(a.scope).all()).results.map((p:unknown)=>({...p,data:{...JSON.parse(p.data),tasks:[]}}));return Response.json({ownerUserId:a.workspace.ownerUserId,items:all.slice(offset,offset+50).map((r:unknown)=>r.kind==='unit_task'?unitTaskView(r,c):r),total:all.length,offset,limit:50,programs,tasks:c.records.filter((r:unknown)=>r.kind==='task'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))).map((r:unknown)=>({id:r.id,kind:r.kind,data:{name:r.data.name,aircraftId:r.data.aircraftId,status:r.data.status,reference:r.data.reference}})),registers:c.items.filter((r:unknown)=>[...controlledKinds,'stock','material','defect','integration_event'].includes(r.kind)&&['approved','superseded','active','open','deferred','closed','applied'].includes(r.state)&&(!allowedPlanes||(r.kind==='defect'?allowedPlanes.has(r.data.aircraftId):itemInAircraftScope(r,c,allowedPlanes)))),packages:c.planning.filter((r:unknown)=>r.kind==='package'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),resources:c.planning.filter((r:unknown)=>r.kind==='resource'),members:c.members.filter((r:unknown)=>r.state==='active').map((r:unknown)=>({id:r.user_id,name:r.email,role:r.role})),components:c.planning.filter((p:unknown)=>p.kind==='component'&&p.state==='approved'&&(!allowedPlanes||!componentAircraftId(p,c.planning)||allowedPlanes.has(componentAircraftId(p,c.planning)!))),aircraft:c.records.filter((p:unknown)=>p.kind==='aircraft'&&(!allowedPlanes||allowedPlanes.has(p.id))),evidence:c.versions.filter((v:unknown)=>v.published).map(({storage_key,...v}:unknown)=>v)})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);
  // 0.62.0 — دعم رفع مرفقات عقد الإيجار (متعدّد) عبر multipart، following the AD/certificate pattern.
- let uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
- let uploadedFileCategories:string[]=[];
- let b:any;
+ const uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
+ const uploadedFileCategories:string[]=[];
+ let b:unknown;
  const ct=String(req.headers.get('content-type')||'');
  if(ct.includes('multipart/form-data')){
   const fd=await req.formData();
   const collected:File[]=[];
   for(const v of fd.getAll('file'))if(v instanceof File)collected.push(v);
   for(const v of fd.getAll('files'))if(v instanceof File)collected.push(v);
-  const cats=fd.getAll('fileCategory').map((v:any)=>String(v||''));
+  const cats=fd.getAll('fileCategory').map((v:unknown)=>String(v||''));
   for(let i=0;i<collected.length;i++){const f=collected[i];uploadedFiles.push({name:f.name,type:f.type,size:f.size,buffer:new Uint8Array(await f.arrayBuffer())});uploadedFileCategories.push(cats[i]||'');}
   const pl=JSON.parse(String(fd.get('payload')||'{}')) as {action?:string;id?:string;etag?:string;kind?:string;data?:unknown;state?:string};
   b={action:pl.action,id:pl.id,etag:pl.etag,kind:pl.kind,data:pl.data||pl,state:pl.state};
  }else b=await readWriteBody(req);
- if(JSON.stringify(b).length>400000)throw Error('السجل كبير؛ قسم العمل إلى سجلات أصغر');const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:any)=>r.id===b.id&&controlledKinds.includes(r.kind)):null;if(b.id&&!old)throw new AccessError('السجل غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);const kind=old?.kind||b.kind;if(!controlledKinds.includes(kind))throw Error('نوع سجل غير صالح');const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',valid:any,actors:any={modified:old?.modified_by||a.userId},pending:any;
+ if(JSON.stringify(b).length>400000)throw Error('السجل كبير؛ قسم العمل إلى سجلات أصغر');const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope),old=b.id?c.items.find((r:unknown)=>r.id===b.id&&controlledKinds.includes(r.kind)):null;if(b.id&&!old)throw new AccessError('السجل غير موجود',404);if(old&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);const kind=old?.kind||b.kind;if(!controlledKinds.includes(kind))throw Error('نوع سجل غير صالح');const id=old?.id||crypto.randomUUID();let state=old?.state||'draft',valid:unknown,actors:unknown={modified:old?.modified_by||a.userId},pending:unknown;
  if(old){const oldIds=controlAircraftIds(kind,old.data,c);if(oldIds)for(const aid of oldIds)await requireAircraftIdInScope(a,aid);}
  if(b.action==='save'){requirePermission(a,controlPermission(kind));if(state!=='draft')throw Error('السجل مقفل بعد الإرسال');
  // 0.62.0 — رفع مرفقات عقد الإيجار (متعدّد): التحقق والتخزين وإنشاء إصدارات document_versions، ثم دمجها في data.attachments.

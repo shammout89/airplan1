@@ -63,21 +63,21 @@ function section(kind: string, label: string, items: ReturnPackageItem[]): Retur
 }
 
 export async function buildReturnPackage(input: {
-  aircraft: any;
-  directives?: any[];
-  compliance?: any[];
-  components?: any[];
-  defects?: any[];
-  tasks?: any[];
-  completions?: any[];
-  assemblies?: any[];
-  packages?: any[];
-  workCards?: any[];
-  leaseContracts?: any[];
-  settlements?: any[];
-  documents?: any[];
-  versions?: any[];
-  flights?: any[];
+  aircraft: unknown;
+  directives?: unknown[];
+  compliance?: unknown[];
+  components?: unknown[];
+  defects?: unknown[];
+  tasks?: unknown[];
+  completions?: unknown[];
+  assemblies?: unknown[];
+  packages?: unknown[];
+  workCards?: unknown[];
+  leaseContracts?: unknown[];
+  settlements?: unknown[];
+  documents?: unknown[];
+  versions?: unknown[];
+  flights?: unknown[];
   generatedAt?: string;
   now?: number;
 }): Promise<ReturnPackage> {
@@ -133,7 +133,7 @@ export async function buildReturnPackage(input: {
   // 2 — Installed components and their life status against recorded limits.
   let componentsExpired = 0, componentsCritical = 0;
   const componentItems: ReturnPackageItem[] = components.map((row) => {
-    let life: any = null;
+    let life: unknown = null;
     let status: { id: string; label: string } = { id: 'error', label: 'تعذر احتساب العمر' };
     try {
       life = componentLife(row.data, aircraft.data);
@@ -161,7 +161,7 @@ export async function buildReturnPackage(input: {
   const reserveItems: ReturnPackageItem[] = [];
   if (contract) {
     try {
-      const accrual: any = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as any);
+      const accrual: unknown = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as unknown);
       for (const reserve of accrual.reserves || []) {
         reserveItems.push({
           id: str(reserve.code),
@@ -187,7 +187,7 @@ export async function buildReturnPackage(input: {
   const taskIds = new Set(aircraftTasks.map((r) => str(r.id)));
   const executionIds = new Set((input.completions || []).filter((r) => taskIds.has(str(r.task_id ?? r.taskId))).map((r) => str(r.id)));
   const workCardIds = new Set((input.workCards || []).filter((r) => r.kind === 'work_card' && taskIds.has(str(r.data?.taskId))).map((r) => str(r.id)));
-  const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(r.data?.taskIds) && r.data.taskIds.some((id: any) => taskIds.has(str(id)))).map((r) => str(r.id)));
+  const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(r.data?.taskIds) && r.data.taskIds.some((id: unknown) => taskIds.has(str(id)))).map((r) => str(r.id)));
   // Program revisions governing this tail's tasks (and any tail-level program reference).
   const programIds = new Set<string>();
   for (const source of [aircraft.data, ...aircraftTasks.map((t) => t.data)]) {
@@ -242,7 +242,7 @@ export async function buildReturnPackage(input: {
     const id = str(version.id);
     const document = documentById.get(str(version.document_id ?? version.documentId));
     const links = document ? [...(document.data?.activeLinks || []), ...(document.data?.links || [])] : [];
-    let via = evidenceChains.find((chain) => links.some((link: any) => chain.ids.has(str(link?.id))))?.via;
+    let via = evidenceChains.find((chain) => links.some((link: unknown) => chain.ids.has(str(link?.id))))?.via;
     if (!via && citedEvidence.has(id)) via = 'ad_citation';
     if (!via) continue;
     evidenceItems.push({

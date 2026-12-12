@@ -12,7 +12,7 @@ export default function TaskApprovalPolicy(){
  const {lang}=useLanguage();
  const [canEdit,setCanEdit]=useState(false);
  const [users,setUsers]=useState<any[]>([]);
- const [policies,setPolicies]=useState<Record<string,any>>({});
+ const [policies,setPolicies]=useState<Record<string,unknown>>({});
  const [moduleSel,setModuleSel]=useState('');
  const [approvers,setApprovers]=useState<string[]>([]);
  const [previousId,setPreviousId]=useState<string|null>(null);
@@ -21,19 +21,19 @@ export default function TaskApprovalPolicy(){
  async function load(){
   setLoading(true);setError('');
   try{
-   const r=await apiFetch('/api/settings'),j:any=await r.json();
+   const r=await apiFetch('/api/settings'),j:unknown=await r.json();
    if(!r.ok)throw Error(j.error);
    setCanEdit(!!j.canEdit);
-   const map:Record<string,any>={};
+   const map:Record<string,unknown>={};
    for(const s of (j.settings||[]))if(s.kind==='approval')map[s.code]=s;
    setPolicies(map);
    if(j.canEdit){
-    const u=await apiFetch('/api/team'),uj:any=await u.json();
-    setUsers(u.ok?(uj.members||[]).filter((m:any)=>m.userId&&m.state!=='disabled'):[]);
+    const u=await apiFetch('/api/team'),uj:unknown=await u.json();
+    setUsers(u.ok?(uj.members||[]).filter((m:unknown)=>m.userId&&m.state!=='disabled'):[]);
    }else{
     setUsers([]);
    }
-  }catch(e:any){setError(e.message)}
+  }catch(e:unknown){setError(e.message)}
   finally{setLoading(false)}
  }
  useEffect(()=>{load()},[]);
@@ -60,12 +60,12 @@ export default function TaskApprovalPolicy(){
   try{
    const data={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,approvers,mode:'three_person'};
    const r=await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'approval',code:moduleSel,data,previousId})});
-   const j:any=await r.json();
+   const j:unknown=await r.json();
    if(!r.ok)throw Error(j.error);
    setPreviousId(j.id);
    setPolicies(prev=>({...prev,[moduleSel]:{...prev[moduleSel],id:j.id,data:{...prev[moduleSel]?.data,...data}}}));
    setMessage(t(lang,'appr.saved','حُفظت سياسة الاعتماد. سيصل إشعار إلى كل مستخدم في مركز الإشعارات عند وصول دوره.'));
-  }catch(e:any){setError(e.message)}
+  }catch(e:unknown){setError(e.message)}
   finally{setBusy(false)}
  }
 

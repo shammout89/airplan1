@@ -8,16 +8,16 @@ import {fieldReportStates, fieldReportTypes, damageTypes, signingPayload} from '
 import {listOutbox, putOutbox, deleteOutbox, readDeviceState, writeDeviceState, clearDeviceState} from './field-store';
 import DamageFormFields, {damagePayloadFromDraft, newDamageDraft} from './DamageFormFields';
 
-const outboxLabels=(lang:any):any=>({queued: t(lang,"p801e974c","بانتظار الإرسال"), failed: t(lang,"pee5aea07","فشل الإرسال"), conflict: t(lang,"p2663019e","تعارض — يلزم مراجعة"), synced: t(lang,"p9467ef06","تم الاستلام")});
+const outboxLabels=(lang:unknown):unknown=>({queued: t(lang,"p801e974c","بانتظار الإرسال"), failed: t(lang,"pee5aea07","فشل الإرسال"), conflict: t(lang,"p2663019e","تعارض — يلزم مراجعة"), synced: t(lang,"p9467ef06","تم الاستلام")});
 const statusBadge = (state: string) => (state === 'synced' || state === 'received' ? 'ok' : state === 'conflict' ? 'soon' : state === 'failed' ? 'overdue' : 'unknown');
 
-export default function FieldReport({permissions, onChanged, onConvert}: {permissions: string[]; onChanged?: () => Promise<void>; onConvert?: (report: any) => void}) {const {lang}=useLanguage();
+export default function FieldReport({permissions, onChanged, onConvert}: {permissions: string[]; onChanged?: () => Promise<void>; onConvert?: (report: unknown) => void}) {const {lang}=useLanguage();
   const can = (p: string) => permissions.includes(p);
-  const [device, setDevice] = useState<any>(null);
+  const [device, setDevice] = useState<unknown>(null);
   const [outbox, setOutbox] = useState<any[]>([]);
   const [inbox, setInbox] = useState<any[]>([]);
   const [aircraft, setAircraft] = useState<any[]>([]);
-  const [form, setForm] = useState<any>(null);
+  const [form, setForm] = useState<unknown>(null);
   const [label, setLabel] = useState('');
   const [online, setOnline] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -27,7 +27,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
   async function refresh() {
     setOutbox(await listOutbox());
     const response = await apiFetch('/api/field/sync');
-    const json: any = await response.json();
+    const json: unknown = await response.json();
     if (!response.ok) throw Error(json.error);
     setInbox(json.reports || []);
     setAircraft(json.aircraft || []);
@@ -49,7 +49,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
     syncAll().catch(() => undefined);
   }, [online, device?.deviceId, outbox.length]);
 
-  async function register(event: any) {const lang=currentLang();
+  async function register(event: unknown) {const lang=currentLang();
     event.preventDefault();
     setBusy(true); setError(''); setMessage('');
     try {
@@ -58,28 +58,28 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       const privateJwk = await crypto.subtle.exportKey('jwk', keys.privateKey);
       const privateKey = await crypto.subtle.importKey('jwk', privateJwk as JsonWebKey, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['sign']);
       const response = await apiFetch('/api/field/devices', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'register', label: label.trim() || t(lang,"p10a19cb4","جهاز ميدان"), publicJwk, platform: (navigator.userAgent || '').slice(0, 60)})});
-      const json: any = await response.json();
+      const json: unknown = await response.json();
       if (!response.ok) throw Error(json.error);
       const state = {deviceId: json.id, label: json.label, fingerprint: json.fingerprint, privateKey, publicJwk};
       await writeDeviceState(state);
       setDevice(state);
       setLabel('');
       setMessage(t(lang,"p80915bdf","سُجّل الجهاز وبصمة مفتاحه. أرسل البصمة للمشرف للتحقق، والتوقيع يتم على هذا الجهاز فقط."));
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: unknown) { setError(e.message); } finally { setBusy(false); }
   }
   async function revoke() {const lang=currentLang();
     if (!device) return;
     setBusy(true); setError('');
     try {
       const response = await apiFetch('/api/field/devices', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({action: 'revoke', id: device.deviceId})});
-      const json: any = await response.json();
+      const json: unknown = await response.json();
       if (!response.ok) throw Error(json.error);
       await clearDeviceState();
       setDevice(null);
       setMessage(t(lang,"p8d05048f","أُلغي اعتماد هذا الجهاز محليًا وعلى الخادم."));
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: unknown) { setError(e.message); } finally { setBusy(false); }
   }
-  async function capture(event: any) {const lang=currentLang();
+  async function capture(event: unknown) {const lang=currentLang();
     event.preventDefault();
     setError(''); setMessage('');
     try {
@@ -92,9 +92,9 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       setOutbox(await listOutbox());
       setMessage(t(lang,"pc2a4a7e7","حُفظ التقرير موقّعًا في طابور الجهاز. سيُرسل عند توفر الاتصال."));
       if (online) await syncAll();
-    } catch (e: any) { setError(e.message); }
+    } catch (e: unknown) { setError(e.message); }
   }
-  async function signPacket(packet: any, privateKey: CryptoKey) {
+  async function signPacket(packet: unknown, privateKey: CryptoKey) {
     const bytes = new Uint8Array(await crypto.subtle.sign({name: 'ECDSA', hash: 'SHA-256'}, privateKey, new TextEncoder().encode(signingPayload(packet))));
     let binary = '';
     for (const byte of bytes) binary += String.fromCharCode(byte);
@@ -108,11 +108,11 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
     try {
       const packets = pending.map(({deviceId, clientId, capturedAt, aircraftId, type, payload, baseEntityId, baseRevision, signature}) => ({deviceId, clientId, capturedAt, aircraftId, type, payload, baseEntityId, baseRevision, signature}));
       const response = await apiFetch('/api/field/sync', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({packets})});
-      const json: any = await response.json();
+      const json: unknown = await response.json();
       if (!response.ok) throw Error(json.error);
-      const byClient = new Map((json.results || []).map((result: any) => [result.clientId, result]));
+      const byClient = new Map((json.results || []).map((result: unknown) => [result.clientId, result]));
       for (const item of pending) {
-        const result: any = byClient.get(item.clientId);
+        const result: unknown = byClient.get(item.clientId);
         if (!result) continue;
         if (result.state === 'received' || result.state === 'duplicate') await deleteOutbox(item.clientId);
         else await putOutbox({...item, status: result.state === 'conflict' ? 'conflict' : 'failed', lastError: result.error || '', conflict: result.conflict || null, serverId: result.id || ''});
@@ -121,7 +121,7 @@ export default function FieldReport({permissions, onChanged, onConvert}: {permis
       await refresh();
       await onChanged?.();
       setMessage(json.counts.applied || json.counts.conflict ? t(lang,"pbaaff0c0","تمت المزامنة: {a} مستلمة، {b} متعارضة.",{a:json.counts.applied,b:json.counts.conflict}) : t(lang,"p2ed009f5","لا تغييرات في المزامنة."));
-    } catch (e: any) { setError(e.message); } finally { setBusy(false); }
+    } catch (e: unknown) { setError(e.message); } finally { setBusy(false); }
   }
   const aircraftName = (id: string) => aircraft.find((a) => a.id === id)?.name || '—';
   return <section className="panel modulepanel fieldpanel">

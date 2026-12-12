@@ -9,10 +9,10 @@ const WORKFLOW_ACTIONS=['submit','review','approve','apply','return'];
 
 export function isComplianceWorkflowAction(action:string){return WORKFLOW_ACTIONS.includes(action)}
 
-export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<any>{
+export async function runComplianceWorkflow(opts:{db:unknown;a:unknown;lock:unknown;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<unknown>{
  const {db,a,lock,old,kind,action,b,isComponent}=opts;
  const managePerm=isComponent?'manage_components':'manage_technical';
- let state=old.state||'draft',actors:any={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:any=old.data,pending:any;
+ let state=old.state||'draft',actors:unknown={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:unknown=old.data,pending:unknown;
  if(action==='apply'){
   requirePermission(a,'approve');
   if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
@@ -36,6 +36,6 @@ export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:Doma
  const code=old.code||String(old.id);
  const entityLabel=isComponent?'مكوّن':'توجيه';
  const target=isComponent?String(old.data.componentId||''):String(old.data.directiveId||'');
- const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],(w:any)=>policyWrites(db,a,pending,w.id,w.token),`امتثال ${entityLabel} ${target}: ${action}`);
+ const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],(w:unknown)=>policyWrites(db,a,pending,w.id,w.token),`امتثال ${entityLabel} ${target}: ${action}`);
  return result;
 }

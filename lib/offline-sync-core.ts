@@ -2,7 +2,7 @@ export type QueueStatus = 'pending' | 'conflict' | 'failed';
 
 export interface QueueEntry {
   id: string;
-  body: any;
+  body: unknown;
   idempotencyKey: string;
   createdAt: number;
   attempts: number;
@@ -25,11 +25,11 @@ export interface QueueStore {
 
 export interface DrainDeps {
   store: QueueStore;
-  fetchFn: (body: any) => Promise<FetchResult>;
+  fetchFn: (body: unknown) => Promise<FetchResult>;
   now?: () => number;
   maxAttempts?: number;
   backoffMs?: (attempts: number) => number;
-  onPosted?: (id: string, result: any) => void;
+  onPosted?: (id: string, result: unknown) => void;
   onConflict?: (id: string, error: string) => void;
   onFailed?: (id: string, error: string) => void;
   onRemoved?: (id: string, reason: string) => void;
@@ -78,7 +78,7 @@ export async function drainQueue(deps: DrainDeps): Promise<QueueEntry[]> {
       continue;
     }
 
-    let parsed: any = {};
+    let parsed: unknown = {};
     try { parsed = JSON.parse(res.text); } catch {}
     const err = (parsed && parsed.error) || res.text || ('HTTP ' + res.status);
 

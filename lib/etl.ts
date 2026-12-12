@@ -33,7 +33,7 @@ export type NormalizedEtl = {
 function str(v: unknown): string { return typeof v === 'string' ? v : (v == null ? '' : String(v)); }
 function arr(v: unknown): string[] { return Array.isArray(v) ? v.map(str).filter(Boolean) : []; }
 
-export function normalizeEtlEntry(raw: any, existing?: any): NormalizedEtl {
+export function normalizeEtlEntry(raw: unknown, existing?: unknown): NormalizedEtl {
   const aircraftId = str(raw?.aircraftId || existing?.data?.aircraftId).trim();
   if (!aircraftId) throw new Error('اختر الطائرة');
   const flightReference = str(raw?.flightReference || existing?.data?.flightReference).trim();

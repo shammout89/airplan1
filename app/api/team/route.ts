@@ -6,9 +6,9 @@ import {and,eq} from 'drizzle-orm';
 import {roleLabels,AccessError} from '../../../lib/permissions';
 import {readJson,teamWriteSchema} from '../../../lib/payload';
 export const dynamic='force-dynamic';
-function localAuth(){const auth=(env as any).LOCAL_AUTH;if(!auth)throw new AccessError('تعذر الوصول إلى إدارة المستخدمين المحلية',503);return auth}
+function localAuth(){const auth=(env as unknown).LOCAL_AUTH;if(!auth)throw new AccessError('تعذر الوصول إلى إدارة المستخدمين المحلية',503);return auth}
 export async function GET(){try{const a=await access();requirePermission(a,'manage_members');if(env.AUTH_PROVIDER==='local'){const auth=localAuth();return Response.json({members:await auth.directory(await auth.user(a.userId)),ownerUserId:a.workspace.ownerUserId,local:true,canCreate:a.isOwner})}return Response.json({members:await a.db.select().from(members).where(eq(members.workspaceId,a.scope)),ownerUserId:a.workspace.ownerUserId})}catch(e){return failure(e)}}
-export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();requirePermission(a,'manage_members');lease=await acquireWrite(a,req);const body:any=await readJson(req,teamWriteSchema,16384);const now=new Date().toISOString();
+export async function POST(req:Request){let lease:string|null=null;try{checkOrigin(req);const a=await access();requirePermission(a,'manage_members');lease=await acquireWrite(a,req);const body:unknown=await readJson(req,teamWriteSchema,16384);const now=new Date().toISOString();
  if(env.AUTH_PROVIDER==='local'){
   const auth=localAuth(),actor=await auth.user(a.userId),action=body.action||(body.id?'update':'create');
   if(!['create','invite','update','reset'].includes(action))throw new Error('إجراء غير صالح');
@@ -21,11 +21,11 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
    if(action==='invite')result=await auth.invite(actor,body.email,body.name,body.role,body.state||'active');
    else{
     if(body.password!==body.confirm)throw new Error('كلمتا المرور غير متطابقتين');
-    const run=(env as any).LOCAL_PASSWORD_OPERATION;if(!run)throw new AccessError('تعذر إنشاء الحساب الآن؛ أعد المحاولة',503);
-    try{result=await run(()=>auth.createAccount(actor,body.email,body.name,body.role,body.password,body.state||'active'))}catch(e:any){if(e.status===429)throw new AccessError(e.message,429);throw e}
+    const run=(env as unknown).LOCAL_PASSWORD_OPERATION;if(!run)throw new AccessError('تعذر إنشاء الحساب الآن؛ أعد المحاولة',503);
+    try{result=await run(()=>auth.createAccount(actor,body.email,body.name,body.role,body.password,body.state||'active'))}catch(e:unknown){if(e.status===429)throw new AccessError(e.message,429);throw e}
    }
   }
-  return Response.json({ok:true,message:action==='reset'?'تم إصدار رابط إعادة ضبط كلمة المرور':action==='invite'?'تم إنشاء المستخدم ورابط تفعيله':'تم إنشاء المستخدم',...(result.token?{activationURL:new URL('/auth/activate?token='+result.token,(env as any).LOCAL_PUBLIC_ORIGIN||new URL(req.url).origin).href}:{}),user:result.user});
+  return Response.json({ok:true,message:action==='reset'?'تم إصدار رابط إعادة ضبط كلمة المرور':action==='invite'?'تم إنشاء المستخدم ورابط تفعيله':'تم إنشاء المستخدم',...(result.token?{activationURL:new URL('/auth/activate?token='+result.token,(env as unknown).LOCAL_PUBLIC_ORIGIN||new URL(req.url).origin).href}:{}),user:result.user});
  }
  const role=body.role,state=body.state||'active';if(!Object.hasOwn(roleLabels,role)||!['active','disabled'].includes(state))throw new Error('دور أو حالة غير صحيحة');
  let member;if(body.id){member=(await a.db.select().from(members).where(and(eq(members.workspaceId,a.scope),eq(members.id,body.id))))[0];if(!member)throw new AccessError('العضو غير موجود',404);if(member.userId===a.workspace.ownerUserId)throw new AccessError('صلاحيات المالك محمية ولا يمكن تعطيله أو تغيير دوره');}

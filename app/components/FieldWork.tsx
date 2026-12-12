@@ -1,12 +1,10 @@
 'use client';
-import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
 import {useState} from 'react';
 import FieldReport from './FieldReport';
 import DamageMap from './DamageMap';
 
 export default function FieldWork({permissions, onChanged}: {permissions: string[]; onChanged?: () => Promise<void>}) {
-  const [prefill, setPrefill] = useState<any>(null);
+  const [prefill, setPrefill] = useState<unknown>(null);
   return <div className="fieldworksection">
     <FieldReport permissions={permissions} onChanged={onChanged} onConvert={(report) => {
       setPrefill(report);

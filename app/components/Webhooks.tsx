@@ -8,47 +8,47 @@ const EVENT_AR:Record<string,string>={'etl.approved':'اعتماد eTL','return_
 export default function Webhooks({permissions}:{permissions:string[]}){
   const {lang}=useLanguage();
   const can=permissions.includes('configure');
-  const [data,setData]=useState<any>({subscriptions:[],deliveries:[],events:[],signingConfigured:false});
+  const [data,setData]=useState<unknown>({subscriptions:[],deliveries:[],events:[],signingConfigured:false});
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [busy,setBusy]=useState(false);
-  const [modal,setModal]=useState<any>(null);
+  const [modal,setModal]=useState<unknown>(null);
   const [issuedSecret,setIssuedSecret]=useState<{name:string;secret:string}|null>(null);
-  const [form,setForm]=useState<any>({name:'',url:'',events:[],reference:'',notes:'',enabled:true});
+  const [form,setForm]=useState<unknown>({name:'',url:'',events:[],reference:'',notes:'',enabled:true});
 
-  async function load(){setLoading(true);setError('');try{const r=await apiFetch('/api/webhooks'),j:any=await r.json();if(!r.ok)throw Error(j.error);setData(j)}catch(e:any){setError(e.message)}finally{setLoading(false)}}
+  async function load(){setLoading(true);setError('');try{const r=await apiFetch('/api/webhooks'),j:unknown=await r.json();if(!r.ok)throw Error(j.error);setData(j)}catch(e:unknown){setError(e.message)}finally{setLoading(false)}}
   useEffect(()=>{load()},[]);
 
-  function open(row?:any){
+  function open(row?:unknown){
     setError('');
     if(row)setForm({name:row.data.name,url:row.data.url,events:row.data.events||[],reference:row.data.reference||'',notes:row.data.notes||'',enabled:row.data.enabled!==false});
     else setForm({name:'',url:'',events:[],reference:'',notes:'',enabled:true});
     setModal({row});
   }
-  async function post(body:any){
-    const r=await apiFetch('/api/webhooks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();
+  async function post(body:unknown){
+    const r=await apiFetch('/api/webhooks',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:unknown=await r.json();
     if(!r.ok)throw Error(j.error);
     return j;
   }
-  async function save(e:any){
+  async function save(e:unknown){
     e.preventDefault();setBusy(true);setError('');
-    try{const j=await post({action:'save',id:modal?.row?.id,etag:modal?.row?.etag,...form});if(j.secret)setIssuedSecret({name:form.name,secret:j.secret});setModal(null);await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{const j=await post({action:'save',id:modal?.row?.id,etag:modal?.row?.etag,...form});if(j.secret)setIssuedSecret({name:form.name,secret:j.secret});setModal(null);await load()}catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
-  async function toggle(row:any){
+  async function toggle(row:unknown){
     setBusy(true);setError('');
-    try{await post({action:'toggle',id:row.id,etag:row.etag,enabled:row.data.enabled===false});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{await post({action:'toggle',id:row.id,etag:row.etag,enabled:row.data.enabled===false});await load()}catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
-  async function rotate(row:any){
+  async function rotate(row:unknown){
     setBusy(true);setError('');
-    try{const j=await post({action:'rotate',id:row.id,etag:row.etag});setIssuedSecret({name:row.data.name,secret:j.secret});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{const j=await post({action:'rotate',id:row.id,etag:row.etag});setIssuedSecret({name:row.data.name,secret:j.secret});await load()}catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
   async function dispatch(){
     setBusy(true);setError('');
-    try{await post({action:'dispatch'});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{await post({action:'dispatch'});await load()}catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
   async function emitTest(){
     setBusy(true);setError('');
-    try{await post({action:'emit',type:data.events[0],data:{test:true,at:new Date().toISOString()}});await load()}catch(e:any){setError(e.message)}finally{setBusy(false)}
+    try{await post({action:'emit',type:data.events[0],data:{test:true,at:new Date().toISOString()}});await load()}catch(e:unknown){setError(e.message)}finally{setBusy(false)}
   }
   const eventLabel=(key:string)=>t(lang,'webhooks.event.'+key,EVENT_AR[key]||key);
 
@@ -69,7 +69,7 @@ export default function Webhooks({permissions}:{permissions:string[]}){
     </div>}
     {error&&!modal&&<div className="error" role="alert">{error}</div>}
     {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<>
-      <div className="airgrid">{data.subscriptions.map((row:any)=><section className="panel aircard" key={row.id}>
+      <div className="airgrid">{data.subscriptions.map((row:unknown)=><section className="panel aircard" key={row.id}>
         <span className={'badge '+(row.data.enabled===false?'':'ok')}>{row.data.enabled===false?t(lang,'webhooks.disabled','معطّل'):t(lang,'webhooks.active','مفعّل')}</span>
         <h2>{row.data.name}</h2>
         <p className="mono" style={{overflowWrap:'anywhere'}}>{row.data.url}</p>
@@ -79,7 +79,7 @@ export default function Webhooks({permissions}:{permissions:string[]}){
       </section>)}</div>
       <section className="panel">
         <div className="sectionhead"><h2>{t(lang,'webhooks.deliveries','آخر محاولات الإرسال')}</h2><span className="badge">{data.deliveries.length}</span></div>
-        {data.deliveries.length?<table><thead><tr><th>{t(lang,'webhooks.type','الحدث')}</th><th>{t(lang,'webhooks.state','الحالة')}</th><th>{t(lang,'webhooks.attempts','المحاولات')}</th><th>{t(lang,'webhooks.http','HTTP')}</th><th>{t(lang,'webhooks.at','الوقت')}</th><th>{t(lang,'webhooks.nextAttempt','المحاولة التالية')}</th></tr></thead><tbody>{data.deliveries.map((d:any)=><tr key={d.id}><td>{eventLabel(d.type)}</td><td><span className={'badge '+(d.state==='delivered'?'ok':d.state==='failed'?'overdue':'soon')}>{d.state==='failed'&&d.nextAttemptAt?t(lang,'webhooks.retrying','سيُعاد تلقائيًا'):d.exhausted?t(lang,'webhooks.exhausted','استُنفدت المحاولات'):d.state}</span></td><td>{d.attempts}</td><td>{d.lastStatus??'—'}{d.lastError?<small> {d.lastError}</small>:null}</td><td>{new Date(d.occurredAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'})}</td><td>{d.nextAttemptAt?new Date(d.nextAttemptAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'}):'—'}</td></tr>)}</tbody></table>:<p>{t(lang,'webhooks.empty','لا توجد محاولات إرسال بعد.')}</p>}
+        {data.deliveries.length?<table><thead><tr><th>{t(lang,'webhooks.type','الحدث')}</th><th>{t(lang,'webhooks.state','الحالة')}</th><th>{t(lang,'webhooks.attempts','المحاولات')}</th><th>{t(lang,'webhooks.http','HTTP')}</th><th>{t(lang,'webhooks.at','الوقت')}</th><th>{t(lang,'webhooks.nextAttempt','المحاولة التالية')}</th></tr></thead><tbody>{data.deliveries.map((d:unknown)=><tr key={d.id}><td>{eventLabel(d.type)}</td><td><span className={'badge '+(d.state==='delivered'?'ok':d.state==='failed'?'overdue':'soon')}>{d.state==='failed'&&d.nextAttemptAt?t(lang,'webhooks.retrying','سيُعاد تلقائيًا'):d.exhausted?t(lang,'webhooks.exhausted','استُنفدت المحاولات'):d.state}</span></td><td>{d.attempts}</td><td>{d.lastStatus??'—'}{d.lastError?<small> {d.lastError}</small>:null}</td><td>{new Date(d.occurredAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'})}</td><td>{d.nextAttemptAt?new Date(d.nextAttemptAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'}):'—'}</td></tr>)}</tbody></table>:<p>{t(lang,'webhooks.empty','لا توجد محاولات إرسال بعد.')}</p>}
       </section>
     </>}
     {modal&&<div className="overlay"><div className="modal"><h3>{modal.row?t(lang,'webhooks.edit','تعديل اشتراك Webhook'):t(lang,'webhooks.new','اشتراك Webhook جديد')}</h3><form onSubmit={save}>

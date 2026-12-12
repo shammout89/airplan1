@@ -19,7 +19,7 @@ export async function POST(req:Request){
   try{
     checkOrigin(req);
     const a=await access();requirePermission(a,'manage_technical');
-    const b:any=await readWriteBody(req);
+    const b:unknown=await readWriteBody(req);
     const action=String(b.action||'');
     if(!NEW_ACTIONS.includes(action))throw Error('إجراء منشور AD غير صالح');
     const db=env.DB!;
@@ -36,7 +36,7 @@ export async function POST(req:Request){
     }
 
     const c=await domainContext(db,a.scope);
-    const aircraft=c.records.filter((r:any)=>r.kind==='aircraft');
+    const aircraft=c.records.filter((r:unknown)=>r.kind==='aircraft');
     const duplicateOf=(items:DomainRow[],number:string)=>findStoredAdDirective(items,number) as DomainRow|null;
 
     // 0.70.x — pull a JSON publication feed (authority connector) without writing,
