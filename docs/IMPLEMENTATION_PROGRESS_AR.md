@@ -3834,3 +3834,17 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق (axe-core 4.11.4, color-contrast):** 0 violations / 0 nodes على شاشة "الأسطول" (أُعيد التدقيق بعد الإصلاح).
 - **البناء:** `npm run build` ناجح. tsc أخطاؤه مسبقة (write-gate.ts) وغير متأثرة.
 - **الحدود:** تدقيق شاشة "الأسطول" فقط؛ بقية الشاشات لم تُدقَّق. finalClosure يبقى false.
+
+---
+
+## 2026-12-12 — تدقيق تباين (axe-core) على شاشات Usage/Corrections/AD/Certificates
+
+- **الأداة:** axe-core 4.11.4 (color-contrast) على dev server (127.0.0.1:5173).
+- **النتائج (قبل/بعد):**
+  - Fleet (الأسطول): 8 → 0 (أُصلح: blue-87 + .aircard scoped).
+  - Usage (الرحلات والاستخدام): 0.
+  - AD (التوجيهات الإلزامية): 0.
+  - Certificates (شهادات الطائرة): 0.
+  - Corrections (التصحيحات المعتمدة): 9 → 0 (أُصلح: blue-28 darkened, corr-metric small → blue-23, autotag → green-6, risk badges → red-5/amber-8/green-5).
+- **البناء:** `npm run build` ناجح.
+- **الحدود:** تدقيق 5 شاشات (Fleet/Usage/AD/Certificates/Corrections). شاشات أخرى (Planning, Execution, Resources, Reports, Settings, etc.) لم تُدقَّق. finalClosure يبقى false.
