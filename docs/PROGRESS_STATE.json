@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-12T18:39:47+00:00",
+  "updatedAt": "2026-12-13T11:23:51+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -16,10 +16,10 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "ad-phase5-evidence-migration-2026-12-11",
+  "currentPhase": "type-debt-phase-b-2026-12-13",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
-    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files (3246 errors / 192 warnings after the merge-debt cleanup; baseline 3247/193, the ratchet forbids growth and was never raised).",
+    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-13 on HEAD 576aeae: 3828 errors / 147 warnings in 227 of 582 files, baseline 3247/193 (581 errors above baseline, baseline never raised). The count rose when commit b1b7052 was reverted in phase (a) to restore tsc --noEmit = 0, and phase (b) lowers it again file by file (3852/147 -> 3828/147 so far).",
     "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
     "Keyboard and screen-reader checks (NVDA) have not been performed; NVDA is a Windows screen reader installed by the user on the target host. Rendered-contrast: axe-core 4.11.4 runtime audit (2026-12-12) on 5 screens: Fleet 8->0, Usage 0, AD 0, Certificates 0, Corrections 9->0. Fixes: --color-blue-87 #9caab6->#42586b, --color-blue-28 #8c98a4->#526b7d, .aircard scoped muted text, .corr-metric small -> blue-23, autotag -> green-6, risk badges -> red-5/amber-8/green-5. Re-audit all 5: 0 violations. Other screens remain unchecked.",
     "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
@@ -4283,6 +4283,15 @@
       "changes": "Removed dead code found by the compiler and confirmed by search: app/page.tsx (unused dynamic imports ProgramDefinitionPicker and CustomFields, dead status/navGroups declarations, and an expandedGroups state whose value was never read, plus its import of due and navigation-groups); AirworthinessDirectives.tsx (unused DocumentReferenceField import and the unused cellKey function); Assemblies.tsx (unused OperationalForm/OpField imports, unused fields helper); TaskFormWizard.tsx (unused states map, step2Valid); TaskTable.tsx (unused states map, unused d); Leasing.tsx (unused drag-over state and its one setter call); AssemblyWizard.tsx (unused minLeft); AircraftCatalogProvider.tsx and ArabicValidationMessages.tsx (unused useLanguage import and lang binding); API routes aircraft-certificates (dead domainLock in DELETE), aircraft-opening-balance (dead domainLock), attachments (dead lease variable), inventory (dead originalWrite), programs (dead unpack helper); lib backup-format.ts (dead recordIds, dead plane lookup), flexibility.ts (unused value binding, the sum(false) validation call is kept), forecast.ts (dead tr), future.ts (unused programToday import), scheduling.ts (dead col), technical.ts (dead targets). Deleted app/components/AcarsManager.tsx (427 lines) because no file in the repository imported it. 20 files changed, 12 insertions and 51 deletions, plus the deleted file.",
       "limitations": "npx tsc --noEmit without the unused flag still reports about 15,295 pre-existing errors (mostly TS18046 unknown on minified legacy modules); this cleanup lowered it from 15,349 and added none. The signed-in screens were not viewed in the browser: the local server asks for a session, so the visual check covered the shell, the sidebar and the dashboard notice only. No Windows service, Docker image or real company data check was run. finalClosure remains false",
       "nextStep": "Decide whether the 42 unreferenced files under components/ui (shadcn primitives) should also be deleted; they are unused but are a UI kit, so they were left in place."
+    },
+    {
+      "date": "2026-12-13T11:23:51+00:00",
+      "command": "git log -1 --oneline && git status --porcelain && node scripts/lint-baseline.mjs",
+      "result": "HEAD 576aeae with a clean working tree; ESLint 3828 errors / 147 warnings in 227 of 582 files; baseline 3247/193; 581 errors above baseline",
+      "evidence": "node scripts/lint-baseline.mjs printed: ESLint: 3828 errors, 147 warnings in 227/582 files; baseline 3247/193; Lint baseline exceeded: 581 new error(s). git log -1 --oneline printed: 576aeae Phase (b): remove redundant :any annotations where inference provides the type. git status --porcelain printed nothing.",
+      "changes": "This record only updates the progress checkpoint for the phase (b) milestone already committed as 576aeae (19 files, 24 redundant :any annotations removed where the compiler infers a concrete type), which lowered the lint gate from 3852/147 to 3828/147 (-24). No source file was changed by this update.",
+      "limitations": "The lint gate stays red at 3828/147 against baseline 3247/193 (+581) and the baseline was not raised. The full any -> unknown conversion needs per-file type guards; a blanket rewrite produced about 15k tsc errors and was not attempted. The milestone results recorded earlier with 576aeae (npx tsc --noEmit = 0, npm run build passed, tests/ad-publications.test.mjs 15 checks, tests/ad-publications.integration.mjs 11 checks) were not re-run for this checkpoint update. No browser, Windows/Docker, external-system or company-data acceptance was performed. finalClosure remains false.",
+      "nextStep": "Phase (b) continuation: convert one file at a time with real types and casts, starting with lib/reporting-controls.ts (67 errors), then lib/quality.ts (94) and app/components/Operations.tsx (116); after each file check npx tsc --noEmit = 0 and measure the lint drop with node scripts/lint-baseline.mjs, then commit and push. Keep finalClosure false."
     }
   ]
 }

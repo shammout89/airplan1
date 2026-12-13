@@ -4056,3 +4056,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** تحويل `lang: any` → `Lang` في 29 component، وإصلاح bug 잠재ي في AircraftCertificates (EXPIRY_REQUIRED_MESSAGE(lang)). تحويل `(x: any)` → `unknown` في correction-meta/reasons، وtyping attachments array + members query.
 - **الأدلة:** tsc --noEmit = 0، build ناجح، lint 3915 → 3852 (-63). commit 766074a pushed.
 - **الحدود:** lint:gate يبقى red (3852/147 vs 3247/193)؛ 605 errors متبقية. quality.ts (94)، Operations.tsx (118)، reporting-controls.ts (67) والأخرى (page, Planning, etc.) بانتظار phase (ب) continuation.
+
+## 2026-12-13 — تحديث سجل المرحلة (ب) بعد commit 576aeae
+
+- **الطلب:** تحديث ملفَي التقدم بعدد أخطاء lint الجديد 3828/147، مع الخطوة التالية للمرحلة (ب).
+- **الأدلة (أوامر نُفِّذت الآن):** `node scripts/lint-baseline.mjs` أعاد «ESLint: 3828 errors, 147 warnings in 227/582 files; baseline 3247/193» ثم «581 new error(s)». و`git log -1 --oneline` أعاد `576aeae Phase (b): remove redundant :any annotations where inference provides the type`. و`git status --porcelain` أعاد لا شيء، فالشجرة نظيفة.
+- **السياق:** `576aeae` هو استمرار المرحلة (ب): أزال 24 تعليق `:any` زائدًا في 19 ملفًا حيث يستنتج المُصرِّف نوعًا صريحًا، فنزل lint من 3852/147 إلى 3828/147 (-24). نتائجه المسجلة سابقًا مع الـcommit نفسه: `npx tsc --noEmit` = 0، `npm run build` ناجح، `tests/ad-publications.test.mjs` 15 فحصًا، `tests/ad-publications.integration.mjs` 11 فحصًا. لم تُعَد هذه الأوامر في تحديث السجل هذا.
+- **الحدود:** بوابة `lint:gate` تبقى حمراء: 3828/147 مقابل أساس 3247/193، أي 581 خطأً فوقه، والأساس لم يُرفع. التحويل الكامل من `any` إلى `unknown` يحتاج type guards لكل ملف؛ التحويل الأعمى أنتج نحو 15 ألف خطأ tsc فلم يُستَخدم. لا فحص متصفح ولا Windows/Docker ولا نظام خارجي ولا بيانات شركة في هذه الخطوة. `finalClosure` يبقى false.
+- **التالي (المرحلة ب):** تحويل ملف واحد كاملًا بأنواع صحيحة: البدء بـ`lib/reporting-controls.ts` (67 خطأ)، ثم `lib/quality.ts` (94)، ثم `app/components/Operations.tsx` (116). بعد كل ملف: `npx tsc --noEmit` = 0، وقياس انخفاض lint بـ`node scripts/lint-baseline.mjs`، ثم commit وpush.
