@@ -35,7 +35,7 @@ type RowData={
  msn?:string;manufacturer?:string;family?:string;model?:string;registrationCountry?:string;authority?:string;totalHours?:number|string|null;totalCycles?:number|string|null;exceptionReference?:string;catalogRefs?:Record<string,string>;defectException?:{reason?:string};task_id?:string;
  installation?:{at?:string;reference?:string};
 };
-type Row={task_id?:string;id:string;kind?:string;state?:string;etag?:string;aircraft_id?:string;code?:string;created?:string;correctionId?:string;posted_by?:string;reference?:string;target_id?:string;data:RowData;originalData?:RowData};
+export type Row={task_id?:string;id:string;kind?:string;state?:string;etag?:string;aircraft_id?:string;code?:string;created?:string;correctionId?:string;posted_by?:string;reference?:string;target_id?:string;data:RowData;originalData?:RowData};
 type ModalState={type?:string;id?:string;etag?:string;integration?:string};
 type FormState={
  aircraftId?:string;flightNumber?:string;reference?:string;from?:string;to?:string;departure?:string;landingTime?:string;
