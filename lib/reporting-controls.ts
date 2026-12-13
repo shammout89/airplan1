@@ -12,21 +12,19 @@ import {technicalMatrix} from './technical';
 import {AccessError} from './permissions';
 
 export const reportingKinds=['reliability_action','reliability_review','report_snapshot'];
+const reportTypes:readonly string[]=['due','components','technical','reliability','quality','handover'];
+const snapshotPolicies:readonly string[]=['historical_at_capture','require_current_source'];
 
 type Dict=Record<string,unknown>;
 
 // A hydrated domain row: the facade parses the JSON `data` column in place, so callers
-// pass the row object as stored plus the decoded payload. `raw` keeps the untouched
-// serialized payload for the dependency proof.
+// pass the row object as stored plus the decoded payload.
 interface ReportingRow{
  id:string;
  kind:string;
  state?:string;
  code?:string;
  data:Dict;
- raw?:string;
- etag?:string;
- updated?:string;
  target_id?:string;
  version?:string|number|null;
  document_id?:string;
@@ -34,8 +32,6 @@ interface ReportingRow{
  revision?:string|number;
  file_name?:string;
  digest?:string;
- storage_key?:string;
- size?:number;
  aircraft_id?:string;
 }
 
@@ -145,9 +141,9 @@ export async function normalizeReporting(kind:string,raw:Dict,old:ReportingRow|u
   data={actionId:action.id,aircraftIds:action.data.aircraftIds,implementedAt,reviewedAt,from,to,criterion:action.data.criterion,evaluation:evaluateCriterion(report,action.data.criterion as Criterion),report,sourceDigest,implementationReference:shortText(raw.implementationReference,'دليل تنفيذ الإجراء',500),assessment:shortText(raw.assessment,'مراجعة المختص للنتيجة والقيود',3000),reference:shortText(raw.reference,'مرجع مراجعة الفاعلية')};
  }else{
   const snapshotPolicy=raw.snapshotPolicy?raw.snapshotPolicy as string:'require_current_source';
-  if(!isOneOf(snapshotPolicy,['historical_at_capture','require_current_source']))throw Error('أساس اعتماد تقرير غير صالح');
+  if(!isOneOf(snapshotPolicy,snapshotPolicies))throw Error('أساس اعتماد تقرير غير صالح');
   const selected=selectContext(raw,c,dep),reportType=raw.reportType as string;
-  if(!isOneOf(reportType,['due','components','technical','reliability','quality','handover']))throw Error('نوع تقرير غير صحيح');
+  if(!isOneOf(reportType,reportTypes))throw Error('نوع تقرير غير صحيح');
   const asOfDate=(strict?old!.data.asOfDate:programToday()) as string,generatedAt=(strict?old!.data.generatedAt:new Date().toISOString()) as string;
   const from=(raw.from as string|undefined)||'',to=(raw.to as string|undefined)||'';
   let payload:unknown;
@@ -196,7 +192,7 @@ export async function validateReportingSnapshot(items:ReportingRow[],planeIds:Se
   if(!Array.isArray(d.aircraftIds)||!d.aircraftIds.length||d.aircraftIds.length>500||new Set(d.aircraftIds).size!==d.aircraftIds.length||d.aircraftIds.some((id:string)=>!planeIds.has(id)))throw Error('نطاق تقرير مفقود أو غير صحيح');
   if(r.kind==='report_snapshot'){
    const snapshotPolicy=d.snapshotPolicy as string,reportType=d.reportType as string;
-   if(!isOneOf(snapshotPolicy,['historical_at_capture','require_current_source'])||!isOneOf(reportType,['due','components','technical','reliability','quality','handover'])||!validDate(d.asOfDate as string)||!Number.isFinite(Date.parse(d.generatedAt as string))||!d.sourceManifest||!/^[a-f0-9]{64}$/.test(d.sourceDigest as string)||await sha256(canonical(d.payload))!==d.payloadDigest)throw Error('محتوى التقرير المجمد أو بصمته غير صحيح');
+   if(!isOneOf(snapshotPolicy,snapshotPolicies)||!isOneOf(reportType,reportTypes)||!validDate(d.asOfDate as string)||!Number.isFinite(Date.parse(d.generatedAt as string))||!d.sourceManifest||!/^[a-f0-9]{64}$/.test(d.sourceDigest as string)||await sha256(canonical(d.payload))!==d.payloadDigest)throw Error('محتوى التقرير المجمد أو بصمته غير صحيح');
    if(reportType==='reliability'){reliabilityRange(d.from,d.to);validateStatistics(d.payload as ReliabilityPayload);}
   }else if(r.kind==='reliability_action'){
    intervalCriterion(d.criterion as Dict);

@@ -16,11 +16,7 @@ interface Row{
  id:string;
  kind:string;
  state?:string;
- code?:string;
  created?:string;
- etag?:string;
- updated?:string;
- raw?:string;
  user_id?:string;
  data:Dict;
 }
@@ -76,6 +72,7 @@ type DependencySet=ReturnType<typeof newDependencies>;
 
 const record=(v:unknown):Dict=>(v&&typeof v==='object'?v as Dict:{});
 const stateOf=(row:Row)=>row.state??'';
+const readableStates:readonly string[]=['approved','superseded'];
 
 const list=(raw:unknown,max=100)=>{
  if(!Array.isArray(raw)||raw.length>max||new Set(raw).size!==raw.length||raw.some(x=>typeof x!=='string'||!x.trim()||x.length>150))throw Error('قائمة غير صالحة');
@@ -92,22 +89,23 @@ function previousVersion(kind:string,key:string,c:{items:Row[]},dep:DependencySe
 }
 
 export function authorizationAt(c:{items:Row[]},id:string,at:string,model:string,privilege:string,dep?:DependencySet,aircraftId?:string|null){
- const row=c.items.find(r=>r.id===id&&r.kind==='authorization'&&['approved','superseded'].includes(stateOf(r)));
+ const row=c.items.find(r=>r.id===id&&r.kind==='authorization'&&readableStates.includes(stateOf(r)));
  if(!row)throw Error('تفويض الموظف غير معتمد');
  const d=row.data as AuthorizationData,date=at.slice(0,10);
  if(d.status!=='active'||date<d.validFrom||date>d.validUntil||date>d.licenseExpires||date>d.trainingExpires||!d.privileges.includes(privilege)||!d.allModels&&!d.models.includes(model))throw Error('ترخيص أو تدريب أو تفويض الموظف لا يغطي التاريخ والطراز والإجراء');
  if(Array.isArray(d.aircraftIds)&&d.aircraftIds.length&&aircraftId&&!d.aircraftIds.includes(aircraftId))throw Error('تفويض الموظف لا يغطي هذه الطائرة ضمن نطاقه');
- const later=c.items.filter(r=>r.kind==='authorization'&&['approved','superseded'].includes(stateOf(r))&&(r.data as AuthorizationData).subjectKey===d.subjectKey&&(r.data as AuthorizationData).validFrom<=date).sort((a,b)=>(b.data as AuthorizationData).validFrom.localeCompare((a.data as AuthorizationData).validFrom)||(b.created??'').localeCompare(a.created??''))[0];
+ const later=c.items.filter(r=>r.kind==='authorization'&&readableStates.includes(stateOf(r))&&(r.data as AuthorizationData).subjectKey===d.subjectKey&&(r.data as AuthorizationData).validFrom<=date).sort((a,b)=>(b.data as AuthorizationData).validFrom.localeCompare((a.data as AuthorizationData).validFrom)||(b.created??'').localeCompare(a.created??''))[0];
  if(later&&later.id!==row.id)throw Error('يوجد إصدار تفويض أحدث سارٍ في وقت الإجراء');
  dep?.add('extension_items',row);
  return row;
 }
 
 export function calibrationAt(c:{items:Row[]},id:string,start:string,end:string,dep?:DependencySet){
- const row=c.items.find(r=>r.id===id&&r.kind==='calibration'&&['approved','superseded'].includes(stateOf(r)));
- const d=row?.data as CalibrationData|undefined;
- if(!row||!d||d.status!=='valid'||start.slice(0,10)<d.calibratedAt||end.slice(0,10)>d.validUntil)throw Error('معايرة الأداة لا تغطي نافذة الاستخدام كاملة');
- const later=c.items.filter(r=>r.kind==='calibration'&&['approved','superseded'].includes(stateOf(r))&&(r.data as CalibrationData).subjectKey===d.subjectKey&&(r.data as CalibrationData).calibratedAt<=end.slice(0,10)).sort((a,b)=>(b.data as CalibrationData).calibratedAt.localeCompare((a.data as CalibrationData).calibratedAt)||(b.created??'').localeCompare(a.created??''))[0];
+ const row=c.items.find(r=>r.id===id&&r.kind==='calibration'&&readableStates.includes(stateOf(r)));
+ if(!row)throw Error('معايرة الأداة لا تغطي نافذة الاستخدام كاملة');
+ const d=row.data as CalibrationData;
+ if(d.status!=='valid'||start.slice(0,10)<d.calibratedAt||end.slice(0,10)>d.validUntil)throw Error('معايرة الأداة لا تغطي نافذة الاستخدام كاملة');
+ const later=c.items.filter(r=>r.kind==='calibration'&&readableStates.includes(stateOf(r))&&(r.data as CalibrationData).subjectKey===d.subjectKey&&(r.data as CalibrationData).calibratedAt<=end.slice(0,10)).sort((a,b)=>(b.data as CalibrationData).calibratedAt.localeCompare((a.data as CalibrationData).calibratedAt)||(b.created??'').localeCompare(a.created??''))[0];
  if(later&&later.id!==row.id)throw Error('حالة أداة أحدث تسري في نافذة الاستخدام');
  dep?.add('extension_items',row);
  return row;
