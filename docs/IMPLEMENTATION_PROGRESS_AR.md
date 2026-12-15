@@ -4252,3 +4252,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الاختبارات:** `tests/ad-publications.test.mjs` = 17 passed؛ `tests/airworthiness-directives-modal.integration.mjs` = 147 passed. لا fallos.
 - **الحدود:** ~198 ملفًا ما يزال يحتوي `any` (3141 violation). قبول Windows/Docker/خارجي/تشغيلي ما يزال pending.
 - **التالي:** تحويل دفعات صغيرة (1-2 `any`, ≤60 سطر) من الملفات المتبقية؛ ثم operational acceptance / component registry (0.73.0).
+
+## 2026-12-15 — Phase (b) batch: workflow/route.ts + AircraftGrid.tsx + 6 small files
+
+- **العمل:** تحويل 8 ملفات لإزالة `any`: `app/api/workflow/route.ts`, `app/components/AircraftGrid.tsx`, `lib/power-units.ts`, `lib/recurrence.ts`, `lib/opening-status.ts`, `app/api/recovery/route.ts`, `app/components/DataExport.tsx`, `lib/counter-ledger.ts`. تحويلات per-field casts (`Record<string,unknown>` + `String()`/`Number()`).
+- **الأدلة:** `tsc --noEmit` = 0؛ `npm run build` = Build complete؛ lint baseline = 3085 errors / 147 warnings في 181/583 ملف (162 تحت baseline 3247)؛ `eslint-disable` = 0.
+- **الدفعات:** commit 78b8da6 (2 files) + commit c61a133 (7 files) pushed to main.
+- **الحدود:** ~181 ملفًا ما يزال يحتوي `any` (3085 violation). قبول Windows/Docker/خارجي/تشغيلي ما يزال pending. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويلات phase (b) على الملفات الصغيرة المتبقية (1-5 `any`, ≤100 سطر)؛ ثم operational acceptance / component registry (0.73.0). فحص NVDA على المضيف الهدف معلّق.

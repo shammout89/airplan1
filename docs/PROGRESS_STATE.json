@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T12:00:00+00:00",
+  "updatedAt": "2026-12-15T13:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -19,7 +19,7 @@
   "currentPhase": "type-debt-phase-b-2026-12-13",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
-    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after DamageMap.tsx conversion: 3141 errors / 147 warnings in 198 of 583 files, baseline 3247/193 (106 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed; DOM/component boundaries typed (Row/ApiJson/Session casts and component Row types). tsc --noEmit = 0, build complete. The count rose when commit b1b7052 was reverted in phase (a) to restore tsc --noEmit = 0, and phase (b) lowers it again file by file (3852/147 -> 3828/147 so far).",
+    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
     "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
     "Keyboard and screen-reader checks (NVDA) have not been performed; NVDA is a Windows screen reader installed by the user on the target host. Rendered-contrast: axe-core 4.11.4 runtime audit (2026-12-12) on 5 screens: Fleet 8->0, Usage 0, AD 0, Certificates 0, Corrections 9->0. Fixes: --color-blue-87 #9caab6->#42586b, --color-blue-28 #8c98a4->#526b7d, .aircard scoped muted text, .corr-metric small -> blue-23, autotag -> green-6, risk badges -> red-5/amber-8/green-5. Re-audit all 5: 0 violations. Other screens remain unchecked.",
     "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
@@ -883,6 +883,17 @@
         "No Windows/Docker/external-system/company-data acceptance. finalClosure remains false."
       ],
       "nextStep": "Continue phase (b) type-debt conversions, or address the two pre-existing react-hooks/set-state-in-effect errors in AirworthinessDirectives.tsx if requested."
+    },
+    {
+      "id": "type-debt-phase-b-batch-2026-12-15b",
+      "status": "software_verified",
+      "at": "2026-12-15T13:00:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" scripts/lint-baseline.mjs; \"$NODE\" scripts/run-framework.mjs build",
+      "result": "tsc exit 0; lint 3085 errors / 147 warnings in 181/583 files (162 below baseline 3247/193); build complete. Pushed commits c61a133 (7 files) and 78b8da6 (2 files).",
+      "evidence": "Converted app/api/workflow/route.ts, app/components/AircraftGrid.tsx, lib/power-units.ts, lib/recurrence.ts, lib/opening-status.ts, app/api/recovery/route.ts, app/components/DataExport.tsx, lib/counter-ledger.ts. Per-field casts (Record<string,unknown> + String()/Number()).",
+      "changes": "Phase (b) type-debt conversions: removed explicit any and eslint-disable from 8 more files via per-field casts; tsc and build green.",
+      "limitations": "~181 files still contain any (3085 violations). Browser/Windows-Docker and real-company acceptance remain pending. finalClosure remains false.",
+      "nextStep": "Continue phase (b) type-debt conversions on remaining small files (1-5 explicit any, <=100 lines); run tsc + lint baseline + build after each batch; NVDA target-host check pending."
     }
   ],
   "pending": [
