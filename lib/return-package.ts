@@ -63,38 +63,39 @@ function section(kind: string, label: string, items: ReturnPackageItem[]): Retur
 }
 
 export async function buildReturnPackage(input: {
-  aircraft: any;
-  directives?: any[];
-  compliance?: any[];
-  components?: any[];
-  defects?: any[];
-  tasks?: any[];
-  completions?: any[];
-  assemblies?: any[];
-  packages?: any[];
-  workCards?: any[];
-  leaseContracts?: any[];
-  settlements?: any[];
-  documents?: any[];
-  versions?: any[];
-  flights?: any[];
+  aircraft: Record<string,unknown>;
+  directives?: Record<string,unknown>[];
+  compliance?: Record<string,unknown>[];
+  components?: Record<string,unknown>[];
+  defects?: Record<string,unknown>[];
+  tasks?: Record<string,unknown>[];
+  completions?: Record<string,unknown>[];
+  assemblies?: Record<string,unknown>[];
+  packages?: Record<string,unknown>[];
+  workCards?: Record<string,unknown>[];
+  leaseContracts?: Record<string,unknown>[];
+  settlements?: Record<string,unknown>[];
+  documents?: Record<string,unknown>[];
+  versions?: Record<string,unknown>[];
+  flights?: Record<string,unknown>[];
   generatedAt?: string;
   now?: number;
 }): Promise<ReturnPackage> {
+  const D = (x: unknown) => (x && typeof x === 'object' && !Array.isArray(x)) ? x as Record<string,unknown> : {};
   const generatedAt = input.generatedAt || new Date().toISOString();
   const now = input.now ?? Date.parse(generatedAt);
   const today = generatedAt.slice(0, 10);
   const aircraft = input.aircraft;
   const aircraftId = str(aircraft?.id);
-  const aircraftName = str(aircraft?.data?.name);
+  const aircraftName = str(D(aircraft?.data)?.name);
   if (!aircraftId) throw new Error('الطائرة غير موجودة');
   const directives = (input.directives || []).filter((d) => d.kind === 'ad_directive' && d.state === 'active');
-  const compliance = (input.compliance || []).filter((r) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId);
-  const components = (input.components || []).filter((r) => r.data?.installation?.aircraftId === aircraftId);
+  const compliance = (input.compliance || []).filter((r) => r.kind === 'ad_compliance' && D(r.data)?.aircraftId === aircraftId);
+  const components = (input.components || []).filter((r) => D(D(r.data).installation).aircraftId === aircraftId);
   const defectChainKinds = ['defect', 'deferral', 'defect_extension', 'rectification'];
   const defectChain = (input.defects || []).filter((r) => defectChainKinds.includes(str(r.kind)));
-  const defects = defectChain.filter((r) => r.kind === 'defect' && r.data?.aircraftId === aircraftId);
-  const contracts = (input.leaseContracts || []).filter((r) => r.kind === 'lease_contract' && r.state === 'approved' && r.data?.aircraftId === aircraftId);
+  const defects = defectChain.filter((r) => r.kind === 'defect' && D(r.data)?.aircraftId === aircraftId);
+  const contracts = (input.leaseContracts || []).filter((r) => r.kind === 'lease_contract' && r.state === 'approved' && D(r.data)?.aircraftId === aircraftId);
   const contract = contracts[0] || null;
 
   // 1 — AD compliance for directives whose effectivity covers this tail.
@@ -103,18 +104,18 @@ export async function buildReturnPackage(input: {
   for (const directive of directives) {
     const effect = adEffectivity(directive, aircraft);
     if (!effect.applicable) continue;
-    const comp = compliance.find((r) => r.data?.directiveId === directive.id) || null;
+    const comp = compliance.find((r) => D(r.data)?.directiveId === directive.id) || null;
     const record = comp ? {
       id: comp.id,
-      status: str(comp.data?.status),
-      complianceDate: str(comp.data?.complianceDate),
-      complianceReference: str(comp.data?.complianceReference),
-      evidenceVersionId: str(comp.data?.evidenceVersionId),
-      notes: str(comp.data?.notes),
-      plannedDate: str(comp.data?.plannedDate),
-      dueDate: str(comp.data?.dueDate),
-      complianceHours: comp.data?.complianceHours != null ? str(comp.data.complianceHours) : '',
-      complianceCycles: comp.data?.complianceCycles != null ? str(comp.data.complianceCycles) : '',
+      status: str(D(comp.data)?.status),
+      complianceDate: str(D(comp.data)?.complianceDate),
+      complianceReference: str(D(comp.data)?.complianceReference),
+      evidenceVersionId: str(D(comp.data)?.evidenceVersionId),
+      notes: str(D(comp.data)?.notes),
+      plannedDate: str(D(comp.data)?.plannedDate),
+      dueDate: str(D(comp.data)?.dueDate),
+      complianceHours: D(comp.data)?.complianceHours != null ? str(D(comp.data).complianceHours) : '',
+      complianceCycles: D(comp.data)?.complianceCycles != null ? str(D(comp.data).complianceCycles) : '',
     } : null;
     const forecast = complianceForecast(directive, record, today, aircraft);
     const status = record?.status || (effect.unverified ? 'unverified' : 'pending');
@@ -122,9 +123,9 @@ export async function buildReturnPackage(input: {
     else if (forecast.dueState === 'overdue' || status === 'overdue') adOverdue++;
     else adPending++;
     if (forecast.dueState === 'due_soon') adDueSoon++;
-    const code = str(directive.code) || str(directive.data?.directiveNumber);
+    const code = str(directive.code) || str(D(directive.data)?.directiveNumber);
     adItems.push({
-      id: directive.id,
+      id: str(directive.id),
       state: status,
       summary: `${code} · ${status}${forecast.nextDueDate ? ` · التالي ${forecast.nextDueDate}` : ''}${status === 'compliant' && forecast.dueState === 'overdue' ? ' · تجاوز الموعد' : ''}`,
     });
@@ -133,24 +134,24 @@ export async function buildReturnPackage(input: {
   // 2 — Installed components and their life status against recorded limits.
   let componentsExpired = 0, componentsCritical = 0;
   const componentItems: ReturnPackageItem[] = components.map((row) => {
-    let life: any = null;
+    let life: ReturnType<typeof componentLife> | null = null;
     let status: { id: string; label: string } = { id: 'error', label: 'تعذر احتساب العمر' };
     try {
-      life = componentLife(row.data, aircraft.data);
-      status = componentStatus({ data: row.data, life });
+      life = componentLife(D(row.data), D(aircraft.data));
+      status = componentStatus({ data: D(row.data), life });
     } catch {
-      status = componentStatus({ data: row.data, life: null, error: true });
+      status = componentStatus({ data: D(row.data), life: null, error: true });
     }
     if (status.id === 'expired') componentsExpired++;
     if (status.id === 'critical') componentsCritical++;
-    const position = str(row.data?.installation?.position);
+    const position = str(D(D(row.data).installation).position);
     const remaining = life
       ? [life.leftHours != null ? `${life.leftHours} FH` : '', life.leftCycles != null ? `${life.leftCycles} FC` : '', life.leftDays != null ? `${life.leftDays} يوم` : ''].filter(Boolean).join(' / ')
       : '';
     return {
-      id: row.id,
+      id: str(row.id),
       state: status.id,
-      summary: `${str(row.data?.name)} · PN ${str(row.data?.partNumber)} / SN ${str(row.data?.serialNumber)}${position ? ` · ${position}` : ''} · ${status.label}${remaining ? ` · المتبقي ${remaining}` : ''}`,
+      summary: `${str(D(row.data)?.name)} · PN ${str(D(row.data)?.partNumber)} / SN ${str(D(row.data)?.serialNumber)}${position ? ` · ${position}` : ''} · ${status.label}${remaining ? ` · المتبقي ${remaining}` : ''}`,
     };
   });
 
@@ -161,7 +162,7 @@ export async function buildReturnPackage(input: {
   const reserveItems: ReturnPackageItem[] = [];
   if (contract) {
     try {
-      const accrual: any = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as any);
+      const accrual = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as any);
       for (const reserve of accrual.reserves || []) {
         reserveItems.push({
           id: str(reserve.code),
@@ -169,9 +170,9 @@ export async function buildReturnPackage(input: {
           summary: `${str(reserve.code)} · المستحق ${num(reserve.accrued) ?? 0}${reserve.cap > 0 ? ` / السقف ${reserve.cap}` : ''}${reserve.projectedAtRedelivery != null ? ` · المتوقع عند الإرجاع ${reserve.projectedAtRedelivery}` : ''}`,
         });
       }
-      reserveAccrued = num(accrual.totals?.accrued);
-      reserveProjectedAtRedelivery = num(accrual.totals?.projectedAtRedelivery);
-      reserveOutstanding = num(accrual.settlement?.outstanding);
+      reserveAccrued = num((accrual.totals as Record<string,unknown>)?.accrued);
+      reserveProjectedAtRedelivery = num((accrual.totals as Record<string,unknown>)?.projectedAtRedelivery);
+      reserveOutstanding = num((accrual.settlement as Record<string,unknown>)?.outstanding);
     } catch {
       reserveItems.push({ id: str(contract.id), state: 'unavailable', summary: 'تعذر احتساب احتياطي الصيانة من بيانات العقد والرحلات المسجلة' });
     }
@@ -182,17 +183,17 @@ export async function buildReturnPackage(input: {
   // cited as evidence by an AD compliance record.
   const componentIds = new Set(components.map((c) => str(c.id)));
   const defectIds = new Set(defects.map((d) => str(d.id)));
-  const defectChainIds = new Set(defectChain.filter((r) => defectIds.has(str(r.data?.defectId))).map((r) => str(r.id)));
-  const aircraftTasks = (input.tasks || []).filter((r) => r.kind === 'task' && r.data?.aircraftId === aircraftId);
+  const defectChainIds = new Set(defectChain.filter((r) => defectIds.has(str(D(r.data)?.defectId))).map((r) => str(r.id)));
+  const aircraftTasks = (input.tasks || []).filter((r) => r.kind === 'task' && D(r.data)?.aircraftId === aircraftId);
   const taskIds = new Set(aircraftTasks.map((r) => str(r.id)));
   const executionIds = new Set((input.completions || []).filter((r) => taskIds.has(str(r.task_id ?? r.taskId))).map((r) => str(r.id)));
-  const workCardIds = new Set((input.workCards || []).filter((r) => r.kind === 'work_card' && taskIds.has(str(r.data?.taskId))).map((r) => str(r.id)));
-  const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(r.data?.taskIds) && r.data.taskIds.some((id: any) => taskIds.has(str(id)))).map((r) => str(r.id)));
+  const workCardIds = new Set((input.workCards || []).filter((r) => r.kind === 'work_card' && taskIds.has(str(D(r.data)?.taskId))).map((r) => str(r.id)));
+  const packageIds = new Set((input.packages || []).filter((r) => r.kind === 'package' && Array.isArray(D(r.data)?.taskIds) && (D(r.data)?.taskIds as unknown[]).some((id: unknown) => taskIds.has(str(id)))).map((r) => str(r.id)));
   // Program revisions governing this tail's tasks (and any tail-level program reference).
   const programIds = new Set<string>();
-  for (const source of [aircraft.data, ...aircraftTasks.map((t) => t.data)]) {
+  for (const source of [D(aircraft.data), ...aircraftTasks.map((t) => D(t.data))]) {
     for (const key of ['programRevisionId', 'governingProgramId', 'programId']) {
-      const id = str(source?.[key]);
+      const id = str((source as Record<string,unknown>)[key]);
       if (id) programIds.add(id);
     }
   }
@@ -202,7 +203,7 @@ export async function buildReturnPackage(input: {
   const hierarchyComponents = new Set<string>(componentIds);
   const assemblyIds = new Set<string>();
   for (const a of assemblies) {
-    const parent = str(a.data?.parentComponentId), child = str(a.data?.childComponentId);
+    const parent = str(D(a.data)?.parentComponentId), child = str(D(a.data)?.childComponentId);
     if (!parent || !child) continue;
     if (hierarchyComponents.has(parent) || hierarchyComponents.has(child)) {
       assemblyIds.add(str(a.id));
@@ -213,14 +214,14 @@ export async function buildReturnPackage(input: {
   for (let guard = 0; guard < 200; guard++) {
     let grew = false;
     for (const a of assemblies) {
-      const parent = str(a.data?.parentComponentId), child = str(a.data?.childComponentId);
+      const parent = str(D(a.data)?.parentComponentId), child = str(D(a.data)?.childComponentId);
       if (!parent || !child || !hierarchyComponents.has(child)) continue;
       assemblyIds.add(str(a.id));
       if (!hierarchyComponents.has(parent)) { hierarchyComponents.add(parent); grew = true; }
     }
     if (!grew) break;
   }
-  const settlementIds = new Set((input.settlements || []).filter((r) => r.kind === 'lease_settlement' && ((contract && str(r.data?.contractId) === str(contract.id)) || str(r.data?.aircraftId) === aircraftId)).map((r) => str(r.id)));
+  const settlementIds = new Set((input.settlements || []).filter((r) => r.kind === 'lease_settlement' && ((contract && str(D(r.data)?.contractId) === str(contract.id)) || str(D(r.data)?.aircraftId) === aircraftId)).map((r) => str(r.id)));
   const directIds = new Set<string>([aircraftId, ...componentIds, ...defectIds, ...(contract ? [str(contract.id)] : []), ...settlementIds]);
   const parentComponentIds = new Set([...hierarchyComponents].filter((id) => !componentIds.has(id)));
   // Ordered chains: the first chain that contains a document link explains why it counts.
@@ -234,15 +235,15 @@ export async function buildReturnPackage(input: {
     { via: 'assembly', ids: new Set([...assemblyIds, ...parentComponentIds]) },
     { via: 'deferral', ids: defectChainIds },
   ];
-  const citedEvidence = new Set(compliance.map((r) => str(r.data?.evidenceVersionId)).filter(Boolean));
+  const citedEvidence = new Set(compliance.map((r) => str(D(r.data)?.evidenceVersionId)).filter(Boolean));
   const documentById = new Map((input.documents || []).filter((d) => d.kind === 'document').map((d) => [str(d.id), d]));
   const evidenceItems: ReturnPackageItem[] = [];
   for (const version of input.versions || []) {
     if (!version.published) continue;
     const id = str(version.id);
     const document = documentById.get(str(version.document_id ?? version.documentId));
-    const links = document ? [...(document.data?.activeLinks || []), ...(document.data?.links || [])] : [];
-    let via = evidenceChains.find((chain) => links.some((link: any) => chain.ids.has(str(link?.id))))?.via;
+    const links = document ? [...((D(document.data)?.activeLinks as unknown[]) || []), ...((D(document.data)?.links as unknown[]) || [])] : [];
+    let via = evidenceChains.find((chain) => links.some((link: unknown) => chain.ids.has(str((link as Record<string,unknown>)?.id))))?.via;
     if (!via && citedEvidence.has(id)) via = 'ad_citation';
     if (!via) continue;
     evidenceItems.push({

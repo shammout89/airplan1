@@ -21,7 +21,7 @@ export async function GET() {
     const history = a.permissions.includes('configure')
       ? (await env.DB!.prepare('SELECT id,kind,code,previous_id,created_by,created FROM settings_versions WHERE workspace_id=? ORDER BY rowid DESC LIMIT 100').bind(a.scope).all()).results
       : [];
-    return Response.json({ settings: all.filter((s: any) => s.kind === 'layout' || s.kind === 'correction_reasons' || s.kind === 'correction_kinds' || s.kind === 'correction_document_types' || a.permissions.includes('configure') || ['report', 'alert', 'lessors'].includes(s.kind)), history, baseFields, reportBase, canEdit: a.isOwner === true });
+    return Response.json({ settings: all.filter((s: Record<string,unknown>) => ['layout','correction_reasons','correction_kinds','correction_document_types'].includes(String(s.kind)) || a.permissions.includes('configure') || ['report','alert','lessors'].includes(String(s.kind))), history, baseFields, reportBase, canEdit: a.isOwner === true });
   } catch (e) {
     return failure(e);
   }
@@ -34,19 +34,19 @@ export async function POST(req: Request) {
     const a = await access();
     requirePermission(a, 'configure');
     lease = await acquireWrite(a, req);
-    const b: any = await readJson(req, settingsWriteSchema, 65536);
-    const rows = (await env.DB!.prepare('SELECT * FROM records WHERE owner=?').bind(a.scope).all()).results.map((r: any) => ({ ...r, data: JSON.parse(r.data) }));
-    const fields = rows.filter((r: any) => r.kind === 'field').map((r: any) => r.data);
+    const b = await readJson(req, settingsWriteSchema, 65536) as Record<string,unknown>;
+    const rows = (await env.DB!.prepare('SELECT * FROM records WHERE owner=?').bind(a.scope).all()).results.map((r: Record<string,unknown>) => ({ ...r, data: JSON.parse(String(r.data)) }));
+    const fields = rows.filter((r: Record<string,unknown>) => r.kind === 'field').map((r: Record<string,unknown>) => r.data);
 
     if (b.kind === 'fieldPreview') {
-      const prior = rows.find((r: any) => r.id === b.id && r.kind === 'field');
+      const prior = rows.find((r: Record<string,unknown>) => r.id === b.id && r.kind === 'field');
       if (b.id && !prior) throw Error('الحقل غير موجود');
       return Response.json(normalizeField(b.data, prior?.data, fields, rows));
     }
     if (b.kind === 'approval' && b.code === 'task') throw new AccessError('استخدم الإعدادات ← سياسة الاعتماد لإدارة مسار المهام');
 
-    const priorKind = b.kind === 'attachment_categories' ? b.code : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'lessors'].includes(b.kind) ? 'list' : null);
-    const data = normalizeSetting(b.kind, b.code, b.data, fields, priorKind ? await currentSetting(env.DB!, a.scope, b.kind, priorKind) : undefined);
+    const priorKind = String(b.kind) === 'attachment_categories' ? String(b.code || '') : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'lessors'].includes(String(b.kind)) ? 'list' : null);
+    const data = normalizeSetting(String(b.kind), String(b.code || ''), b.data, fields, priorKind ? await currentSetting(env.DB!, a.scope, String(b.kind), priorKind) : undefined);
     if (b.kind === 'approval' && b.code === 'program') {
       const prior = await currentSetting(env.DB!, a.scope, 'approval', 'program');
       const priorMode = prior?.data?.mode || 'three_person';
@@ -54,7 +54,7 @@ export async function POST(req: Request) {
     }
     if (b.preview) return Response.json({ data, appliesToNextSubmission: b.kind === 'approval', priorVersionsPreserved: true });
 
-    const saved = await saveSetting(env.DB!, a, b.kind, b.code, data, b.previousId);
+    const saved = await saveSetting(env.DB!, a, String(b.kind), String(b.code || ''), data, (b.previousId as string) ?? undefined);
 
     if (b.kind === 'approval' && Array.isArray(data.approvers) && data.approvers.length) {
       try {
