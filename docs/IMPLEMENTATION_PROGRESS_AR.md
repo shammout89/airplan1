@@ -4280,3 +4280,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** `app/components/SchedulePolicyEditor.tsx`, `app/api/notifications/inbox/route.ts`, `app/api/airworthiness-directives/compliance/route.ts`.
 - **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2610 أخطاء / 147 تحذيرًا (الأساس 3247/193).
 - **الخطوة التالية:** تحويل دفعة small files with 4-6 explicit any.
+
+## Phase (ب) — type-debt cleanup (2026-12-15, batch: data route + CustomFields)
+
+- **ما نُفِّذ:** `app/api/data/route.ts`, `app/components/CustomFields.tsx`.
+- **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2597 أخطاء / 147 تحذيرًا (الأساس 3247/193).
+- **الخطوة التالية:** تحويل دفعة small files with 4-6 explicit any.
