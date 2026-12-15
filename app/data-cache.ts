@@ -9,11 +9,11 @@ import {apiFetch} from './client-fetch';
 
 interface CacheEntry{data:unknown;timestamp:number;ttl:number}
 const cache=new Map<string,CacheEntry>();
-const inflight=new Map<string,Promise<any>>();
+const inflight=new Map<string,Promise<unknown>>();
 
 /** Cached GET: returns parsed JSON. Deduplicates concurrent requests for the same URL.
  *  TTL defaults to 30s; set to 0 to always re-fetch. */
-export async function cachedGet(url:string,ttl=30000):Promise<any>{
+export async function cachedGet(url:string,ttl=30000):Promise<unknown>{
  const key='GET '+url;
  const entry=cache.get(key);
  if(ttl>0&&entry&&Date.now()-entry.timestamp<ttl)return entry.data;
