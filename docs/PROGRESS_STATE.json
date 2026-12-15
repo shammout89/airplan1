@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T08:12:00+00:00",
+  "updatedAt": "2026-12-15T09:05:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4230,6 +4230,23 @@
         "No Windows/Docker/external-system/company-data acceptance. finalClosure remains false."
       ],
       "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
+    },
+    {
+      "id": "ad-screen-no-explicit-any-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T09:05:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" node_modules/eslint/bin/eslint.js app/components/AirworthinessDirectives.tsx; \"$NODE\" tests/airworthiness-directives-modal.integration.mjs",
+      "evidence": "Replaced any types in app/components/AirworthinessDirectives.tsx with concrete/unknown types without behavior change: reasonVars and FeedItem.directive as Record<string, unknown>, labels helpers return Record<string, string>, new EvidenceDocsPayload and CompliancePayload types, meta object shape, imported/skipped/failed unknown[], inferred map callbacks, catch(e). tsc exit 0; no-explicit-any errors in the component 30 -> 0; test 143 checks passed; remaining 2 errors are pre-existing react-hooks/set-state-in-effect and 5 warnings unchanged",
+      "results": {
+        "tsc": "passed (exit 0)",
+        "eslintComponent": "2 pre-existing react-hooks/set-state-in-effect errors / 5 pre-existing warnings; no-explicit-any 0 (was 30)",
+        "airworthinessDirectivesModal": "143 Airworthiness directive modal contract checks passed"
+      },
+      "limitations": [
+        "No behavior or UI change intended; no visual browser check after this change.",
+        "No Windows/Docker/external-system/company-data acceptance. finalClosure remains false."
+      ],
+      "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0, or address the two pre-existing react-hooks/set-state-in-effect errors in this component if requested."
     }
   ],
   "lastRecovery": {
@@ -4583,6 +4600,17 @@
       "changes": "No source changes; built and ran the selfhost Docker image to verify the English-only sign-in path and volume-backed storage.",
       "limitations": "HTTP/container checks only, not a real browser; temporary volume and synthetic data; no Windows/external-system/company-data acceptance. finalClosure remains false.",
       "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
+    },
+    {
+      "id": "ad-screen-no-explicit-any-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T09:05:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" node_modules/eslint/bin/eslint.js app/components/AirworthinessDirectives.tsx; \"$NODE\" tests/airworthiness-directives-modal.integration.mjs",
+      "result": "tsc exit 0; no-explicit-any 30 -> 0 in the component; 2 pre-existing react-hooks errors and 5 warnings remain; 143 modal checks passed",
+      "evidence": "app/components/AirworthinessDirectives.tsx type conversions; eslint JSON output; tsc --noEmit exit 0; tests/airworthiness-directives-modal.integration.mjs output",
+      "changes": "Typed reasonVars, FeedItem.directive, label maps, EvidenceDocsPayload, CompliancePayload, save meta, imported/skipped/failed arrays, map callbacks and catch clauses without changing runtime behavior.",
+      "limitations": "No visual browser check; no Windows/Docker/external-system/company-data acceptance. finalClosure remains false.",
+      "nextStep": "Continue phase (b) type-debt conversions."
     }
   ]
 }

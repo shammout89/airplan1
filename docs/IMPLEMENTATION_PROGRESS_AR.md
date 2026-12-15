@@ -4220,6 +4220,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الحدود:** فحص الدخول تم عبر HTTP وأوامر الحاوية (curl)، لا عبر متصفح حقيقي. الحجم والبيانات تجريبية؛ لا فحص Windows/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.
 
+## 2026-12-15 — تحويل الأنواع في شاشة Airworthiness Directives لإزالة no-explicit-any
+
+- **الطلب:** تحويل الأنواع في شاشة `Airworthiness Directives` لإزالة أخطاء `no-explicit-any` الموجودة فيها دون تغيير السلوك.
+- **ما نُفِّذ:** في `app/components/AirworthinessDirectives.tsx`: استبدال `Record<string, any>` بـ`Record<string, unknown>` في `reasonVars`، ونمط `FeedItem.directive` بـ`Record<string, unknown>`؛ إعطاء دوال التسميات (`dueLabels` و`stateLabels` و`wfStateLabels`) نوع الإرجاع `Record<string, string>`؛ تعريف `EvidenceDocsPayload` و`CompliancePayload` واستخدامهما في `loadEvidenceDocs` و`postCompliance`؛ تعريف شكل `meta` في `save`؛ استبدال `imported/skipped/failed: any[]` بـ`unknown[]`؛ إزالة `(x:any)` من دوال `map` في الواجهة لأن الأنواع مستنتجة من الحالة؛ تغيير `catch(e:any)` إلى `catch(e)` (نمط `e instanceof Error ? e.message : String(e)` يبقى كما هو).
+- **الأوامر والنتائج:** `node_modules/typescript/bin/tsc --noEmit` = 0؛ `eslint app/components/AirworthinessDirectives.tsx` = أخطاء `@typescript-eslint/no-explicit-any` انخفضت من 30 إلى 0، ويبقى خطآن سابقان من `react-hooks/set-state-in-effect` و5 تحذيرات سابقة؛ `node tests/airworthiness-directives-modal.integration.mjs` = 143 فحصًا ناجحًا.
+- **الحدود:** لا تغيير في السلوك أو الواجهة؛ لا فحص بصري في المتصفح بعد التغيير؛ لا قبول Windows/Docker/نظام خارجي/بيانات شركة؛ `finalClosure` يبقى false.
+- **التالي:** معالجة خطأي `react-hooks/set-state-in-effect` السابقين في الشاشة (إن رغب المستخدم) ثم متابعة تحويلات الأنواع في الملفات الأخرى.
+
 ## 2026-12-15 — حذف زري «تصدير CSV» و«طباعة» من شاشة التوجيهات الإلزامية
 
 - **الطلب:** «في شاشة Airworthiness Directives اعمل على حذف زرين Export CSV وPrint».
