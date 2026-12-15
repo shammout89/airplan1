@@ -93,7 +93,7 @@ test('requireAircraftInScope enforces 403 AccessError for restricted members and
         { isOwner: false, aircraftScope: scope },
         { id: 'ac-3', model: 'B737-800' }
       ),
-    (err: any) => err?.status === 403 && /ليس لديك صلاحية/.test(err.message)
+    (err: unknown) => (err as {status?:number})?.status === 403 && /ليس لديك صلاحية/.test(String((err as {message?:string})?.message || ''))
   );
 });
 

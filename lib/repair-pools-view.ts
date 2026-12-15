@@ -44,7 +44,7 @@ export function repairPoolsReport(rows: {receipts?:Record<string,unknown>[];orde
   const loans = (rows.loans || []).filter((loan: Record<string,unknown>) => loan.state === 'approved').map((loan: Record<string,unknown>) => {
     const pool = poolRows.get((loan.data as Record<string,unknown>).poolId as string);
     return loanStatus(loan, pool || {data: {feePerDay: 0, currency: 'USD', maxLoanDays: 0}}, now);
-  }).sort((a: any, b: any) => (a.state === 'overdue' ? 0 : 1) - (b.state === 'overdue' ? 0 : 1) || b.daysOut - a.daysOut);
+  }).sort((a: Record<string,unknown>, b: Record<string,unknown>) => (a.state === 'overdue' ? 0 : 1) - (b.state === 'overdue' ? 0 : 1) || Number(b.daysOut) - Number(a.daysOut));
   const aircraft = new Map((c.records || []).filter((r: Record<string,unknown>) => r.kind === 'aircraft').map((r: Record<string,unknown>) => [r.id, (r.data as Record<string,unknown>).name]));
   const components = new Map((c.planning || []).filter((p: Record<string,unknown>) => p.kind === 'component').map((p: Record<string,unknown>) => [p.id, ((p.data as Record<string,unknown>)?.name || (p.data as Record<string,unknown>)?.partNumber || p.code)]));
   const withNames = <T extends {aircraftId?: string, componentId?: string}>(row: T) => ({...row, aircraft: row.aircraftId ? aircraft.get(row.aircraftId) || '' : '', component: row.componentId ? components.get(row.componentId) || '' : ''});
