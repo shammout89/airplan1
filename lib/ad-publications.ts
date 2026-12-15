@@ -10,7 +10,7 @@ export type AdPublicationMatch = {applicable:AdPublicationTail[];notApplicable:A
 
 const isoDate=(v:unknown)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&Number.isFinite(Date.parse(String(v)));
 
-export function normalizeAdPublication(raw:unknown):{directive:any;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
+export function normalizeAdPublication(raw:unknown):{directive:Record<string,unknown>;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('منشور AD غير صالح');
   const record=raw as Record<string,unknown>;
   // A publication file may wrap the record as {publication:{...}} or {directive:{...}}.
@@ -84,11 +84,11 @@ function internalFeedHost(hostname:string):boolean{
 // Node resolves the name before the fetch; the worker runtime has no resolver and
 // enforces its own egress rules, so it returns no answers and the fetch decides.
 async function systemLookup(host:string):Promise<string[]>{
-  const getBuiltin=(globalThis as any).process?.getBuiltinModule;
+  const getBuiltin=(globalThis as {process?:{getBuiltinModule?:(m:string)=>unknown}}).process?.getBuiltinModule;
   if(typeof getBuiltin!=='function')return [];
-  const dns=getBuiltin('node:dns/promises')??getBuiltin('dns/promises');
-  if(!dns?.lookup)return [];
-  const rows=await dns.lookup(host,{all:true}) as {address:string}[];
+  const dns=(getBuiltin('node:dns/promises')??getBuiltin('dns/promises')) as Record<string,unknown>;
+  if(typeof dns?.lookup!=='function')return [];
+  const rows=await (dns.lookup as (h:string,o:{all:boolean})=>Promise<{address:string}[]>)(host,{all:true});
   return rows.map(row=>String(row.address));
 }
 
@@ -153,7 +153,7 @@ export async function fetchAdPublicationSource(rawUrl:unknown,{fetcher=fetch,tim
 }
 
 /** Automatic effectivity match of one publication against the operating fleet. */
-export function matchAdPublication(directive:any,aircraft:{id:string;data?:{name?:unknown;model?:unknown;msn?:unknown}}[]):AdPublicationMatch{
+export function matchAdPublication(directive:Record<string,unknown>,aircraft:{id:string;data?:{name?:unknown;model?:unknown;msn?:unknown}}[]):AdPublicationMatch{
   const applicable:AdPublicationTail[]=[],notApplicable:AdPublicationTail[]=[],unverified:AdPublicationTail[]=[];
   for(const plane of aircraft||[]){
     const verdict=adEffectivity({data:directive},plane);

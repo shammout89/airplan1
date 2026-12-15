@@ -121,7 +121,7 @@ export function utilizationTrend(
 ): Trend {
   const cutoff = now - windowDays * DAY_MS;
   const relevant = (flights || []).filter(f => {
-    if ((f.aircraft_id || (f as any).aircraftId) !== aircraftId) return false;
+    if ((f.aircraft_id || (f as Record<string, unknown>).aircraftId) !== aircraftId) return false;
     const dep = parseDate(f?.data?.departure);
     return dep !== null && dep >= cutoff && dep <= now;
   });
@@ -337,7 +337,7 @@ export function fleetForecast(
   const planesById = new Map(aircraft.map(p => [p.id, p]));
   const flightsByPlane = new Map<string, FlightRow[]>();
   for (const f of flights || []) {
-    const pid = f.aircraft_id || (f as any).aircraftId;
+    const pid = String(f.aircraft_id || (f as Record<string, unknown>).aircraftId || '');
     if (!pid) continue;
     if (!flightsByPlane.has(pid)) flightsByPlane.set(pid, []);
     flightsByPlane.get(pid)!.push(f);

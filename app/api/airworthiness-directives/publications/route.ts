@@ -36,7 +36,7 @@ export async function POST(req:Request){
     }
 
     const c=await domainContext(db,a.scope);
-    const aircraft=c.records.filter((r:any)=>r.kind==='aircraft');
+    const aircraft=c.records.filter((r:Record<string,unknown>)=>r.kind==='aircraft');
     const duplicateOf=(items:DomainRow[],number:string)=>findStoredAdDirective(items,number) as DomainRow|null;
 
     // 0.70.x — pull a JSON publication feed (authority connector) without writing,
@@ -47,8 +47,8 @@ export async function POST(req:Request){
         try{
           const {directive,publication}=normalizeAdPublication(raw);
           const match=matchAdPublication(directive,aircraft);
-          const duplicate=duplicateOf(c.items as DomainRow[],directive.directiveNumber);
-          return{ok:true,index,directiveNumber:directive.directiveNumber,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null};
+          const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
+          return{ok:true,index,directiveNumber:String(directive.directiveNumber),publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null};
         }catch(e){return{ok:false,index,error:e instanceof Error?e.message:String(e)}}
       });
       const valid=items.filter(i=>i.ok);
@@ -62,7 +62,7 @@ export async function POST(req:Request){
       const source=await fetchAdPublicationSource(b.publicationUrl??b.url);
       const {directive,publication}=normalizeAdPublication(source);
       const match=matchAdPublication(directive,aircraft);
-      const duplicate=duplicateOf(c.items as DomainRow[],directive.directiveNumber);
+      const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
       return Response.json({ok:true,payload:source,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null});
     }
 
@@ -74,19 +74,19 @@ export async function POST(req:Request){
       if(!list.length)throw Error('لا منشورات للإدراج');
       if(list.length>50)throw Error('الحد الأقصى 50 منشورًا في الدفعة');
       lease=await acquireWrite(a,req);
-      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${directive.directiveNumber} من ${publication.authority}: ${directive.subject.slice(0,80)} — دفعة موجز`});
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — دفعة موجز`});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
     if(JSON.stringify(b).length>64000)throw Error('منشور AD كبير');
     const {directive,publication}=normalizeAdPublication(b.publication??b);
     const match=matchAdPublication(directive,aircraft);
-    const duplicate=duplicateOf(c.items as DomainRow[],directive.directiveNumber);
+    const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
     if(action==='preview')return Response.json({ok:true,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null});
     if(duplicate)throw new AccessError('رقم التوجيه مسجل بالفعل ('+(duplicate.data?.revision||'بلا إصدار')+')؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق',409);
     lease=await acquireWrite(a,req);
     const lock=await domainLock(db,a.scope);
-    const result=await commitDomain(db,a,lock,null,'ad_directive',directive.directiveNumber,directive,'active',{modified:a.userId},[],()=>[],`استيراد منشور AD ${directive.directiveNumber} من ${publication.authority}: ${directive.subject.slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`);
+    const result=await commitDomain(db,a,lock,null,'ad_directive',String(directive.directiveNumber),directive,'active',{modified:a.userId},[],()=>[],`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`);
     return Response.json({ok:true,id:result.id,publication,directive,match});
   }catch(e){return failure(e)}
   finally{await releaseWrite(lease)}

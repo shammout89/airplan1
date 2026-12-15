@@ -24,7 +24,7 @@ export async function GET(){try{
  const ceMap=new Map<string,string[]>();
  if(cutover){
   const ceRows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(a.scope).all()).results||[];
-  for(const ce of ceRows as any[]){let dd:any={};try{dd=JSON.parse(ce.data)}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
+  for(const ce of ceRows as Record<string,unknown>[]){let dd:Record<string,unknown>={};try{dd=JSON.parse(String(ce.data))}catch{};const cid=String(dd.complianceId||'');if(!cid)continue;if(!ceMap.has(cid))ceMap.set(cid,[]);ceMap.get(cid)!.push(String(dd.documentVersionId||''));}
  }
  // One cell shape for aircraft and component compliance records.
  const complianceRecord=(row:DomainRow|undefined|null)=>row?{id:row.id,state:String(row.state||''),status:String(row.data.status||''),applicability:String(row.data.applicability||'pending'),applicabilityReason:String(row.data.applicabilityReason||''),assessedBy:String(row.data.assessedBy||''),assessedAt:String(row.data.assessedAt||''),complianceDate:String(row.data.complianceDate||''),complianceReference:String(row.data.complianceReference||''),evidenceVersionId:cutover?(ceMap.get(row.id)||[])[0]||'':String(row.data.evidenceVersionId||''),evidenceVersionIds:cutover?(ceMap.get(row.id)||[]): (Array.isArray(row.data.evidenceVersionIds)?row.data.evidenceVersionIds:[]),accomplishedParts:Array.isArray(row.data.accomplishedParts)?row.data.accomplishedParts:[],notes:String(row.data.notes||''),plannedDate:String(row.data.plannedDate||''),dueDate:String(row.data.dueDate||''),complianceHours:row.data.complianceHours!=null?String(row.data.complianceHours):'',complianceCycles:row.data.complianceCycles!=null?String(row.data.complianceCycles):''}:null;
@@ -67,7 +67,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!b.directiveId)throw new AccessError('directiveId مطلوب',400);
  const directive=(c.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===b.directiveId);
  if(!directive)throw new AccessError('التوجيه غير موجود',404);
- let aircraft:any=null;
+ let aircraft:DomainRow|undefined;
  let componentRecord:DomainRow|null=null;
  if(isComponent){
   componentRecord=(c.records as DomainRow[]).find(r=>r.kind==='component'&&r.id===b.componentId)||null;
@@ -76,7 +76,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   aircraft=(c.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===b.aircraftId);
   if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  }
- let data:any;
+ let data:Record<string,unknown>;
  if(isComponent){
   // Same evidence contract as the aircraft path: `normalizeCompliance` validates the
   // status, the compliance date/reference and the counter rules. The host aircraft

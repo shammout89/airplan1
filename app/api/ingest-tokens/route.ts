@@ -191,8 +191,8 @@ export async function POST(req: Request) {
       let entries: {registration: string; message: ReturnType<typeof normalizeOooiMessage> | null; event: ReturnType<typeof normalizeOooiEvents>[number] | null}[];
       try {
         entries = acars
-          ? normalizeAcarsBatch(sample).map((message: ReturnType<typeof normalizeOooiMessage>) => ({registration: message.payload.registration, message, event: null}))
-          : normalizeOooiEvents(prepared.body).map((event: ReturnType<typeof normalizeOooiEvents>[number]) => ({registration: event.registration, message: event.complete ? oooiMessageFromEvent(event) : null, event}));
+          ? normalizeAcarsBatch(sample as Record<string, unknown>).map((message: ReturnType<typeof normalizeOooiMessage>) => ({registration: message.payload.registration, message, event: null}))
+          : normalizeOooiEvents(prepared.body as Record<string, unknown>).map((event: ReturnType<typeof normalizeOooiEvents>[number]) => ({registration: event.registration, message: event.complete ? oooiMessageFromEvent(event) : null, event}));
       } catch (error) {
         return Response.json({ok: false, format: acars ? ACARS_ENVELOPE_FORMAT : 'oooi', error: error instanceof Error ? error.message : 'عينة غير صالحة'});
       }

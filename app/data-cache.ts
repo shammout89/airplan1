@@ -7,7 +7,7 @@
 
 import {apiFetch} from './client-fetch';
 
-interface CacheEntry{data:any;timestamp:number;ttl:number}
+interface CacheEntry{data:unknown;timestamp:number;ttl:number}
 const cache=new Map<string,CacheEntry>();
 const inflight=new Map<string,Promise<any>>();
 
@@ -20,8 +20,8 @@ export async function cachedGet(url:string,ttl=30000):Promise<any>{
  if(inflight.has(key))return inflight.get(key);
  const p=(async()=>{
   const r=await apiFetch(url);
-  if(!r.ok){const j:any=await r.json().catch(()=>({error:r.statusText}));throw new Error(j.error||'فشل الطلب')}
-  const data:any=await r.json();
+  if(!r.ok){const j=await r.json().catch(()=>({error:r.statusText})) as Record<string,unknown>;throw new Error(String(j.error||'فشل الطلب'))}
+  const data:unknown=await r.json();
   cache.set(key,{data,timestamp:Date.now(),ttl});
   inflight.delete(key);
   return data;
@@ -31,10 +31,10 @@ export async function cachedGet(url:string,ttl=30000):Promise<any>{
 }
 
 /** POST/PUT/DELETE: invalidates cache entries matching the path pattern after success. */
-export async function cachedMutate(url:string,init:RequestInit,invalidatePattern?:string):Promise<any>{
+export async function cachedMutate(url:string,init:RequestInit,invalidatePattern?:string):Promise<Record<string,unknown>|null>{
  const r=await apiFetch(url,init);
- const j:any=await r.json().catch(()=>null);
- if(!r.ok)throw new Error(j?.error||'فشل الطلب');
+   const j=await r.json().catch(()=>null) as Record<string,unknown>|null;
+ if(!r.ok)throw new Error(String(j?.error||'فشل الطلب'));
  if(invalidatePattern!==undefined)invalidateCache(invalidatePattern);
  else invalidateCache();
  return j;

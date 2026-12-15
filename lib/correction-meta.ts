@@ -65,6 +65,7 @@ export interface CorrectionMeta {
   partialFields: string[];
   // 12. classification
   classification: CorrectionClassification;
+  [key: string]: unknown;
   // 13. counter snapshot at effective point
   counterSnapshotAtEffective: { hours: number | null; cycles: number | null };
   // 14. quality sign-off
@@ -137,29 +138,29 @@ export function defaultCorrectionMeta(): CorrectionMeta {
   };
 }
 
-function str(v: any): string { return v == null ? '' : String(v).trim(); }
-function bool(v: any): boolean { return v === true || v === 'true' || v === 1; }
-function numOrNull(v: any): number | null {
+function str(v: unknown): string { return v == null ? '' : String(v).trim(); }
+function bool(v: unknown): boolean { return v === true || v === 'true' || v === 1; }
+function numOrNull(v: unknown): number | null {
   if (v == null || v === '') return null;
   const n = Number(v);
   return Number.isFinite(n) ? n : null;
 }
 
-export function normalizeCorrectionMeta(raw: any): CorrectionMeta {
+export function normalizeCorrectionMeta(raw: Record<string, unknown>): CorrectionMeta {
   const d = defaultCorrectionMeta();
   if (!raw || typeof raw !== 'object') return d;
-  const priority = CORRECTION_PRIORITIES.includes(raw.priority) ? raw.priority : d.priority;
-  const classification = CORRECTION_CLASSIFICATIONS.includes(raw.classification) ? raw.classification : d.classification;
-  const disposition = CORRECTION_DISPOSITIONS.includes(raw.disposition) ? raw.disposition : d.disposition;
-  const rn = raw.regulatoryNotification && typeof raw.regulatoryNotification === 'object' ? raw.regulatoryNotification : {};
-  const ai = raw.airworthinessImpact && typeof raw.airworthinessImpact === 'object' ? raw.airworthinessImpact : {};
-  const cs = raw.counterSnapshotAtEffective && typeof raw.counterSnapshotAtEffective === 'object' ? raw.counterSnapshotAtEffective : {};
-  const qs = raw.qualitySignOff && typeof raw.qualitySignOff === 'object' ? raw.qualitySignOff : null;
+  const priority = CORRECTION_PRIORITIES.includes(raw.priority as CorrectionPriority) ? (raw.priority as CorrectionPriority) : d.priority;
+  const classification = CORRECTION_CLASSIFICATIONS.includes(raw.classification as CorrectionClassification) ? (raw.classification as CorrectionClassification) : d.classification;
+  const disposition = CORRECTION_DISPOSITIONS.includes(raw.disposition as CorrectionDisposition) ? (raw.disposition as CorrectionDisposition) : d.disposition;
+  const rn = (raw.regulatoryNotification && typeof raw.regulatoryNotification === 'object' ? raw.regulatoryNotification : {}) as Record<string, unknown>;
+  const ai = (raw.airworthinessImpact && typeof raw.airworthinessImpact === 'object' ? raw.airworthinessImpact : {}) as Record<string, unknown>;
+  const cs = (raw.counterSnapshotAtEffective && typeof raw.counterSnapshotAtEffective === 'object' ? raw.counterSnapshotAtEffective : {}) as Record<string, unknown>;
+  const qs = (raw.qualitySignOff && typeof raw.qualitySignOff === 'object' ? raw.qualitySignOff : null) as Record<string, unknown> | null;
   const related = Array.isArray(raw.relatedReferences)
     ? raw.relatedReferences
-        .filter((r: any) => r && typeof r === 'object')
-        .map((r: any) => ({ type: str(r.type) || 'other', id: str(r.id), label: str(r.label) }))
-        .filter((r: any) => r.id || r.label)
+        .filter((r: unknown) => r && typeof r === 'object')
+        .map((r: unknown) => ({ type: str((r as Record<string, unknown>).type) || 'other', id: str((r as Record<string, unknown>).id), label: str((r as Record<string, unknown>).label) }))
+        .filter((r: unknown) => (r as Record<string, unknown>).id || (r as Record<string, unknown>).label)
         .slice(0, 50)
     : [];
   const partial = Array.isArray(raw.partialFields) ? raw.partialFields.map((x: unknown) => str(x)).filter(Boolean).slice(0, 50) : [];

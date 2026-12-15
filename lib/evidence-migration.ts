@@ -37,13 +37,13 @@ export type LegacyStateMigrationResult = {
   updated: number;
 };
 
-export function classifyLegacy(record: any): { cls: 'A'|'B'|'C'|'D'|'X'; newState: string | null } {
-  const d = record.data || {};
+export function classifyLegacy(record: Record<string,unknown>): { cls: 'A'|'B'|'C'|'D'|'X'; newState: string | null } {
+  const d = (record.data || {}) as Record<string, unknown>;
   const status = String(d.status || '');
   const complianceDate = typeof d.complianceDate === 'string' ? d.complianceDate.trim() : '';
   const plannedDate = typeof d.plannedDate === 'string' ? d.plannedDate.trim() : '';
   const state = record.state;
-  if (RECOGNIZED_STATES.has(state)) return { cls: 'X', newState: null }; // leave untouched (approved stays approved)
+  if (RECOGNIZED_STATES.has(String(state))) return { cls: 'X', newState: null }; // leave untouched (approved stays approved)
   const conflicting = status === 'overdue' && !!complianceDate;
   const classA = !!complianceDate && (status === 'compliant' || status === 'partially_complied') && !conflicting;
   if (classA) return { cls: 'A', newState: 'applied' };
@@ -57,7 +57,7 @@ export function classifyLegacy(record: any): { cls: 'A'|'B'|'C'|'D'|'X'; newStat
 }
 
 export async function migrateLegacyComplianceStates(
-  db: any,
+  db: D1Database,
   scope: string,
   acceptedBy: string,
   runId?: string
@@ -67,17 +67,17 @@ export async function migrateLegacyComplianceStates(
   let processed = 0, classA = 0, classB = 0, classC = 0, classD = 0, updated = 0;
   const classDRecordIds: string[] = [];
   const now = new Date().toISOString();
-  for (const r of rows) {
+  for (const r of rows as Record<string,unknown>[]) {
     processed++;
-    let data: any = {};
-    try { data = JSON.parse(r.data); } catch { data = {}; }
+    let data: Record<string,unknown> = {};
+    try { data = JSON.parse(String(r.data)); } catch { data = {}; }
     const rec = { id: r.id, state: r.state, data };
     const { cls, newState } = classifyLegacy(rec);
     if (cls === 'A') classA++;
     else if (cls === 'B') classB++;
     else if (cls === 'C') classC++;
     else if (cls === 'D') { classD++; classDRecordIds.push(String(r.id)); }
-    if (newState && !RECOGNIZED_STATES.has(r.state)) {
+          if (newState && !RECOGNIZED_STATES.has(String(r.state))) {
       const res = await db.prepare("UPDATE extension_items SET state=?, updated=? WHERE id=? AND workspace_id=?").bind(newState, now, r.id, scope).run();
       if (res?.meta?.changes) updated++;
     }
@@ -91,7 +91,7 @@ export async function migrateLegacyComplianceStates(
 }
 
 export async function migrateEvidenceToComplianceEvidence(
-  db: any,
+  db: D1Database,
   scope: string,
   acceptedBy: string,
   runId?: string
@@ -109,13 +109,13 @@ export async function migrateEvidenceToComplianceEvidence(
   const skippedPairs: string[] = [];
   const now = new Date().toISOString();
 
-  for (const r of rows) {
+  for (const r of rows as Record<string,unknown>[]) {
     complianceRecords++;
     const complianceKind = r.kind === 'ad_compliance' ? 'aircraft' : 'component';
     const complianceId = String(r.id);
     const priorState = r.state;
-    let data: any = {};
-    try { data = JSON.parse(r.data); } catch { data = {}; }
+    let data: Record<string,unknown> = {};
+    try { data = JSON.parse(String(r.data)); } catch { data = {}; }
     const versionSet = new Set<string>();
     if (typeof data.evidenceVersionId === 'string' && data.evidenceVersionId.trim()) versionSet.add(data.evidenceVersionId.trim());
     if (Array.isArray(data.evidenceVersionIds)) {
@@ -167,8 +167,8 @@ export async function migrateEvidenceToComplianceEvidence(
     await db.prepare("INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)").bind(crypto.randomUUID(), scope, 'ad.evidence.migration.skipped', now).run();
   }
 
-  const ceCount = (await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(scope).first())?.n || 0;
-  const exCount = (await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='ad_evidence_migration_exception'").bind(scope).first())?.n || 0;
+  const ceCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='compliance_evidence'").bind(scope).first() as Record<string,unknown>)?.n) || 0;
+  const exCount = Number((await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='ad_evidence_migration_exception'").bind(scope).first() as Record<string,unknown>)?.n) || 0;
   const passed = (migrated + skipped === distinctPairs);
 
   let cutoverSet = false;

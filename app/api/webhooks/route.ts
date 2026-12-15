@@ -7,7 +7,7 @@ import {base64Bytes,dispatchWebhooks,emitWebhookEvent,normalizeSubscription,publ
 
 export const dynamic='force-dynamic';
 
-function decode(row:any){return {...row,data:typeof row.data==='string'?JSON.parse(row.data):row.data};}
+function decode(row:Record<string,unknown>){return {...row,data:typeof row.data==='string'?JSON.parse(String(row.data)):row.data};}
 
 function signingKey():Uint8Array|null{
   const source=env as unknown as Record<string,string|undefined>;
@@ -19,7 +19,7 @@ export async function GET(){
   try{
     const a=await access(),db=env.DB!;
     const subscriptions=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' ORDER BY updated DESC,id").bind(a.scope).all()).results.map(decode).map(publicSubscription);
-    const deliveries=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' ORDER BY created DESC,id LIMIT 100").bind(a.scope).all()).results.map(decode).map((r:any)=>({id:r.id,state:r.state,type:r.data.type,subscriptionId:r.data.subscriptionId,eventId:r.data.eventId,attempts:r.data.attempts||0,lastStatus:r.data.lastStatus??null,lastError:r.data.lastError||'',occurredAt:r.data.occurredAt||r.created,deliveredAt:r.data.deliveredAt||null,lastAttemptAt:r.data.lastAttemptAt||null,nextAttemptAt:r.data.nextAttemptAt||null,exhausted:!!r.data.exhausted}));
+    const deliveries=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' ORDER BY created DESC,id LIMIT 100").bind(a.scope).all()).results.map(decode).map((r:Record<string,unknown>)=>{const d=r.data as Record<string,unknown>;return {id:r.id,state:r.state,type:d.type,subscriptionId:d.subscriptionId,eventId:d.eventId,attempts:d.attempts||0,lastStatus:d.lastStatus??null,lastError:d.lastError||'',occurredAt:d.occurredAt||r.created,deliveredAt:d.deliveredAt||null,lastAttemptAt:d.lastAttemptAt||null,nextAttemptAt:d.nextAttemptAt||null,exhausted:!!d.exhausted};});
     return Response.json({subscriptions,deliveries,events:webhookEvents,signingConfigured:!!signingKey()});
   }catch(e){return failure(e)}
 }
@@ -33,11 +33,11 @@ export async function POST(req:Request){
     if(JSON.stringify(b).length>200000)throw new Error('طلب كبير');
     if(b.action==='save'||b.action==='toggle'){
       const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
-      const old=b.id?c.items.find((r:any)=>r.id===b.id&&r.kind==='webhook_subscription'):null;
+      const old=b.id?c.items.find((r:Record<string,unknown>)=>r.id===b.id&&r.kind==='webhook_subscription'):null;
       if(b.id&&!old)throw new AccessError('اشتراك Webhook غير موجود',404);
       if(old&&b.etag!==old.etag)throw new AccessError('تغير الاشتراك؛ حدّث الصفحة',409);
       if(!old){
-        const count=(await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription'").bind(a.scope).first()) as any;
+        const count=(await db.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription'").bind(a.scope).first()) as Record<string,unknown>;
         if(Number(count?.n||0)>=webhookMaxSubscriptions)throw new Error('بلغ الحد الأقصى لاشتراكات Webhook');
       }
       const valid=b.action==='toggle'?normalizeSubscription({...old.data,enabled:b.enabled!==false},old):normalizeSubscription(b,old);
@@ -58,7 +58,7 @@ export async function POST(req:Request){
     }
     if(b.action==='rotate'){
       const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
-      const old=c.items.find((r:any)=>r.id===b.id&&r.kind==='webhook_subscription');
+      const old=c.items.find((r:Record<string,unknown>)=>r.id===b.id&&r.kind==='webhook_subscription');
       if(!old)throw new AccessError('اشتراك Webhook غير موجود',404);
       if(b.etag!==old.etag)throw new AccessError('تغير الاشتراك؛ حدّث الصفحة',409);
       const master=signingKey();

@@ -83,7 +83,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!(file instanceof File)||file.size===0)throw Error('اختر ملفًا غير فارغ');
  // Verify the aircraft exists and is in the user's scope.
  const ctx=await domainContext(db,a.scope);
- const aircraft=ctx.records.find((r:any)=>r.id===aircraftId&&r.kind==='aircraft');
+ const aircraft=ctx.records.find((r:Record<string,unknown>)=>r.id===aircraftId&&r.kind==='aircraft');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  await requireAircraftIdInScope(a,aircraftId);
  // Enforce the per-aircraft file cap before any bucket write.
@@ -161,4 +161,4 @@ export async function DELETE(req:Request){let lease:string|null=null;try{
 // R2Bucket exposes .delete(key); legacy MinIO/SDK stores expose .remove(key).
 // Same pattern as the aircraft-certificates route — `any` is intentional because
 // the Workers R2 type and the self-host storage adapter diverge on this name.
-async function bucketDelete(bucket:any,key:string){if(bucket.delete)return bucket.delete(key);if(bucket.remove)return bucket.remove(key)}
+async function bucketDelete(bucket:unknown,key:string){const b=bucket as Record<string,unknown>;if(typeof b.delete==='function')return (b.delete as (k:string)=>Promise<void>)(key);if(typeof b.remove==='function')return (b.remove as (k:string)=>Promise<void>)(key)}
