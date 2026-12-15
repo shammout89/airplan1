@@ -4244,3 +4244,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة (أوامر نُفِّذت فعلًا):** `node_modules/typescript/bin/tsc --noEmit` = 0؛ فحص لوحة المفاتيح في المتصفح: تركيز ينتقل إلى حقل «رابط منشور AD (JSON)» عند الفتح؛ Escape يغلق النافذة؛ Tab يتنقل بين 7 عناصر قابلة للتركيز ويُغلق الدورة (wrap) من «إغلاق» إلى أول حقل.
 - **الحدود:** لم يُجرَ تشغيل NVDA (قارئ شاشة)؛ فقط تدقيق شفرة + لوحة مفاتيح في المتصفح. لا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0؛ فحص NVDA على المضيف الهدف معلّق.
+
+## 2026-12-15 — Phase (b) type-debt conversion batch + tests + push
+
+- **العمل:** تحويل 27 ملفًا (مسارات API, مكونات, مكتبات) لإزالة `any` (DamageMap, FieldReport, DamageFormFields, OperationalForm EvidenceList, due, acceptance-state, backup-files, view-export, write-gate, unit-execution, acceptance/system-service/exchange/future/program-transitions/integration-contracts/evidence-migration/backup-service routes, FieldWork, ErrorBoundary, field-store, EffectivityEditor, SettingsHub, ApprovalAccess, TaskTable, settings-navigation).
+- **الأدلة:** `tsc --noEmit` = 0؛ `npm run build` = Build complete؛ lint baseline = 3141 errors / 147 warnings (106 تحت baseline 3247)، `eslint-disable` = 0.
+- **الاختبارات:** `tests/ad-publications.test.mjs` = 17 passed؛ `tests/airworthiness-directives-modal.integration.mjs` = 147 passed. لا fallos.
+- **الحدود:** ~198 ملفًا ما يزال يحتوي `any` (3141 violation). قبول Windows/Docker/خارجي/تشغيلي ما يزال pending.
+- **التالي:** تحويل دفعات صغيرة (1-2 `any`, ≤60 سطر) من الملفات المتبقية؛ ثم operational acceptance / component registry (0.73.0).
