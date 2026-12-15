@@ -4,6 +4,7 @@ import {FileText, Link2, X} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
+type DocVersion = { versionId: string; fileName: string; revision: string; docCode: string; docTitle: string; digest: string };
 
 /**
  * DocumentReferenceField: a hybrid field that accepts BOTH a text reference
@@ -23,19 +24,21 @@ export default function DocumentReferenceField({
 }:{label:string;value?:string;documentVersionId?:string;onChange:(text:string,docVersionId:string)=>void;required?:boolean;disabled?:boolean;placeholder?:string}){
  const {lang}=useLanguage();
  const ph=placeholder||t(lang,'drf.placeholder','اكتب مرجعاً نصياً أو اربط وثيقة من المكتبة');
- const [docs,setDocs]=useState<any[]>([]);
+ const [docs,setDocs]=useState<DocVersion[]>([]);
  const [showPicker,setShowPicker]=useState(false);
- const [linkedDoc,setLinkedDoc]=useState<any>(null);
+ const [linkedDoc,setLinkedDoc]=useState<DocVersion | null>(null);
 
  useEffect(()=>{
-  apiFetch('/api/documents').then(r=>r.ok?r.json():null).then((j:any)=>{
-   if(j){
+  apiFetch('/api/documents').then(r=>r.ok?r.json():null).then((j: unknown)=>{
+   const data = (j && typeof j === 'object') ? j as Record<string,unknown> : null;
+   if(!data) return;
+   if(data){
     // Flatten: collect all published versions with their parent document info
-    const versions:any[]=[];
-    for(const doc of j.documents||[]){
-     const docVersions=(j.versions||[]).filter((v:any)=>v.document_id===doc.id&&v.published);
+    const versions: DocVersion[]=[];
+    for(const doc of (data.documents as Record<string,unknown>[] )||[]){
+     const docVersions=((data.versions as Record<string,unknown>[] )||[]).filter((v: Record<string,unknown>)=>v.document_id===doc.id&&v.published);
      for(const v of docVersions){
-      versions.push({versionId:v.id,fileName:v.file_name,revision:v.revision,docCode:doc.code,docTitle:doc.data?.title||doc.code,digest:v.digest});
+      versions.push({versionId:String(v.id),fileName:String(v.file_name),revision:String(v.revision),docCode:String(doc.code),docTitle:String((doc.data as Record<string,unknown>)?.title||doc.code),digest:String(v.digest)});
      }
     }
     setDocs(versions);
