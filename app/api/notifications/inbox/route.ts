@@ -7,11 +7,11 @@ export const dynamic='force-dynamic';
 export async function GET(){
  try{
   const a=await access(),db=env.DB!;
-  const rows=(await db.prepare("SELECT id,state,data,created FROM extension_items WHERE workspace_id=? AND kind='user_notification' AND json_extract(data,'$.userId')=? ORDER BY created DESC,id DESC LIMIT 50").bind(a.scope,a.userId).all()).results as any[];
-  const items=rows.map((r:any)=>{const d=JSON.parse(r.data);return {id:r.id,title:d.title||'إشعار',entity:d.entity||'',targetId:d.targetId||'',step:d.step??0,rejectionReason:d.rejectionReason||'',createdAt:d.createdAt||r.created,read:r.state!=='open'}});
-  const readRows=(await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='notification_read' AND json_extract(data,'$.userId')=?").bind(a.scope,a.userId).all()).results as any[];
-  const readIds=readRows.map((r:any)=>JSON.parse(r.data).itemId);
-  return Response.json({items,readIds,unread:items.filter((i:any)=>!i.read).length});
+  const rows=(await db.prepare("SELECT id,state,data,created FROM extension_items WHERE workspace_id=? AND kind='user_notification' AND json_extract(data,'$.userId')=? ORDER BY created DESC,id DESC LIMIT 50").bind(a.scope,a.userId).all()).results as Record<string, unknown>[];
+  const items=rows.map((r:Record<string,unknown>)=>{const d=JSON.parse(String(r.data)) as Record<string,unknown>;return {id:r.id,title:d.title||'إشعار',entity:d.entity||'',targetId:d.targetId||'',step:d.step??0,rejectionReason:d.rejectionReason||'',createdAt:d.createdAt||r.created,read:r.state!=='open'}});
+  const readRows=(await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='notification_read' AND json_extract(data,'$.userId')=?").bind(a.scope,a.userId).all()).results as Record<string, unknown>[];
+  const readIds=readRows.map((r:Record<string,unknown>)=>(JSON.parse(String(r.data)) as Record<string,unknown>).itemId);
+  return Response.json({items,readIds,unread:items.filter((i:Record<string,unknown>)=>!i.read).length});
  }catch(e){return failure(e)}
 }
 
@@ -22,7 +22,7 @@ export async function POST(req:Request){
   const a=await access();
   lease=await acquireWrite(a,req);
   const b= await readJson(req,notificationInboxSchema,16384);
-  const db=env.DB!,now=new Date().toISOString(),statements:any[]=[];
+  const db=env.DB!,now=new Date().toISOString(),statements: D1PreparedStatement[]=[];
   for(const id of b.ids){
    // Only the owner of the notification can mark it read.
    statements.push(db.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM extension_items WHERE workspace_id=? AND id=? AND kind='user_notification' AND json_extract(data,'$.userId')=?)").bind(crypto.randomUUID(),a.scope,'notification_read','notification-read:'+a.userId+':'+id,'read',JSON.stringify({userId:a.userId,itemId:id,readAt:now}),crypto.randomUUID(),a.email,now,now,a.scope,id,a.userId));
