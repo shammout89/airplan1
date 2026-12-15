@@ -18,7 +18,7 @@ const kindPermission: Record<string, string> = {
   directive: 'manage_technical',
 };
 
-async function context(db: any, scope: string) {
+async function context(db: D1Database, scope: string) {
   const records = (await db.prepare('SELECT * FROM records WHERE owner=? ORDER BY id').bind(scope).all()).results;
   const stock = (
     await db.prepare("SELECT id,code,data FROM extension_items WHERE workspace_id=? AND kind='stock' ORDER BY id").bind(scope).all()
@@ -38,24 +38,24 @@ async function context(db: any, scope: string) {
   const catalog = await aircraftReferences(db, scope);
   return {
     catalog,
-    sqlCatalog: JSON.stringify(catalog.map((r: any) => r.id + ':' + r.etag).sort()),
+    sqlCatalog: JSON.stringify(catalog.map((r: Record<string,unknown>) => r.id + ':' + r.etag).sort()),
     fingerprint: await sha256(
       canonical({
         records,
         stock,
-        planning: planning.map((r: any) => r.id + ':' + r.code),
-        directives: directives.map((r: any) => r.id + ':' + r.code),
+        planning: planning.map((r: Record<string,unknown>) => r.id + ':' + r.code),
+        directives: directives.map((r: Record<string,unknown>) => r.id + ':' + r.code),
         catalog,
       }),
     ),
-    records: records.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
+    records: records.map((r: Record<string,unknown>) => ({ ...r, data: JSON.parse(String(r.data)) })),
     stock,
-    planning: planning.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
-    directives: directives.map((r: any) => ({ ...r, data: JSON.parse(r.data) })),
-    sqlRecords: JSON.stringify(records.map((r: any) => r.id + ':' + r.data)),
-    sqlStock: JSON.stringify(stock.map((r: any) => r.id + ':' + r.code + ':' + r.data)),
-    sqlPlanning: JSON.stringify(planning.map((r: any) => r.id + ':' + r.code)),
-    sqlDirectives: JSON.stringify(directives.map((r: any) => r.id + ':' + r.code)),
+    planning: planning.map((r: Record<string,unknown>) => ({ ...r, data: JSON.parse(String(r.data)) })),
+    directives: directives.map((r: Record<string,unknown>) => ({ ...r, data: JSON.parse(String(r.data)) })),
+    sqlRecords: JSON.stringify(records.map((r: Record<string,unknown>) => r.id + ':' + r.data)),
+    sqlStock: JSON.stringify(stock.map((r: Record<string,unknown>) => r.id + ':' + r.code + ':' + r.data)),
+    sqlPlanning: JSON.stringify(planning.map((r: Record<string,unknown>) => r.id + ':' + r.code)),
+    sqlDirectives: JSON.stringify(directives.map((r: Record<string,unknown>) => r.id + ':' + r.code)),
   };
 }
 
@@ -67,7 +67,7 @@ export async function GET() {
       .DB!.prepare('SELECT id,kind,state,created_by,created,updated,data FROM import_batches WHERE workspace_id=? ORDER BY created DESC LIMIT 30')
       .bind(a.scope)
       .all();
-    return Response.json({ batches: rows.results.map((r: any) => ({ ...r, data: JSON.parse(r.data) })) });
+    return Response.json({ batches: rows.results.map((r: Record<string,unknown>) => ({ ...r, data: JSON.parse(String(r.data)) })) });
   } catch (e) {
     return failure(e);
   }
@@ -81,21 +81,21 @@ export async function POST(req: Request) {
     const db = env.DB!;
     requirePermission(a, 'import_data');
     lease = await acquireWrite(a, req);
-    const b: any = await readWriteBody(req);
+    const b = await readWriteBody(req) as Record<string,unknown>;
     if (JSON.stringify(b).length > 500000) throw Error('الملف أكبر من المسموح');
     const now = new Date().toISOString();
 
-    if (b.action === 'preview') {
-      requirePermission(a, kindPermission[b.kind] || 'import_data');
+    if (String(b.action) === 'preview') {
+      requirePermission(a, kindPermission[String(b.kind)] || 'import_data');
       const ctx = await context(db, a.scope);
-      const report = prepareImport(b.kind, b.rows, ctx.records, ctx.stock, ctx.catalog, {
+      const report = prepareImport(String(b.kind), (b.rows as Record<string,unknown>[]) || [], ctx.records as { kind: string; id: string; code?: string; data: Record<string,unknown> }[], ctx.stock as { code: string }[], ctx.catalog as Record<string,unknown>[], {
         planning: ctx.planning,
         directives: ctx.directives,
       });
       for (const row of report.prepared) {
         if (row.op !== 'create') continue;
-        if (b.kind === 'aircraft') requireAircraftInScope(a, { id: '__new__', model: String(row.data.model ?? ''), type: String(row.data.type ?? '') });
-        else if (b.kind === 'task') await requireAircraftIdInScope(a, String(row.data.aircraftId ?? ''));
+        if (String(b.kind) === 'aircraft') requireAircraftInScope(a, { id: '__new__', model: String(row.data.model ?? ''), type: String(row.data.type ?? '') });
+        else if (String(b.kind) === 'task') await requireAircraftIdInScope(a, String(row.data.aircraftId ?? ''));
       }
       const id = crypto.randomUUID();
       const data = {
@@ -107,24 +107,24 @@ export async function POST(req: Request) {
       };
       await db
         .prepare("INSERT INTO import_batches(id,workspace_id,kind,state,data,etag,created_by,created,updated) VALUES(?,?,?,'previewed',?,?,?,?,?)")
-        .bind(id, a.scope, b.kind, JSON.stringify(data), crypto.randomUUID(), a.email, now, now)
+        .bind(id, a.scope, String(b.kind), JSON.stringify(data), crypto.randomUUID(), a.email, now, now)
         .run();
       return Response.json({ id, ...report });
     }
 
-    if (b.action !== 'commit') throw Error('إجراء غير معروف');
-    const batch: any = await db.prepare('SELECT * FROM import_batches WHERE id=? AND workspace_id=?').bind(b.id, a.scope).first();
+    if (String(b.action) !== 'commit') throw Error('إجراء غير معروف');
+    const batch = await db.prepare('SELECT * FROM import_batches WHERE id=? AND workspace_id=?').bind(b.id, a.scope).first() as Record<string,unknown> | null;
     if (!batch) throw new AccessError('دفعة الاستيراد غير موجودة', 404);
-    if (batch.state === 'applied') return Response.json({ ok: true, alreadyApplied: true });
-    if (batch.state !== 'previewed') throw Error('الدفعة غير قابلة للتطبيق');
-    requirePermission(a, kindPermission[batch.kind] || 'import_data');
+    if (String(batch.state) === 'applied') return Response.json({ ok: true, alreadyApplied: true });
+    if (String(batch.state) !== 'previewed') throw Error('الدفعة غير قابلة للتطبيق');
+    requirePermission(a, kindPermission[String(batch.kind)] || 'import_data');
 
-    const saved = JSON.parse(batch.data);
+    const saved = JSON.parse(String(batch.data));
     const ctx = await context(db, a.scope);
     if (ctx.fingerprint !== saved.fingerprint) {
       throw new AccessError('تغيرت البيانات في المصدر منذ المعاينة. أعد تشغيل المعاينة', 409);
     }
-    const report = prepareImport(batch.kind, saved.rawRows, ctx.records, ctx.stock, ctx.catalog, {
+    const report = prepareImport(String(batch.kind), (saved.rawRows || []) as Record<string,unknown>[], ctx.records as { kind: string; id: string; code?: string; data: Record<string,unknown> }[], ctx.stock as { code: string }[], ctx.catalog as Record<string,unknown>[], {
       planning: ctx.planning,
       directives: ctx.directives,
     });
@@ -176,10 +176,10 @@ export async function POST(req: Request) {
       if (fresh.op === 'skip') continue;
       const id = saved.prepared[index].id;
       if (fresh.op === 'update') {
-        const current = ctx.records.find((r: any) => r.id === id);
+        const current = ctx.records.find((r: Record<string,unknown>) => r.id === id);
         if (!current) throw new AccessError('السجل المراد تحديثه غير موجود', 409);
         await requireAircraftIdInScope(a, id);
-        const merged: any = { ...current.data };
+        const merged: Record<string,unknown> = { ...(current.data as Record<string,unknown>) };
         for (const change of fresh.changes) merged[change.field] = fresh.data[change.field];
         merged._revision = crypto.randomUUID();
         merged.importBatchId = batch.id;
