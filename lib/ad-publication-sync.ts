@@ -19,14 +19,14 @@ export type AdFeedRun={at:string;url:string;status:'ok'|'partial'|'failed';total
 
 const text=(e:unknown)=>e instanceof Error?e.message:String(e);
 
-export function normalizeAdFeedConfig(raw:any):AdFeedConfig{
+export function normalizeAdFeedConfig(raw:Record<string,unknown>):AdFeedConfig{
   const url=adFeedUrl(raw?.url).href;
   const hours=raw?.intervalHours==null||raw?.intervalHours===''?24:Number(raw.intervalHours);
   if(!Number.isInteger(hours)||hours<1||hours>maxIntervalHours)throw Error('فاصل سحب الموجز من 1 إلى 168 ساعة');
   return {url,enabled:raw?.enabled!==false,intervalHours:hours};
 }
 
-async function loadFeed(db:any,scope:string){
+async function loadFeed(db:D1Database,scope:string){
   const configRow=await currentSetting(db,scope,adFeedKind,adFeedCode);
   const stateRow=await currentSetting(db,scope,stateKind,stateCode);
   let config:AdFeedConfig|null=null;
@@ -34,7 +34,7 @@ async function loadFeed(db:any,scope:string){
   return {configRow,stateRow,config,state:(stateRow?.data||null) as AdFeedRun|null};
 }
 
-export async function adFeedStatus(db:any,scope:string){
+export async function adFeedStatus(db:D1Database,scope:string){
   const {configRow,config,state}=await loadFeed(db,scope);
   return {id:configRow?.id||null,config,state};
 }
@@ -42,16 +42,16 @@ export async function adFeedStatus(db:any,scope:string){
 export type AdFeedImportResult={imported:{id:string;directiveNumber:string}[];skipped:{directiveNumber:string;reason:string;revision:string}[];failed:{directiveNumber:string;error:string}[]};
 
 /** The stored directive with this number, compared the way the unique code is stored. */
-export function findStoredAdDirective(items:any[],number:string){
+export function findStoredAdDirective(items:Record<string,unknown>[],number:string){
   const key=number.trim().toLowerCase();
-  return items.find((row:any)=>row.kind===directiveKind&&String(row.data?.directiveNumber||'').trim().toLowerCase()===key)||null;
+  return items.find((row:Record<string,unknown>)=>row.kind===directiveKind&&String((row.data as Record<string,unknown>)?.directiveNumber||'').trim().toLowerCase()===key)||null;
 }
 
 /** One import path for the manual batch and the server pull: normalize a row, skip a
  * number that is already stored, then commit the row under a fresh domain lock so
  * one bad row cannot erase the rows around it. The caller owns the write lease
  * (route) or runs as the scheduler actor (timer). */
-export async function importAdPublications(db:any,{scope,actor,list,note}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:any,publication:any)=>string}):Promise<AdFeedImportResult>{
+export async function importAdPublications(db:D1Database,{scope,actor,list,note}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:Record<string,unknown>,publication:{authority:string})=>string}):Promise<AdFeedImportResult>{
   const result:AdFeedImportResult={imported:[],skipped:[],failed:[]};
   for(const raw of list){
     let number='';
@@ -60,7 +60,7 @@ export async function importAdPublications(db:any,{scope,actor,list,note}:{scope
       number=String(directive.directiveNumber);
       const fresh=await domainContext(db,scope);
       const duplicate=findStoredAdDirective(fresh.items||[],number);
-      if(duplicate){result.skipped.push({directiveNumber:number,reason:'duplicate',revision:String(duplicate.data?.revision||'')});continue}
+      if(duplicate){result.skipped.push({directiveNumber:number,reason:'duplicate',revision:String((duplicate.data as Record<string,unknown>)?.revision||'')});continue}
       const lock=await domainLock(db,scope);
       const saved=await commitDomain(db,{scope,userId:actor.userId,email:actor.email},lock,null,directiveKind,number,directive,'active',{modified:actor.userId},[],()=>[],note(directive,publication));
       result.imported.push({id:saved.id,directiveNumber:number});
@@ -71,7 +71,7 @@ export async function importAdPublications(db:any,{scope,actor,list,note}:{scope
 
 // The directive number is the stored `code`, and extension_code is unique per
 // (workspace, kind, code), so a stored number can never be written twice.
-async function syncFeed(db:any,scope:string,url:string,{fetcher,now}:{fetcher?:typeof fetch;now:Date}):Promise<AdFeedRun>{
+async function syncFeed(db:D1Database,scope:string,url:string,{fetcher,now}:{fetcher?:typeof fetch;now:Date}):Promise<AdFeedRun>{
   let total=0,imported=0,skipped=0,failed=0,error:string|undefined;
   try{
     const list=await fetchAdPublicationFeed(url,{fetcher});
@@ -83,7 +83,7 @@ async function syncFeed(db:any,scope:string,url:string,{fetcher,now}:{fetcher?:t
 }
 
 /** Run the feed of one workspace when it is enabled and its interval has passed. */
-async function runDue(db:any,scope:string,{fetcher,now}:{fetcher?:typeof fetch;now:Date}){
+async function runDue(db:D1Database,scope:string,{fetcher,now}:{fetcher?:typeof fetch;now:Date}){
   const {config,state,stateRow}=await loadFeed(db,scope);
   if(!config?.enabled)return null;
   const last=Date.parse(String(state?.at||''));
@@ -95,7 +95,7 @@ async function runDue(db:any,scope:string,{fetcher,now}:{fetcher?:typeof fetch;n
 }
 
 /** Scheduled entry point: every workspace with a stored feed, each on its own interval. */
-export async function runAdFeedSchedules(db:any,{fetcher,now=new Date()}:{fetcher?:typeof fetch;now?:Date}={}){
+export async function runAdFeedSchedules(db:D1Database,{fetcher,now=new Date()}:{fetcher?:typeof fetch;now?:Date}={}){
   const rows=await db.prepare('SELECT DISTINCT workspace_id FROM settings_versions WHERE kind=? AND code=?').bind(adFeedKind,adFeedCode).all();
   const results:{scope:string;imported:number;skipped:number;failed:number;error?:string}[]=[];
   for(const row of rows.results||[]){

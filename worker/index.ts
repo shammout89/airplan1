@@ -87,7 +87,7 @@ const worker = {
   // schedule, not from a browser tab. Each workspace keeps its own next-due time.
   async scheduled(_event: ScheduledController, env: Cloudflare.Env, ctx: ExecutionContext) {
     ctx.waitUntil(
-      runAdFeedSchedules(env.DB)
+      runAdFeedSchedules(env.DB!)
         .then((summary) => {
           if (summary.ran) console.log(JSON.stringify({ event: "ad-feed-schedule", ...summary }));
         })

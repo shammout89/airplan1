@@ -29,7 +29,7 @@ export async function POST(req:Request){
     // domain context is loaded.
     if(action==='feed-config')return Response.json({ok:true,...await adFeedStatus(db,a.scope)});
     if(action==='feed-save'){
-      const config=normalizeAdFeedConfig(b.feed);
+      const config=normalizeAdFeedConfig((b.feed||{}) as Record<string,unknown>);
       lease=await acquireWrite(a,req);
       await saveSetting(db,a,adFeedKind,adFeedCode,config,b.previousId);
       return Response.json({ok:true,...await adFeedStatus(db,a.scope)});
