@@ -38,10 +38,10 @@ export async function requireAircraftIdInScope(a:AccessContext,aircraftId:string
  if(!row)throw new AccessError('الطائرة غير موجودة',404);
  requireAircraftInScope(a,{id:row.id,...JSON.parse(row.data)});
 }
-export async function scopedAircraftSet(a:AccessContext,planesInput?:any[]):Promise<Set<string>|null>{
+export async function scopedAircraftSet(a:AccessContext,planesInput?:unknown[]):Promise<Set<string>|null>{
  if(a.isOwner||!a.aircraftScope||a.aircraftScope.mode!=='restricted')return null;
  const rows=planesInput||(await a.db.select().from(records).where(and(eq(records.owner,a.scope),eq(records.kind,'aircraft'))));
- const normalized=rows.map((r:any)=>{const raw:any=r.data,d=typeof raw==='string'?JSON.parse(raw):(raw||r);return {id:r.id,model:d.model,type:d.type,name:d.name}});
+ const normalized=(rows as Record<string,unknown>[]).map((r:Record<string,unknown>)=>{const raw=r.data,d=typeof raw==='string'?JSON.parse(raw as string):(raw||r);return {id:String(r.id),model:(d as Record<string,unknown>)?.model as string|null|undefined,type:(d as Record<string,unknown>)?.type as string|null|undefined,name:(d as Record<string,unknown>)?.name as string|null|undefined}});
  return extractScopedAircraftIds(a.aircraftScope,normalized);
 }
 export function checkOrigin(req:Request){const origin=req.headers.get('origin');if(!origin)throw new AccessError('طلب غير مسموح');let originUrl:URL;try{originUrl=new URL(origin)}catch{throw new AccessError('طلب غير مسموح')}const reqUrl=new URL(req.url);if(originUrl.origin===reqUrl.origin)return;const host=(req.headers.get('x-forwarded-host')||req.headers.get('host')||'').split(',')[0].trim();if(host&&originUrl.host===host)return;throw new AccessError('طلب غير مسموح')}

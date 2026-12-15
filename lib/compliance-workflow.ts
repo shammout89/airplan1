@@ -51,8 +51,8 @@ export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:Doma
   pending=await policyGate(db,a,kind,old,action);
   if(action==='submit')requirePermission(a,managePerm);
   const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,pending?.policy?.approvers);
-  state=next.reviewState;
-  actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
+  state=String(next.reviewState ?? '');
+  actors={modified:old.modified_by,submitted:next.submittedBy as string,reviewed:next.reviewedBy as string,approved:next.approvedBy as string};
  }
  const code=old.code||String(old.id);
  const entityLabel=isComponent?'مكوّن':'توجيه';

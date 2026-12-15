@@ -117,7 +117,7 @@ export default function Operations({mode,aircraft,flights:initialFlights,correct
    async function request(body:unknown):Promise<OpResult>{const lang=currentLang();setBusy(true);setError('');setMessage('');try{
     const isFlight = isFlightBody(body);
     if (isFlight && (isOffline() || !navigator.onLine)) {
-      const q = await enqueueFlight(body);
+      const q = await enqueueFlight(body as Record<string,unknown>);
       if (q.queued) {
         setMessage(t(lang,'pqueued','تم حفظ الرحلة في طابور المزامنة (بدون اتصال). ستُرحّل تلقائيًا عند عودة الاتصال.'));
         return { queued: true, id: q.id };
@@ -126,7 +126,7 @@ export default function Operations({mode,aircraft,flights:initialFlights,correct
     const r=await apiFetch('/api/operations',{method:'POST',headers:body instanceof FormData?undefined:{'Content-Type':'application/json'},body:body instanceof FormData?body:JSON.stringify(body)});
     // network failure → queue
     if (!r && isFlight) {
-      const q = await enqueueFlight(body);
+      const q = await enqueueFlight(body as Record<string,unknown>);
       if (q.queued) { setMessage(t(lang,'pqueued','تم حفظ الرحلة في طابور المزامنة (بدون اتصال). ستُرحّل تلقائيًا عند عودة الاتصال.')); return {queued:true,id:q.id}; }
     }
     const j=await r.json() as ApiJson;if(!r.ok)throw Error(j.error);await onChanged();setCorrRefresh(n=>n+1);setMessage(body&&!((body) instanceof FormData)&&(body as {action?:string}).action==='flight'?t(lang,"pa658089c","تم ترحيل الرحلة وتحديث عدادات الطائرة."):t(lang,"pf4179600","تم حفظ الإجراء. الأصل محفوظ والتطبيق الفعلي للتصحيح يتم عند الاعتماد فقط."));return j as OpResult
@@ -134,7 +134,7 @@ export default function Operations({mode,aircraft,flights:initialFlights,correct
     // if network error and flight, queue it
     const isFlight = isFlightBody(body);
     if (isFlight && (e?.message?.toLowerCase().includes('fetch') || e?.name === 'TypeError' || !navigator.onLine)) {
-      const q = await enqueueFlight(body);
+      const q = await enqueueFlight(body as Record<string,unknown>);
       if (q.queued) { setMessage(t(lang,'pqueued','تم حفظ الرحلة في طابور المزامنة (بدون اتصال). ستُرحّل تلقائيًا عند عودة الاتصال.')); return {queued:true,id:q.id}; }
     }
     setError(tr(currentLang(),e.message??''));return null

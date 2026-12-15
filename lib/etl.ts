@@ -33,18 +33,21 @@ export type NormalizedEtl = {
 function str(v: unknown): string { return typeof v === 'string' ? v : (v == null ? '' : String(v)); }
 function arr(v: unknown): string[] { return Array.isArray(v) ? v.map(str).filter(Boolean) : []; }
 
-export function normalizeEtlEntry(raw: any, existing?: any): NormalizedEtl {
-  const aircraftId = str(raw?.aircraftId || existing?.data?.aircraftId).trim();
+export function normalizeEtlEntry(raw: unknown, existing?: unknown): NormalizedEtl {
+  const r = (raw && typeof raw === 'object' ? raw : {}) as Record<string,unknown>;
+  const e = (existing && typeof existing === 'object' ? existing : {}) as Record<string,unknown>;
+  const ed = (e.data && typeof e.data === 'object' ? e.data : {}) as Record<string,unknown>;
+  const aircraftId = str(r.aircraftId || ed.aircraftId).trim();
   if (!aircraftId) throw new Error('اختر الطائرة');
-  const flightReference = str(raw?.flightReference || existing?.data?.flightReference).trim();
+  const flightReference = str(r.flightReference || ed.flightReference).trim();
   if (!flightReference) throw new Error('أدخل مرجع الرحلة');
-  const flightDate = str(raw?.flightDate || existing?.data?.flightDate).trim();
+  const flightDate = str(r.flightDate || ed.flightDate).trim();
   if (!flightDate || !/^\d{4}-\d{2}-\d{2}/.test(flightDate)) throw new Error('أدخل تاريخ الرحلة (YYYY-MM-DD)');
-  const defects = arr(raw?.defects ?? existing?.data?.defects);
-  const deferrals = arr(raw?.deferrals ?? existing?.data?.deferrals);
-  const notes = str(raw?.notes ?? existing?.data?.notes).slice(0, 2000);
-  const rts: RtsSignature | undefined = existing?.data?.rts;
-  const clientRequestId = str(raw?.clientRequestId ?? existing?.data?.clientRequestId).trim().slice(0, 100) || undefined;
+  const defects = arr(r.defects ?? ed.defects);
+  const deferrals = arr(r.deferrals ?? ed.deferrals);
+  const notes = str(r.notes ?? ed.notes).slice(0, 2000);
+  const rts: RtsSignature | undefined = ed.rts as RtsSignature | undefined;
+  const clientRequestId = str(r.clientRequestId ?? ed.clientRequestId).trim().slice(0, 100) || undefined;
   const data: EtlEntry = { aircraftId, flightReference, flightDate, defects, deferrals, notes, rts };
   if (clientRequestId) data.clientRequestId = clientRequestId;
   const code = `ETL-${flightReference}`;

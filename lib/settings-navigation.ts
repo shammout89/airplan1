@@ -12,7 +12,7 @@ export const settingsSections=[
  {id:'recovery',title:'النسخ والاستعادة',description:'النسخ والتحقق والتعافي وإدارة نافذة الصيانة.',permissions:[],ownerOnly:true}
 ];
 export function permittedSettings(session:{isOwner?:boolean;permissions?:string[]}|null){return settingsSections.filter(s=>s.ownerOnly?session?.isOwner===true:s.permissions.some(p=>session?.permissions?.includes(p)))}
-export function settingsVisible(session:any){return permittedSettings(session).length>0}
+export function settingsVisible(session:{isOwner?:boolean;permissions?:string[];authProvider?:string}|null){return permittedSettings(session).length>0}
 // Tab order within sections follows the aviation maintenance lifecycle.
 export const dailyNavigation=['dashboard','aircraft','usage','ad_directives','aircraft_certificates','leasing','return_package','repairpools','program','task','forecast','fleetplan','packages','resources','components','powerunits','execution','defects','etl','fieldwork','corrections','acceptance','documents','technical','inventory','insights','reliability','notifications','webhooks'];
-export function mainNavigation(session:any){return [...dailyNavigation,...(session?.isOwner&&session?.authProvider==='local'?['services']:[]),...(session?.permissions?.includes('import_data')?['imports']:[]),...(settingsVisible(session)?['settings']:[])]}
+export function mainNavigation(session:{isOwner?:boolean;permissions?:string[];authProvider?:string}|null){return [...dailyNavigation,...(session?.isOwner&&session?.authProvider==='local'?['services']:[]),...(session?.permissions?.includes('import_data')?['imports']:[]),...(settingsVisible(session)?['settings']:[])]}

@@ -170,7 +170,7 @@ async function closePartial(db: Db, code: string, flightId: string, now: string)
 export async function POST(req: Request) {
   const requestId = crypto.randomUUID();
   try {
-    const token = await authenticateIngest(env.DB, req);
+    const token = await authenticateIngest(env.DB!, req);
     if (token.scope !== integrationScope) throw new AccessError('رمز الاستقبال لا يخص مساحة عمل الموصلات', 403);
     const control= await env.DB!.prepare('SELECT mode FROM recovery_control WHERE workspace_id=?').bind(integrationScope).first();
     if (control && control.mode !== 'open') throw new AccessError('الكتابة متوقفة مؤقتًا للصيانة والاستعادة', 503);

@@ -1,6 +1,6 @@
 export type QueueEntry = {
   id: string;
-  body: any;
+  body: Record<string,unknown>;
   idempotencyKey: string;
   createdAt: number;
   attempts: number;
@@ -32,7 +32,7 @@ export function isOffline() {
   return typeof navigator !== 'undefined' && navigator.onLine === false;
 }
 
-export async function enqueueFlight(body: any): Promise<{ queued: true; id: string; idempotencyKey: string } | { queued: false }> {
+export async function enqueueFlight(body: Record<string,unknown>): Promise<{ queued: true; id: string; idempotencyKey: string } | { queued: false }> {
   const reg = await getRegistration();
   if (!reg || !reg.active) return { queued: false };
   const id = (typeof crypto !== 'undefined' && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + Math.random();

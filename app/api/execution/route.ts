@@ -138,10 +138,10 @@ export async function POST(req: Request) {
             if (t.reviewState !== 'approved')
                 throw new AccessError('يجب اعتماد تخطيط المهمة قبل إرسال تنفيذها', 409);
             const next = workflowTransition({ reviewState: existing.state, modifiedBy: existing.modified_by, submittedBy: existing.submitted_by, reviewedBy: existing.reviewed_by }, body.action, a.userId, a.role, undefined, pendingPolicy?.policy?.approvers);
-            state = next.reviewState;
-            submitted = next.submittedBy ?? submitted;
-            reviewed = next.reviewedBy ?? reviewed;
-            approved = next.approvedBy ?? approved;
+            state = String(next.reviewState ?? '');
+            submitted = (next.submittedBy as string) ?? submitted;
+            reviewed = (next.reviewedBy as string) ?? reviewed;
+            approved = (next.approvedBy as string) ?? approved;
         }
         const resultData: any = { ...completion };
         let nextId: string | null = null, nextTask: any = null;
