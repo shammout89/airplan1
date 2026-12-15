@@ -115,7 +115,7 @@ export default function TaskTable({
 
  const isAssignedToMe=(targetType:'task'|'package',targetId:string)=>{const a=findAssignment(targetType,targetId)?.data;return Boolean(a&&session?.userId&&(a.primaryUserId===session.userId||a.backupUserId===session.userId))};
 
- const status=(t:any)=>due(t.data,aircraft.find((a:any)=>a.id===t.data.aircraftId)?.data);
+ const status=(t:Record<string,unknown>)=>due(t.data as Record<string,unknown>,(aircraft as unknown as Record<string,unknown>[]).find((a:Record<string,unknown>)=>a.id=== (t.data as Record<string,unknown>).aircraftId)?.data as Record<string,unknown>|undefined);
 
 
 

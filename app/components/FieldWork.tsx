@@ -4,7 +4,7 @@ import FieldReport from './FieldReport';
 import DamageMap from './DamageMap';
 
 export default function FieldWork({permissions, onChanged}: {permissions: string[]; onChanged?: () => Promise<void>}) {
-  const [prefill, setPrefill] = useState<any>(null);
+  const [prefill, setPrefill] = useState<{id?:string;aircraftId?:string;payload?:Record<string,unknown>} | null>(null);
   return <div className="fieldworksection">
     <FieldReport permissions={permissions} onChanged={onChanged} onConvert={(report) => {
       setPrefill(report);

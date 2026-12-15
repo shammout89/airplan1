@@ -1,6 +1,6 @@
 'use client';
 import {t,tr} from '../../lib/i18n';
-import {Component,ReactNode} from 'react';
+import {Component,ReactNode,ErrorInfo} from 'react';
 
 /**
  * ErrorBoundary: catches render errors in its subtree and shows a recoverable
@@ -16,7 +16,7 @@ interface State{hasError:boolean;message:string}
 export default class ErrorBoundary extends Component<Props,State>{
  constructor(props:Props){super(props);this.state={hasError:false,message:''}}
  static getDerivedStateFromError(error:Error):State{return{hasError:true,message:error.message}}
- componentDidCatch(error:Error,info:any){console.error('ErrorBoundary caught:',error,info)}
+ componentDidCatch(error:Error,info:ErrorInfo){console.error('ErrorBoundary caught:',error,info)}
  reset=()=>{this.setState({hasError:false,message:''});this.props.onReset?.()}
  render(){
   const lang=(typeof document!=='undefined'&&document.documentElement.lang==='en')?'en':'ar';

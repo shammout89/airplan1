@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T10:00:00+00:00",
+  "updatedAt": "2026-12-15T12:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -19,7 +19,7 @@
   "currentPhase": "type-debt-phase-b-2026-12-13",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
-    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-13 after page.tsx conversion: 3410 errors / 147 warnings in 222 of 582 files, baseline 3247/193 (163 errors above baseline, baseline never raised). page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed; DOM/component boundaries typed (Row/ApiJson/Session casts and component Row types). tsc --noEmit = 0, build complete. The count rose when commit b1b7052 was reverted in phase (a) to restore tsc --noEmit = 0, and phase (b) lowers it again file by file (3852/147 -> 3828/147 so far).",
+    "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after DamageMap.tsx conversion: 3141 errors / 147 warnings in 198 of 583 files, baseline 3247/193 (106 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed; DOM/component boundaries typed (Row/ApiJson/Session casts and component Row types). tsc --noEmit = 0, build complete. The count rose when commit b1b7052 was reverted in phase (a) to restore tsc --noEmit = 0, and phase (b) lowers it again file by file (3852/147 -> 3828/147 so far).",
     "Three Cloudflare miniflare integration scripts (tests/advanced.integration.mjs, tests/scheduling.integration.mjs, tests/access.integration.mjs) now execute in local mode (AEROPLAN_TEST_STORAGE=local) without miniflare: advanced 361 checks, scheduling 150 checks, access 915 checks (2026-12-04). Access test previously failed on orphaned 'edit_inventory' permission + 'edit_tasks' typo; both fixed.",
     "Keyboard and screen-reader checks (NVDA) have not been performed; NVDA is a Windows screen reader installed by the user on the target host. Rendered-contrast: axe-core 4.11.4 runtime audit (2026-12-12) on 5 screens: Fleet 8->0, Usage 0, AD 0, Certificates 0, Corrections 9->0. Fixes: --color-blue-87 #9caab6->#42586b, --color-blue-28 #8c98a4->#526b7d, .aircard scoped muted text, .corr-metric small -> blue-23, autotag -> green-6, risk badges -> red-5/amber-8/green-5. Re-audit all 5: 0 violations. Other screens remain unchecked.",
     "390px header overflow fixed in 0.69.x: header now wraps (height:auto, flex-wrap) and .user wraps; .crumb truncates; search kbd hidden on mobile. No browser pixel re-check performed in this environment.",
