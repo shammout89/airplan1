@@ -192,4 +192,36 @@ const jsonFetch = (body) => async () => new Response(body, { status: 200, header
   checks++;
 }
 
+// 16. a wrapped {publication:{...}} payload is accepted like the bare object and the
+// nested {directive:{...}} form, with the publish date read from the wrapper.
+{
+  const wrapped = M.normalizeAdPublication({ publication: { ...base, publishedAt: '2026-11-21' } });
+  assert.equal(wrapped.directive.directiveNumber, 'AD-2026-014');
+  assert.equal(wrapped.publication.publishedAt, '2026-11-21');
+  assert.equal(wrapped.publication.authority, 'EASA');
+  checks++;
+}
+
+// 17. a single publication URL uses the feed safety rules: HTTPS only, no internal
+// host, JSON only, and the 4 MiB ceiling; a public JSON object is returned as-is.
+{
+  const source = { ...base, publishedAt: '2026-11-21' };
+  const got = await M.fetchAdPublicationSource('https://authority.example/ad-2026-014.json', { fetcher: jsonFetch(JSON.stringify(source)), resolve: publicResolve });
+  assert.equal(got.directiveNumber, 'AD-2026-014');
+  for (const url of ['http://authority.example/ad-2026-014.json', 'https://127.0.0.1/ad.json', 'https://localhost/ad.json', 'https://user:pw@authority.example/ad.json']) {
+    let threw = false; try { await M.fetchAdPublicationSource(url, { fetcher: async () => { throw Error('must not fetch'); }, resolve: publicResolve }); } catch { threw = true; }
+    assert.ok(threw, 'refused publication URL: ' + url);
+  }
+  let internal = false;
+  try { await M.fetchAdPublicationSource('https://authority.example/ad.json', { fetcher: jsonFetch('{}'), resolve: async () => ['10.1.2.3'] }); } catch (e) { internal = /شبكة داخلية/.test(e.message); }
+  assert.ok(internal, 'refused a name that resolves to an internal address');
+  let badJson = false;
+  try { await M.fetchAdPublicationSource('https://authority.example/ad.json', { fetcher: jsonFetch('not json'), resolve: publicResolve }); } catch (e) { badJson = /JSON/.test(e.message); }
+  assert.ok(badJson, 'refused a non-JSON publication body');
+  let big = false;
+  try { await M.fetchAdPublicationSource('https://authority.example/ad.json', { fetcher: jsonFetch('x'.repeat(4 * 1024 * 1024 + 1)), resolve: publicResolve }); } catch (e) { big = /4 ميجابايت/.test(e.message); }
+  assert.ok(big, 'refused a publication body above 4 MiB');
+  checks++;
+}
+
 console.log(`${checks} AD publication checks passed.`);

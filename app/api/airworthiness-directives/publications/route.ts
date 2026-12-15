@@ -4,7 +4,7 @@ import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
-import {fetchAdPublicationFeed,matchAdPublication,normalizeAdPublication} from '../../../../lib/ad-publications';
+import {fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication} from '../../../../lib/ad-publications';
 import {adFeedCode,adFeedKind,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
 import {saveSetting} from '../../../../lib/settings';
 
@@ -12,7 +12,7 @@ export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;state?:string;data?:{directiveNumber?:unknown;revision?:unknown}};
 
-const NEW_ACTIONS=['preview','import','pull-preview','pull-import','feed-config','feed-save'];
+const NEW_ACTIONS=['preview','import','pull-preview','pull-import','fetch-publication','feed-config','feed-save'];
 
 export async function POST(req:Request){
   let lease:string|null=null;
@@ -54,6 +54,16 @@ export async function POST(req:Request){
       const valid=items.filter(i=>i.ok);
       const counts={total:items.length,valid:valid.length,invalid:items.length-valid.length,duplicates:valid.filter(i=>i.duplicate).length,new:valid.filter(i=>!i.duplicate).length};
       return Response.json({ok:true,items,counts});
+    }
+
+    // 0.72.x — fetch one publication JSON from an authority HTTPS URL with the same
+    // safety rules as the feed, then preview it against the fleet without writing.
+    if(action==='fetch-publication'){
+      const source=await fetchAdPublicationSource(b.publicationUrl??b.url);
+      const {directive,publication}=normalizeAdPublication(source);
+      const match=matchAdPublication(directive,aircraft);
+      const duplicate=duplicateOf(c.items as DomainRow[],directive.directiveNumber);
+      return Response.json({ok:true,payload:source,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null});
     }
 
     // Batch import of publications that were previewed. Each valid, new publication

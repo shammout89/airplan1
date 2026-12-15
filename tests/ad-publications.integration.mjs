@@ -134,6 +134,24 @@ try {
   assert.ok(storedBatch&&JSON.parse(String(storedBatch.data)).applicableModels.includes('A321'));
   checks++;
 
+  // 10b. a single publication URL is fetched over HTTPS, previewed per tail and
+  // refused for a non-HTTPS or internal target.
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://authority.example/ad-2026-019.json');
+    assert.equal(init.redirect, 'error');
+    return new Response(JSON.stringify({ publication: { ...publication, directiveNumber: 'AD-2026-019', applicableModels: ['A320'] } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  };
+  const fetched = await post({ action: 'fetch-publication', publicationUrl: 'https://authority.example/ad-2026-019.json' });
+  assert.equal(fetched.payload.publication.directiveNumber, 'AD-2026-019');
+  assert.equal(fetched.directive.directiveNumber, 'AD-2026-019');
+  assert.deepEqual(fetched.match.counts, { total: 3, applicable: 1, notApplicable: 1, unverified: 1 });
+  assert.equal(fetched.duplicate, null);
+  globalThis.fetch = async () => { throw Error('fetch must not run for a refused publication URL'); };
+  await post({ action: 'fetch-publication', publicationUrl: 'http://authority.example/ad-2026-019.json' }, 400);
+  await post({ action: 'fetch-publication', publicationUrl: 'https://127.0.0.1/ad-2026-019.json' }, 400);
+  await post({ action: 'fetch-publication', publicationUrl: '' }, 400);
+  checks++;
+
   // 11. feed URLs must be HTTPS and must not point at a private network
   globalThis.fetch = async () => { throw Error('fetch must not run for a refused feed URL'); };
   await post({ action: 'pull-preview', feedUrl: 'http://authority.example/ad-feed.json' }, 400);

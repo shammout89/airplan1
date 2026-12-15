@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T09:05:00+00:00",
+  "updatedAt": "2026-12-15T09:20:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4611,6 +4611,17 @@
       "changes": "Typed reasonVars, FeedItem.directive, label maps, EvidenceDocsPayload, CompliancePayload, save meta, imported/skipped/failed arrays, map callbacks and catch clauses without changing runtime behavior.",
       "limitations": "No visual browser check; no Windows/Docker/external-system/company-data acceptance. finalClosure remains false.",
       "nextStep": "Continue phase (b) type-debt conversions."
+    },
+    {
+      "id": "ad-import-screen-fetch-improve-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T09:20:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" node_modules/eslint/bin/eslint.js app/components/AirworthinessDirectives.tsx; \"$NODE\" tests/ad-publications.test.mjs; \"$NODE\" tests/ad-publications.integration.mjs; \"$NODE\" tests/airworthiness-directives-modal.integration.mjs; \"$NODE\" tests/i18n-english.test.mjs; npm run build; npm run check:consistency",
+      "result": "tsc exit 0; component lint 2 pre-existing react-hooks errors + 5 pre-existing warnings; ad-publications 17 checks; ad-publications integration 12 checks; modal 147 checks; i18n-english 3933 strings 0 failures; npm run build exit 0; npm run check:consistency exit 0",
+      "evidence": "lib/ad-publications.ts (fetchAdPublicationSource + adPublicationUrl + normalized wrapper), app/api/.../publications/route.ts (fetch-publication action), app/components/AirworthinessDirectives.tsx (URL fetch, friendly JSON error, refreshed feed status, improved feed preview table, reset on open), lib/i18n-phrases.ts (new keys), tests updated",
+      "changes": "Improved the Import AD publication screen and data fetching: direct HTTPS publication fetch, readable JSON parse error, refreshed feed status on open, effectivity summary in feed preview, i18n keys; no behavior regression in existing tests.",
+      "limitations": "No visual browser check; no Windows/Docker/external-system/company-data acceptance. finalClosure remains false.",
+      "nextStep": "Visual browser check of the updated import modal, then continue phase (b) type-debt conversions."
     }
   ]
 }

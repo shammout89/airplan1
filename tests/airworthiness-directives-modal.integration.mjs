@@ -112,7 +112,8 @@ globalThis.fetch=async(url,init={})=>{
   const body=JSON.parse(String(init.body||'{}'));
   if(body.action==='preview')return Response.json({ok:true,publication:{},directive:{directiveNumber:'AD-NEW'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
   if(body.action==='import')return Response.json({ok:true,id:'ad-imported'});
-  if(body.action==='pull-preview')return Response.json({ok:true,items:[{ok:true,index:0,directiveNumber:'AD-FEED-1',directive:{directiveNumber:'AD-FEED-1'},duplicate:null},{ok:false,index:1,error:'منشور غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
+  if(body.action==='pull-preview')return Response.json({ok:true,items:[{ok:true,index:0,directiveNumber:'AD-FEED-1',directive:{directiveNumber:'AD-FEED-1'},publication:{authority:'EASA',revision:'R2'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0}},duplicate:null},{ok:false,index:1,error:'منشور غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
+  if(body.action==='fetch-publication')return Response.json({ok:true,payload:{authority:'FAA',directiveNumber:'AD-FETCH-1'},publication:{},directive:{directiveNumber:'AD-FETCH-1'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
   if(body.action==='pull-import')return Response.json({ok:true,imported:[{id:'ad-feed',directiveNumber:'AD-FEED-1'}],skipped:[],failed:[]});
  }
  return Response.json({});
@@ -478,10 +479,23 @@ try{
  // feed section: HTTPS JSON feed pull, new/duplicate/invalid counts, batch insert
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
  const feedDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+
+ // 0.72.x — JSON parse errors are readable, and one publication can be fetched from a URL
+ await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'بيانات المنشور (JSON)'),{target:{value:'{broken'}})});
+ await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='مراجعة الانطباق'))});
+ await waitFor(()=>{if(!feedDialog.textContent.includes('بيانات المنشور ليست JSON صالحًا'))throw Error('readable JSON error not shown')},'readable JSON error');
+ ok(!posts.some(p=>p.body?.action==='preview'&&p.body?.publication==='{broken'),'invalid JSON is refused on the client before any post');
+ const pubUrlInput=getByLabelText(feedDialog,'رابط منشور AD (JSON)');
+ await act(async()=>{fireEvent.change(pubUrlInput,{target:{value:'https://authority.example/ad-2026-019.json'}})});
+ await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='جلب المنشور'))});
+ await waitFor(()=>{if(!getByLabelText(feedDialog,'بيانات المنشور (JSON)').value.includes('AD-FETCH-1'))throw Error('fetched publication not filled')},'fetched publication fills the JSON box');
+ ok(feedDialog.textContent.includes('JY-TEST'),'fetched publication previews the fleet effectivity');
+ ok(posts.some(p=>p.body?.action==='fetch-publication'&&p.body?.publicationUrl==='https://authority.example/ad-2026-019.json'),'fetch sends the publication URL to the server');
  await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'رابط موجز المنشورات (JSON)'),{target:{value:'https://authority.example/ad-feed.json'}})});
  await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='سحب ومعاينة'))});
  await waitFor(()=>{if(!feedDialog.textContent.includes('AD-FEED-1'))throw Error('feed rows not rendered')},'feed preview renders');
  ok(feedDialog.textContent.includes('جديد')&&feedDialog.textContent.includes('غير صالح'),'feed preview separates new and invalid rows');
+ ok(feedDialog.textContent.includes('EASA')&&feedDialog.textContent.includes('R2')&&feedDialog.textContent.includes('منطبق 1'),'feed preview shows the fetched authority, revision and effectivity summary');
  const feedImport=[...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='إدراج المنشورات الجديدة');
  ok(feedImport&&!feedImport.disabled,'new publications can be inserted');
  await act(async()=>{fireEvent.click(feedImport)});

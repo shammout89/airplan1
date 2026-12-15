@@ -10,19 +10,21 @@ export type AdPublicationMatch = {applicable:AdPublicationTail[];notApplicable:A
 
 const isoDate=(v:unknown)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&Number.isFinite(Date.parse(String(v)));
 
-export function normalizeAdPublication(raw:any):{directive:any;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
+export function normalizeAdPublication(raw:unknown):{directive:any;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('منشور AD غير صالح');
-  const directive=(raw.directive&&typeof raw.directive==='object'&&!Array.isArray(raw.directive)?raw.directive:raw) as any;
+  const record=raw as Record<string,unknown>;
+  // A publication file may wrap the record as {publication:{...}} or {directive:{...}}.
+  const source=record.publication&&typeof record.publication==='object'&&!Array.isArray(record.publication)?record.publication as Record<string,unknown>:record;
+  const directive=source.directive&&typeof source.directive==='object'&&!Array.isArray(source.directive)?source.directive:source;
   const valid=normalizeDirective(directive,null);
   if(!valid.authority)throw Error('الجهة المصدرة مطلوبة لمنشور AD');
-  const publishedAt=typeof raw.publishedAt==='string'?raw.publishedAt.trim():'';
+  const publishedAt=typeof source.publishedAt==='string'?source.publishedAt.trim():(typeof record.publishedAt==='string'?record.publishedAt.trim():'');
   if(publishedAt&&!isoDate(publishedAt))throw Error('تاريخ نشر AD غير صالح (YYYY-MM-DD)');
   return {directive:valid,publication:{authority:valid.authority,sourceReference:valid.sourceReference,publishedAt,revision:valid.revision||'',directiveNumber:valid.directiveNumber}};
 }
 
 const FEED_MAX_ITEMS=50;
 const FEED_MAX_BYTES=4*1024*1024;
-const internalTarget='رابط موجز المنشورات يشير إلى شبكة داخلية';
 type FeedResolver=(host:string)=>Promise<string[]>;
 
 // 0.72.1 — one address classifier for literals and resolved answers. The hostname
@@ -90,15 +92,13 @@ async function systemLookup(host:string):Promise<string[]>{
   return rows.map(row=>String(row.address));
 }
 
-/** Refuse a target that is an internal address, or that resolves to one. */
-export async function assertPublicFeedHost(url:URL,{resolve=systemLookup}:{resolve?:FeedResolver}={}):Promise<void>{
-  if(internalFeedHost(url.hostname))throw Error(internalTarget);
+async function assertPublicTarget(url:URL,label:string,{resolve=systemLookup}:{resolve?:FeedResolver}={}):Promise<void>{
+  if(internalFeedHost(url.hostname))throw Error('رابط '+label+' يشير إلى شبكة داخلية');
   if(ipv4Bytes(url.hostname)||ipv6Words(url.hostname))return;
   let addresses:string[];
   try{addresses=await resolve(url.hostname)}catch{return} // a dead name fails at the fetch
-  if(addresses.some(internalAddress))throw Error(internalTarget);
+  if(addresses.some(internalAddress))throw Error('رابط '+label+' يشير إلى شبكة داخلية');
 }
-
 /**
  * Read one authority publication feed (JSON) with the same safety rules as the
  * other external connectors: HTTPS only, no credentials in the URL, no internal
@@ -107,33 +107,49 @@ export async function assertPublicFeedHost(url:URL,{resolve=systemLookup}:{resol
  * JSON service in the publication contract — the system does not scrape HTML.
  * Accepted shapes: an array, {publications:[...]} or {items:[...]}.
  */
-/** One URL rule for every caller: the manual pull and the stored schedule. */
-export function adFeedUrl(rawUrl:unknown):URL{
+/** One URL rule for every caller: the manual pull, the stored schedule and a single publication. */
+function publicJsonUrl(rawUrl:unknown,label:string):URL{
   let url:URL;
-  try{url=new URL(String(rawUrl||'').trim())}catch{throw Error('رابط موجز المنشورات غير صالح')}
-  if(url.protocol!=='https:')throw Error('رابط موجز المنشورات يجب أن يكون HTTPS');
-  if(url.username||url.password||url.hash)throw Error('رابط موجز المنشورات غير صالح');
-  if(internalFeedHost(url.hostname))throw Error(internalTarget);
+  try{url=new URL(String(rawUrl||'').trim())}catch{throw Error('رابط '+label+' غير صالح')}
+  if(url.protocol!=='https:')throw Error('رابط '+label+' يجب أن يكون HTTPS');
+  if(url.username||url.password||url.hash)throw Error('رابط '+label+' غير صالح');
+  if(internalFeedHost(url.hostname))throw Error('رابط '+label+' يشير إلى شبكة داخلية');
   return url;
 }
+export function adFeedUrl(rawUrl:unknown):URL{return publicJsonUrl(rawUrl,'موجز المنشورات')}
+function adPublicationUrl(rawUrl:unknown):URL{return publicJsonUrl(rawUrl,'منشور AD')}
 
-export async function fetchAdPublicationFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
-  const url=adFeedUrl(rawUrl);
-  await assertPublicFeedHost(url,{resolve});
+async function fetchJsonBody(url:URL,label:string,{fetcher=fetch,timeoutMs=20000}:{fetcher?:typeof fetch;timeoutMs?:number}):Promise<unknown>{
   const controller=new AbortController();
   const timer=setTimeout(()=>controller.abort(),Math.max(1000,timeoutMs));
   try{
     const response=await fetcher(url,{headers:{Accept:'application/json'},redirect:'error',signal:controller.signal});
-    if(!response.ok)throw Error('فشل موجز المنشورات برمز HTTP '+response.status);
+    if(!response.ok)throw Error('فشل '+label+' برمز HTTP '+response.status);
     const body=await response.text();
-    if(new TextEncoder().encode(body).length>FEED_MAX_BYTES)throw Error('موجز المنشورات أكبر من 4 ميجابايت');
+    if(new TextEncoder().encode(body).length>FEED_MAX_BYTES)throw Error(label+' أكبر من 4 ميجابايت');
     let parsed:unknown;
-    try{parsed=JSON.parse(body)}catch{throw Error('موجز المنشورات ليس JSON صالحًا')}
-    const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null));
-    if(!list)throw Error('موجز المنشورات لا يطابق العقد (publications أو items)');
-    if(list.length>FEED_MAX_ITEMS)throw Error('الموجز أكبر من 50 منشورًا');
-    return list;
+    try{parsed=JSON.parse(body)}catch{throw Error(label+' ليس JSON صالحًا')}
+    return parsed;
   }finally{clearTimeout(timer)}
+}
+
+export async function fetchAdPublicationFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
+  const url=adFeedUrl(rawUrl);
+  await assertPublicTarget(url,'موجز المنشورات',{resolve});
+  const parsed=await fetchJsonBody(url,'موجز المنشورات',{fetcher,timeoutMs});
+  const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null));
+  if(!list)throw Error('موجز المنشورات لا يطابق العقد (publications أو items)');
+  if(list.length>FEED_MAX_ITEMS)throw Error('الموجز أكبر من 50 منشورًا');
+  return list;
+}
+
+/** Fetch one authority publication JSON with the feed's safety rules: HTTPS only, no
+ * credentials, no internal targets (literal or after name resolution), no redirects,
+ * a 20-second timeout, a 4 MiB ceiling and JSON only. The caller normalizes it. */
+export async function fetchAdPublicationSource(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown>{
+  const url=adPublicationUrl(rawUrl);
+  await assertPublicTarget(url,'منشور AD',{resolve});
+  return fetchJsonBody(url,'منشور AD',{fetcher,timeoutMs});
 }
 
 /** Automatic effectivity match of one publication against the operating fleet. */
