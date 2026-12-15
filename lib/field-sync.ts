@@ -1,5 +1,9 @@
 import {AccessError} from './permissions';
+import type {AccessContext} from './access';
 import {canonical, normalizeFieldPacket, signingPayload, base64urlDecode} from './field-protocol';
+
+type FieldDeviceRow = { id: string; state: string; etag: string; data: Record<string, unknown> };
+type ExtRow = { id: string; state: string; etag: string; data: string; code?: string; created?: string; updated?: string };
 
 // Field device trust and offline packet intake (0.49.0).
 // A device key is registered by its owner and later verified on every packet. This is a
@@ -13,43 +17,46 @@ const hex = async (value: string) => {
   return [...new Uint8Array(bytes)].map((v) => v.toString(16).padStart(2, '0')).join('');
 };
 
-function day(value: any, label: string) {
+function day(value: unknown, label: string) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value) || new Date(value + 'T00:00:00.000Z').toISOString().slice(0, 10) !== value || Number(value.slice(0, 4)) < 2020) throw Error('تحقق من ' + label);
   return value;
 }
 
-function publicJwk(raw: any) {
-  if (!raw || raw.kty !== 'EC' || raw.crv !== 'P-256') throw new AccessError('مفتاح الجهاز يجب أن يكون ECDSA P-256', 400);
-  if (typeof raw.x !== 'string' || typeof raw.y !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(raw.x) || !/^[A-Za-z0-9_-]{43}$/.test(raw.y)) throw new AccessError('إحداثيات مفتاح الجهاز غير صالحة', 400);
-  return {kty: 'EC', crv: 'P-256', x: raw.x, y: raw.y};
+function publicJwk(raw: unknown) {
+  const r = raw as Record<string, unknown>;
+  if (!r || r.kty !== 'EC' || r.crv !== 'P-256') throw new AccessError('مفتاح الجهاز يجب أن يكون ECDSA P-256', 400);
+  if (typeof r.x !== 'string' || typeof r.y !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(r.x) || !/^[A-Za-z0-9_-]{43}$/.test(r.y)) throw new AccessError('إحداثيات مفتاح الجهاز غير صالحة', 400);
+  return {kty: 'EC', crv: 'P-256', x: r.x as string, y: r.y as string};
 }
 
 // Fingerprints cover only the curve point, so clients hashing an exported JWK (with key_ops
 // and ext) and the server hashing its stored public key agree on the same value.
-export async function deviceFingerprint(jwk: any) {
-  return hex(canonical({kty: jwk?.kty, crv: jwk?.crv, x: jwk?.x, y: jwk?.y}));
+export async function deviceFingerprint(jwk: unknown) {
+  const r = (jwk ?? {}) as Record<string, unknown>;
+  return hex(canonical({kty: r.kty, crv: r.crv, x: r.x, y: r.y}));
 }
 
-export async function verifyPacketSignature(jwk: any, message: string, signature: string) {
+export async function verifyPacketSignature(jwk: unknown, message: string, signature: string) {
   try {
-    const key = await crypto.subtle.importKey('jwk', {kty: 'EC', crv: 'P-256', x: jwk.x, y: jwk.y, ext: true}, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
+    const r = (jwk ?? {}) as Record<string, unknown>;
+    const key = await crypto.subtle.importKey('jwk', {kty: 'EC', crv: 'P-256', x: r.x as string, y: r.y as string, ext: true}, {name: 'ECDSA', namedCurve: 'P-256'}, false, ['verify']);
     return await crypto.subtle.verify({name: 'ECDSA', hash: 'SHA-256'}, key, base64urlDecode(signature), new TextEncoder().encode(message));
   } catch {
     return false;
   }
 }
 
-function label(value: any) {
+function label(value: unknown) {
   const text = typeof value === 'string' ? value.trim() : '';
   if (text.length < 2 || text.length > 80 || /[\u0000-\u001f]/.test(text)) throw new AccessError('اسم الجهاز من 2 إلى 80 حرفًا دون رموز تحكم', 400);
   return text;
 }
 
-async function audit(db: any, scope: string, action: string, now: string) {
+async function audit(db: D1Database, scope: string, action: string, now: string) {
   await db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), scope, action, now).run();
 }
 
-export async function registerFieldDevice(db: any, a: any, body: any, now = new Date()) {
+export async function registerFieldDevice(db: D1Database, a: AccessContext, body: Record<string, unknown>, now = new Date()) {
   const name = label(body?.label);
   const jwk = publicJwk(body?.publicJwk);
   const fingerprint = await deviceFingerprint(jwk);
@@ -58,11 +65,11 @@ export async function registerFieldDevice(db: any, a: any, body: any, now = new 
   if (validFrom > today) throw new AccessError('بداية اعتماد الجهاز لا تكون في المستقبل', 400);
   const validUntil = body?.validUntil ? day(body.validUntil, 'نهاية اعتماد الجهاز') : new Date(now.getTime() + 365 * 86400000).toISOString().slice(0, 10);
   if (validUntil < today) throw new AccessError('نهاية اعتماد الجهاز سابقة لليوم', 400);
-  const rows = (await db.prepare("SELECT id,state,etag,data FROM extension_items WHERE workspace_id=? AND kind='field_device'").bind(a.scope).all()).results.map((r: any) => ({...r, data: JSON.parse(r.data)}));
-  const prior = rows.find((r: any) => r.data.fingerprint === fingerprint);
+  const rows = ((await db.prepare("SELECT id,state,etag,data FROM extension_items WHERE workspace_id=? AND kind='field_device'").bind(a.scope).all()).results as unknown as ExtRow[]).map((r: ExtRow) => ({...r, data: JSON.parse(r.data) as Record<string, unknown>})) as FieldDeviceRow[];
+  const prior = rows.find((r: FieldDeviceRow) => r.data.fingerprint === fingerprint);
   if (prior && prior.state === 'active') throw new AccessError('هذا الجهاز مسجل مسبقًا', 409);
   if (prior && prior.data.userId !== a.userId) throw new AccessError('هذا الجهاز مسجل لمستخدم آخر', 409);
-  if (rows.filter((r: any) => r.state === 'active' && r.data.userId === a.userId && r.id !== prior?.id).length >= MAX_DEVICES) throw new AccessError('الحد الأقصى ' + MAX_DEVICES + ' أجهزة فعّالة لكل مستخدم؛ ألغِ جهازًا أولًا', 409);
+  if (rows.filter((r: FieldDeviceRow) => r.state === 'active' && r.data.userId === a.userId && r.id !== prior?.id).length >= MAX_DEVICES) throw new AccessError('الحد الأقصى ' + MAX_DEVICES + ' أجهزة فعّالة لكل مستخدم؛ ألغِ جهازًا أولًا', 409);
   if (prior) {
     // Re-enrolling the same key after revocation reactivates that row instead of duplicating its code.
     const at = now.toISOString();
@@ -78,53 +85,53 @@ export async function registerFieldDevice(db: any, a: any, body: any, now = new 
   return {id, label: name, fingerprint, validFrom, validUntil, created};
 }
 
-export async function revokeFieldDevice(db: any, a: any, body: any, now = new Date()) {
+export async function revokeFieldDevice(db: D1Database, a: AccessContext, body: Record<string, unknown>, now = new Date()) {
   const id = String(body?.id || '');
-  const row = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='field_device'").bind(id, a.scope).first();
+  const row = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='field_device'").bind(id, a.scope).first() as Record<string, unknown> | null;
   if (!row) throw new AccessError('جهاز الميدان غير موجود', 404);
-  const data = JSON.parse(row.data);
+  const data = JSON.parse(String(row.data)) as Record<string, unknown>;
   if (data.userId !== a.userId && !(a.permissions || []).includes('manage_members')) throw new AccessError('إلغاء جهاز مستخدم آخر يتطلب صلاحية إدارة الأعضاء', 403);
-  if (row.state !== 'active') throw new AccessError('الجهاز ملغى مسبقًا', 409);
+  if (String(row.state) !== 'active') throw new AccessError('الجهاز ملغى مسبقًا', 409);
   const at = now.toISOString();
-  await db.prepare("UPDATE extension_items SET state='revoked',data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?").bind(JSON.stringify({...data, status: 'revoked', revokedAt: at, revokedBy: a.email}), crypto.randomUUID(), at, id, a.scope, row.etag).run();
+  await db.prepare("UPDATE extension_items SET state='revoked',data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?").bind(JSON.stringify({...data, status: 'revoked', revokedAt: at, revokedBy: a.email}), crypto.randomUUID(), at, id, a.scope, String(row.etag)).run();
   await audit(db, a.scope, a.email + ' — إلغاء جهاز ميدان: ' + data.label, at);
   return {ok: true};
 }
 
-export async function listFieldDevices(db: any, a: any) {
-  const rows = (await db.prepare("SELECT id,state,data,created FROM extension_items WHERE workspace_id=? AND kind='field_device' ORDER BY created DESC").bind(a.scope).all()).results.map((r: any) => ({id: r.id, state: r.state, ...JSON.parse(r.data), publicJwk: undefined}));
-  return rows.filter((r: any) => r.userId === a.userId || (a.permissions || []).includes('manage_members'));
+export async function listFieldDevices(db: D1Database, a: AccessContext) {
+  const rows = ((await db.prepare("SELECT id,state,data,created FROM extension_items WHERE workspace_id=? AND kind='field_device' ORDER BY created DESC").bind(a.scope).all()).results as unknown as ExtRow[]).map((r: ExtRow) => ({id: r.id, state: r.state, ...(JSON.parse(r.data) as Record<string, unknown>), publicJwk: undefined}));
+  return rows.filter((r: Record<string, unknown>) => r.userId === a.userId || (a.permissions || []).includes('manage_members'));
 }
 
 // Applies a signed offline batch. Every packet is independent: one failure never blocks the
 // rest, nothing is overwritten, and the deterministic record id makes retries idempotent.
-export async function syncFieldPackets(db: any, a: any, packets: any, allowedPlanes: Set<string> | null, now = new Date()) {
+export async function syncFieldPackets(db: D1Database, a: AccessContext, packets: unknown, allowedPlanes: Set<string> | null, now = new Date()) {
   if (!Array.isArray(packets) || !packets.length || packets.length > MAX_PACKETS) throw new AccessError('أرسل من 1 إلى ' + MAX_PACKETS + ' حزمة ميدانية في الطلب', 400);
   if (JSON.stringify(packets).length > 524288) throw new AccessError('حجم دفعة الميدان أكبر من الحد', 413);
-  const at = now.toISOString(), results: any[] = [], counts = {applied: 0, duplicate: 0, conflict: 0, failed: 0};
+  const at = now.toISOString(), results: Record<string, unknown>[] = [], counts = {applied: 0, duplicate: 0, conflict: 0, failed: 0};
   for (const raw of packets) {
     const clientId = typeof raw?.clientId === 'string' ? raw.clientId.slice(0, 64) : '';
     try {
       const packet = normalizeFieldPacket(raw, now.getTime());
-      const deviceRow = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='field_device'").bind(packet.deviceId, a.scope).first();
+      const deviceRow = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='field_device'").bind(packet.deviceId, a.scope).first() as Record<string, unknown> | null;
       if (!deviceRow) throw new AccessError('جهاز الميدان غير مسجل', 403);
-      const device = JSON.parse(deviceRow.data);
-      if (deviceRow.state !== 'active' || device.status !== 'active') throw new AccessError('اعتماد جهاز الميدان ملغى', 403);
+      const device = JSON.parse(String(deviceRow.data)) as Record<string, unknown>;
+      if (String(deviceRow.state) !== 'active' || device.status !== 'active') throw new AccessError('اعتماد جهاز الميدان ملغى', 403);
       if (device.userId !== a.userId) throw new AccessError('جهاز الميدان مسجل لمستخدم آخر', 403);
       const capturedDay = packet.capturedAt.slice(0, 10);
-      if (capturedDay < device.validFrom || capturedDay > device.validUntil) throw new AccessError('وقت الالتقاط خارج صلاحية اعتماد الجهاز', 403);
+      if (capturedDay < String(device.validFrom) || capturedDay > String(device.validUntil)) throw new AccessError('وقت الالتقاط خارج صلاحية اعتماد الجهاز', 403);
       if (!(await verifyPacketSignature(device.publicJwk, signingPayload(packet), typeof raw.signature === 'string' ? raw.signature : ''))) throw new AccessError('توقيع حزمة الميدان غير صالح', 403);
       if (allowedPlanes && !allowedPlanes.has(packet.aircraftId)) throw new AccessError('الطائرة خارج نطاق صلاحياتك', 403);
       const plane = await db.prepare("SELECT id FROM records WHERE id=? AND owner=? AND kind='aircraft'").bind(packet.aircraftId, a.scope).first();
       if (!plane) throw new AccessError('طائرة الحزمة غير موجودة في مساحة العمل', 404);
-      let state = 'received', conflict: any = null;
+      let state = 'received', conflict: Record<string, unknown> | null = null;
       if (packet.type === 'damage_update') {
-        const target = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='damage_finding'").bind(packet.baseEntityId, a.scope).first();
+        const target = await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='damage_finding'").bind(packet.baseEntityId, a.scope).first() as Record<string, unknown> | null;
         if (!target) throw new AccessError('سجل الضرر الأصلي غير موجود', 404);
-        if (target.etag !== packet.baseRevision) {
+        if (String(target.etag) !== packet.baseRevision) {
           state = 'conflict';
-          const data = JSON.parse(target.data);
-          conflict = {id: target.id, etag: target.etag, state: target.state, assessment: data.assessment, updated: target.updated};
+          const data = JSON.parse(String(target.data)) as Record<string, unknown>;
+          conflict = {id: String(target.id), etag: String(target.etag), state: String(target.state), assessment: data.assessment, updated: String(target.updated)};
         }
       }
       const id = 'field-' + (await hex(a.scope + '|' + packet.deviceId + '|' + packet.clientId)).slice(0, 32);
@@ -139,7 +146,7 @@ export async function syncFieldPackets(db: any, a: any, packets: any, allowedPla
       await db.prepare('UPDATE extension_items SET data=?,updated=? WHERE id=? AND workspace_id=?').bind(JSON.stringify({...device, lastUsedAt: at}), at, packet.deviceId, a.scope).run();
       if (state === 'conflict') counts.conflict++; else counts.applied++;
       results.push({clientId: packet.clientId, state, id, conflict});
-    } catch (e: any) {
+    } catch (e: unknown) {
       counts.failed++;
       results.push({clientId, state: 'failed', error: e instanceof Error ? e.message : 'تعذر استلام الحزمة'});
     }
@@ -148,9 +155,9 @@ export async function syncFieldPackets(db: any, a: any, packets: any, allowedPla
   return {results, counts, asOf: at};
 }
 
-export async function fieldReports(db: any, a: any, limit = 100) {
-  const rows = (await db.prepare("SELECT id,state,code,data,created,updated FROM extension_items WHERE workspace_id=? AND kind='field_report' ORDER BY created DESC LIMIT ?").bind(a.scope, Math.min(Math.max(Number(limit) || 100, 1), 200)).all()).results;
-  const all = rows.map((r: any) => ({id: r.id, state: r.state, code: r.code, created: r.created, updated: r.updated, ...JSON.parse(r.data)}));
+export async function fieldReports(db: D1Database, a: AccessContext, limit = 100) {
+  const rows = (await db.prepare("SELECT id,state,code,data,created,updated FROM extension_items WHERE workspace_id=? AND kind='field_report' ORDER BY created DESC LIMIT ?").bind(a.scope, Math.min(Math.max(Number(limit) || 100, 1), 200)).all()).results as unknown as ExtRow[];
+  const all = rows.map((r: ExtRow) => ({id: r.id, state: r.state, code: r.code, created: r.created, updated: r.updated, ...(JSON.parse(r.data) as Record<string, unknown>)}));
   const canSeeAll = (a.permissions || []).includes('manage_technical');
-  return canSeeAll ? all : all.filter((r: any) => r.reporterId === a.userId);
+  return canSeeAll ? all : all.filter((r: Record<string, unknown>) => r.reporterId === a.userId);
 }

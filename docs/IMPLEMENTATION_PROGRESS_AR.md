@@ -4260,3 +4260,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الدفعات:** commit 78b8da6 (2 files) + commit c61a133 (7 files) pushed to main.
 - **الحدود:** ~181 ملفًا ما يزال يحتوي `any` (3085 violation). قبول Windows/Docker/خارجي/تشغيلي ما يزال pending. `finalClosure` يبقى false.
 - **التالي:** متابعة تحويلات phase (b) على الملفات الصغيرة المتبقية (1-5 `any`, ≤100 سطر)؛ ثم operational acceptance / component registry (0.73.0). فحص NVDA على المضيف الهدف معلّق.
+
+## Phase (ب) — type-debt cleanup (2026-12-15)
+
+- **الهدف:** تحويل `any`/`eslint-disable` في ملفات المصدر إلى أنواع صريحة، ملفًا تلو الآخر، مع إبقاء `no-explicit-any`=0 و`eslint-disable`=0 و`npm run build` ناجحًا.
+- **ما نُفِّذ:** `app/components/FleetPlanning.tsx` (simulation/health typed shapes)، `lib/flight-post.ts` (AccessContext/D1Database + تحويلات)، وتحديثات cast في `lib/acars.ts` و`lib/integrations.ts`.
+- **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2677 أخطاء / 147 تحذيرًا (الأساس 3247/193).
+- **الحدود:** ~100 ملف still carries `no-explicit-any`; FleetPlanning reverted earlier then re-done. Next batch: field-sync.ts, execution/route.ts, etc.
+- **الخطوة التالية:** تحويل دفعة صغيرة (5–10 ملفات)، ثم `tsc` + lint + build + commit/push.
