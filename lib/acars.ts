@@ -362,7 +362,7 @@ export async function ingestAcarsMessage(
 
   try {
     const postActualFlight = options.postFlightFn || (await import('./flight-post')).postActualFlight;
-    const postResult = await postActualFlight(db, actor, flightBody, now);
+    const postResult = await postActualFlight(db as unknown as D1Database, actor as unknown as import('./access').AccessContext, flightBody, now);
 
     // Save ACARS stream record in extension_items for auditing and live tracking
     try {

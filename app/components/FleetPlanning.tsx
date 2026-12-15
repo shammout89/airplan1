@@ -5,7 +5,18 @@ import {useEffect, useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {RefreshCw, Activity, AlertTriangle} from 'lucide-react';
 
-const num = (value: any, digits = 0) => value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits});
+type SimTotals = { events: number; manHours: number; heavy: number; peakManHours: number; backlog: number; overloadMonths: number; capacityManHours?: number };
+type SimYear = { year: string | number; heavy: number; line: number; components: number; manHours: number };
+type SimMonth = { label: string; manHours: number; overload: boolean };
+type SimRate = { source: string; sectors: number; hoursPerMonth?: number; cyclesPerMonth?: number };
+type SimAircraft = { aircraftId: string; registration: string; warnings: { message?: string }[]; rates: SimRate; events: number; heavy: number; components: number; manHours: number; firstHeavy: string | null; peakMonth: string | null; backlog: number };
+type SimResult = { totals: SimTotals; years: SimYear[]; months: SimMonth[]; aircraft: SimAircraft[]; warnings: { message: string }[]; options?: { capacityManHours?: number }; definitions?: Record<string, string> };
+
+type HealthSummary = { belowThreshold: number; averageScore: number; healthy: number; watch: number; attentionCount: number; medianDefectRate: number | null };
+type HealthAircraft = { aircraftId: string; registration: string; hours: number; sectors: number; bandClass: string; score: number; bandLabel: string; rate: number | null; rateSlope: number | null; openDefects: number; componentExposure: number | null; overdueTasks: number; soonTasks: number; projectedMonthsToThreshold: number | null; drivers: { label: string }[]; direction: string };
+type HealthResult = { window: { months: number }; summary: HealthSummary; threshold: number; aircraft: HealthAircraft[]; dataQuality: string[]; definitions?: Record<string, string> };
+
+const num = (value: unknown, digits = 0) => value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits});
 const pct = (value: number, max: number) => max > 0 ? Math.max(2, Math.round(value / max * 100)) : 0;
 const directionLabels=(lang: Lang):any=>({deteriorating: t(lang,"pc8324380","صاعد"), improving: t(lang,"pff284f1b","هابط"), stable: t(lang,"p646ecd76","مستقر"), unknown: t(lang,"p0d3b0432","غير كافٍ")});
 
@@ -13,8 +24,8 @@ export default function FleetPlanning() {const {lang}=useLanguage();
   const [years, setYears] = useState(5);
   const [capacity, setCapacity] = useState('');
   const [months, setMonths] = useState(12);
-  const [sim, setSim] = useState<any>(null);
-  const [health, setHealth] = useState<any>(null);
+  const [sim, setSim] = useState<SimResult | null>(null);
+  const [health, setHealth] = useState<HealthResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function load(active = true) {
@@ -23,15 +34,15 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       const query = new URLSearchParams({years: String(years), months: String(months)});
       if (capacity !== '' && Number(capacity) > 0) query.set('capacityManHours', String(Number(capacity)));
       const [simulationResponse, healthResponse] = await Promise.all([apiFetch('/api/simulation?' + query), apiFetch('/api/health?months=' + months)]);
-      const [simulation, trends]: any = await Promise.all([simulationResponse.json(), healthResponse.json()]);
-      if (!simulationResponse.ok) throw Error(simulation.error);
-      if (!healthResponse.ok) throw Error(trends.error);
-      if (active) { setSim(simulation); setHealth(trends); }
-    } catch (e: any) { if (active) setError(e.message); } finally { if (active) setBusy(false); }
+      const [simulation, trends] = await Promise.all([simulationResponse.json(), healthResponse.json()]);
+      if (!simulationResponse.ok) throw Error(String((simulation as Record<string,unknown>)?.error));
+      if (!healthResponse.ok) throw Error(String((trends as Record<string,unknown>)?.error));
+      if (active) { setSim(simulation as SimResult); setHealth(trends as HealthResult); }
+    } catch (e: unknown) { if (active) setError(e instanceof Error ? e.message : String(e)); } finally { if (active) setBusy(false); }
   }
   useEffect(() => { let active = true; load(active); return () => { active = false; }; }, []);
-  const maxYear = sim ? Math.max(...sim.years.map((y: any) => y.manHours), 1) : 1;
-  const peakMonths = sim ? [...sim.months].sort((a: any, b: any) => b.manHours - a.manHours).slice(0, 6).filter((m: any) => m.manHours > 0) : [];
+  const maxYear = sim ? Math.max(...sim.years.map((y: SimYear) => y.manHours), 1) : 1;
+  const peakMonths = sim ? [...sim.months].sort((a: SimMonth, b: SimMonth) => b.manHours - a.manHours).slice(0, 6).filter((m: SimMonth) => m.manHours > 0) : [];
   return <section className="panel modulepanel">
     <div className="sectionhead">
       <div><h2>{t(lang,"p40b4edd6","محاكاة الأسطول طويلة الأمد وصحة الطائرات")}</h2><p>{t(lang,"p487428c6","توقع الاستحقاقات وساعات العمل لخمس إلى عشر سنوات من معدلات الاستخدام المسجلة وأعمار المكونات، مع مؤشر صحة تنبؤي لاتجاه الأعطال والاستهلاك.")}</p></div>
@@ -56,18 +67,18 @@ export default function FleetPlanning() {const {lang}=useLanguage();
         <div>
           <h3>{t(lang,"p66358057","ساعات العمل حسب السنة")}</h3>
           <div className="tablewrap"><table><thead><tr><th>{t(lang,"pcdbf99d1","السنة")}</th><th>{t(lang,"pc53ea35b","ثقيل")}</th><th>{t(lang,"pa78a0bf7","عادي")}</th><th>{t(lang,"p681fd84d","مكونات")}</th><th>{t(lang,"p0be90459","ساعات العمل")}</th><th>{t(lang,"pfff356e1","الحمل")}</th></tr></thead><tbody>
-            {sim.years.map((row: any) => <tr key={row.year}><td className="mono">{row.year}</td><td>{num(row.heavy)}</td><td>{num(row.line)}</td><td>{num(row.components)}</td><td>{num(row.manHours)}</td><td><span className="simtrack"><span className="simbar" style={{width: pct(row.manHours, maxYear) + '%'}}/></span></td></tr>)}
+            {sim.years.map((row: SimYear) => <tr key={row.year}><td className="mono">{row.year}</td><td>{num(row.heavy)}</td><td>{num(row.line)}</td><td>{num(row.components)}</td><td>{num(row.manHours)}</td><td><span className="simtrack"><span className="simbar" style={{width: pct(row.manHours, maxYear) + '%'}}/></span></td></tr>)}
           </tbody></table></div>
         </div>
         <div>
           <h3>{t(lang,"pbb899761","أعلى الأشهر تحميلًا")}</h3>
-          {peakMonths.length ? <ul className="simpeaks">{peakMonths.map((month: any) => <li key={month.label}><span className="mono">{month.label}</span><span className="simtrack"><span className={'simbar ' + (month.overload ? 'over' : '')} style={{width: pct(month.manHours, sim.totals.peakManHours) + '%'}}/></span><strong>{num(month.manHours)}</strong>{month.overload ? <em>{t(lang,"p2c587e13","فوق السعة")}</em> : null}</li>)}</ul> : <div className="empty">{t(lang,"p23f9748d","لا أحداث داخل الأفق.")}</div>}
-          <p className="hint">{sim.totals.overloadMonths ? sim.totals.overloadMonths + t(lang,"p53a8b5b0"," شهرًا تتجاوز السعة المعلنة.") : sim.options?.capacityManHours > 0 ? t(lang,"p193b4e68","لا توجد أشهر تتجاوز السعة المعلنة داخل الأفق.") : t(lang,"pa9744dba","لم تُحدد سعة شهرية، لذا لا يُقاس التحميل الزائد.")}</p>
+          {peakMonths.length ? <ul className="simpeaks">{peakMonths.map((month: SimMonth) => <li key={month.label}><span className="mono">{month.label}</span><span className="simtrack"><span className={'simbar ' + (month.overload ? 'over' : '')} style={{width: pct(month.manHours, sim.totals.peakManHours) + '%'}}/></span><strong>{num(month.manHours)}</strong>{month.overload ? <em>{t(lang,"p2c587e13","فوق السعة")}</em> : null}</li>)}</ul> : <div className="empty">{t(lang,"p23f9748d","لا أحداث داخل الأفق.")}</div>}
+          <p className="hint">{sim.totals.overloadMonths ? sim.totals.overloadMonths + t(lang,"p53a8b5b0"," شهرًا تتجاوز السعة المعلنة.") : (sim.options?.capacityManHours ?? 0) > 0 ? t(lang,"p193b4e68","لا توجد أشهر تتجاوز السعة المعلنة داخل الأفق.") : t(lang,"pa9744dba","لم تُحدد سعة شهرية، لذا لا يُقاس التحميل الزائد.")}</p>
         </div>
       </div>
       <h3>{t(lang,"p8eb4581e","توقعات كل طائرة")}</h3>
       <div className="tablewrap"><table><thead><tr><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p8ce9ab61","الاستخدام")}</th><th>{t(lang,"p6c9a8c84","أحداث / ثقيل / مكونات")}</th><th>{t(lang,"p0be90459","ساعات العمل")}</th><th>{t(lang,"p4a66944f","أول فحص ثقيل")}</th><th>{t(lang,"p64f0bc05","أعلى شهر")}</th><th>{t(lang,"pbec5afa3","متأخرات")}</th></tr></thead><tbody>
-        {sim.aircraft.map((row: any) => <tr key={row.aircraftId}>
+        {sim.aircraft.map((row: SimAircraft) => <tr key={row.aircraftId}>
           <td><strong>{row.registration}</strong>{row.warnings.length ? <small><AlertTriangle size={12}/> {row.warnings.length}  {t(lang,"p5733848a","ملاحظة بيانات")}</small> : null}</td>
           <td><small>{num(row.rates.hoursPerMonth, 1)} FH / {num(row.rates.cyclesPerMonth, 1)}  {t(lang,"p118e77a3","FC شهريًا")}</small><small>{row.rates.source === 'flights' ? row.rates.sectors + t(lang,"p5dd94e5a"," قطاعًا مسجلًا") : t(lang,"p6dea9942","معدل سيناريو — لا سجل رحلات")}</small></td>
           <td>{num(row.events)} / {num(row.heavy)} / {num(row.components)}</td>
@@ -78,7 +89,7 @@ export default function FleetPlanning() {const {lang}=useLanguage();
         </tr>)}
       </tbody></table></div>
       {!sim.aircraft.length && <div className="empty">{t(lang,"p4e075990","لا طائرات ضمن النطاق.")}</div>}
-      {sim.warnings.length > 0 && <details className="simdefinitions"><summary>{t(lang,"p9212be77","ملاحظات البيانات ({a})",{a:sim.warnings.length})}</summary><ul className="simwarnings">{sim.warnings.map((warning: any, index: number) => <li key={index}>{warning.message}</li>)}</ul></details>}
+      {sim.warnings.length > 0 && <details className="simdefinitions"><summary>{t(lang,"p9212be77","ملاحظات البيانات ({a})",{a:sim.warnings.length})}</summary><ul className="simwarnings">{sim.warnings.map((warning: { message: string }, index: number) => <li key={index}>{warning.message}</li>)}</ul></details>}
     </>}
     {health && <>
       <div className="sectionhead"><div><h2>{t(lang,"p1490dff5","الصحة التنبؤية — آخر {a} شهرًا",{a:health.window.months})}</h2><p>{t(lang,"p24da9023","الدرجة من 0 إلى 100 تقيس ضغط الأعطال والاتجاه والاستهلاك والمهام المتأخرة؛ ليست بديلًا عن برنامج الاعتمادية المعتمد.")}</p></div><span className={'badge ' + (health.summary.belowThreshold ? 'soon' : 'ok')}><Activity size={13}/> {health.summary.belowThreshold}  {t(lang,"p7888839c","تحت حد {a}",{a:health.threshold})}</span></div>
@@ -90,7 +101,7 @@ export default function FleetPlanning() {const {lang}=useLanguage();
         <div>{t(lang,"p2c3bdffd","وسيط الأعطال / 1000 FH")}<b>{health.summary.medianDefectRate === null ? '—' : num(health.summary.medianDefectRate, 2)}</b></div>
       </div>
       <div className="tablewrap"><table><thead><tr><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p47e44452","الدرجة")}</th><th>{t(lang,"p4be9909d","معدل الأعطال")}</th><th>{t(lang,"p63db0822","الاتجاه")}</th><th>{t(lang,"pa036c9df","مفتوحة")}</th><th>{t(lang,"pa3b067fd","المكونات")}</th><th>{t(lang,"p385634c1","المهام")}</th><th>{t(lang,"p716242f8","التنبؤ")}</th></tr></thead><tbody>
-        {health.aircraft.map((row: any) => <tr key={row.aircraftId}>
+        {health.aircraft.map((row: HealthAircraft) => <tr key={row.aircraftId}>
           <td><strong>{row.registration}</strong><small>{num(row.hours)} FH · {num(row.sectors)}  {t(lang,"p8de521ca","قطاعًا")}</small></td>
           <td><span className={'badge ' + row.bandClass}>{row.score}</span><small>{row.bandLabel}</small></td>
           <td>{row.rate === null ? '—' : num(row.rate, 2) + ' / 1000 FH'}</td>
