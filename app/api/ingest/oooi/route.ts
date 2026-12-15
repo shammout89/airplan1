@@ -185,8 +185,8 @@ export async function POST(req: Request) {
       await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
       signed = true;
     }
-    let body: any;
-    try { body = JSON.parse(raw); } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
+    let body: Record<string,unknown>;
+    try { body = JSON.parse(raw) as Record<string,unknown>; } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
     // Two documented sources share one journal: the canonical OOOI contract, and the
     // external ACARS envelope (raw ARINC 620/SITA telegrams or provider JSON) adapted
     // by lib/acars-ingest before the same validation.
@@ -235,7 +235,7 @@ export async function POST(req: Request) {
         error: merged.error || '',
       };
     }
-    const received: any[] = [];
+    const received: {index:number;message:Message;code:string|null;hash:string;prior:unknown}[] = [];
     for (const entry of staged) {
       const hash = await sha256(canonical(entry.message.payload));
       const prior = await eventFor(db, integrationScope, entry.message.externalId, hash);
@@ -248,8 +248,8 @@ export async function POST(req: Request) {
     // applied stays immutable and is reported as a duplicate.
     const retryable: string[] = [];
     for (const entry of received) {
-      const event = entry.prior || await eventFor(db, integrationScope, entry.message.externalId, entry.hash);
-      if (event && ['ready', 'failed'].includes(event.state)) retryable.push(event.id);
+      const event = (entry.prior || await eventFor(db, integrationScope, entry.message.externalId, entry.hash)) as Record<string,unknown> | null;
+      if (event && ['ready', 'failed'].includes(String(event.state))) retryable.push(String(event.id));
     }
     if (retryable.length) await commitIntegration(env.DB, SOURCE, retryable);
     // Reconciliation is computed from the plan that exists now; the flight, its counters
@@ -264,21 +264,21 @@ export async function POST(req: Request) {
       durationMinutes: message.payload.flight.durationMinutes,
     });
     for (const entry of received) {
-      const event = await eventFor(db, integrationScope, entry.message.externalId, entry.hash);
+      const event = await eventFor(db, integrationScope, entry.message.externalId, entry.hash) as Record<string,unknown> | null;
       if (!event) {
         results[entry.index] = {externalId: entry.message.externalId, reference: entry.message.payload.flight.reference, state: 'invalid', flightId: null, eventId: null, error: 'لم تُسجل الرسالة في دفتر الاستقبال'};
         continue;
       }
-      const data = JSON.parse(event.data) as {applied?: {id?: string}; error?: string};
-      const state = entry.prior && entry.prior.state === 'applied' ? 'duplicate' : event.state;
+      const data = JSON.parse(String(event.data)) as {applied?: {id?: string}; error?: string};
+      const state = entry.prior && (entry.prior as Record<string,unknown>).state === 'applied' ? 'duplicate' : String(event.state);
       results[entry.index] = {
         externalId: entry.message.externalId,
         reference: entry.message.payload.flight.reference,
         airborneMinutes: entry.message.oooi.airborneMinutes,
         state,
-        journalState: event.state,
+        journalState: String(event.state),
         flightId: data.applied?.id || null,
-        eventId: event.id,
+        eventId: String(event.id),
         error: event.state === 'applied' || state === 'duplicate' ? '' : String(data.error || ''),
         planned: plannedOf(entry.message),
       };

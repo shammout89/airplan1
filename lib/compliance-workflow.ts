@@ -2,7 +2,7 @@ import {AccessError,workflowTransition} from './permissions';
 import {policyGate,policyWrites} from './approval-policy';
 import {commitDomain,domainContext} from './domain';
 import {normalizeCompliance} from './fleet-compliance';
-import {requirePermission} from './access';
+import {requirePermission,AccessContext} from './access';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
 
@@ -10,10 +10,10 @@ const WORKFLOW_ACTIONS=['submit','review','approve','apply','return'];
 
 export function isComplianceWorkflowAction(action:string){return WORKFLOW_ACTIONS.includes(action)}
 
-export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<any>{
+export async function runComplianceWorkflow(opts:{db:D1Database;a:AccessContext;lock:unknown;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<unknown>{
  const {db,a,lock,old,kind,action,b,isComponent}=opts;
  const managePerm=isComponent?'manage_components':'manage_technical';
- let state=old.state||'draft',actors:any={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:any=old.data,pending:any;
+ let state=old.state||'draft',actors:Record<string,unknown>={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:Record<string,unknown>=old.data,pending:unknown;
  if(action==='apply'){
   requirePermission(a,'approve');
   if(state!=='approved')throw new AccessError('الاعتماد مطلوب قبل التطبيق',409);
@@ -50,13 +50,13 @@ export async function runComplianceWorkflow(opts:{db:any;a:any;lock:any;old:Doma
  } else {
   pending=await policyGate(db,a,kind,old,action);
   if(action==='submit')requirePermission(a,managePerm);
-  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,pending?.policy?.approvers);
+  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,((((pending as Record<string,unknown>)?.policy as {approvers?:unknown})?.approvers) as string[] | undefined));
   state=String(next.reviewState ?? '');
   actors={modified:old.modified_by,submitted:next.submittedBy as string,reviewed:next.reviewedBy as string,approved:next.approvedBy as string};
  }
  const code=old.code||String(old.id);
  const entityLabel=isComponent?'مكوّن':'توجيه';
  const target=isComponent?String(old.data.componentId||''):String(old.data.directiveId||'');
- const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],(w:any)=>policyWrites(db,a,pending,w.id,w.token),`امتثال ${entityLabel} ${target}: ${action}`);
+ const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],(w:Record<string,unknown>)=>policyWrites(db,a,pending,String(w.id),String(w.token)),`امتثال ${entityLabel} ${target}: ${action}`);
  return result;
 }

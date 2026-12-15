@@ -42,17 +42,17 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const MAX_AGE_DAYS = 90;
 
-export function canonical(value: any): string {
+export function canonical(value: unknown): string {
   if (value === null || typeof value !== 'object') return JSON.stringify(value);
   if (Array.isArray(value)) return '[' + value.map(canonical).join(',') + ']';
-  return '{' + Object.keys(value).sort().map((k) => JSON.stringify(k) + ':' + canonical(value[k])).join(',') + '}';
+  return '{' + Object.keys(value as Record<string,unknown>).sort().map((k) => JSON.stringify(k) + ':' + canonical((value as Record<string,unknown>)[k])).join(',') + '}';
 }
 
 export function roundMeasure(value: number, digits = 3) {
   return Math.round(value * 10 ** digits) / 10 ** digits;
 }
 
-function text(value: any, label: string, max = 200, required = true) {
+function text(value: unknown, label: string, max = 200, required = true) {
   if (value === null || value === undefined || value === '') {
     if (required) throw Error('حقل مطلوب: ' + label);
     return '';
@@ -63,7 +63,7 @@ function text(value: any, label: string, max = 200, required = true) {
   return trimmed;
 }
 
-function instant(value: any, label: string, now = Date.now()) {
+function instant(value: unknown, label: string, now = Date.now()) {
   if (typeof value !== 'string' || !ISO.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) throw Error('تحقق من ' + label + ' بصيغة UTC');
   const at = Date.parse(value);
   if (at > now + 10 * 60000) throw Error(label + ' في المستقبل');
@@ -71,13 +71,13 @@ function instant(value: any, label: string, now = Date.now()) {
   return value;
 }
 
-function unit(value: any, label: string) {
+function unit(value: unknown, label: string) {
   const number = Number(value);
   if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < 0 || number > 1) throw Error('تحقق من ' + label + ' (0 إلى 1 على المخطط)');
   return roundMeasure(number, 4);
 }
 
-function measure(value: any, label: string, min = 0.001) {
+function measure(value: unknown, label: string, min = 0.001) {
   const number = Number(value);
   if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < min || number > 10000) throw Error('تحقق من ' + label + ' بالمليمتر (0.001–10000)');
   return roundMeasure(number, 2);
@@ -85,78 +85,86 @@ function measure(value: any, label: string, min = 0.001) {
 
 // Numeric comparison against the SRM allowable. Absence of an allowable is reported as
 // undetermined instead of being treated as acceptable.
-export function damageAssessment(dimensions: any, srm: any) {
-  const governing = Math.max(Number(dimensions.length), Number(dimensions.width), Number(dimensions.depth || 0));
-  if (srm.allowable === null || srm.allowable === undefined) return {status: 'undetermined', governing: roundMeasure(governing, 2), exceededBy: null};
-  const exceededBy = roundMeasure(governing - Number(srm.allowable), 2);
+export function damageAssessment(dimensions: unknown, srm: unknown) {
+  const d = dimensions as Record<string,unknown>, s = srm as Record<string,unknown>;
+  const governing = Math.max(Number(d.length), Number(d.width), Number(d.depth || 0));
+  if (s.allowable === null || s.allowable === undefined) return {status: 'undetermined', governing: roundMeasure(governing, 2), exceededBy: null};
+  const exceededBy = roundMeasure(governing - Number(s.allowable), 2);
   return {status: exceededBy > 0 ? 'exceeded' : 'within', governing: roundMeasure(governing, 2), exceededBy: exceededBy > 0 ? exceededBy : 0};
 }
 
-export function normalizeDamagePayload(raw: any) {
+export function normalizeDamagePayload(raw: unknown) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('بيانات الضرر غير صالحة');
-  const zoneCode = text(raw.zoneCode, 'رمز منطقة الضرر', 40).toUpperCase();
+  const r = raw as Record<string,unknown>;
+  const zoneCode = text(r.zoneCode, 'رمز منطقة الضرر', 40).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9-]{1,39}$/.test(zoneCode)) throw Error('رمز منطقة الضرر غير صالح');
-  if (!damageViews[raw.view]) throw Error('حدد منظور خريطة الضرر');
-  if (!damageTypes[raw.damageType]) throw Error('حدد نوع الضرر');
+  if (!damageViews[String(r.view)]) throw Error('حدد منظور خريطة الضرر');
+  if (!damageTypes[String(r.damageType)]) throw Error('حدد نوع الضرر');
+  const dims = (r.dimensions && typeof r.dimensions === 'object' && !Array.isArray(r.dimensions)) ? r.dimensions as Record<string,unknown> : {};
   const dimensions = {
-    length: measure(raw.dimensions?.length, 'طول الضرر'),
-    width: measure(raw.dimensions?.width, 'عرض الضرر'),
-    depth: raw.dimensions?.depth === '' || raw.dimensions?.depth === null || raw.dimensions?.depth === undefined ? 0 : measure(raw.dimensions.depth, 'عمق الضرر', 0),
+    length: measure(dims.length, 'طول الضرر'),
+    width: measure(dims.width, 'عرض الضرر'),
+    depth: dims.depth === '' || dims.depth === null || dims.depth === undefined ? 0 : measure(dims.depth, 'عمق الضرر', 0),
     unit: 'mm',
   };
+  const srmRaw = (r.srm && typeof r.srm === 'object' && !Array.isArray(r.srm)) ? r.srm as Record<string,unknown> : {};
   const srm = {
-    reference: text(raw.srm?.reference, 'مرجع SRM', 120),
-    revision: text(raw.srm?.revision || '', 'إصدار SRM', 40, false),
-    allowable: raw.srm?.allowable === '' || raw.srm?.allowable === null || raw.srm?.allowable === undefined ? null : measure(raw.srm.allowable, 'حد SRM المسموح'),
+    reference: text(srmRaw.reference, 'مرجع SRM', 120),
+    revision: text(srmRaw.revision || '', 'إصدار SRM', 40, false),
+    allowable: srmRaw.allowable === '' || srmRaw.allowable === null || srmRaw.allowable === undefined ? null : measure(srmRaw.allowable, 'حد SRM المسموح'),
   };
   return {
     zoneCode,
-    zoneLabel: text(raw.zoneLabel || '', 'وصف المنطقة', 120, false),
-    view: raw.view,
-    x: unit(raw.x, 'إحداثي X'),
-    y: unit(raw.y, 'إحداثي Y'),
-    damageType: raw.damageType,
+    zoneLabel: text(r.zoneLabel || '', 'وصف المنطقة', 120, false),
+    view: r.view,
+    x: unit(r.x, 'إحداثي X'),
+    y: unit(r.y, 'إحداثي Y'),
+    damageType: r.damageType,
     dimensions,
     srm,
     assessment: damageAssessment(dimensions, srm),
-    description: text(raw.description, 'وصف الضرر', 2000),
-    discoveredAt: instant(raw.discoveredAt, 'وقت اكتشاف الضرر'),
+    description: text(r.description, 'وصف الضرر', 2000),
+    discoveredAt: instant(r.discoveredAt, 'وقت اكتشاف الضرر'),
   };
 }
 
 const PACKET_FIELDS = new Set(['deviceId', 'clientId', 'capturedAt', 'aircraftId', 'type', 'payload', 'baseEntityId', 'baseRevision', 'signature']);
 const TYPES = new Set(['damage', 'damage_update', 'note']);
 
-export function normalizeFieldPacket(raw: any, now = Date.now()) {
+export function normalizeFieldPacket(raw: unknown, now = Date.now()) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('حزمة الميدان يجب أن تكون كائنًا');
+  const r = raw as Record<string,unknown>;
   for (const key of Object.keys(raw)) if (!PACKET_FIELDS.has(key)) throw Error('حقل غير معروف في حزمة الميدان: ' + String(key).slice(0, 40));
-  const deviceId = String(raw.deviceId || '');
+  const deviceId = String(r.deviceId || '');
   if (!UUID.test(deviceId)) throw Error('هوية جهاز الميدان غير صالحة');
-  const clientId = String(raw.clientId || '');
+  const clientId = String(r.clientId || '');
   if (!UUID.test(clientId)) throw Error('معرّف الحزمة الميدانية غير صالح');
-  const capturedAt = instant(raw.capturedAt, 'وقت الالتقاط', now);
-  const aircraftId = String(raw.aircraftId || '');
+  const capturedAt = instant(r.capturedAt, 'وقت الالتقاط', now);
+  const aircraftId = String(r.aircraftId || '');
   if (!UUID.test(aircraftId)) throw Error('طائرة الحزمة الميدانية غير صالحة');
-  if (!TYPES.has(raw.type)) throw Error('نوع حزمة الميدان غير صالح');
-  let payload: any;
-  if (raw.type === 'note') {
-    payload = {text: text(raw.payload?.text, 'نص الملاحظة', 2000)};
-  } else payload = normalizeDamagePayload(raw.payload);
-  const baseEntityId = raw.type === 'damage_update' ? String(raw.baseEntityId || '') : '';
-  const baseRevision = raw.type === 'damage_update' ? String(raw.baseRevision || '') : '';
-  if (raw.type === 'damage_update') {
+  if (!TYPES.has(String(r.type))) throw Error('نوع حزمة الميدان غير صالح');
+  let payload: unknown;
+  if (r.type === 'note') {
+    const pl = (r.payload && typeof r.payload === 'object' && !Array.isArray(r.payload)) ? r.payload as Record<string,unknown> : {};
+    payload = {text: text(pl.text, 'نص الملاحظة', 2000)};
+  } else payload = normalizeDamagePayload(r.payload);
+  const baseEntityId = r.type === 'damage_update' ? String(r.baseEntityId || '') : '';
+  const baseRevision = r.type === 'damage_update' ? String(r.baseRevision || '') : '';
+  if (r.type === 'damage_update') {
     if (!UUID.test(baseEntityId)) throw Error('تحديث الضرر يتطلب سجل ضرر أصليًا');
     if (!/^[0-9a-f-]{8,64}$/i.test(baseRevision)) throw Error('تحديث الضرر يتطلب نسخة الخادم المعروفة');
   }
-  return {deviceId, clientId, capturedAt, aircraftId, type: raw.type, payload, baseEntityId, baseRevision};
+  return {deviceId, clientId, capturedAt, aircraftId, type: r.type, payload, baseEntityId, baseRevision};
 }
 
 // The exact bytes signed by the tablet. The payload is normalized first so the client can
 // sign the fields it captured while the server verifies the normalized projection; derived
 // assessments remain server-side and the signature itself is deliberately excluded.
-export function signingPayload(packet: any) {
-  const payload = packet?.type === 'note' ? {text: String(packet.payload?.text || '')} : normalizeDamagePayload(packet?.payload);
-  return canonical({version: 1, deviceId: packet?.deviceId, clientId: packet?.clientId, capturedAt: packet?.capturedAt, aircraftId: packet?.aircraftId, type: packet?.type, payload, baseEntityId: packet?.baseEntityId || '', baseRevision: packet?.baseRevision || ''});
+export function signingPayload(packet: unknown) {
+  const p = packet as Record<string,unknown>;
+  const pl = (p?.payload && typeof p.payload === 'object' && !Array.isArray(p.payload)) ? p.payload as Record<string,unknown> : {};
+  const payload = p?.type === 'note' ? {text: String(pl.text || '')} : normalizeDamagePayload(p?.payload);
+  return canonical({version: 1, deviceId: p?.deviceId, clientId: p?.clientId, capturedAt: p?.capturedAt, aircraftId: p?.aircraftId, type: p?.type, payload, baseEntityId: p?.baseEntityId || '', baseRevision: p?.baseRevision || ''});
 }
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';

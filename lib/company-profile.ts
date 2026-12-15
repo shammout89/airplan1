@@ -1,4 +1,5 @@
 import {AccessError} from './permissions';
+import {AccessContext} from './access';
 import {currentSetting} from './settings';
 import {aircraftPlanningReady} from './aircraft';
 
@@ -9,12 +10,12 @@ const text=(value:unknown,label:string,max:number,required=false)=>{
  if(/[\u0000-\u001f\u007f]/.test(value)||normalized.length>max||(required&&normalized.length<2))throw Error('تحقق من '+label);
  return normalized;
 };
-export function normalizeCompanyProfile(raw:any):CompanyProfile{
+export function normalizeCompanyProfile(raw:Record<string,unknown>):CompanyProfile{
  if(!raw||typeof raw!=='object'||Array.isArray(raw)||Object.keys(raw).some(k=>!['schemaVersion','companyName','departmentName','reference','changeReason'].includes(k))||(raw.schemaVersion!==undefined&&raw.schemaVersion!==1))throw Error('بيانات الشركة غير صالحة');
  return {schemaVersion:1,companyName:text(raw.companyName,'اسم الشركة',120,true),departmentName:text(raw.departmentName,'اسم القسم',120,true),reference:text(raw.reference??'','مرجع بيانات الشركة',300),changeReason:text(raw.changeReason,'سبب حفظ البيانات',500,true)};
 }
-export function requireCompanyOwner(a:any){if(a.isOwner!==true)throw new AccessError('إعداد الشركة متاح لمالك مساحة العمل فقط');}
-export async function companySetup(db:any,a:any){
+export function requireCompanyOwner(a:AccessContext){if(a.isOwner!==true)throw new AccessError('إعداد الشركة متاح لمالك مساحة العمل فقط');}
+export async function companySetup(db:D1Database,a:AccessContext){
  requireCompanyOwner(a);
  const [profile,aircraft,members,programs,tasks,history]=await Promise.all([
   currentSetting(db,a.scope,'company','profile'),
@@ -24,9 +25,9 @@ export async function companySetup(db:any,a:any){
   db.prepare("SELECT COUNT(*) total FROM records WHERE owner=? AND kind='task'").bind(a.scope).first(),
   db.prepare("SELECT id,data,created_by,created FROM settings_versions WHERE workspace_id=? AND kind='company' AND code='profile' ORDER BY rowid DESC LIMIT 20").bind(a.scope).all()
  ]);
- return {profile:profile?.data||null,versionId:profile?.id||null,workspaceName:a.workspace.name,counts:{aircraft:{total:aircraft.results.length,verified:aircraft.results.filter((r:any)=>aircraftPlanningReady(JSON.parse(r.data))).length},members:{total:Number(members.total),active:Number(members.active)},programs:{total:Number(programs.total),approved:Number(programs.approved)},tasks:Number(tasks.total)},history:history.results.map((r:any)=>({...r,data:JSON.parse(r.data)})),operationalAcceptance:'requires_independent_verification'};
+ return {profile:profile?.data||null,versionId:profile?.id||null,workspaceName:a.workspace.name,counts:{aircraft:{total:aircraft.results.length,verified:aircraft.results.filter((r:Record<string,unknown>)=>aircraftPlanningReady(JSON.parse(String(r.data)))).length},members:{total:Number((members as Record<string,unknown>).total),active:Number((members as Record<string,unknown>).active)},programs:{total:Number((programs as Record<string,unknown>).total),approved:Number((programs as Record<string,unknown>).approved)},tasks:Number((tasks as Record<string,unknown>).total)},history:history.results.map((r:Record<string,unknown>)=>({...r,data:JSON.parse(String(r.data))})),operationalAcceptance:'requires_independent_verification'};
 }
-export async function saveCompanyProfile(db:any,a:any,raw:any,expectedVersion:any){
+export async function saveCompanyProfile(db:D1Database,a:AccessContext,raw:Record<string,unknown>,expectedVersion:unknown){
  requireCompanyOwner(a);
  if(expectedVersion!==null&&(typeof expectedVersion!=='string'||expectedVersion.length>100))throw Error('أعد تحميل إصدار بيانات الشركة');
  const data=normalizeCompanyProfile(raw),prior=await currentSetting(db,a.scope,'company','profile');
