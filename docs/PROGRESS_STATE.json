@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T06:20:00+00:00",
+  "updatedAt": "2026-12-15T07:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4177,6 +4177,24 @@
         "No Docker image test, real Node test, external-system or company-data acceptance performed. finalClosure remains false."
       ],
       "nextStep": "Run npm run test:docker with real Node where available, then continue phase (b) type-debt conversions."
+    },
+    {
+      "id": "full-test-docker-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T07:00:00+00:00",
+      "command": "npm run test:docker (Node v22.24.0 portable, AEROPLAN_TEST_STORAGE=local via selfhost/test.mjs); node tests/advanced.integration.mjs",
+      "evidence": "full npm run test:docker log exit 0; 313 production HTTP checks passed; 361 advanced API checks passed on SQLite",
+      "results": {
+        "testDocker": "passed (all files exit 0)",
+        "httpTests": "313 production HTTP checks passed",
+        "advancedIntegration": "361 advanced API checks passed on SQLite"
+      },
+      "limitations": [
+        "No Docker image build or container run; tests used local SQLite with real Node v22.24.0.",
+        "The test fixture dates in tests/advanced.integration.mjs were changed to be relative to the run date because fixed November 2026 dates made the 30-day deferral expired on 2026-12-15; no production behavior changed.",
+        "No live browser, Windows/Docker, external-system or company-data acceptance. finalClosure remains false."
+      ],
+      "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
     }
   ],
   "lastRecovery": {
@@ -4510,6 +4528,17 @@
       "changes": "Restored the production self-host build in this environment by aligning selfhost/vite.config.ts root build.outDir with vinext's server metadata directory (dist-node/server), and fixed the HTTP test helper so Bun does not lose the form content-type before the request is sent. No product login behavior changed.",
       "limitations": "Executed under Bun 1.4.2 Node compatibility, not real Node 22; dist-node build output was produced and used by the real server in the test. No Docker image test, external-system or company-data acceptance. finalClosure remains false.",
       "nextStep": "Run npm run test:docker with real Node where available and continue phase (b) type-debt conversions."
+    },
+    {
+      "id": "full-test-docker-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T07:00:00+00:00",
+      "command": "npm run test:docker",
+      "evidence": "npm run test:docker exit 0; tests/advanced.integration.mjs relative-date fixture; 313 production HTTP checks passed",
+      "result": "all test files in selfhost/test.mjs passed, exit 0; selfhost/http.test.mjs printed 313 production HTTP checks passed; advanced integration printed 361 checks passed",
+      "changes": "Converted fixed November 2026 dates in tests/advanced.integration.mjs to relative days so the deferral timeline stays valid regardless of run date.",
+      "limitations": "No Docker image test, live browser, external-system or company-data acceptance. finalClosure remains false.",
+      "nextStep": "Continue phase (b) type-debt conversions."
     }
   ]
 }

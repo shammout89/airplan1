@@ -4197,3 +4197,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة (أوامر نُفِّذت فعلًا):** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build:docker` = 0؛ `MSYS2_ARG_CONV_EXCL='*' AEROPLAN_TEST_STORAGE=local "$FREEBUFF_BUN" selfhost/http.test.mjs` = **313 production HTTP checks passed** وexit 0 (منها GET `/auth/login` إنجليزي بلا عربي ولا مبدّل لغة، وكلمة مرور خاطئة 401، وخطوة رمز ثانية، وجلسات وصلاحيات)؛ `tsc --noEmit` = 0؛ `eslint` على `selfhost/http.test.mjs` و`selfhost/server.mjs` و`selfhost/login-page.mjs` و`selfhost/vite.config.ts` = 0.
 - **الحدود:** التشغيل تم تحت طبقة توافق Node في Bun 1.4.2 (لا يوجد Node حقيقي في هذه البيئة)؛ لم تُشغَّل صورة Docker كاملة (`npm run test:docker`) ولا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** تشغيل `npm run test:docker` على Node حقيقي حيث يتوفر، ثم متابعة تحويلات المرحلة (b).
+
+## 2026-12-15 — تشغيل npm run test:docker كاملًا ونجاح جميع الملفات
+
+- **الطلب:** تشغيل `npm run test:docker` كاملًا والتأكد أن جميع الاختبارات ناجحة، ثم تحديث ملفات التقدم ورفع التحديثات.
+- **ما نُفِّذ:**
+  - شُغِّل `npm run test:docker` على Node حقيقي (v22.24.0) من نسخة محمولة مؤقتة لأن `node.exe` غير موجود في PATH في هذه البيئة، مع `AEROPLAN_TEST_STORAGE=local` كما يضبطه `selfhost/test.mjs`.
+  - **فشل واحد ظهر وأُصلح:** `tests/advanced.integration.mjs` كان يستخدم تواريخ ثابتة (13–14 نوفمبر 2026) لمهلة تأجيل 30 يومًا؛ في 15 ديسمبر 2026 صارت المهلة منتهية فرفض الخادم اعتماد التأجيل برسالة «المهلة بلغت حدها؛ لا يُعتمد تأجيل منتهٍ» (400 بدل 200). أُضيف وسيط `day(ago,time)` في ملف الاختبار وحُوِّلت تواريخ العطل والتأجيل والرحلات والإصلاح والاستشعار ونافذة الموثوقية إلى أيام نسبية من تاريخ التشغيل. لم يتغير أي سلوك إنتاجي.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `npm run test:docker` (Node v22.24.0) = exit 0 وطبع آخر سطر `313 production HTTP checks passed` بعد نجاح جميع الملفات السابقة في `selfhost/test.mjs`؛ `AEROPLAN_TEST_STORAGE=local node tests/advanced.integration.mjs` = `361 advanced API checks passed on SQLite` وexit 0.
+- **الحدود:** لم تُبنَ صورة Docker ولم تُشغَّل حاوية؛ الاختبارات تعمل على SQLite المحلي عبر Node الحقيقي. لا فحص بصري/Windows/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.
