@@ -9,7 +9,7 @@ import {COLORS} from '../../lib/design-tokens';
  * AircraftGrid (Recommendation 5.1): extracted from page.tsx.
  * Renders the tab==='aircraft' screen — a searchable grid of aircraft cards.
  */
-export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen,onNavigate}:{aircraft:any[];fields:any[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:any)=>void;onNavigate?:(tab:string,aircraftId:string)=>void}){
+export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen,onNavigate}:{aircraft:Record<string,unknown>[];fields:Record<string,unknown>[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:Record<string,unknown>)=>void;onNavigate?:(tab:string,aircraftId:string)=>void}){
  const {lang}=useLanguage();
  const filtered=aircraft.filter(a=>JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase()));
  // Airworthiness review status
@@ -18,26 +18,27 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
   <div className="toolbar"><Search size={17}/><input placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><span>{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
   <div className="airgrid">
    {filtered.map(a=>{
-    const arc=arcStatus(a.data.nextAirworthinessReview);
-    return <div className="panel aircard" key={a.id}>
-    <div className="sectionhead"><span className="planeicon"><Plane/></span><span className={'badge '+(aircraftPlanningReady(a.data)?'ok':'unknown')}>{aircraftPlanningReady(a.data)?t(lang,'ag.verified','متحقق منها للحسابات'):t(lang,'ag.needsCompletion','تحتاج استكمالًا / تحققًا')}</span></div>
-    <h2 className="mono">{a.data.name}</h2>
-    <p>{a.data.manufacturer} · {a.data.model||t(lang,'ag.modelUnregistered','الطراز غير مسجل')}{a.data.icaoType&&<span className="mono" style={{opacity:1}}> · {a.data.icaoType}</span>}</p>
-    <small>MSN: {a.data.msn||t(lang,'ag.unregistered','غير مسجل')} · {t(lang,fleetStates[a.data.fleetStatus]||t(lang,'ag.fleetStatusUndefined','حالة الأسطول غير محددة'))}</small>
-    {(a.data.engineModel||a.data.apuModel)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {a.data.engineModel||'—'} · APU: {a.data.apuModel||'—'}</small>}
-    {a.data.mtow&&<small style={{display:'block'}}>MTOW: {Number(a.data.mtow).toLocaleString('en-US')} {t(lang,'ag.kg','كجم')}</small>}
+    const d=a.data as Record<string,unknown>;
+    const arc=arcStatus(d.nextAirworthinessReview as string);
+    return <div className="panel aircard" key={String(a.id)}>
+    <div className="sectionhead"><span className="planeicon"><Plane/></span><span className={'badge '+(aircraftPlanningReady(d)?'ok':'unknown')}>{aircraftPlanningReady(d)?t(lang,'ag.verified','متحقق منها للحسابات'):t(lang,'ag.needsCompletion','تحتاج استكمالًا / تحققًا')}</span></div>
+    <h2 className="mono">{String(d.name ?? "")}</h2>
+    <p>{String(d.manufacturer ?? '')} · {String(d.model ?? '')||t(lang,'ag.modelUnregistered','الطراز غير مسجل')}{!!d.icaoType&&<span className="mono" style={{opacity:1}}> · {String(d.icaoType)}</span>}</p>
+    <small>MSN: {String(d.msn ?? '')||t(lang,'ag.unregistered','غير مسجل')} · {t(lang,fleetStates[String(d.fleetStatus ?? '')]||t(lang,'ag.fleetStatusUndefined','حالة الأسطول غير محددة'))}</small>
+    {!!(d.engineModel||d.apuModel)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {String(d.engineModel ?? '')||'—'} · APU: {String(d.apuModel ?? '')||'—'}</small>}
+    {!!d.mtow&&<small style={{display:'block'}}>MTOW: {Number(d.mtow).toLocaleString('en-US')} {t(lang,'ag.kg','كجم')}</small>}
     {arc&&<p style={{color:arc.color,fontWeight:600,fontSize:11,margin:'4px 0'}}><AlertTriangle size={11} style={{display:'inline',verticalAlign:'-1px'}}/> {arc.label}</p>}
-    {aircraftPlanningBlock(a.data,lang)&&<p className="hint">{aircraftPlanningBlock(a.data,lang)}</p>}
+    {aircraftPlanningBlock(d,lang)&&<p className="hint">{aircraftPlanningBlock(d,lang)}</p>}
     <div className="airnumbers">
-     <div><strong>{a.data.hours==null||a.data.hours===''?t(lang,'ag.unregistered','غير مسجل'):Number(a.data.hours).toLocaleString('en-US')}</strong><small>{t(lang,'ag.hours','ساعات')} FH</small></div>
-     <div><strong>{a.data.cycles==null||a.data.cycles===''?t(lang,'ag.unregistered','غير مسجل'):Number(a.data.cycles).toLocaleString('en-US')}</strong><small>{t(lang,'ag.cycles','دورات')} FC</small></div>
+     <div><strong>{d.hours==null||d.hours===''?t(lang,'ag.unregistered','غير مسجل'):Number(d.hours).toLocaleString('en-US')}</strong><small>{t(lang,'ag.hours','ساعات')} FH</small></div>
+     <div><strong>{d.cycles==null||d.cycles===''?t(lang,'ag.unregistered','غير مسجل'):Number(d.cycles).toLocaleString('en-US')}</strong><small>{t(lang,'ag.cycles','دورات')} FC</small></div>
     </div>
-    {fields.filter(f=>f.data.entity==='aircraft').map(f=><small key={f.id}>{f.data.label}: {a.data.custom?.[f.data.key]||'—'}</small>)}
+    {fields.filter(f=>(f.data as Record<string,unknown>)?.entity==='aircraft').map(f=><small key={String(f.id)}>{String((f.data as Record<string,unknown>)?.label ?? '')}: {String((d.custom as Record<string,unknown> | undefined)?.[(f.data as Record<string,unknown>).key as string] ?? '')||'—'}</small>)}
     <button type="button" className="secondary full" onClick={()=>onOpen('aircraft',a)}>{t(lang,'ag.viewUpdate','عرض وتحديث البيانات')}</button>
     {onNavigate&&<div style={{display:'flex',gap:6,flexWrap:'wrap',marginTop:6}}>
-     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('usage',a.id)}>{t(lang,'ag.goUsage','رحلات')}</button>
-     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('corrections',a.id)}>{t(lang,'ag.goCorr','تصحيحات')}</button>
-     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('ad_directives',a.id)}>{t(lang,'ag.goAd','AD')}</button>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('usage',String(a.id))}>{t(lang,'ag.goUsage','رحلات')}</button>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('corrections',String(a.id))}>{t(lang,'ag.goCorr','تصحيحات')}</button>
+     <button type="button" className="secondary" style={{flex:'1 1 0'}} onClick={()=>onNavigate('ad_directives',String(a.id))}>{t(lang,'ag.goAd','AD')}</button>
     </div>}
    </div>;})}
   </div>
