@@ -18,7 +18,7 @@ import { normalizeDirective } from './fleet-compliance';
 export const importKinds = ['aircraft', 'task', 'stock', 'component', 'directive'] as const;
 export type ImportKind = (typeof importKinds)[number];
 
-export type ImportChange = { field: string; from: any; to: any };
+export type ImportChange = { field: string; from: unknown; to: unknown };
 
 export type ImportRow = {
   row: number;
@@ -27,7 +27,7 @@ export type ImportRow = {
   op: 'create' | 'update' | 'skip';
   changes: ImportChange[];
   reason?: string;
-  data: any;
+  data: Record<string,unknown>;
 };
 
 export type ImportReport = {
@@ -38,7 +38,7 @@ export type ImportReport = {
   summary: { create: number; update: number; skip: number };
 };
 
-export type ImportExtra = { planning?: any[]; directives?: any[] };
+export type ImportExtra = { planning?: unknown[]; directives?: unknown[] };
 
 /** Descriptive aircraft fields an import may refresh; identity, evidence and
  * counters are deliberately excluded — counters need a documented source. */
@@ -59,16 +59,16 @@ const aircraftEditable = [
   'notes',
 ];
 
-function same(a: any, b: any) {
+function same(a: unknown, b: unknown) {
   return String(a ?? '').trim() === String(b ?? '').trim();
 }
 
 export function prepareImport(
   kind: string,
-  rows: any[],
-  existing: any[],
-  stock: any[],
-  catalogRows?: any[],
+  rows: Record<string,unknown>[],
+  existing: { kind: string; id: string; code?: string; data: Record<string,unknown> }[],
+  stock: { code: string }[],
+  catalogRows?: Record<string,unknown>[],
   extra: ImportExtra = {},
 ): ImportReport {
   if (!importKinds.includes(kind as ImportKind) || !Array.isArray(rows) || !rows.length || rows.length > 100) {
@@ -76,13 +76,13 @@ export function prepareImport(
   }
   const fields = existing.filter((r) => r.kind === 'field').map((r) => r.data);
   const planes = existing.filter((r) => r.kind === 'aircraft');
-  const planning = extra.planning || [];
-  const directives = extra.directives || [];
+  const planning = (extra.planning || []) as Record<string,unknown>[];
+  const directives = (extra.directives || []) as Record<string,unknown>[];
   const seen = new Set<string>();
   const prepared: ImportRow[] = [];
   const errors: { row: number; error: string }[] = [];
 
-  const number = (value: any, label: string, integer = false) => {
+  const number = (value: unknown, label: string, integer = false) => {
     if (
       value === undefined ||
       value === null ||
@@ -101,7 +101,7 @@ export function prepareImport(
     const line = index + 2;
     try {
       if (!raw || JSON.stringify(raw).length > 20000) throw Error('صف غير صالح');
-      let data: any;
+      let data: Record<string,unknown>;
       let code = '';
       let targetId = '';
       let op: ImportRow['op'] = 'create';
@@ -118,7 +118,7 @@ export function prepareImport(
           null,
           { catalog: resolved.catalog },
         );
-        code = data.name;
+        code = String(data.name);
         const match = planes.find(
           (p) =>
             String(p.data.name).trim().toUpperCase() === code.toUpperCase() ||
@@ -130,7 +130,7 @@ export function prepareImport(
           }
           for (const field of aircraftEditable) {
             if (!(field in resolved.data) && !(field in raw)) continue;
-            const next = (data as any)[field];
+            const next = (data as Record<string,unknown>)[field];
             const prev = match.data[field];
             if (!same(prev, next)) changes.push({ field, from: prev ?? '', to: next ?? '' });
           }
@@ -145,7 +145,7 @@ export function prepareImport(
           throw Error('هوية الطائرة (MSN/التسجيل) مكررة داخل الملف');
         }
       } else if (kind === 'task') {
-        const plane = planes.find((p) => p.data.name.toUpperCase() === String(raw.aircraft || '').trim().toUpperCase());
+        const plane = planes.find((p) => String(p.data.name).toUpperCase() === String(raw.aircraft || '').trim().toUpperCase());
         if (!plane) throw Error('الطائرة غير موجودة في الأسطول');
         requireAircraftReady(plane.data);
         if (!String(raw.name || '').trim() || !String(raw.reference || '').trim()) throw Error('اسم المهمة والمرجع مطلوبان');
@@ -220,8 +220,8 @@ export function prepareImport(
       if (kind === 'aircraft' || kind === 'task') data = applyCustom(fields, kind, data, undefined, true, kind === 'aircraft').data;
 
       prepared.push({ row: line, id: targetId || crypto.randomUUID(), code, op, changes, reason, data });
-    } catch (e: any) {
-      errors.push({ row: line, error: e.message });
+    } catch (e: unknown) {
+      errors.push({ row: line, error: (e as Error).message });
     }
   });
 

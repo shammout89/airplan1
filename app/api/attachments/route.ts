@@ -6,27 +6,28 @@ import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
 
-async function loadRecord(db: any, scope: string, kind: string, id: string) {
-  const row: any = await db.prepare('SELECT * FROM records WHERE id=? AND owner=? AND kind=?').bind(id, scope, kind).first();
+async function loadRecord(db: D1Database, scope: string, kind: string, id: string) {
+  const row = await db.prepare('SELECT * FROM records WHERE id=? AND owner=? AND kind=?').bind(id, scope, kind).first() as Record<string,unknown> | null;
   if (!row) throw new AccessError('السجل غير موجود', 404);
-  return { ...row, data: JSON.parse(row.data) };
+  return { ...row, data: JSON.parse(String(row.data)) };
 }
 
-async function loadCategories(db: any, scope: string, kind: string) {
-  const setting: any = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code=? ORDER BY created DESC LIMIT 1").bind(scope, kind).first();
-  let fallback: any = null;
+async function loadCategories(db: D1Database, scope: string, kind: string) {
+  const setting = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code=? ORDER BY created DESC LIMIT 1").bind(scope, kind).first() as Record<string,unknown> | null;
+  let fallback: Record<string,unknown> | null = null;
   if (!setting && kind === 'lease_contract') {
-    const s: any = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code='list' ORDER BY created DESC LIMIT 1").bind(scope).first();
+    const s = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='attachment_categories' AND code='list' ORDER BY created DESC LIMIT 1").bind(scope).first() as Record<string,unknown> | null;
     fallback = s;
   }
   const src = setting || fallback;
   if (!src) return [];
-  try { return attachmentCategoriesFromSetting({ data: JSON.parse(src.data) } as any); } catch { return []; }
+  try { return attachmentCategoriesFromSetting({ data: JSON.parse(String(src.data)) }); } catch { return []; }
 }
 
-async function storeFile(env: any, buffer: Uint8Array, name: string, type: string, kind: string, recordId: string, index: number) {
-  if (!env.BUCKET) throw new Error('خدمة تخزين الملفات غير متاحة');
-  const bucket = env.BUCKET!;
+async function storeFile(env: unknown, buffer: Uint8Array, name: string, type: string, kind: string, recordId: string, index: number) {
+  const e = env as Record<string,unknown>;
+  if (!e.BUCKET) throw new Error('خدمة تخزين الملفات غير متاحة');
+  const bucket = e.BUCKET as R2Bucket;
   const safe = name.replace(/[\r\n/\\\x00]/g, '_').slice(0, 180);
   const storageKey = `${kind}/${recordId}/${index}-${safe}`;
   await bucket.put(storageKey, buffer, { httpMetadata: { contentType: type }, customMetadata: {} });
@@ -66,12 +67,12 @@ export async function POST(req: Request) {
       const f = fd.get('file');
       if (f instanceof File) file = f;
     } else {
-      const b: any = await readWriteBody(req);
-      action = b.action || 'upload';
-      kind = b.kind || '';
-      recordId = b.recordId || '';
-      categoryId = b.categoryId || '';
-      versionId = b.versionId || '';
+      const b = await readWriteBody(req) as Record<string,unknown>;
+      action = String(b.action || 'upload');
+      kind = String(b.kind || '');
+      recordId = String(b.recordId || '');
+      categoryId = String(b.categoryId || '');
+      versionId = String(b.versionId || '');
     }
     if (!kind || !recordId) throw new AccessError('kind و recordId مطلوبان', 400);
     requirePermission(a, kind === 'field' ? 'configure' : kind === 'aircraft' ? 'edit_aircraft' : 'edit_task');
@@ -89,7 +90,7 @@ export async function POST(req: Request) {
 
     if (!file) throw new AccessError('ملف مطلوب', 400);
     const categories = await loadCategories(env.DB!, a.scope, kind);
-    const category = categoryId ? categories.find((c: any) => c.id === categoryId) : undefined;
+    const category = categoryId ? categories.find((c: Record<string,unknown>) => c.id === categoryId) : undefined;
     if (categoryId && !category) throw new AccessError('تصنيف غير موجود', 404);
 
     const name = file.name.replace(/[\r\n/\\\x00]/g, '_').slice(0, 180);
@@ -121,7 +122,7 @@ export async function POST(req: Request) {
 
     // cardinality 1: replace existing attachment with same categoryId
     const filtered = categoryId ? attachments.filter((x) => x.categoryId !== categoryId) : attachments;
-    const att: any = { versionId, name, size: file.size, type: contentType, digest, uploadedAt: now };
+    const att: Record<string,unknown> = { versionId, name, size: file.size, type: contentType, digest, uploadedAt: now };
     if (category) { att.categoryId = category.id; att.categoryName = category.label; }
     else if (categoryId) { att.categoryId = categoryId; }
     filtered.push(att);

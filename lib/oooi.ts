@@ -35,21 +35,21 @@ export type OooiEvent = {
   openingAsOf: string;
 };
 
-function instant(value: any, label: string) {
+function instant(value: unknown, label: string) {
   if (typeof value !== 'string' || !ISO.test(value) || !Number.isFinite(Date.parse(value)) || new Date(value).toISOString() !== value) {
     throw Error('تحقق من ' + label + ' بصيغة UTC (YYYY-MM-DDTHH:mm:ss.sssZ)');
   }
   return value;
 }
 
-function airport(value: any, label: string) {
+function airport(value: unknown, label: string) {
   if (typeof value !== 'string') throw Error('حقل مطلوب: ' + label);
   const code = value.trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(code)) throw Error('رمز ' + label + ' يجب أن يتكون من 3 أو 4 أحرف/أرقام');
   return code;
 }
 
-function text(value: any, label: string, max: number, required = true) {
+function text(value: unknown, label: string, max: number, required = true) {
   if (value == null || value === '') {
     if (required) throw Error('حقل مطلوب: ' + label);
     return '';
@@ -61,20 +61,21 @@ function text(value: any, label: string, max: number, required = true) {
 }
 
 /** One inbound report: any non-empty subset of the four phases. */
-export function normalizeOooiEvent(raw: any): OooiEvent {
+export function normalizeOooiEvent(raw: unknown): OooiEvent {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('رسالة OOOI يجب أن تكون كائنًا');
+  const r = raw as Record<string,unknown>;
   for (const key of Object.keys(raw)) {
     if (!MESSAGE_FIELDS.has(key)) throw Error('حقل غير معروف في رسالة OOOI: ' + key.slice(0, 40));
   }
-  const registration = text(raw.registration, 'تسجيل الطائرة', 20).toUpperCase();
+  const registration = text(r.registration, 'تسجيل الطائرة', 20).toUpperCase();
   if (!/^[A-Z0-9][A-Z0-9-]{2,19}$/.test(registration)) throw Error('تسجيل الطائرة غير صالح');
-  const flightNumber = text(raw.flightNumber, 'رقم الرحلة', 30).toUpperCase();
-  const from = airport(raw.from, 'محطة المغادرة');
-  const to = airport(raw.to, 'محطة الوصول');
+  const flightNumber = text(r.flightNumber, 'رقم الرحلة', 30).toUpperCase();
+  const from = airport(r.from, 'محطة المغادرة');
+  const to = airport(r.to, 'محطة الوصول');
   if (from === to) throw Error('محطة المغادرة والوصول متطابقتان');
   const times: OooiTimes = {};
   for (const phase of PHASES) {
-    const value = raw[phase];
+    const value = r[phase];
     if (value == null || value === '') continue;
     times[phase] = instant(value, 'وقت ' + phase.toUpperCase());
   }
@@ -96,20 +97,20 @@ export function normalizeOooiEvent(raw: any): OooiEvent {
     const block = Math.round((Date.parse(times.in) - Date.parse(times.out)) / 60000);
     if (block < airborne) throw Error('زمن الحجب أقل من زمن الطيران');
   }
-  const cycles = raw.cycles == null ? 1 : raw.cycles;
+  const cycles = r.cycles == null ? 1 : r.cycles;
   if (typeof cycles !== 'number' || !Number.isInteger(cycles) || cycles < 1 || cycles > 100) throw Error('عدد الدورات يجب أن يكون عددًا صحيحًا بين 1 و100');
-  if (raw.confirmOpening != null && typeof raw.confirmOpening !== 'boolean') throw Error('تأكيد الرصيد الافتتاحي يجب أن يكون منطقيًا');
-  const confirmOpening = raw.confirmOpening === true;
-  const openingAsOf = raw.openingAsOf == null || raw.openingAsOf === '' ? '' : instant(raw.openingAsOf, 'تاريخ الرصيد الافتتاحي');
+  if (r.confirmOpening != null && typeof r.confirmOpening !== 'boolean') throw Error('تأكيد الرصيد الافتتاحي يجب أن يكون منطقيًا');
+  const confirmOpening = r.confirmOpening === true;
+  const openingAsOf = r.openingAsOf == null || r.openingAsOf === '' ? '' : instant(r.openingAsOf, 'تاريخ الرصيد الافتتاحي');
   if (confirmOpening && !openingAsOf) throw Error('تأكيد الافتتاح يتطلب تاريخ openingAsOf');
   if (openingAsOf && !confirmOpening) throw Error('openingAsOf بلا تأكيد افتتاح صريح');
   const first = times.out || times.off || times.on || times.in;
   if (confirmOpening && first && Date.parse(openingAsOf) > Date.parse(first)) throw Error('تاريخ الافتتاح بعد أول وقت OOOI');
-  const sectorKey = text(raw.sectorKey, 'مفتاح القطاع', 200, false)
+  const sectorKey = text(r.sectorKey, 'مفتاح القطاع', 200, false)
     || registration + '|' + flightNumber + '|' + from + '|' + to + '|' + String(first).slice(0, 10);
   return {
     sectorKey,
-    externalId: text(raw.externalId, 'هوية الرسالة الخارجية', 200, false),
+    externalId: text(r.externalId, 'هوية الرسالة الخارجية', 200, false),
     registration,
     flightNumber,
     from,
@@ -117,9 +118,9 @@ export function normalizeOooiEvent(raw: any): OooiEvent {
     times,
     complete: missing.length === 0,
     missing,
-    reference: text(raw.reference, 'مرجع القطاع', 120, false),
+    reference: text(r.reference, 'مرجع القطاع', 120, false),
     cycles,
-    notes: text(raw.notes, 'ملاحظات', 2000, false),
+    notes: text(r.notes, 'ملاحظات', 2000, false),
     confirmOpening,
     openingAsOf,
   };
@@ -148,23 +149,24 @@ export function oooiMessageFromEvent(event: OooiEvent) {
   };
 }
 
-export function normalizeOooiMessage(raw: any) {
+export function normalizeOooiMessage(raw: unknown) {
   return oooiMessageFromEvent(normalizeOooiEvent(raw));
 }
 
-function messagesOf(body: any) {
-  const messages = Array.isArray(body) ? body : body && Array.isArray(body.messages) ? body.messages : null;
+function messagesOf(body: unknown) {
+  const b = body as Record<string,unknown>;
+  const messages = Array.isArray(body) ? body : b && Array.isArray(b.messages) ? b.messages : null;
   if (!messages || !messages.length || messages.length > 200) throw Error('أرسل 1–200 رسالة OOOI في الطلب');
-  if (JSON.stringify(body).length > 524288) throw Error('حجم دفعة OOOI أكبر من الحد');
+  if (JSON.stringify(b).length > 524288) throw Error('حجم دفعة OOOI أكبر من الحد');
   return messages;
 }
 
 /** Batch of reports; each report may be partial. */
-export function normalizeOooiEvents(body: any) {
+export function normalizeOooiEvents(body: unknown) {
   return messagesOf(body).map(normalizeOooiEvent);
 }
 
 /** Batch of complete sectors (the original contract). */
-export function normalizeOooiBatch(body: any) {
+export function normalizeOooiBatch(body: unknown) {
   return messagesOf(body).map(normalizeOooiMessage);
 }

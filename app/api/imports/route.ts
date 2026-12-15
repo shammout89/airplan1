@@ -94,8 +94,8 @@ export async function POST(req: Request) {
       });
       for (const row of report.prepared) {
         if (row.op !== 'create') continue;
-        if (b.kind === 'aircraft') requireAircraftInScope(a, { id: '__new__', model: row.data.model, type: row.data.type });
-        else if (b.kind === 'task') await requireAircraftIdInScope(a, row.data.aircraftId);
+        if (b.kind === 'aircraft') requireAircraftInScope(a, { id: '__new__', model: String(row.data.model ?? ''), type: String(row.data.type ?? '') });
+        else if (b.kind === 'task') await requireAircraftIdInScope(a, String(row.data.aircraftId ?? ''));
       }
       const id = crypto.randomUUID();
       const data = {

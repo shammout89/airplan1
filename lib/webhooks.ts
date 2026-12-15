@@ -32,8 +32,8 @@ function text(value: unknown, label: string, max: number, required = true): stri
   return value.trim();
 }
 
-function decode(row: any) {
-  return { ...row, data: typeof row.data === 'string' ? JSON.parse(row.data) : row.data };
+function decode(row: Record<string,unknown>) {
+  return { ...row, data: typeof row.data === 'string' ? JSON.parse(String(row.data)) : row.data };
 }
 
 function base64(bytes: Uint8Array) {
@@ -93,29 +93,32 @@ export async function openWebhookSecret(masterKey: Uint8Array, sealed: string): 
 }
 
 /** Subscription row safe for read APIs: the sealed secret never leaves the server. */
-export function publicSubscription<T extends { data?: any }>(row: T) {
-  const { secretSealed, ...rest } = (row.data || {}) as any;
+export function publicSubscription<T extends { data?: unknown }>(row: T) {
+  const { secretSealed, ...rest } = (row.data || {}) as Record<string,unknown>;
   return { ...row, data: { ...rest, secretConfigured: typeof secretSealed === 'string' && secretSealed.length > 0 } };
 }
 
-export function normalizeSubscription(raw: any, old?: any): { checks: string[]; data: WebhookSubscriptionData } {
-  const name = text(raw?.name ?? old?.data?.name, 'اسم اشتراك Webhook', 120);
-  const url = text(raw?.url ?? old?.data?.url, 'عنوان Webhook', 500);
+export function normalizeSubscription(raw: unknown, old?: unknown): { checks: string[]; data: WebhookSubscriptionData } {
+  const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string,unknown> : {};
+  const o = (old && typeof old === 'object' && !Array.isArray(old)) ? old as Record<string,unknown> : {};
+  const od = (o.data && typeof o.data === 'object' && !Array.isArray(o.data)) ? o.data as Record<string,unknown> : {};
+  const name = text(r.name ?? od.name, 'اسم اشتراك Webhook', 120);
+  const url = text(r.url ?? od.url, 'عنوان Webhook', 500);
   let parsed: URL;
   try { parsed = new URL(url); } catch { throw new Error('عنوان Webhook غير صالح'); }
   if (parsed.username || parsed.password) throw new Error('لا تضع بيانات اعتماد داخل عنوان Webhook');
   const loopback = ['localhost', '127.0.0.1', '[::1]', '::1'].includes(parsed.hostname);
   if (parsed.protocol !== 'https:' && !(parsed.protocol === 'http:' && loopback)) throw new Error('Webhook يتطلب https (يُسمح بـ http لعنوان محلي فقط)');
-  const requested = Array.isArray(raw?.events) ? raw.events.map((v: unknown) => String(v)) : [];
+  const requested = Array.isArray(r.events) ? (r.events as unknown[]).map((v: unknown) => String(v)) : [];
   const events = [...new Set<string>(requested)];
   if (!events.length || events.length > webhookEvents.length || events.some((e) => !(webhookEvents as readonly string[]).includes(e))) throw new Error('اختر نوعًا واحدًا على الأقل من أحداث Webhook المدعومة');
-  const reference = text(raw?.reference ?? old?.data?.reference ?? '', 'مرجع اشتراك Webhook', 200, false);
-  const notes = text(raw?.notes ?? old?.data?.notes ?? '', 'ملاحظات اشتراك Webhook', 2000, false);
-  const enabled = (raw?.enabled ?? old?.data?.enabled ?? true) !== false;
-  if (raw?.secret != null) throw new Error('لا تُرسل سر الاشتراك في حمولة التعديل؛ استخدم إجراء تدوير السر');
-  const secretSealed = raw?.secretSealed ?? old?.data?.secretSealed;
+  const reference = text(r.reference ?? od.reference ?? '', 'مرجع اشتراك Webhook', 200, false);
+  const notes = text(r.notes ?? od.notes ?? '', 'ملاحظات اشتراك Webhook', 2000, false);
+  const enabled = (r.enabled ?? od.enabled ?? true) !== false;
+  if (r.secret != null) throw new Error('لا تُرسل سر الاشتراك في حمولة التعديل؛ استخدم إجراء تدوير السر');
+  const secretSealed = r.secretSealed ?? od.secretSealed;
   if (secretSealed != null && secretSealed !== '' && !SEALED.test(String(secretSealed))) throw new Error('سر اشتراك Webhook المخزن غير صالح');
-  const secretKeyId = raw?.secretKeyId ?? old?.data?.secretKeyId;
+  const secretKeyId = r.secretKeyId ?? od.secretKeyId;
   if (secretKeyId != null && secretKeyId !== '' && !/^[0-9a-f]{16}$/.test(String(secretKeyId))) throw new Error('معرّف مفتاح اشتراك Webhook غير صالح');
   const data: WebhookSubscriptionData = { name, url, events, enabled, reference, notes };
   if (secretSealed) data.secretSealed = String(secretSealed);
@@ -176,13 +179,13 @@ export async function verifyWebhookSignature(input: {
   return { valid: problems.length === 0, problems };
 }
 
-export async function emitWebhookEvent(db: any, scope: string, type: string, data: any, at = new Date().toISOString()) {
+export async function emitWebhookEvent(db: D1Database, scope: string, type: string, data: unknown, at = new Date().toISOString()) {
   if (!(webhookEvents as readonly string[]).includes(type)) throw new Error('نوع حدث Webhook غير مدعوم');
   const payload = { id: crypto.randomUUID(), type, occurredAt: at, data };
   const body = JSON.stringify(payload);
   if (body.length > webhookMaxPayloadChars) throw new Error('حمولة حدث Webhook كبيرة');
-  const subscriptions = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' AND state='active'").bind(scope).all()).results.map(decode);
-  const matching = subscriptions.filter((s: any) => Array.isArray(s.data?.events) && s.data.events.includes(type));
+  const subscriptions = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_subscription' AND state='active'").bind(scope).all()).results.map((r) => decode(r as Record<string,unknown>)) as Record<string,unknown>[];
+  const matching = subscriptions.filter((s: Record<string,unknown>) => Array.isArray(s.data && (s.data as Record<string,unknown>).events) && ((s.data as Record<string,unknown>).events as unknown[]).includes(type));
   for (const subscription of matching) {
     await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)')
       .bind(crypto.randomUUID(), scope, 'webhook_delivery', 'WHD-' + crypto.randomUUID().slice(0, 8), 'pending',
@@ -192,31 +195,32 @@ export async function emitWebhookEvent(db: any, scope: string, type: string, dat
   return { eventId: payload.id, queued: matching.length };
 }
 
-export async function dispatchWebhooks(db: any, scope: string, options: { masterKey: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number; baseDelayMs?: number; maxDelayMs?: number }) {
+export async function dispatchWebhooks(db: D1Database, scope: string, options: { masterKey: Uint8Array; fetchImpl?: typeof fetch; limit?: number; now?: number; baseDelayMs?: number; maxDelayMs?: number }) {
   const masterKey = options.masterKey;
   if (masterKey.length !== 32) throw new Error('المفتاح الرئيسي لأسرار Webhook يجب أن يكون 32 بايت');
   const fetchImpl = options.fetchImpl || fetch;
   const limit = Math.min(100, Math.max(1, options.limit || 50));
   const now = options.now ?? Date.now();
-  const candidates: any[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT 100").bind(scope).all()).results.map(decode);
-  const rows = candidates.filter((d: any) => { const due = d.data?.nextAttemptAt; return !due || Date.parse(due) <= now; }).slice(0, limit);
+  const candidates: Record<string,unknown>[] = (await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='webhook_delivery' AND state IN ('pending','failed') ORDER BY created,id LIMIT 100").bind(scope).all()).results.map((r) => decode(r as Record<string,unknown>));
+  const rows = candidates.filter((d: Record<string,unknown>) => { const due = (d.data as Record<string,unknown>)?.nextAttemptAt; return !due || Date.parse(String(due)) <= now; }).slice(0, limit);
   const result = { attempted: 0, delivered: 0, failed: 0, retrying: 0, skipped: 0, errors: [] as string[] };
   for (const delivery of rows) {
-    const data = delivery.data || {};
+    const data = (delivery.data && typeof delivery.data === 'object' && !Array.isArray(delivery.data)) ? delivery.data as Record<string,unknown> : {};
     if (Number(data.attempts || 0) >= webhookMaxAttempts) { result.skipped++; continue; }
-    const subscriptionRow= await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first();
-    const subscription = subscriptionRow ? decode(subscriptionRow) : null;
-    if (!subscription || subscription.state !== 'active' || !(subscription.data?.events || []).includes(data.type)) {
+    const subscriptionRow= await db.prepare("SELECT * FROM extension_items WHERE id=? AND workspace_id=? AND kind='webhook_subscription'").bind(data.subscriptionId, scope).first() as Record<string,unknown> | null;
+    const subscription = (subscriptionRow ? decode(subscriptionRow as Record<string,unknown>) : null) as Record<string,unknown> | null;
+    const subData = (subscription && typeof subscription.data === 'object' && !Array.isArray(subscription.data)) ? subscription.data as Record<string,unknown> : {};
+    if (!subscription || String(subscription.state) !== 'active' || !Array.isArray(subData.events) || !subData.events.includes(data.type)) {
       const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'الاشتراك غير مفعّل أو لا يغطي الحدث', lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };
       await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
       result.failed++; result.errors.push(`${delivery.id}: subscription inactive`); continue;
     }
     let secret: Uint8Array;
     try {
-      if (!subscription.data?.secretSealed) throw new Error('الاشتراك بلا سر توقيع مخزن');
-      secret = base64Bytes(await openWebhookSecret(masterKey, String(subscription.data.secretSealed)));
-    } catch (e: any) {
-      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'سر توقيع الاشتراك غير متاح: ' + String(e?.message || ''), lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };
+      if (!subData.secretSealed) throw new Error('الاشتراك بلا سر توقيع مخزن');
+      secret = base64Bytes(await openWebhookSecret(masterKey, String(subData.secretSealed)));
+    } catch (e: unknown) {
+      const changed = { ...data, attempts: webhookMaxAttempts, lastStatus: null, lastError: 'سر توقيع الاشتراك غير متاح: ' + String((e as Error)?.message || ''), lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: null, exhausted: true };
       await db.prepare('UPDATE extension_items SET state=?,data=?,etag=?,updated=? WHERE id=? AND workspace_id=? AND etag=?').bind('failed', JSON.stringify(changed), crypto.randomUUID(), new Date(now).toISOString(), delivery.id, scope, delivery.etag).run();
       result.failed++; result.errors.push(`${delivery.id}: subscription secret unavailable`); continue;
     }
@@ -225,10 +229,10 @@ export async function dispatchWebhooks(db: any, scope: string, options: { master
     result.attempted++;
     let ok = false; let status = 0; let error = '';
     try {
-      const response = await fetchImpl(subscription.data.url, { method: 'POST', headers: webhookHeaders({ ...signature, type: String(data.type), eventId: String(data.eventId) }), body, signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(10000) : undefined });
+      const response = await fetchImpl(String(subData.url), { method: 'POST', headers: webhookHeaders({ ...signature, type: String(data.type), eventId: String(data.eventId) }), body, signal: typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal ? AbortSignal.timeout(10000) : undefined });
       status = response.status; ok = response.ok;
       if (!ok) error = 'HTTP ' + status;
-    } catch (e: any) { error = e?.message || 'تعذر الاتصال'; }
+    } catch (e: unknown) { error = String((e as Error)?.message || 'تعذر الاتصال'); }
     const attempts = Number(data.attempts || 0) + 1;
     const exhausted = !ok && attempts >= webhookMaxAttempts;
     const next = { ...data, attempts, lastStatus: status || null, lastError: error, deliveredAt: ok ? new Date(now).toISOString() : null, lastAttemptAt: new Date(now).toISOString(), nextAttemptAt: ok || exhausted ? null : new Date(now + webhookBackoffMs(attempts, options)).toISOString(), exhausted, keyId: signature.keyId };
