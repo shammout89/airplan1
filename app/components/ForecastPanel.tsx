@@ -1,12 +1,12 @@
 import { useMemo } from 'react';
 import { fleetForecast } from '../../lib/forecast';
-import type { Prediction } from '../../lib/forecast';
+import type { Prediction, TaskRow, AircraftRow, FlightRow } from '../../lib/forecast';
 
 type Props = {
   lang: 'ar' | 'en';
-  aircraft: any[];
-  tasks: any[];
-  flights: any[];
+  aircraft: AircraftRow[];
+  tasks: TaskRow[];
+  flights: FlightRow[];
 };
 
 export default function ForecastPanel({ lang, aircraft, tasks, flights }: Props) {
@@ -73,7 +73,7 @@ export default function ForecastPanel({ lang, aircraft, tasks, flights }: Props)
             {preds.map((p: Prediction) => (
               <tr key={p.taskId}>
                 <td>{p.taskName}</td>
-                <td>{aircraft.find((a: any) => a.id === p.aircraftId)?.data?.name || p.aircraftId}</td>
+                <td>{String((aircraft.find((a: AircraftRow) => a.id === p.aircraftId)?.data as unknown as Record<string,unknown>)?.name || p.aircraftId)}</td>
                 <td className="mono">{p.nextDue.hours ?? '—'}</td>
                 <td className="mono">{p.remainingFH !== null ? p.remainingFH.toFixed(1) : '—'}</td>
                 <td className="mono">
