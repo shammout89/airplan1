@@ -4236,3 +4236,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة (أوامر نُفِّذت فعلًا):** `node_modules/typescript/bin/tsc --noEmit` = 0؛ `tests/airworthiness-directives-modal.integration.mjs` = 143 فحصًا ناجحًا (exit 0)؛ ESLint على المكوّن = 32 خطأ و5 تحذيرات سابقة في الملف (`no-explicit-any`)، ولم يضف الحذف أي خطأ جديد.
 - **الحدود:** لم يُفحص التغيير بصريًا في المتصفح؛ لا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** فحص بصري سريع للشاشة إن لزم، ثم متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.
+
+## 2026-12-15 — مراجعة إمكانية الوصول وتخطيط نافذة «استيراد منشور AD»
+
+- **الطلب:** مراجعة تغييرات إمكانية الوصول والتخطيط في نافذة «استيراد منشور AD» بعين جديدة، والتبديل إلى البديل الأفضل حيث يوجد، وتبسيط الشفرة، وإزالة الحالات غير الضرورية.
+- **ما نُفِّذ:** in `app/components/AirworthinessDirectives.tsx`: تحويل شبكة الإحصاءات من 7 أعمدة (`.ad-summary`) إلى 3 أعمدة (`.stats.ad-import-stats`) لمنشور واحد و4 أعمدة (`.stats` افتراضي) لموجز المنشورات، وإضافة `aria-label` لجدول مطابقة المنشور (single-publication) وجدول معاينة الموجز (feed preview) حتى تُعلِن قارئات الشاشة عن الغرض. in `app/globals.css`: إضافة قاعدة `.modal.ad-import-modal .ad-import-stats{grid-template-columns:repeat(3,1fr)}` (البديل الأفضل لأسلوب inline `style={{gridTemplateColumns:...}}` الذي أُزيل). سلوك إمكانية الوصول (تركيز عند الفتح، Escape للإغلاق، حبس Tab داخل النافذة) موجود مسبقًا وتم التحقق منه في المتصفح.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `node_modules/typescript/bin/tsc --noEmit` = 0؛ فحص لوحة المفاتيح في المتصفح: تركيز ينتقل إلى حقل «رابط منشور AD (JSON)» عند الفتح؛ Escape يغلق النافذة؛ Tab يتنقل بين 7 عناصر قابلة للتركيز ويُغلق الدورة (wrap) من «إغلاق» إلى أول حقل.
+- **الحدود:** لم يُجرَ تشغيل NVDA (قارئ شاشة)؛ فقط تدقيق شفرة + لوحة مفاتيح في المتصفح. لا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0؛ فحص NVDA على المضيف الهدف معلّق.
