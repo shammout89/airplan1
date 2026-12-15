@@ -4292,3 +4292,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** `lib/repair-pools-view.ts`, `app/components/FleetPlanning.tsx`, `lib/aircraft-scope.test.ts`.
 - **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2593 أخطاء / 147 تحذيرًا (الأساس 3247/193)؛ `scripts/run-framework.mjs build` = Build complete.
 - **النتيجة:** لا توجد `any` صريحة متبقية في ملفات المصدر (باستثناء `step="any"` HTML).
+
+## 2026-12-15 — قائمة قبول NVDA (يدوية) أُضيفت
+
+- **الملف:** `docs/NVDA_ACCEPTANCE_CHECKLIST.md`
+- **المحتوى:** متطلبات، إعداد NVDA، عقد لوحة المفاتيح، فحص 25 شاشة، فحص الحوارات، النماذج، الجداول، live regions، تكبير 200%، نموذج تسجيل النتائج، قواعد Pass/Fail.
+- **الحالة:** NVDA لم يُشغَّل فعليًا. القائمة غير منفّذة. `finalClosure` يبقى false.
+- **التالي:** تنفيذ القائمة على Windows host مع NVDA وتسجيل النتائج (لا تُسجَّل كـ pass قبل التنفيذ).

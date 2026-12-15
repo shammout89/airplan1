@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T20:00:00+00:00",
+  "updatedAt": "2026-12-15T21:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase (b) type-debt cleanup complete: no explicit any remain; tsc 0, lint 2593/147, build passed.",
+  "nextAction": "NVDA manual acceptance checklist added at docs/NVDA_ACCEPTANCE_CHECKLIST.md; NVDA not run; finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4292,6 +4292,23 @@
         "No Windows/Docker/external-system/company-data acceptance. finalClosure remains false."
       ],
       "nextStep": "Continue phase (b) type-debt conversions, or address the two pre-existing react-hooks/set-state-in-effect errors in AirworthinessDirectives.tsx if requested."
+    },
+    {
+      "id": "nvda-manual-acceptance-checklist-2026-12-15",
+      "status": "documentation_added",
+      "at": "2026-12-15T21:00:00+00:00",
+      "command": "manual documentation; no runtime command",
+      "evidence": "docs/NVDA_ACCEPTANCE_CHECKLIST.md; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": {
+        "nvda": "not_run",
+        "a11y_static": "passed (148 TSX files; see check:a11y)"
+      },
+      "limitations": [
+        "NVDA was not run in this environment; NVDA is a Windows screen reader installed on the target host.",
+        "The checklist is a manual procedure and is not a pass.",
+        "finalClosure remains false."
+      ],
+      "nextStep": "Run docs/NVDA_ACCEPTANCE_CHECKLIST.md on the Windows target host with NVDA and record results; do not mark NVDA as passed until executed."
     }
   ],
   "lastRecovery": {
