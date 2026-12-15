@@ -4268,3 +4268,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2677 أخطاء / 147 تحذيرًا (الأساس 3247/193).
 - **الحدود:** ~100 ملف still carries `no-explicit-any`; FleetPlanning reverted earlier then re-done. Next batch: field-sync.ts, execution/route.ts, etc.
 - **الخطوة التالية:** تحويل دفعة صغيرة (5–10 ملفات)، ثم `tsc` + lint + build + commit/push.
+
+## Phase (ب) — type-debt cleanup (2026-12-15, batch: data-cache)
+
+- **ما نُفِّذ:** `app/data-cache.ts` (`Promise<any>` → `Promise<unknown>`).
+- **الأدلة:** `tsc --noEmit` = 0؛ `scripts/lint-baseline.mjs` = 2627 أخطاء / 147 تحذيرًا (الأساس 3247/193).
+- **الخطوة التالية:** تحويل دفعة small files with 4-6 explicit any.
