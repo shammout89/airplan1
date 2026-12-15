@@ -3,6 +3,7 @@ import { adEffectivity, complianceForecast } from './fleet-compliance';
 import { componentLife } from './planning';
 import { componentStatus } from './component-status';
 import { leaseAccrual } from './lease';
+import type { LeaseSettlementRecord } from './lease';
 
 // P2.2 — return-to-lessor package. One attestable file that gathers the aircraft's
 // AD compliance, installed-component life status, maintenance-reserve accrual and
@@ -162,7 +163,7 @@ export async function buildReturnPackage(input: {
   const reserveItems: ReturnPackageItem[] = [];
   if (contract) {
     try {
-      const accrual = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as any);
+      const accrual = leaseAccrual(contract, { records: [aircraft], flights: input.flights || [], planning: [] }, now, (input.settlements || []) as unknown as LeaseSettlementRecord[]);
       for (const reserve of accrual.reserves || []) {
         reserveItems.push({
           id: str(reserve.code),

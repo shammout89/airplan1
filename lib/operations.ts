@@ -1,6 +1,6 @@
 import {counter} from './recurrence';
 export function roundHours(n:number){return Math.round(n*1e6)/1e6}
-export function normalizedFlight(raw:any,now=Date.now()){
+export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  const text=(k:string,max:number)=>{const v=typeof raw?.[k]==='string'?raw[k].trim().toUpperCase():'';if(!v||v.length>max)throw Error('تحقق من حقل الرحلة: '+k);return v};
  const reference=text('reference',120),flightNumber=text('flightNumber',30),from=text('from',4),to=text('to',4);
  if(!/^[A-Z0-9]{3,4}$/.test(from)||!/^[A-Z0-9]{3,4}$/.test(to))throw Error('رمز المطار يجب أن يتكون من 3 أو 4 أحرف/أرقام');
@@ -50,12 +50,12 @@ export function normalizedFlight(raw:any,now=Date.now()){
  const validStatuses=['approved','auto','pending','rejected'];
  const defaultStatus=source==='ACARS'?'auto':'approved';
  const status=rawStatus&&validStatuses.includes(rawStatus)?rawStatus:defaultStatus;
- const result:any={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
+ const result: Record<string,unknown>={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
  if(evidenceRef)result.evidenceRef=evidenceRef;
  if(blockMinutes!==undefined)result.blockMinutes=blockMinutes;
  if(landingTime)result.landingTime=landingTime;
  if(blockInTime)result.blockInTime=blockInTime;
  return result;
 }
-export function ledgerTotals(plane:any,minutesDelta=0,cyclesDelta=0){if(!plane.usageOpening)throw Error('لم يُحدد الرصيد الافتتاحي');const minutes=Number(plane.usageMinutes||0)+minutesDelta,cycles=Number(plane.usageCycles||0)+cyclesDelta;if(!Number.isSafeInteger(minutes)||minutes<0||!Number.isSafeInteger(cycles)||cycles<0)throw Error('رصيد استخدام غير صالح');const hours=counter(roundHours(Number(plane.usageOpening.hours)+minutes/60+Number(plane.usageAdjustments?.hours||0)),'رصيد الساعات'),totalCycles=counter(Number(plane.usageOpening.cycles)+cycles+Number(plane.usageAdjustments?.cycles||0),'رصيد الدورات',true);return {usageMinutes:minutes,usageCycles:cycles,hours,cycles:totalCycles};}
-export function effectiveCompletion(original:any,overrides:any[]){const o=overrides.find(v=>v.kind==='completion'&&v.target_id===original.id);return o?{...original.data,...o.data}:original.data}
+export function ledgerTotals(plane: Record<string,unknown>,minutesDelta=0,cyclesDelta=0){const planeRec=plane as Record<string,unknown>; if(!planeRec.usageOpening)throw Error('لم يُحدد الرصيد الافتتاحي');const minutes=Number(planeRec.usageMinutes||0)+minutesDelta,cycles=Number(planeRec.usageCycles||0)+cyclesDelta;if(!Number.isSafeInteger(minutes)||minutes<0||!Number.isSafeInteger(cycles)||cycles<0)throw Error('رصيد استخدام غير صالح');const uo=planeRec.usageOpening as Record<string,unknown>; const ua=(planeRec.usageAdjustments as Record<string,unknown>)||{}; const hours=counter(roundHours(Number(uo.hours)+minutes/60+Number(ua.hours||0)),'رصيد الساعات'),totalCycles=counter(Number(uo.cycles)+cycles+Number(ua.cycles||0),'رصيد الدورات',true);return {usageMinutes:minutes,usageCycles:cycles,hours,cycles:totalCycles};}
+export function effectiveCompletion(original: Record<string,unknown>,overrides: Record<string,unknown>[]){const o=overrides.find(v=>v.kind==='completion'&&v.target_id===original.id);const od=(original.data && typeof original.data==='object')?original.data as Record<string,unknown>:{}; const odata=o&&o.data&&typeof o.data==='object'?o.data as Record<string,unknown>:{}; return o?{...od,...odata}:od}
