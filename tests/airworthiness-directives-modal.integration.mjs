@@ -461,7 +461,8 @@ try{
 
  // 0.70.x — the regulator CSV export and the AD publication import are back on the
  // screen: JSON preview + insert, and a controlled JSON feed pull with batch insert.
- ok([...win.document.querySelectorAll('button')].some(b=>b.textContent.includes('تصدير CSV')),'CSV export button is on the screen');
+ ok(![...win.document.querySelectorAll('button')].some(b=>b.textContent.includes('تصدير CSV')),'CSV export button is removed from the screen');
+ ok(![...win.document.querySelectorAll('button')].some(b=>b.textContent.trim()==='طباعة'),'Print button is removed from the screen');
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
  const importDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  ok(importDialog.textContent.includes('استيراد منشور AD'),'import publication dialog opens');

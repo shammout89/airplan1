@@ -4207,3 +4207,24 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة (أوامر نُفِّذت فعلًا):** `npm run test:docker` (Node v22.24.0) = exit 0 وطبع آخر سطر `313 production HTTP checks passed` بعد نجاح جميع الملفات السابقة في `selfhost/test.mjs`؛ `AEROPLAN_TEST_STORAGE=local node tests/advanced.integration.mjs` = `361 advanced API checks passed on SQLite` وexit 0.
 - **الحدود:** لم تُبنَ صورة Docker ولم تُشغَّل حاوية؛ الاختبارات تعمل على SQLite المحلي عبر Node الحقيقي. لا فحص بصري/Windows/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
 - **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.
+
+## 2026-12-15 — بناء صورة selfhost وتشغيل حاوية للتحقق من الدخول والتخزين
+
+- **الطلب:** بناء صورة Docker الخاصة بـ selfhost وتشغيل حاوية منها للتحقق من مسار الدخول والتخزين داخل الحاوية.
+- **ما نُفِّذ:**
+  - بُنيـت الصورة من `Dockerfile` بالأمر `docker build --tag aeroplan:selfhost-0.72.0 .` فنجحت (المعرف `sha256:7685c05895ebffa138ddaa049328f327ae7459dd1ebf92ac944417feb01e9bc1`، والمستخدم `node`، و`AEROPLAN_DATA_DIR=/var/lib/aeroplan`).
+  - شُغّلت حاوية بقراءة فقط و`--cap-drop ALL` و`no-new-privileges` و`/tmp` مؤقت وحجم تخزين مؤقت على المنفذ `127.0.0.1:18080`، وأُنشئ المالك داخل الصورة ثم فُحص: `/healthz` أعاد `status=ok` والإصدار `0.72.0` وبصمة بناء 64 خانة، و`selfhost/healthcheck.mjs` نجح داخل الحاوية.
+  - **مسار الدخول:** GET `/auth/login` أعاد `lang="en" dir="ltr"` بلا أي حرف عربي وبلا مبدّل لغة؛ `/auth/login.js` يُقدَّم؛ `/` يحوّل 303 عند عدم الدخول؛ كلمة مرور خاطئة 401 برسالة إنجليزية؛ Origin خارجي 403؛ الدخول الصحيح 303 مع كوكي `aeroplan_session` بخصائص `HttpOnly` و`SameSite=Strict`؛ `/auth/session` أعاد المستخدم؛ `/api/data` أعاد الدور `admin`.
+  - **التخزين:** حُفظ إعداد شركة تجريبي عبر `POST /api/company`، وظهر ملف `aeroplan.sqlite` ومجلد `objects` ومفاتيح التدقيق داخل حجم `/var/lib/aeroplan` بملكية `node`. بعد إيقاف الحاوية (رمز الخروج 0) وإعادة تشغيلها بالحجم نفسه بقي `/healthz` سليمًا، وبقيت الجلسة صالحة، وبقيت بيانات الشركة، ونجح دخول جديد بالحساب المحفوظ.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `docker build --tag aeroplan:selfhost-0.72.0 .` = exit 0؛ سكربت فحص الحاوية (28 فحصًا) = exit 0 و«28 checks passed»؛ فحص عربي إضافي بـ Perl على صفحة الدخول وصفحة الخطأ = نظيف؛ سجل الحاوية: `AeroPlan is listening on port 3000. Public URL: http://localhost:18080. Docker release: 0.72.0`.
+- **الحدود:** فحص الدخول تم عبر HTTP وأوامر الحاوية (curl)، لا عبر متصفح حقيقي. الحجم والبيانات تجريبية؛ لا فحص Windows/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.
+
+## 2026-12-15 — حذف زري «تصدير CSV» و«طباعة» من شاشة التوجيهات الإلزامية
+
+- **الطلب:** «في شاشة Airworthiness Directives اعمل على حذف زرين Export CSV وPrint».
+- **ما نُفِّذ:** حُذف الزرّان من شريط أدوات `app/components/AirworthinessDirectives.tsx`، وحُذفت دالة `exportCsv` والاستيرادات غير المستخدمة (`Download` و`Printer` و`adMatrixCsv`). بقي زر «استيراد منشور AD» وكل وظائف الشاشة الأخرى كما هي. `adMatrixCsv` في `lib/fleet-compliance.ts` باقٍ لأن الاختبارات والمكتبة تستخدمه.
+- **الاختبار:** `tests/airworthiness-directives-modal.integration.mjs` صار يتحقق من غياب الزرّين بدل وجود زر التصدير (143 فحصًا).
+- **الأدلة (أوامر نُفِّذت فعلًا):** `node_modules/typescript/bin/tsc --noEmit` = 0؛ `tests/airworthiness-directives-modal.integration.mjs` = 143 فحصًا ناجحًا (exit 0)؛ ESLint على المكوّن = 32 خطأ و5 تحذيرات سابقة في الملف (`no-explicit-any`)، ولم يضف الحذف أي خطأ جديد.
+- **الحدود:** لم يُفحص التغيير بصريًا في المتصفح؛ لا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** فحص بصري سريع للشاشة إن لزم، ثم متابعة تحويلات المرحلة (b) مع الحفاظ على `no-explicit-any` و eslint-disable = 0.

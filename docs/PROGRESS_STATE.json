@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T07:00:00+00:00",
+  "updatedAt": "2026-12-15T08:12:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4195,6 +4195,41 @@
         "No live browser, Windows/Docker, external-system or company-data acceptance. finalClosure remains false."
       ],
       "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
+    },
+    {
+      "id": "docker-image-login-storage-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T07:05:00+00:00",
+      "command": "docker build --tag aeroplan:selfhost-0.72.0 .; container run with temporary volume, read-only rootfs, cap-drop ALL and no-new-privileges; 28 HTTP/container checks plus restart persistence",
+      "evidence": "image sha256:7685c05895ebffa138ddaa049328f327ae7459dd1ebf92ac944417feb01e9bc1; /healthz status=ok version=0.72.0 buildFingerprint=dea379192e94b931e4bbe3f620038fb9aab2fc4bcce934021cae1830f31dc659; 28 container checks passed; startup log 'AeroPlan is listening on port 3000. Public URL: http://localhost:18080. Docker release: 0.72.0'",
+      "results": {
+        "dockerBuild": "passed (exit 0)",
+        "containerLogin": "passed (English-only login page lang=en dir=ltr with no Arabic and no language switch, /auth/login.js served, wrong password 401 English, evil origin 403, valid login 303 with HttpOnly SameSite=Strict session cookie, /auth/session 200, /api/data role admin)",
+        "containerStorage": "passed (aeroplan.sqlite, objects and audit keys present in /var/lib/aeroplan owned by node; company data and session persisted across container stop/restart; fresh login worked after restart)",
+        "containerHealth": "passed (/healthz ok, selfhost/healthcheck.mjs exit 0, clean stop exit 0)"
+      },
+      "limitations": [
+        "Login path was checked over HTTP and container commands, not in a real browser.",
+        "Temporary volume and synthetic company data only; not Windows/external-system/company-data acceptance. finalClosure remains false."
+      ],
+      "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
+    },
+    {
+      "id": "ad-screen-remove-export-print-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T08:12:00+00:00",
+      "command": "node_modules/typescript/bin/tsc --noEmit; node tests/airworthiness-directives-modal.integration.mjs",
+      "evidence": "Removed Export CSV and Print buttons from app/components/AirworthinessDirectives.tsx toolbar, removed exportCsv and unused Download/Printer/adMatrixCsv imports; tests/airworthiness-directives-modal.integration.mjs updated to assert both buttons are absent and passed 143 checks; tsc exit 0; ESLint on the component = 32 pre-existing no-explicit-any errors and 5 warnings (no new errors from this deletion)",
+      "results": {
+        "airworthinessDirectivesModal": "143 Airworthiness directive modal contract checks passed",
+        "tsc": "passed (exit 0)",
+        "eslintComponent": "32 pre-existing errors / 5 warnings (no new errors)"
+      },
+      "limitations": [
+        "No visual browser check after this change.",
+        "No Windows/Docker/external-system/company-data acceptance. finalClosure remains false."
+      ],
+      "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
     }
   ],
   "lastRecovery": {
@@ -4539,6 +4574,15 @@
       "changes": "Converted fixed November 2026 dates in tests/advanced.integration.mjs to relative days so the deferral timeline stays valid regardless of run date.",
       "limitations": "No Docker image test, live browser, external-system or company-data acceptance. finalClosure remains false.",
       "nextStep": "Continue phase (b) type-debt conversions."
+    },
+    {
+      "date": "2026-12-15T07:05:00+00:00",
+      "command": "docker build --tag aeroplan:selfhost-0.72.0 .; docker run container with temporary volume; 28 HTTP/container checks; stop and restart persistence check; perl Arabic scan on login and error pages",
+      "result": "exit 0; image built; /healthz ok version 0.72.0; 28 checks passed; login page and error page contain no Arabic; session and company data persist after restart; clean stop exit 0",
+      "evidence": "image sha256:7685c05895ebffa138ddaa049328f327ae7459dd1ebf92ac944417feb01e9bc1; buildFingerprint dea379192e94b931e4bbe3f620038fb9aab2fc4bcce934021cae1830f31dc659; /var/lib/aeroplan contains aeroplan.sqlite, objects, audit-signing.key, audit.anchor.json, full-backup-status.json owned by node",
+      "changes": "No source changes; built and ran the selfhost Docker image to verify the English-only sign-in path and volume-backed storage.",
+      "limitations": "HTTP/container checks only, not a real browser; temporary volume and synthetic data; no Windows/external-system/company-data acceptance. finalClosure remains false.",
+      "nextStep": "Continue phase (b) type-debt conversions with no-explicit-any and eslint-disable = 0."
     }
   ]
 }
