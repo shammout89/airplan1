@@ -87,7 +87,10 @@ try{
   await request('/api/ingest/oooi',{status:405});
   assert.match((await (await request('/api/ingest/oooi',{body:{messages:[{registration:'SYN-A'}]},headers:{authorization:'Bearer aero_'+'x'.repeat(43)},status:401})).json()).error,/صالح|ملغى/);
   assert.equal((await request('/',{status:303})).headers.get('location'),'/auth/login');
-  assert.match(await (await request('/auth/login')).text(),/dir="rtl"/);
+  const loginScreen=await (await request('/auth/login')).text();
+  assert.match(loginScreen,/lang="en" dir="ltr"/);
+  assert(!/[\u0600-\u06FF]/.test(loginScreen),'the sign-in screen must be in English only');
+  assert(!loginScreen.includes('name="lang"'),'the sign-in screen must not offer a language switch');
   await request('/auth/login',{form:form({email:'docker-owner@example.test',password:'Docker-test-only!123'}),headers:{origin:'https://evil.test'},status:403});
   for(const invalidOrigin of [null,'null'])await request('/auth/login',{form:form({email:'docker-owner@example.test',password:'Docker-test-only!123'}),headers:{origin:invalidOrigin,referer:origin+'/auth/login'},status:403});
   await request('/auth/login',{form:form({email:'docker-owner@example.test',password:'wrong'}),status:401});

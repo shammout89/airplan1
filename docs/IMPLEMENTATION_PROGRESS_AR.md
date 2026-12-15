@@ -4130,3 +4130,60 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** أُزيلت 98 cast زائدة من نوع `as Lang` (من 124 إلى 26) لأن `currentLang()` يُرجع `Lang` بالفعل. احتُفظ بـ `as string` / `as Row` / `as never` (ضرورية لحدود المكوّنات وDOM). أُبدِل `as any` (1) بـ `as Lang`. 
 - **الأدلة:** `npx tsc --noEmit` = 0؛ `npx eslint app/page.tsx` = 0 أخطاء (4 تحذيرات)؛ `npm run build` = Build complete.； `task-approval-ui` = 68 فحصًا ناجحًا (EBUSY при cleanup بيئة Windows).
 - **الحدود:** بوابة `lint:gate` تبقى حمراء (+163). لا فحص Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+
+## 2026-12-13 — تحويل lib/backup-format.ts إلى TypeScript types
+
+- **الطلب:** تحويل `lib/backup-format.ts` إلى types صحيحة (tsc --noEmit = 0)، ثم قياس lint، build، tests، وتحديث ملفات التقدم.
+- **ما نُفِّذ:** إضافة interfaces `Row` و `BackupSnapshot`؛ استبدال كل `any` بـ `unknown`/types محددة؛ casts على حدود JSON.parse والتحقق (schedule, context, scope, evidenceVersionIds, taskIds/completionIds, aircraft usage, stock, unit_profile, resources/installation, taskApproval, authorizedVariation, publicJwk, signature, payload, ...). إصلاح downstream في `lib/backup-engine.ts` (files param/cast) لتمرير tsc.
+- **الأدلة:** `tsc --noEmit` = 0؛ `npm run build` ناجح؛ `node tests/task-approval-ui.integration.mjs` = 68 checks (EBUSY cleanup بيئي)؛ lint = 3339 errors / 147 warnings (down from 3410/147، baseline file لا يزال 3247/193).
+- **الأوامر:** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run tsc --noEmit` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run eslint lib/backup-format.ts` = 0 errors؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" scripts/lint-baseline.mjs` = 3339 errors / 147 warnings؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" tests/task-approval-ui.integration.mjs` = 68 checks (EBUSY cleanup بيئي).
+- **الحدود:** baseline file stale (3247/193)؛ finalClosure يبقى false؛ لا فحص بصري.
+- **التالي:** متابعة تحويل ملفات lib الأخرى مع الحفاظ على no-explicit-any و eslint-disable = 0.
+
+## 2026-12-13 — مراجعة تحويل lib/backup-format.ts بعيون جديدة
+
+- **الطلب:** مراجعة تحويل `lib/backup-format.ts` بعيون جديدة، التبديل إلى بديل أفضل حيث وُجد، تبسيط الشفرة، إزالة الحالات غير الضرورية، وقطع ما لا لزوم له.
+- **ما نُفِّذ:** إزالة casts زائدة من نوع `Row`/`Record<string,unknown>` في بحث الإصدارات وعائلات إصدارات المستندات (ad_directive، lease attachments، counter evidence، policy evidence، authorized variation). تبسيط annotations في filter/map. لم يتغير سلوك التحقق.
+- **الأوامر:** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run tsc --noEmit` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run eslint lib/backup-format.ts` = 0 errors؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" scripts/lint-baseline.mjs` = 3339 errors / 147 warnings؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" tests/task-approval-ui.integration.mjs` = 68 checks (EBUSY cleanup بيئي).
+- **الأدلة:** `tsc --noEmit` = 0؛ `eslint lib/backup-format.ts` = 0 errors؛ lint = 3339 errors / 147 warnings (baseline file لا يزال 3247/193)؛ build = Build complete؛ task-approval-ui = 68 checks.
+- **الحدود:** بوابة `lint:gate` تبقى حمراء (+92) والأساس لم يُرفع. لا فحص بصري/Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويل ملفات lib الأخرى مع الحفاظ على no-explicit-any و eslint-disable = 0.
+
+## 2026-12-13 — تحويل lib/lease.ts إلى TypeScript types
+
+- **الطلب:** تحويل `lib/lease.ts` إلى types صحيحة (tsc --noEmit = 0)، ثم قياس lint، build، tests، وتحديث ملفات التقدم.
+- **ما نُفِّذ:** تعريف `LeaseRow`/سياق التحقق inline؛ استبدال `any` بـ `unknown` في `text/day/amount/flight*`، `validateLeaseData`، `normalizeLease`، `accruedAmount`، `leaseAccrual`، `leasePortfolio`؛ إزالة أنواع غير المستخدمة. لم يتغير سلوك التحقق.
+- **الأوامر:** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run tsc --noEmit` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run eslint lib/lease.ts` = 0 errors؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" scripts/lint-baseline.mjs` = 3313 errors / 147 warnings؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `tests/lease.test.mjs` = 60 checks؛ `tests/lease-settlement.test.mjs` = 88 checks؛ `tests/lease.integration.mjs` = 42 checks (EBUSY cleanup بيئي).
+- **الأدلة:** tsc = 0؛ eslint lease.ts = 0 errors؛ lint = 3313/147 (down from 3339/147)؛ build = Build complete؛ lease = 60 checks؛ lease-settlement = 88 checks؛ lease integration = 42 checks.
+- **الحدود:** بوابة `lint:gate` تبقى حمراء (+66) والأساس لم يُرفع. لا فحص بصري/Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويل ملفات lib الأخرى مع الحفاظ على no-explicit-any و eslint-disable = 0.
+
+## 2026-12-13 — تحويل lib/component-status.ts إلى types
+
+- **الطلب:** تحويل `lib/component-status.ts` إلى types صحيحة (tsc --noEmit = 0)، ثم قياس lint، build، tests، وتحديث ملفات التقدم.
+- **ما نُفِّذ:** تعريف `ComponentRow`/`ComponentLife`/`ComponentDataRow` interfaces؛ استبدال `any` بـ types محددة في جميع الدوال (consumedPercent، componentStatus، filterComponents، componentCsv، ...). تحديث `Planning.tsx` casts حيث لزم (Entity). لم يتغير سلوك الحساب.
+- **الأوامر:** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run tsc --noEmit` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run eslint lib/component-status.ts` = 0 errors؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" scripts/lint-baseline.mjs` = 3267 errors / 147 warnings؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `tests/component-status.test.mjs` = 271 checks.
+- **الأدلة:** tsc = 0؛ eslint component-status.ts = 0 errors؛ lint = 3267/147 (down from 3313/147)؛ build = Build complete؛ component-status = 271 checks.
+- **الحدود:** بوابة `lint:gate` تبقى حمراء (+20) والأساس لم يُرفع. لا فحص بصري/Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويل ملفات lib الأخرى مع الحفاظ على no-explicit-any و eslint-disable = 0.
+
+## 2026-12-15 — التحقق من تبسيط lib/lease.ts ودفعة تحويلات lib غير المرفوعة
+
+- **الطلب:** متابعة عمل مرحلة (b) مع التحقق من تبسيط `lib/lease.ts` والتغييرات غير المرفوعة، ثم رفع التحديثات.
+- **ما نُفِّذ:** التحقق فقط من تبسيط `lib/lease.ts` (أنواع `LeaseRecord`/`LeaseItem`/`LeaseContext`/`LeaseData`/`LeaseReserve`/`LeaseContractData`/`LeaseContractRow` مع `kind?: string`، إزالة `reserveLines`/`total`/`approvedTotal`/`totalsOf`/`sum` ودمج الإجماليات) ومن تحويلات `lib/backup-format.ts` و`lib/component-status.ts` و`app/components/Planning.tsx` السابقة. لا تغيير سلوك.
+- **الأوامر:** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run tsc --noEmit` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" x eslint lib/backup-format.ts lib/lease.ts lib/component-status.ts app/components/Planning.tsx` = 0 أخطاء (5 تحذيرات قائمة في Planning.tsx)؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" scripts/lint-baseline.mjs` = 3267 خطأ / 147 تحذير (الأساس 3247/193)؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `tests/lease.test.mjs` = 60؛ `tests/lease-settlement.test.mjs` = 88؛ `tests/lease.integration.mjs` = 42 (خطأ EBUSY عند التنظيف بيئي على Windows)؛ `tests/component-status.test.mjs` = 271.
+- **الحدود:** بوابة `lint:gate` تبقى حمراء (+20) والأساس لم يُرفع. لا فحص بصري/Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** متابعة تحويل ملفات lib الأخرى مع الحفاظ على no-explicit-any و eslint-disable = 0.
+
+## 2026-12-15 — إعادة تصميم شاشة الدخول بالإنجليزية فقط وتنظيف CSS القديمة
+
+- **الطلب:** تطوير شاشة الدخول كخبير UI/UX وإلغاء اللغة العربية منها، ثم تنظيف قواعد CSS القديمة والتأكد أن مسار الدخول يعمل من طرف إلى طرف، وتحديث ملفات التقدم ورفع التحديثات.
+- **ما نُفِّذ:**
+  - `selfhost/server.mjs`: شاشتا الدخول (`loginPage`) والتحقق بخطوتين (`loginCodePage`) أصبحتا `lang="en" dir="ltr"` بالإنجليزية فقط؛ حُذف محدّد اللغة وكل النصوص العربية من الشاشة ورسائل أخطاء مسارات الدخول (تعيين إنجليزي لرسائل `auth.mjs` عبر `loginErrorText`). تصميم لوحتين: لوحة خضراء بالشعار والعنوان والمزايا وبطاقة نموذج بيضاء بحقول برموز (بريد/قفل/مفتاح)، زر إظهار كلمة المرور، رسالة خطأ داخل البطاقة، تخطيط متجاوب 390/1440.
+  - زر إظهار كلمة المرور نُقل إلى `selfhost/login-page.mjs` ويُقدَّم عبر `/auth/login.js` لأن CSP يسمح بـ`script-src 'self'` فقط ولا يسمح بالسكربتات المضمّنة.
+  - صفحتا الدخول (`bare=true`) لم تعودا تكتبان `aeroplan.lang` في `localStorage`، فلا تتغير لغة التطبيق بعد الدخول.
+  - حُذفت كتلة CSS القديمة لشاشة الدخول من `server.mjs` (`.auth-shell`, `.auth-lang`, `.password-field`, `.auth-bg`, `.auth-wrap`, `.auth-side::before`, `.sr-only`, `.ltr` ...)؛ `grep` لا يجد أيًّا منها، وESLint نظيف.
+  - `selfhost/http.test.mjs`: فحص GET `/auth/login` يتطلب `lang="en" dir="ltr"` وغياب أي حرف عربي وغياب `name="lang"`.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" run build` = Build complete؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" x eslint selfhost/server.mjs selfhost/login-page.mjs` = 0؛ `MSYS2_ARG_CONV_EXCL='*' "$FREEBUFF_BUN" -e ...` استيراد `server.mjs` وطباعة `render` للشاشتين ثم `agent-browser` لقطات: الدخول 1440 و390، حالة الخطأ 1440، رمز الدخول 1280 — لا نص عربي والتصميم سليم؛ نقر `.password-toggle` يغيّر الحقل `password -> text` والنص `Show -> Hide`. فحص HTTP مباشر على `127.0.0.1:8123` بخادم `server.mjs` الحقيقي وSQLite والمصادقة والكوكيز وCSRF وCSP وخدمة الأصول (مع استبدال مستمع vinext المؤقت فقط): **22 فحص دخول ناجح** (GET 200 إنجليزي، لا مبدّل لغة، `/auth/login.js` 200، كلمة مرور خاطئة 401 إنجليزية، بريد غير صالح 400 إنجليزية، دخول صحيح 303 + كوكي جلسة HttpOnly SameSite=Strict، `/auth/session` 200، إعادة توجيه المسجل)، وفحص إضافي: خطوة رمز منتهية 400 إنجليزية، وطلب بلا Origin 403.
+- **الحدود:** لم يُنفَّذ `selfhost/http.test.mjs` لأن `bun run build:docker` يفشل في هذه البيئة قبل إنتاج `dist-node` (فحص vinext لـ`clientOutDir` مقابل `selfhost/vite.config.ts`)؛ الفحص المباشر استخدم مسارات `server.mjs` الحقيقية مع بديل مؤقت لمستمع vinext فقط. لم يُفحص الخادم الإنتاجي الحي في متصفح ولا Windows/Docker/نظام خارجي/بيانات شركة. `finalClosure` يبقى false.
+- **التالي:** تشغيل `selfhost/http.test.mjs` أو `npm run test:docker` حيث يُبنى `dist-node`، ثم متابعة تحويلات المرحلة (b).

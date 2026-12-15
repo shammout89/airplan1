@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-13T15:00:00+00:00",
+  "updatedAt": "2026-12-15T06:10:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4034,6 +4034,129 @@
         "Real company acceptance, Windows/Docker, external-system, and operational acceptance remain pending (not claimed as pass)."
       ],
       "nextStep": "Phase 4 item 5 (component-level rows in exports) ط£آ¢أ¢â€ڑآ¬أ¢â‚¬â€Œ larger integration, pending."
+    },
+    {
+      "id": "backup-format-ts-conversion-2026-12-13",
+      "status": "software_verified",
+      "at": "2026-12-13T16:00:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run eslint lib/backup-format.ts; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" scripts/lint-baseline.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/task-approval-ui.integration.mjs",
+      "evidence": "lib/backup-format.ts; lib/backup-engine.ts; tests/task-approval-ui.integration.mjs",
+      "results": {
+        "typescript": "passed (0 errors)",
+        "lint": "3339 errors / 147 warnings (down from 3410; baseline file still 3247)",
+        "productionBuild": "passed",
+        "integrationChecks": "68 passed"
+      },
+      "limitations": [
+        "Lint gate still compares against stale baseline 3247/193; working level improved to 3339/147. finalClosure remains false.",
+        "EBUSY cleanup error in integration test is environmental (Windows file lock)."
+      ],
+      "nextStep": "Continue type conversions on remaining lib files; keep no-explicit-any and no eslint-disable."
+    },
+    {
+      "id": "backup-format-ts-review-2026-12-13",
+      "status": "software_verified",
+      "at": "2026-12-13T17:00:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run eslint lib/backup-format.ts; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" scripts/lint-baseline.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/task-approval-ui.integration.mjs",
+      "evidence": "lib/backup-format.ts",
+      "results": {
+        "typescript": "passed (0 errors)",
+        "lintFile": "0 errors",
+        "lint": "3339 errors / 147 warnings (baseline file still 3247/193)",
+        "productionBuild": "passed",
+        "integrationChecks": "68 passed"
+      },
+      "limitations": [
+        "Review simplified redundant Row casts and type annotations only; validation behavior unchanged.",
+        "Lint gate still compares against stale baseline 3247/193; finalClosure remains false.",
+        "EBUSY cleanup error in integration test is environmental (Windows file lock).",
+        "No browser, Windows/Docker, external-system, or company-data acceptance performed."
+      ],
+      "nextStep": "Continue type conversions on remaining lib files; keep no-explicit-any and no eslint-disable."
+    },
+    {
+      "id": "lease-ts-conversion-2026-12-13",
+      "status": "software_verified",
+      "at": "2026-12-13T18:00:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run eslint lib/lease.ts; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" scripts/lint-baseline.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease-settlement.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease.integration.mjs",
+      "evidence": "lib/lease.ts; tests/lease.test.mjs; tests/lease-settlement.test.mjs; tests/lease.integration.mjs",
+      "results": {
+        "typescript": "passed (0 errors)",
+        "lintFile": "0 errors (2 warnings removed)",
+        "lint": "3313 errors / 147 warnings (down from 3339; baseline file still 3247)",
+        "productionBuild": "passed",
+        "leaseChecks": "60 passed",
+        "leaseSettlementChecks": "88 passed",
+        "leaseIntegrationChecks": "42 passed"
+      },
+      "limitations": [
+        "Lint gate still compares against stale baseline 3247/193; working level improved to 3313/147. finalClosure remains false.",
+        "EBUSY cleanup error in integration test is environmental (Windows file lock).",
+        "No browser, Windows/Docker, external-system, or company-data acceptance performed."
+      ],
+      "nextStep": "Continue type conversions on remaining lib files; keep no-explicit-any and no eslint-disable."
+    },
+    {
+      "id": "component-status-ts-conversion-2026-12-13",
+      "status": "software_verified",
+      "at": "2026-12-13T19:00:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run eslint lib/component-status.ts; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" scripts/lint-baseline.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/component-status.test.mjs",
+      "evidence": "lib/component-status.ts; app/components/Planning.tsx; tests/component-status.test.mjs",
+      "results": {
+        "typescript": "passed (0 errors)",
+        "lintFile": "0 errors",
+        "lint": "3267 errors / 147 warnings (down from 3313; baseline file still 3247)",
+        "productionBuild": "passed",
+        "componentStatusChecks": "271 passed"
+      },
+      "limitations": [
+        "Lint gate still compares against stale baseline 3247/193; working level improved to 3267/147. finalClosure remains false.",
+        "No browser, Windows/Docker, external-system, or company-data acceptance performed."
+      ],
+      "nextStep": "Continue type conversions on remaining lib files; keep no-explicit-any and no eslint-disable."
+    },
+    {
+      "id": "lease-ts-simplification-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T06:10:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" x eslint lib/backup-format.ts lib/lease.ts lib/component-status.ts app/components/Planning.tsx; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" scripts/lint-baseline.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease-settlement.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/lease.integration.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" tests/component-status.test.mjs",
+      "evidence": "lib/lease.ts; lib/backup-format.ts; lib/component-status.ts; app/components/Planning.tsx; tests/lease.test.mjs; tests/lease-settlement.test.mjs; tests/lease.integration.mjs; tests/component-status.test.mjs",
+      "results": {
+        "typescript": "passed (0 errors)",
+        "lintFiles": "0 errors on backup-format.ts, lease.ts, component-status.ts; Planning.tsx 0 errors / 5 pre-existing warnings",
+        "lint": "3267 errors / 147 warnings (baseline file still 3247/193; gate red by 20)",
+        "productionBuild": "passed (Build complete)",
+        "leaseChecks": "60 passed",
+        "leaseSettlementChecks": "88 passed",
+        "leaseIntegrationChecks": "42 passed (EBUSY cleanup error on Windows is environmental)",
+        "componentStatusChecks": "271 passed"
+      },
+      "limitations": [
+        "Verification of the earlier lease simplification plus the uncommitted lib/backup-format.ts, lib/lease.ts and lib/component-status.ts type conversions; validation behavior unchanged.",
+        "Lint gate still compares against stale baseline 3247/193; working level 3267/147. Baseline was not raised. finalClosure remains false.",
+        "No browser, Windows/Docker, external-system, or company-data acceptance performed."
+      ],
+      "nextStep": "Continue type conversions on remaining lib files; keep no-explicit-any and no eslint-disable, then close the lint baseline gap separately."
+    },
+    {
+      "id": "login-screen-english-redesign-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T06:10:00+00:00",
+      "command": "agent-browser screenshots of rendered loginPage/loginCodePage (login 1440/390, error 1440, code 1280) + password-toggle click; direct HTTP checks against selfhost/server.mjs on 127.0.0.1:8123; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" x eslint selfhost/server.mjs selfhost/login-page.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build",
+      "evidence": "selfhost/server.mjs (loginPage/loginCodePage English LTR redesign, old auth CSS removed, English-only error mapping, /auth/login.js asset, no localStorage lang write on bare pages); selfhost/login-page.mjs; selfhost/http.test.mjs (asserts English-only login screen and no language switch)",
+      "results": {
+        "browserScreenshots": "login screen 1440 and 390, login error 1440, sign-in code 1280 reviewed; no Arabic text; layout OK",
+        "passwordToggle": "click changes input type password -> text and label Show -> Hide",
+        "directHttp": "22 sign-in checks passed (GET /auth/login 200 en/ltr, no Arabic, no language switch, /auth/login.js served, wrong password 401 English, invalid email 400 English, valid login 303 + session cookie, /auth/session 200, logged-in redirect) plus expired code step 400 English and missing Origin 403",
+        "eslint": "0 errors on selfhost/server.mjs and selfhost/login-page.mjs",
+        "productionBuild": "passed (Build complete)",
+        "oldAuthCss": "removed; grep finds no auth-lang/password-field/auth-bg/auth-wrap/auth-shell/brand-mark/sr-only/auth-brand/auth-subtitle/.ltr rules left"
+      },
+      "limitations": [
+        "selfhost/http.test.mjs was not executed: bun run build:docker fails in this environment before dist-node is produced (vinext clientOutDir/server metadata check on selfhost/vite.config.ts). The direct HTTP check used the real server.mjs routes, HTTP server, SQLite auth, cookies, CSRF origin, CSP and asset serving with only the vinext framework listener replaced by a temporary stub.",
+        "No Windows/Docker, external-system, or company-data acceptance performed. finalClosure remains false."
+      ],
+      "nextStep": "Run selfhost/http.test.mjs (or npm run test:docker) in an environment where dist-node builds, then continue phase (b) type-debt work."
     }
   ],
   "lastRecovery": {
@@ -4349,6 +4472,15 @@
       "result": "tsc exit 0; eslint on app/page.tsx 0 errors and 4 pre-existing warnings; build complete; task-approval-ui 68 checks passed (cleanup EBUSY environmental). Simplification removed 98 redundant 'as Lang' casts (124 to 26) from app/page.tsx; 'as string'/'as Row'/'as never' retained (needed).",
       "evidence": "npx tsc --noEmit printed nothing and exited 0. npx eslint app/page.tsx ended with '4 problems (0 errors, 4 warnings)'. npm run build printed 'Build complete.'. task-approval-ui printed '68 task approval UI/CSS checks passed'.",
       "limitations": "Lint gate still red (+163, 3410/147). Cleanup EBUSY on Windows temp dir (environmental). Screen not opened in a browser. Windows/Docker/external-system/company-data acceptance not performed. finalClosure remains false."
+    },
+    {
+      "date": "2026-12-15T06:10:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" x eslint selfhost/server.mjs selfhost/login-page.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build; direct HTTP sign-in checks against selfhost/server.mjs on 127.0.0.1:8123; agent-browser visual and password-toggle check",
+      "result": "eslint exit 0; build complete; 22 direct HTTP sign-in checks passed plus expired code step 400 English and missing Origin 403; login screens rendered in English LTR with old auth CSS removed; password toggle works; screenshots reviewed at 1440/390 and code step at 1280",
+      "evidence": "selfhost/server.mjs; selfhost/login-page.mjs; selfhost/http.test.mjs; temporary vinext listener stub used only for the direct HTTP check and removed afterwards",
+      "changes": "Login screens (loginPage/loginCodePage) redesigned in English only with lang=en dir=ltr; language selector and all Arabic strings removed; error messages on sign-in paths are English; password toggle moved to /auth/login.js (selfhost/login-page.mjs) to satisfy CSP script-src 'self'; login pages no longer write aeroplan.lang to localStorage; old login CSS rules deleted from server.mjs; http.test.mjs now asserts English-only login screen without a language switch.",
+      "limitations": "selfhost/http.test.mjs was not run because bun run build:docker fails before producing dist-node in this environment (vinext clientOutDir/server metadata check). Direct HTTP check used the real server routes/auth/HTTP layer with only the vinext framework listener stubbed. No browser check of the live production server, no Windows/Docker/company-data acceptance. finalClosure remains false.",
+      "nextStep": "Run selfhost/http.test.mjs or npm run test:docker where dist-node builds; continue phase (b) type-debt conversions on remaining lib files."
     }
   ]
 }
