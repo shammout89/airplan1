@@ -10,6 +10,6 @@ export default defineConfig({
     clientOutDir: 'dist-node/client',
   })],
   resolve: {alias: {'cloudflare:workers': fileURLToPath(new URL('./runtime.mjs', import.meta.url))}},
-  build: {outDir: 'dist-node/client'},
+  build: {outDir: 'dist-node'},
   environments: {client: {build: {outDir: 'dist-node/client'}}},
 });

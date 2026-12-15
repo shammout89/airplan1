@@ -50,7 +50,7 @@ async function request(url,{cookie,body,form,method=body||form?'POST':'GET',head
   if(h.origin===null)delete h.origin;
   if(body)h['Content-Type']='application/json';
   let bytes=body?Buffer.from(JSON.stringify(body)):undefined;
-  if(form){const encoded=new Request(base+url,{method,body:form});bytes=Buffer.from(await encoded.arrayBuffer());h['Content-Type']=encoded.headers.get('content-type')}
+  if(form){const encoded=new Request(base+url,{method,body:form});const contentType=encoded.headers.get('content-type');bytes=Buffer.from(await encoded.arrayBuffer());h['Content-Type']=contentType}
   if(bytes)h['Content-Length']=String(bytes.length);
   const response=await new Promise((resolve,reject)=>{
     const req=http.request(base+url,{method,headers:h,timeout:15000},res=>{

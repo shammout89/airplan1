@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-15T06:10:00+00:00",
+  "updatedAt": "2026-12-15T06:20:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -4157,6 +4157,26 @@
         "No Windows/Docker, external-system, or company-data acceptance performed. finalClosure remains false."
       ],
       "nextStep": "Run selfhost/http.test.mjs (or npm run test:docker) in an environment where dist-node builds, then continue phase (b) type-debt work."
+    },
+    {
+      "id": "http-test-login-2026-12-15",
+      "status": "software_verified",
+      "at": "2026-12-15T06:20:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build:docker; MSYS2_ARG_CONV_EXCL='*' AEROPLAN_TEST_STORAGE=local \"$FREEBUFF_BUN\" selfhost/http.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" x eslint selfhost/http.test.mjs selfhost/server.mjs selfhost/login-page.mjs selfhost/vite.config.ts",
+      "evidence": "selfhost/vite.config.ts; selfhost/http.test.mjs; selfhost/server.mjs; selfhost/login-page.mjs; dist-node/build-fingerprint.json",
+      "results": {
+        "buildDocker": "passed (dist-node/server, dist-node/client and build-fingerprint.json produced)",
+        "httpTests": "313 production HTTP checks passed, exit 0",
+        "typescript": "passed (0 errors)",
+        "eslint": "0 errors on selfhost/http.test.mjs, selfhost/server.mjs, selfhost/login-page.mjs and selfhost/vite.config.ts"
+      },
+      "limitations": [
+        "The test ran under Bun 1.4.2's Node compatibility layer (no Node binary in this environment), not real Node 22.",
+        "selfhost/vite.config.ts root build.outDir changed from dist-node/client to dist-node so vinext keeps server metadata (dist-node/server) outside clientOutDir; outputs stayed in dist-node/server and dist-node/client.",
+        "selfhost/http.test.mjs now reads the Request content-type before consuming the body; Bun returned null for the header when read after arrayBuffer(), which made form POST /auth/login return 400.",
+        "No Docker image test, real Node test, external-system or company-data acceptance performed. finalClosure remains false."
+      ],
+      "nextStep": "Run npm run test:docker with real Node where available, then continue phase (b) type-debt conversions."
     }
   ],
   "lastRecovery": {
@@ -4481,6 +4501,15 @@
       "changes": "Login screens (loginPage/loginCodePage) redesigned in English only with lang=en dir=ltr; language selector and all Arabic strings removed; error messages on sign-in paths are English; password toggle moved to /auth/login.js (selfhost/login-page.mjs) to satisfy CSP script-src 'self'; login pages no longer write aeroplan.lang to localStorage; old login CSS rules deleted from server.mjs; http.test.mjs now asserts English-only login screen without a language switch.",
       "limitations": "selfhost/http.test.mjs was not run because bun run build:docker fails before producing dist-node in this environment (vinext clientOutDir/server metadata check). Direct HTTP check used the real server routes/auth/HTTP layer with only the vinext framework listener stubbed. No browser check of the live production server, no Windows/Docker/company-data acceptance. finalClosure remains false.",
       "nextStep": "Run selfhost/http.test.mjs or npm run test:docker where dist-node builds; continue phase (b) type-debt conversions on remaining lib files."
+    },
+    {
+      "date": "2026-12-15T06:20:00+00:00",
+      "command": "MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run build:docker; MSYS2_ARG_CONV_EXCL='*' AEROPLAN_TEST_STORAGE=local \"$FREEBUFF_BUN\" selfhost/http.test.mjs; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" run tsc --noEmit; MSYS2_ARG_CONV_EXCL='*' \"$FREEBUFF_BUN\" x eslint selfhost/http.test.mjs selfhost/server.mjs selfhost/login-page.mjs selfhost/vite.config.ts",
+      "result": "build:docker exit 0 and produced dist-node; selfhost/http.test.mjs printed '313 production HTTP checks passed' and exited 0; tsc exit 0; eslint exit 0",
+      "evidence": "dist-node/build-fingerprint.json; selfhost/http.test.mjs output; selfhost/vite.config.ts build.outDir changed to dist-node; Request content-type read before body consumption in the test helper",
+      "changes": "Restored the production self-host build in this environment by aligning selfhost/vite.config.ts root build.outDir with vinext's server metadata directory (dist-node/server), and fixed the HTTP test helper so Bun does not lose the form content-type before the request is sent. No product login behavior changed.",
+      "limitations": "Executed under Bun 1.4.2 Node compatibility, not real Node 22; dist-node build output was produced and used by the real server in the test. No Docker image test, external-system or company-data acceptance. finalClosure remains false.",
+      "nextStep": "Run npm run test:docker with real Node where available and continue phase (b) type-debt conversions."
     }
   ]
 }
