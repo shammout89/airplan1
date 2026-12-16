@@ -903,8 +903,19 @@
       "result": "tsc exit 0; build complete. Added importFromOfficialFeed() and a one-click button 'استيراد من الموجز الرسمي' in app/components/AirworthinessDirectives.tsx. Pushed commit 866804f.",
       "evidence": "app/components/AirworthinessDirectives.tsx (importFromOfficialFeed + button); docs/proof/ad-publication-sample/ad-publication-easa-2026-0014.json; commit 866804f.",
       "changes": "One-click import from a pre-configured official AD feed: reads saved feed URL via feed-config, runs pull-preview, imports all new publications, reloads data, and reports counts. No manual JSON paste required.",
-      "limitations": "No browser/Windows or operational acceptance performed. Requires an HTTPS JSON feed in the publication contract and a saved feed URL. finalClosure remains false.",
-      "nextStep": "Configure the official feed URL in the Import dialog, run one-click import against target data, and complete NVDA/manual acceptance for the AD screen."
+      "limitations": "Browser check for the button passed (see ad-official-feed-one-click-import-browser-test-2026-12-16). Windows/Docker and operational acceptance still pending. finalClosure remains false.",
+      "nextStep": "Complete NVDA/manual acceptance for the AD screen; Windows/Docker and real-company acceptance remain pending."
+    },
+    {
+      "id": "ad-official-feed-one-click-import-browser-test-2026-12-16",
+      "status": "browser_verified",
+      "at": "2026-12-16T21:00:00+00:00",
+      "command": "selfhost/build.mjs; selfhost/server.mjs (PORT=8080, AEROPLAN_DATA_DIR=data); agent-browser session login as seedy@sites.test / TestPass1234; navigate ?section=fleet&tab=ad_directives",
+      "testSteps": "1) Start selfhost server on 8080 with AEROPLAN_DATA_DIR=data. 2) Log in as owner seedy@sites.test. 3) Open Airworthiness Directives screen. 4) Open Import dialog and set feed URL to https://raw.githubusercontent.com/shammout89/airplan1/main/docs/proof/ad-publication-sample/ad-feed.json. 5) Click 'حفظ الجدولة' to save the feed URL. 6) Close the dialog. 7) Click 'استيراد من الموجز الرسمي'.",
+      "result": "Button fetched the saved official feed and inserted EASA-AD-2026-0014 without opening the import dialog; the directive appears in the AD list. No dialog opened during import.",
+      "evidence": "Browser snapshot showing button 'استيراد من الموجز الرسمي' and row 'EASA-AD-2026-0014' in the AD list; feed URL https://raw.githubusercontent.com/shammout89/airplan1/main/docs/proof/ad-publication-sample/ad-feed.json; directive EASA-AD-2026-0014.",
+      "limitations": "Browser verification only (Chromium via agent-browser). No NVDA, Windows/Docker, or real-company acceptance. finalClosure remains false.",
+      "nextStep": "Run NVDA/manual acceptance for the AD screen; Windows/Docker and real-company acceptance remain pending."
     }
   ],
   "pending": [
@@ -1109,7 +1120,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Configure the official AD feed URL and test one-click import; complete NVDA/manual acceptance for the AD screen. finalClosure remains false.",
+  "nextAction": "One-click official-feed import verified in browser (EASA-AD-2026-0014 inserted). NVDA/manual, Windows/Docker and real-company acceptance remain pending. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",

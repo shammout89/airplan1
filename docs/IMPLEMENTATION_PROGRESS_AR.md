@@ -4410,3 +4410,18 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `app/components/AirworthinessDirectives.tsx` (importFromOfficialFeed + button); `docs/proof/ad-publication-sample/ad-publication-easa-2026-0014.json`.
 - **القيود:** لا فحص متصفح/Windows/operational؛ يتطلب رابط HTTPS JSON مطابق لعقد المنشور ومُضبطًا مسبقًا؛ `finalClosure` يبقى false.
 - **التالي:** ضبط رابط الموجز (موقع رسمي) في حوار الاستيراد، تجربة الاستيراد بنقرة واحدة على بيانات الهدف، وإكمال قبول NVDA/يدوي لشاشة AD.
+
+## 2026-12-16 — فحص متصفح: استيراد بنقرة واحدة من الموجز الرسمي (0.72.0)
+
+- **الطلب:** اختبار زر «استيراد من الموجز الرسمي» في المتصفح بعد ضبط رابط الموجز.
+- **ما نُفِّذ (خطوات الفحص):**
+  1. تشغيل selfhost على 8080 مع `AEROPLAN_DATA_DIR=data` وبناء 0.72.0 (`selfhost/build.mjs`).
+  2. تسجيل الدخول بحساب المالك `seedy@sites.test` / `TestPass1234`.
+  3. فتح شاشة التوجيهات الإلزامية (`?section=fleet&tab=ad_directives`).
+  4. فتح نافذة «استيراد منشور AD» وإدخال رابط الموجز: `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/proof/ad-publication-sample/ad-feed.json`.
+  5. حفظ الجدولة («حفظ الجدولة») ثم إغلاق النافذة.
+  6. النقر على «استيراد من الموجز الرسمي».
+- **النتيجة:** جُلب الموجز المحفوظ وأُدرج `EASA-AD-2026-0014` دون فتح نافذة استيراد؛ ظهر التوجيه في قائمة التوجيهات الإلزامية.
+- **الأدلة:** لقطة شاشة (شجرة الوصولية) تُظهر زر «استيراد من الموجز الرسمي» وصف «EASA-AD-2026-0014» في القائمة؛ رابط الموجز أعلاه.
+- **الحدود:** فحص متصفح (Chromium عبر agent-browser) فقط. لا NVDA، ولا Windows/Docker، ولا قبول ببيانات شركة. `finalClosure` يبقى false.
+- **التالي:** قبول NVDA/لوحة المفاتيح للشاشة، ثم قبول Windows/Docker وبيانات شركة حقيقية.
