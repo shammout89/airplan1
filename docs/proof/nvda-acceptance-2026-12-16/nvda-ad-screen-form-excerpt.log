@@ -1,0 +1,156 @@
+# NVDA speech-log excerpt — Airworthiness Directives screen + New directive form
+# Date: 2026-12-16 (host local time, Asia/Tokyo). Source: %TEMP%
+vda.log from nvda.exe --debug-logging.
+# NVDA 2026.3.2 (C:Program FilesNVDA), Chrome for Testing 159.0.8154.59 (headed), http://localhost:5173
+# Temp DB: /tmp/nvda-ad-env (owner review@example.test, seed-sample-data --confirm, publication EASA-AD-2026-021 imported via the UI).
+# Limitation: NVDA has no Arabic voice on this host; the keyboard/tab-order run was recorded on the English UI.
+
+## 1) AD list screen — Tab order, landmarks, controls, table (09:49:xx)
+[09:49:15.554] [ '00'
+[09:49:15.856] [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', '￼'
+[09:49:19.088] [ 'Airworthiness directives (AD/SB)'
+[09:49:19.268] [ 'Full backups: Scheduling is not enabled · Off-device destination did not confirm'
+[09:49:24.853] [ 'main landmark',
+[09:49:24.865] [ 'Search directives', 'edit', 'Search by directive number, subject or authority…', 'blank'
+[09:49:25.889] [ 'Filter type', 'combo box', 'All types', 'collapsed',
+[09:49:26.972] [ 'Filter state', 'combo box', 'All statuses', 'collapsed',
+[09:49:28.119] [ 'Filter applicability', 'combo box', 'All applicability', 'collapsed',
+[09:49:29.182] [ 'Focus on one aircraft', 'combo box', 'All aircraft', 'collapsed',
+[09:49:30.300] [ 'Order', 'combo box', 'Closest due', 'collapsed',
+[09:49:31.446] [ 'Import AD publication', 'button'
+[09:49:32.614] [ 'table', 'with 2 rows and 10 columns', 'row 2', 'Directive number', 'column 1', 'Edit directive EASA-AD-2026-021', 'button', 'Edit the directive and its lifecycle'
+[09:49:33.991] [ 'Copy directive EASA-AD-2026-021 as a new revision', 'button', 'Copy as a new revision (replaces this revision)'
+[09:49:35.098] [ 'View the revision chain of directive EASA-AD-2026-021', 'button', 'View the revision chain'
+[09:49:36.157] [ '— Compliance details EASA-AD-2026-021 for aircraft SYN-A320-200', 'SYN-A320-200', 'column 10',
+[09:49:36.162] [ 'Compliance state of EASA-AD-2026-021 for aircraft SYN-A320-200', 'combo box', '—', 'collapsed',
+[09:49:37.425] [ 'Compliance details EASA-AD-2026-021 for aircraft SYN-A320-200', 'button', 'Record compliance details'
+
+## 2) New directive form — entry, field labels, required fields, focus trap (09:54–09:56)
+-- dialog entry + Shift+Tab / Tab wrap --
+[09:54:14.100] [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document',
+[09:54:14.102] [ 'main landmark',
+[09:54:14.104] [ 'New airworthiness directive', 'dialog',
+[09:54:14.106] [ 'form landmark',
+[09:54:14.107] [ 'Initial compliance — date', 'date edit',
+[09:54:14.110] [ 'Month Initial compliance — date', 'spin button', '0',
+[09:54:22.588] [ 'Day Initial compliance — date', 'spin button', '0',
+[09:54:24.031] [ 'Show date picker Initial compliance — date', 'menu button', 'subMenu'
+[09:54:25.373] [ 'Initial compliance basis', 'combo box', '—', 'collapsed',
+[09:54:30.335] [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+[09:54:30.342] [ 'complementary landmark', 'AeroPlan', 'MAINTENANCE PLANNING',
+[09:54:30.346] [ 'دائرة تخطيط صيانة الطائراتVersion 0.72.0',
+[09:54:30.365] [ 'Main menu', 'navigation landmark', 'button', 'Dashboard',
+[09:54:30.367] [ 'button', 'current page', 'Fleet',
+[09:54:30.382] [ 'button', 'Maintenance Plan', 'button', '3',
+[09:54:30.413] [ 'button', 'Execution & Quality',
+[09:54:30.415] [ 'button', 'Resources & Documents',
+[09:54:30.416] [ 'button', 'Reports & Follow-up'
+[09:54:30.779] [ 'New airworthiness directive'
+[09:54:30.987] [ 'Detailed compliance requirements'
+[09:54:31.301] [ 'Initial compliance limit'
+[09:54:33.517] [ "Record the directive data and its source; after saving, each aircraft's compliance state is documented from the fleet matrix."
+[09:54:34.814] [ 'Close', 'button'
+[09:54:36.419] [ 'form landmark',
+[09:54:36.434] [ 'Directive number *', 'edit', 'required', 'EASA AD 2026-0154R1', 'blank'
+[09:54:38.264] [ 'Type *', 'combo box', 'Airworthiness Directive (AD)', 'collapsed',
+[09:54:39.699] [ 'Issue date *', 'date edit', 'required', 'invalid entry',
+[09:54:39.703] [ 'Year Issue date *', 'spin button', '0',
+[09:54:41.039] [ 'Month Issue date *', 'spin button', '0',
+
+-- full field Tab cycle --
+[09:55:37.793] [ 'Initial compliance — date', 'date edit',
+[09:55:37.798] [ 'Year Initial compliance — date', 'spin button', '0',
+[09:55:38.645] [ 'Month Initial compliance — date', 'spin button', '0',
+[09:55:39.577] [ 'Day Initial compliance — date', 'spin button', '0',
+[09:55:40.549] [ 'Show date picker Initial compliance — date', 'menu button', 'subMenu'
+[09:55:41.499] [ 'Initial compliance basis', 'combo box', '—', 'collapsed',
+[09:55:42.517] [ 'Alternative method of compliance (AMOC)', 'edit', 'multi line', 'blank'
+[09:55:43.438] [ 'Component applicability & revision (0.73.0)', '+', 'button', 'collapsed'
+[09:55:44.507] [ 'Save directive', 'button'
+[09:55:45.502] [ 'Cancel', 'button'
+[09:55:46.531] [ 'Close', 'button'
+[09:55:47.649] [ 'form landmark',
+[09:55:47.662] [ 'Directive number *', 'edit', 'required', 'EASA AD 2026-0154R1', 'blank'
+[09:55:48.563] [ 'Type *', 'combo box', 'Airworthiness Directive (AD)', 'collapsed',
+[09:55:49.556] [ 'Issue date *', 'date edit', 'required', 'invalid entry',
+[09:55:49.561] [ 'Year Issue date *', 'spin button', '0',
+[09:55:50.444] [ 'Month Issue date *', 'spin button', '0',
+[09:55:51.450] [ 'Day Issue date *', 'spin button', '0',
+[09:55:52.429] [ 'Show date picker Issue date *', 'menu button', 'subMenu'
+[09:55:53.390] [ 'Deadline', 'date edit',
+[09:55:53.394] [ 'Year Deadline', 'spin button', '0',
+[09:55:54.298] [ 'Month Deadline', 'spin button', '0',
+[09:55:55.276] [ 'Day Deadline', 'spin button', '0',
+[09:55:56.252] [ 'Show date picker Deadline', 'menu button', 'subMenu'
+[09:55:57.257] [ 'Subject *', 'edit', 'required', 'blank'
+[09:55:58.190] [ 'Source authority', 'combo box', 'Choose the source authority…', 'collapsed', 'required', 'invalid entry',
+[09:55:59.228] [ 'Revision', 'edit', 'R1 / R2…', 'blank'
+[09:56:00.165] [ 'Compliance category', 'combo box', '—', 'collapsed',
+[09:56:01.203] [ 'Applicable models', 'grouping', 'Whole fleet', 'check box', 'checked'
+[09:56:02.213] [ 'MSN range — from Optional — first applicable serial number', 'spin button', 'editable', 'e.g. 1001', 'blank'
+[09:56:03.216] [ 'MSN range — to Enter both limits together or leave both empty', 'spin button', 'editable', 'e.g. 2500', 'blank'
+[09:56:04.164] [ 'Recurring directive (Repetitive AD)', 'check box', 'not checked'
+[09:56:05.086] [ 'Replaces directive', 'combo box', '— Not a substitute for a directive —', 'collapsed',
+[09:56:06.052] [ 'Directive source document: No file chosen', 'button'
+[09:56:07.175] [ 'Compliance method *', 'edit', 'required', 'multi line', 'blank'
+[09:56:08.093] [ 'Effective date Effective date of the directive', 'date edit',
+[09:56:08.097] [ 'Year Effective date Effective date of the directive', 'spin button', '0',
+[09:56:08.972] [ 'Month Effective date Effective date of the directive', 'spin button', '0',
+[09:56:09.926] [ 'Day Effective date Effective date of the directive', 'spin button', '0',
+[09:56:10.966] [ 'Show date picker Effective date Effective date of the directive', 'menu button', 'subMenu'
+[09:56:11.959] [ 'Unsafe condition description', 'edit', 'multi line', 'blank'
+[09:56:12.910] [ 'Affected aircraft or components', 'edit', 'blank'
+[09:56:13.922] [ 'Part Number (P/N)', 'edit', 'blank'
+[09:56:14.849] [ 'Serial Number (S/N)', 'edit', 'blank'
+[09:56:15.827] [ 'Service bulletin reference (SB)', 'edit', 'blank'
+[09:56:34.513] [ 'Close', 'button'
+[09:56:36.050] [ 'section', 'Cancel', 'button'
+[09:56:36.877] [ 'Choose the source document file (PDF/JPG/PNG, max 10 MB)'
+[09:56:37.813] [ 'Close', 'button'
+
+-- empty submit validation + Escape close (before fix) --
+[09:56:48.466] [ 'section', 'Save directive', 'button'
+[09:56:49.954] [ 'Directive number *', 'edit', 'required', 'invalid entry', 'This field is required. ', 'EASA AD 2026-0154R1', 'blank'
+[09:56:50.028] [ 'This field is required.', 'alert',
+[09:56:58.832] [ 'Choose the source document file (PDF/JPG/PNG, max 10 MB)'
+[09:56:59.025] [ 'complementary landmark', 'AeroPlan'
+
+-- after fix: Escape returns focus to Add directive --
+[10:01:46.573] [ 'Add directive'
+[10:01:47.288] [ 'Add directive', 'button'
+[10:01:47.695] [ 'New airworthiness directive', 'dialog',
+[10:01:47.697] [ 'form landmark',
+[10:01:47.851] [ 'New airworthiness directive', 'dialog',
+[10:01:47.854] [ 'form landmark',
+[10:01:47.874] [ 'Directive number *', 'edit', 'required', 'EASA AD 2026-0154R1', 'blank'
+
+-- after fix: re-check open/Escape/live region/reset focus/Cancel --
+[10:03:16.228] [ 'main landmark', 'Add directive', 'button'
+[10:03:17.397] [ 'New airworthiness directive', 'dialog',
+[10:03:17.398] [ 'form landmark',
+[10:03:17.400] [ 'New airworthiness directive', 'dialog',
+[10:03:17.401] [ 'form landmark',
+[10:03:17.408] [ 'Directive number *', 'edit', 'required', 'EASA AD 2026-0154R1', 'blank'
+[10:03:19.249] [ 'button', 'Add directive'
+[10:03:19.274] [ 'Add directive', 'button'
+[10:03:30.130] [ 'Search directives', 'edit', 'Search by directive number, subject or authority…', 'blank'
+[10:03:30.305] [ 'Showing 0 of 1 directives '
+[10:03:31.778] [ 'Reset filters', 'button'
+[10:03:32.645] [ 'Showing 1 of 1 directives '
+[10:03:32.674] [ 'Search directives', 'edit', 'Search by directive number, subject or authority…', 'blank'
+[10:03:46.793] [ 'Add directive', 'button'
+[10:03:47.135] [ 'New airworthiness directive', 'dialog',
+[10:03:47.137] [ 'form landmark',
+[10:03:47.139] [ 'New airworthiness directive', 'dialog',
+[10:03:47.140] [ 'form landmark',
+[10:03:47.146] [ 'Directive number *', 'edit', 'required', 'EASA AD 2026-0154R1', 'blank'
+[10:03:48.569] [ 'Cancel', 'button'
+[10:03:48.795] [ 'button', 'Add directive'
+[10:03:48.805] [ 'Add directive', 'button'
+
+## 3) Live region + Reset filters (after fix)
+[09:57:36.643] [ 'main landmark',
+[09:57:36.654] [ 'Search directives', 'edit', 'Search by directive number, subject or authority…', 'blank'
+[09:57:37.744] [ 'Showing 0 of 1 directives '
+[09:57:40.237] [ 'Reset filters', 'button'
+[09:57:41.092] [ 'Showing 1 of 1 directives '

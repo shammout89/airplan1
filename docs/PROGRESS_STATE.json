@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T06:42:33+00:00",
+  "updatedAt": "2026-12-16T07:10:24+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "AD screen and New/Edit directive form redesigned (layout + scoped CSS tokens + 13 new ad.ui.* i18n keys) with all checks green and manual desktop screenshots reviewed. Next: user review of the design, then finish the manual NVDA acceptance checklist. finalClosure remains false.",
+  "nextAction": "NVDA acceptance passed for the new Airworthiness Directives list screen and New directive form after fixing focus return on dialog close and focus after Reset filters; mobile (390/360/landscape) and 200% zoom (720x500) checks passed with no layout defects. Next: finish the manual NVDA checklist for the remaining app screens/dialogs, then user design review. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4654,6 +4654,23 @@
         "productionBuild": "passed (run-framework build and selfhost/build.mjs)",
         "visualCheck": "manual screenshots at 1440 desktop width: empty screen, populated screen after importing EASA-AD-2026-021, new directive form top/mid/bottom with advanced details open; temp DB, server and browser session removed afterwards",
         "limitations": "manual desktop-width visual check only; no NVDA screen-reader run for the new screen; no 200% zoom or mobile check; finalClosure remains false"
+      }
+    },
+    {
+      "id": "ad-nvda-responsive-acceptance-2026-12-16",
+      "status": "partial",
+      "at": "2026-12-16T07:10:24+00:00",
+      "command": "nvda.exe --debug-logging + agent-browser headed Chrome (keyboard Tab/Shift+Tab/Enter/Escape) on selfhost/server.mjs temp DB; responsive viewport checks 390x844, 360x640, 844x390, 720x500; tsc; tests/airworthiness-directives-modal.integration.mjs; tests/airworthiness-directives.integration.mjs; tests/i18n-english.test.mjs; scripts/a11y-audit.mjs; scripts/design-tokens.mjs; scripts/lint-baseline.mjs; scripts/run-framework.mjs build; selfhost/build.mjs",
+      "evidence": "docs/NVDA_ACCEPTANCE_CHECKLIST.md (section 0.3); docs/proof/nvda-acceptance-2026-12-16/nvda-ad-screen-form-excerpt.log; docs/proof/ad-ui-responsive-2026-12-16/; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": {
+        "nvdaAdScreenAndForm": "Pass for the new AD list screen and New directive form: labels/roles/required announced, focus trap held 45+ tabs, empty-submit validation alert announced, Escape and Cancel close and return focus to Add directive, live region announces result counts after search/reset",
+        "fixes": [
+          "AirworthinessDirectives.tsx: openerRef via focusin listener restores focus to the opener after dialog close (autoFocus had replaced the captured opener)",
+          "AirworthinessDirectives.tsx: Reset filters now moves focus to the search input after the button unmounts"
+        ],
+        "responsive": "No horizontal overflow at 390x844, 360x640, 844x390 and 720x500 (200% zoom equivalent of 1440x1000); dialog fits viewport with sticky footer visible and no horizontal overflow",
+        "checks": "tsc 0; modal contract test 147 passed; AD integration test passed; i18n 3945 passed; a11y audit OK; design tokens OK; lint 2593/147 within baseline; run-framework build and selfhost/build.mjs passed",
+        "limitations": "Driven by CDP keyboard events with real NVDA speech log (not human listening); English UI because NVDA lacks an Arabic voice on the host; not covered: editing an existing directive, real file chooser upload, successful save announcement, other dialogs/screens. finalClosure remains false"
       }
     }
   ],

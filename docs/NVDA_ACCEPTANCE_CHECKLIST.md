@@ -1,6 +1,6 @@
 # قائمة قبول NVDA (يدوية) — AeroPlan
 
-**الحالة:** Blocked — محاولة تنفيذ 2026-12-16 لم تكتمل. NVDA غير مثبت على مضيف Windows هذا، ولا يوجد خادم AeroPlan يعمل. هذه القائمة هي إجراء قبول يدوي على Windows host.
+**الحالة:** Incomplete — نُفِّذ قبول NVDA لشاشة التوجيهات الإلزامية الجديدة ونموذج التوجيه (قسم 0.3)، وبقيت بقية الشاشات/الحوارات في الأقسام 2–10 غير منفذة. `finalClosure` يبقى false.
 **لا تُسجَّل كـ "نجح" إلا بعد تنفيذها على الجهاز الهدف وتسجيل النتائج.**
 
 ## 0. سجل محاولة التنفيذ — 2026-12-16
@@ -39,6 +39,31 @@
 - **سبب التوقف:** أثناء التشغيل كان المستخدم يشغّل PowerShell على سطح المكتب (`wsl --install` وتنزيل Ubuntu)، وبدأ NVDA يعلن نافذة PowerShell ومخرجاتها. أُغلقت نافذة Chrome الآلية لمنع سرقة التركيز وتلويث الأدلة. الخادم المؤقت وNVDA ما زالا يعملان.
 - **النتيجة الكلية:** Incomplete — ليست Pass ولا Fail للقائمة كاملة؛ البنود المذكورة أعلاه فقط Pass. `finalClosure` يبقى false.
 - **التالي:** إعادة التشغيل عندما يكون سطح المكتب خاليًا من عمل المستخدم، وإكمال البنود غير المنفذة أعلاه.
+
+## 0.3 سجل قبول شاشة التوجيهات الإلزامية الجديدة ونموذج التوجيه — 2026-12-16
+
+- **النتيجة الكلية للنطاق المنفذ:** Pass لشاشة التوجيهات الإلزامية (القائمة) ونموذج «توجيه إلزامي جديد» في NVDA بعد إصلاح مشكلتين اكتُشفتا أثناء التشغيل. بقية الشاشات/الحوارات في الأقسام 2–10 غير منفذة، لذا حالة القائمة كاملة تبقى Incomplete و`finalClosure` يبقى false.
+- **البيئة:** NVDA 2026.3.2 (`C:\Program Files\NVDA\nvda.exe --debug-logging`)، Chrome for Testing 159.0.8154.59 (headed)، خادم `selfhost/server.mjs` على `http://localhost:5173`، نسخة قاعدة مؤقتة `/tmp/nvda-ad-env` مع `seed-sample-data --confirm` واستيراد المنشور `EASA-AD-2026-021` من واجهة الاستيراد، مستخدم `review@example.test`. أُوقف الخادم وحُذفت البيئة المؤقتة بعد الاختبار.
+- **اللغة:** نُفِّذ الاختبار على الواجهة الإنجليزية لأن صوت NVDA العربي غير مدعوم على هذا المضيف («Arabic (not supported)» في سجل النطق)؛ بنية الشاشة والنموذج نفسها في اللغتين.
+- **الطريقة:** NVDA حقيقي مع متصفح ظاهر، وقيادة لوحة المفاتيح (Tab / Shift+Tab / Enter / Escape / كتابة) عبر CDP مع قراءة إعلانات النطق من `%TEMP%\nvda.log`. ليست جلسة استماع بشرية مباشرة.
+- **النتائج (Pass):**
+  - القائمة: `Search directives` edit + placeholder + blank؛ الفلاتر الخمسة (Filter type / Filter state / Filter applicability / Focus on one aircraft / Order) بأدوار combo box؛ `Import AD publication` button؛ الجدول يُعلَن «table with 2 rows and 10 columns» مع عناوين الأعمدة وأزرار الصف (Edit/Copy/View chain) وحالة الامتثال وزر التفاصيل؛ سطر النتيجة live region يعلن «Showing 0 of 1 directives» ثم «Showing 1 of 1 directives» عند البحث وإعادة الضبط؛ زر `Reset filters` يعلن باسمه.
+  - النموذج: عند الفتح يُعلَن «New airworthiness directive, dialog» و«form landmark» والتركيز على `Directive number * edit required`؛ الحقول تعلن أسماءها وأدوارها (Type، Issue date، Deadline، Subject *، Source authority required، Revision، Compliance category، Applicable models grouping، MSN range from/to، Recurring directive checkbox، Replaces directive، Directive source document button، Compliance method * required multi line، Effective date، Unsafe condition، Affected components، P/N، S/N، SB reference، AMOC، Component applicability details button).
+  - الحصر (focus trap): أكثر من 45 ضغطة Tab بقيت داخل الحوار؛ Shift+Tab من Close ينتقل إلى Cancel، وTab من Cancel يعود إلى Close.
+  - التحقق: حفظ نموذج فارغ ينقل التركيز إلى `Directive number *` ويعلن `invalid entry` و`This field is required.` كـ alert.
+  - الإغلاق: Escape وزر Cancel يغلقان الحوار وتعود الكتابة إلى زر `Add directive` بعد الإصلاح.
+- **المشاكل المكتشفة والإصلاحات:**
+  1. عدم عودة التركيز إلى عنصر الفتح بعد إغلاق الحوار — السبب: `autoFocus` نقل التركيز إلى أول حقل قبل تسجيل `document.activeElement` في تأثير الحصر. الإصلاح في `app/components/AirworthinessDirectives.tsx`: تتبع آخر عنصر تركيز خارج أي حوار عبر `openerRef` (مستمع focusin) واستخدامه عند الإغلاق. تحقق بعد الإصلاح: NVDA يعلن «Add directive, button».
+  2. فقدان التركيز عند الضغط على «إعادة ضبط الفلاتر» — الزر يُزال من DOM بعد التصفير فيذهب التركيز إلى body. الإصلاح: إعادة التركيز إلى حقل البحث بعد إعادة الضبط. تحقق بعد الإصلاح: NVDA يعلن «Search directives, edit … blank».
+- **فحوص الجوال وتكبير 200% (لا مشاكل تخطيط):**
+  - 390×844: `scrollWidth = 390` بلا فيض أفقي، الحوار 342×760 داخل الشاشة والتذييل ظاهر، الحقول بعمود واحد والشرائح تلتف.
+  - 360×640: بلا فيض أفقي، الحوار 312×576 والتذييل ظاهر.
+  - 844×390 (أفقي): بلا فيض أفقي، الحوار 796×351 والتذييل ظاهر.
+  - تكبير 200% (عرض CSS 720×500 أي ما يعادل 1440×1000 عند 200%): بلا فيض أفقي في الشاشة (`720/720`)، الحوار 672×450 داخل الشاشة وبلا فيض أفقي داخله والتذييل ظاهر؛ جدول المصفوفة يتمرر أفقيًا داخل حاويته.
+  - الأدلة: `docs/proof/ad-ui-responsive-2026-12-16/`.
+- **الدليل الصوتي:** `docs/proof/nvda-acceptance-2026-12-16/nvda-ad-screen-form-excerpt.log`.
+- **القيود:** لم يُختبر تحت NVDA: تعديل توجيه قائم، اختيار ملف فعلي من منتقي الملفات، حفظ ناجح كامل مع إعلان النجاح، حوارات الاستيراد/الامتثال/السلسلة، ولا بقية شاشات التطبيق. فحص الجوال/200% بلقطات فقط. `finalClosure` يبقى false.
+- **التالي:** إكمال قبول NVDA لبقية الشاشات والحوارات (الأقسام 5–10)، ثم إغلاق القائمة بعد مراجعة المستخدم.
 
 ## 1. المتطلبات
 
@@ -153,6 +178,8 @@ Dialogs (aria-labels من الكود):
 - زِد zoom المتصفح إلى 200%.
 - تحقق من عدم قص النصوص/الأزرار.
 - تحقق من عدم horizontal scroll غير ضروري.
+
+**منفذ لشاشة التوجيهات الإلزامية ونموذجها (2026-12-16):** عرض CSS 720×500 مع لفّ 390×844 و360×640 و844×390؛ لا فيض أفقي في الصفحة ولا في الحوار، والتذييل ظاهر، والجدول يتمرر داخل حاويته. التفاصيل في القسم 0.3.
 
 ## 11. نموذج تسجيل النتائج
 

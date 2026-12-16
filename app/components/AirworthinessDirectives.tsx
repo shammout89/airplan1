@@ -538,6 +538,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [adDrag,setAdDrag]=useState(false);
 
  const adFileRef=useRef<HTMLInputElement|null>(null);
+ const searchRef=useRef<HTMLInputElement|null>(null);
+ const openerRef=useRef<HTMLElement|null>(null);
 
  const can=permissions.includes('manage_technical'),canAct=useApprovalAccess(permissions),pending=usePendingApproval(),canApprove=permissions.includes('approve');
 
@@ -616,6 +618,18 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  // stays inside, and closing returns focus to the control that opened it.
 
+ // 2026-12-16 — remember the opener before autoFocus moves focus into the dialog.
+
+ useEffect(()=>{
+
+  function onFocusIn(e:FocusEvent){const t=e.target as HTMLElement|null;if(t&&typeof t.closest==='function'&&!t.closest('[role="dialog"]'))openerRef.current=t}
+
+  document.addEventListener('focusin',onFocusIn);
+
+  return ()=>document.removeEventListener('focusin',onFocusIn);
+
+ },[]);
+
  useEffect(()=>{
 
   const dialog=document.querySelector<HTMLElement>('[role="dialog"]');
@@ -624,7 +638,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   const node=dialog;
 
-  const opener=document.activeElement as HTMLElement|null;
+  const opener=openerRef.current;
 
   const items=()=>[...node.querySelectorAll<HTMLElement>('button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),a[href]')].filter(el=>el.getClientRects().length);
 
@@ -654,7 +668,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   document.addEventListener('keydown',onKey);
 
-  return ()=>{document.removeEventListener('keydown',onKey);if(opener?.isConnected)opener.focus()};
+  return ()=>{document.removeEventListener('keydown',onKey);if(opener?.isConnected&&!opener.closest('[role="dialog"]'))opener.focus()};
 
  },[!!modal,!!complianceModal,!!chainModal,importOpen]);
 
@@ -1526,7 +1540,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <div className="toolbar ad-toolbar" aria-label={t(lang,"p942f89b1","تصفية التوجيهات")}>
 
-  <div className="ad-search"><Search size={15} aria-hidden="true"/><input placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
+  <div className="ad-search"><Search size={15} aria-hidden="true"/><input ref={searchRef} placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
  <div className="ad-filters">
 
   <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
@@ -1544,7 +1558,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
 
-  {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline')}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
+  {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void refreshFeedStatus()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
 
  </div>
