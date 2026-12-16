@@ -1,0 +1,14 @@
+{
+  "publication": {
+    "authority": "EASA",
+    "sourceReference": "EASA AD 2026-021",
+    "publishedAt": "2026-12-10",
+    "directiveNumber": "EASA-AD-2026-021",
+    "directiveType": "ad",
+    "issueDate": "2026-12-09",
+    "subject": "A320 wing spar inspection (synthetic corrected publication)",
+    "applicableModels": ["A320"],
+    "revision": "R1",
+    "complianceMethod": "Detailed visual inspection of the wing spar according to the published procedure"
+  }
+}
