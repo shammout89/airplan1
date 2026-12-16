@@ -11,13 +11,15 @@
       "effectiveDate": "2026-11-27",
       "subject": "Inspection of aft fuselage frame 46 for cracking",
       "authority": "EASA",
-      "applicableModels": ["A320"],
+      "applicableModels": [
+        "A320"
+      ],
       "complianceMethod": "Perform a detailed visual inspection of aft fuselage frame 46 in accordance with Service Bulletin A320-53-1234 Rev 02. Repair any crack found per the approved repair scheme before further flight.",
       "sourceReference": "EASA AD 2026-0014",
       "complianceCategory": "inspection",
       "deadline": "2026-12-31",
       "msnFrom": 1000,
-      "msnTo": 5000,
+      "msnTo": 20000,
       "recurring": false,
       "unsafeCondition": "Cracking of aft fuselage frame 46 may reduce structural integrity.",
       "affectedComponents": "Aft fuselage frame 46",
