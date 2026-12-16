@@ -1386,6 +1386,30 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
 
 
+ // One-click import from the configured official feed: fetch, preview, and insert new publications.
+ async function importFromOfficialFeed(){const lang=currentLang();
+  setBusy(true);setImportError('');
+  try{
+   const cfgRes=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})});
+   const cfg=await cfgRes.json() as FeedStatus&{error?:string};
+   if(!cfgRes.ok)throw Error(cfg.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
+   applyFeedStatus(cfg);
+   const url=String(cfg.config?.url||'').trim();
+   if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url})});
+   const j=await r.json() as FeedPreview&{error?:string};
+   if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
+   const publications=(j.items||[]).filter(i=>i.ok&&!i.duplicate).map(i=>i.directive).filter(Boolean);
+   if(!publications.length){setToast(t(lang,"adFeed.noNew","لا توجد منشورات جديدة للإدراج"));setTimeout(()=>setToast(''),2000);return}
+   const ir=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications})});
+   const ij=await ir.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:unknown[]};
+   if(!ir.ok)throw Error(ij.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
+   setFeedPreview(null);setImportOpen(false);
+   await load();await onChanged();
+   setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:ij.imported?.length||0,b:ij.skipped?.length||0,c:ij.failed?.length||0}));setTimeout(()=>setToast(''),3000);
+  }catch(e){setImportError(e instanceof Error?e.message:String(e));setToast(e instanceof Error?e.message:String(e));setTimeout(()=>setToast(''),3000)}finally{setBusy(false)}}
+
+
  // 0.71.0 — حفظ جدولة الخادم: الرابط + الفاصل + التفعيل، مع التحقق من السابق لتجنب الكتابة فوق تغيير أحدث.
 
  async function saveFeedSchedule(){const lang=currentLang();
@@ -1560,6 +1584,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void refreshFeedStatus()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
+   {can&&<button type="button" className="primary" disabled={busy} onClick={()=>void importFromOfficialFeed()}><Upload size={15}/> {t(lang,"adImport.officialFeed","استيراد من الموجز الرسمي")}</button>}
 
  </div>
  </div>
