@@ -4362,3 +4362,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التوقف:** المستخدم كان يشغل PowerShell (`wsl --install` / تنزيل Ubuntu) أثناء التشغيل؛ ظهرت إعلانات PowerShell في سجل NVDA، فأُغلقت نافذة Chrome الآلية. لم تُكمل بنود Tab/الحوارات/النماذج/الجداول/live regions/تكبير 200%. الخادم المؤقت (5173) وNVDA يعملان.
 - **الحالة:** Incomplete؛ `finalClosure` يبقى false. السجل الكامل في `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.2.
 - **التالي:** إعادة التشغيل على سطح مكتب خالٍ وإكمال البنود غير المنفذة.
+## 2026-12-16 — إعادة تصميم شاشة التوجيهات الإلزامية ونموذج New/Edit (UI/UX)
+
+- **الشاشة:** رأس `.ad-hero` بوصف وأزرار؛ نظرة عامة `.ad-overview` فيها ملخص `.ad-summary` بثلاثة أعمدة مع تمييز أحمر للمتجاوز للموعد وكهرماني لقريب الاستحقاق، وبطاقة أفق `.ad-horizon` بعنوان ظاهر؛ شريط بحث `.ad-search` ثم `.ad-filters` مع زر «إعادة التعيين» عند وجود فلاتر نشطة؛ سطر نتيجة `.ad-resultbar` (live region)؛ جدول `.ad-matrix` برأس ثابت وعرض أدنى 960px داخل `.ad-matrix-wrap` للتمرير الأفقي؛ حالة فراغ `.ad-empty`.
+- **النموذج:** رأس `.ad-modal-head` وملاحظة الحقول الإلزامية؛ 4 أقسام `.ad-form-sec` بأيقونات (بيانات التوجيه، الجهة المصدرة والإصدار، التكرار والاستبدال، المصدر وطريقة الامتثال) مع بطاقات `.ad-card` وشبكة عمودين وعناوين فرعية `.ad-subhead`؛ الحقول المتقدمة داخل `<details class="ad-advanced">` مغلق افتراضيًا؛ منطقة رفع ملف بأسلوب الإفلات؛ شرائح الطرازات بأزرار مختارة؛ تذييل ثابت `.ad-form-foot`.
+- **العقد:** لم يتغير أي نص أو مفتاح i18n قائم؛ أضيفت 13 مفتاح `ad.ui.*` في `lib/i18n-phrases.ts`؛ كل الأنماط الجديدة تستخدم `var(--color-*)` فقط (design-tokens: 0 hex literals في TS).
+- **التحقق (2026-12-16):** `tsc --noEmit` = 0؛ `tests/airworthiness-directives-modal.integration.mjs` = 147 فحصًا ناجحًا دون تعديل الملف؛ `tests/airworthiness-directives.integration.mjs` ناجح؛ `tests/i18n-english.test.mjs` 3945 عبارة بلا فشل؛ `scripts/a11y-audit.mjs` OK؛ `scripts/design-tokens.mjs` OK؛ `scripts/lint-baseline.mjs` 2593/147 ضمن الأساس؛ `run-framework build` و`selfhost/build.mjs` ناجحان. فحص بصري بلقطات على قاعدة مؤقتة: الشاشة فارغة، الشاشة بعد استيراد منشور `EASA-AD-2026-021`، والنموذج (أعلى/وسط/أسفل مع الحقول المتقدمة مفتوحة).
+- **التنظيف:** أُوقف الخادم المؤقت وحُذف مجلد البيانات المؤقت وأُغلقت جلسة المتصفح.
+- **القيود:** الفحص البصري يدوي بمقاس سطح مكتب 1440 فقط؛ لم يُنفذ قبول NVDA لهذه الشاشة الجديدة ولم تُختبر على تكبير 200% أو الجوال؛ `finalClosure` يبقى false.
+- **التالي:** مراجعة المستخدم للتصميم، ثم إكمال قبول NVDA اليدوي.

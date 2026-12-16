@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T13:00:00+00:00",
+  "updatedAt": "2026-12-16T06:42:33+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "NVDA 2026.3.2 installed and a partial manual acceptance run passed login/title/nav/fleet-tablist on a temp copy of the test DB at http://localhost:5173. The run stopped when the user started PowerShell (wsl --install). Re-run and finish keyboard, dialogs, forms, tables, live regions and 200% zoom when the desktop is idle. Evidence: docs/proof/nvda-acceptance-2026-12-16/nvda-speech-excerpt.log. finalClosure remains false.",
+  "nextAction": "AD screen and New/Edit directive form redesigned (layout + scoped CSS tokens + 13 new ad.ui.* i18n keys) with all checks green and manual desktop screenshots reviewed. Next: user review of the design, then finish the manual NVDA acceptance checklist. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4369,23 +4369,68 @@
         "raw_url": "https://raw.githubusercontent.com/shammout89/airplan1/main/docs/samples/ad-publication.json",
         "raw_url_http": 404,
         "raw_reason": "repository shammout89/airplan1 is private (github.com page and API return 404 unauthenticated)",
-        "fetch_publication_via_raw": { "http": 400, "error": "فشل منشور AD برمز HTTP 404" },
+        "fetch_publication_via_raw": {
+          "http": 400,
+          "error": "فشل منشور AD برمز HTTP 404"
+        },
         "public_fallback_url": "https://paste.rs/IawgM",
         "test_db": "/tmp/aeroplan-http-test-9ov3by/aeroplan.sqlite",
-        "fleet": ["HTTP-TEST-001 A320 msn HTTP-SYNTHETIC-001", "HTTP-DRAFT no model no msn"],
+        "fleet": [
+          "HTTP-TEST-001 A320 msn HTTP-SYNTHETIC-001",
+          "HTTP-DRAFT no model no msn"
+        ],
         "fetch_publication": {
-          "http": 200, "ok": true, "duplicate": null,
-          "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 },
-          "applicable": ["HTTP-TEST-001"],
-          "notApplicable": ["HTTP-DRAFT: ad.reason.modelMismatch"],
+          "http": 200,
+          "ok": true,
+          "duplicate": null,
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          },
+          "applicable": [
+            "HTTP-TEST-001"
+          ],
+          "notApplicable": [
+            "HTTP-DRAFT: ad.reason.modelMismatch"
+          ],
           "unverified": []
         },
-        "preview": { "http": 200, "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }, "duplicate": null },
-        "pull_preview": { "http": 200, "counts": { "total": 1, "valid": 1, "invalid": 0, "duplicates": 0, "new": 1 }, "errors": [] },
+        "preview": {
+          "http": 200,
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          },
+          "duplicate": null
+        },
+        "pull_preview": {
+          "http": 200,
+          "counts": {
+            "total": 1,
+            "valid": 1,
+            "invalid": 0,
+            "duplicates": 0,
+            "new": 1
+          },
+          "errors": []
+        },
         "validation_probes": {
-          "missingAuthority": { "http": 400, "error": "الجهة المصدرة مطلوبة لمنشور AD" },
-          "badDate": { "http": 400, "error": "تاريخ نشر AD غير صالح (YYYY-MM-DD)" },
-          "shortSubject": { "http": 400, "error": "الموضوع مطلوب (5-500 حرف)" }
+          "missingAuthority": {
+            "http": 400,
+            "error": "الجهة المصدرة مطلوبة لمنشور AD"
+          },
+          "badDate": {
+            "http": 400,
+            "error": "تاريخ نشر AD غير صالح (YYYY-MM-DD)"
+          },
+          "shortSubject": {
+            "http": 400,
+            "error": "الموضوع مطلوب (5-500 حرف)"
+          }
         }
       },
       "limitations": [
@@ -4407,18 +4452,57 @@
         "raw_url_http": 200,
         "test_db": "/tmp/aeroplan-http-test-9ov3by/aeroplan.sqlite",
         "fetch_publication": {
-          "http": 200, "ok": true, "duplicate": null,
-          "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 },
-          "applicable": ["HTTP-TEST-001"],
-          "notApplicable": ["HTTP-DRAFT: ad.reason.modelMismatch"],
+          "http": 200,
+          "ok": true,
+          "duplicate": null,
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          },
+          "applicable": [
+            "HTTP-TEST-001"
+          ],
+          "notApplicable": [
+            "HTTP-DRAFT: ad.reason.modelMismatch"
+          ],
           "unverified": []
         },
-        "preview": { "http": 200, "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }, "duplicate": null },
-        "pull_preview": { "http": 200, "counts": { "total": 1, "valid": 1, "invalid": 0, "duplicates": 0, "new": 1 }, "errors": [] },
+        "preview": {
+          "http": 200,
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          },
+          "duplicate": null
+        },
+        "pull_preview": {
+          "http": 200,
+          "counts": {
+            "total": 1,
+            "valid": 1,
+            "invalid": 0,
+            "duplicates": 0,
+            "new": 1
+          },
+          "errors": []
+        },
         "validation_probes": {
-          "missingAuthority": { "http": 400, "error": "الجهة المصدرة مطلوبة لمنشور AD" },
-          "badDate": { "http": 400, "error": "تاريخ نشر AD غير صالح (YYYY-MM-DD)" },
-          "shortSubject": { "http": 400, "error": "الموضوع مطلوب (5-500 حرف)" }
+          "missingAuthority": {
+            "http": 400,
+            "error": "الجهة المصدرة مطلوبة لمنشور AD"
+          },
+          "badDate": {
+            "http": 400,
+            "error": "تاريخ نشر AD غير صالح (YYYY-MM-DD)"
+          },
+          "shortSubject": {
+            "http": 400,
+            "error": "الموضوع مطلوب (5-500 حرف)"
+          }
         }
       },
       "limitations": [
@@ -4437,27 +4521,67 @@
       "results": {
         "temp_db_copy": "whole test data dir copied to temp dir, deleted after run (tempDeleted=true)",
         "source_db_unchanged": true,
-        "fetch_publication": { "http": 200, "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }, "duplicate": null },
+        "fetch_publication": {
+          "http": 200,
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          },
+          "duplicate": null
+        },
         "import": {
-          "http": 200, "ok": true,
+          "http": 200,
+          "ok": true,
           "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
           "directiveNumber": "EASA-AD-2026-021",
-          "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }
+          "counts": {
+            "total": 2,
+            "applicable": 1,
+            "notApplicable": 1,
+            "unverified": 0
+          }
         },
-        "preview_after_import": { "http": 200, "duplicate": { "id": "b5108140-bc82-4728-9632-8c98e2bba6a1", "revision": "R1", "state": "active" } },
-        "import_again": { "http": 409, "error": "رقم التوجيه مسجل بالفعل (R1)؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق" },
+        "preview_after_import": {
+          "http": 200,
+          "duplicate": {
+            "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
+            "revision": "R1",
+            "state": "active"
+          }
+        },
+        "import_again": {
+          "http": 409,
+          "error": "رقم التوجيه مسجل بالفعل (R1)؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق"
+        },
         "pull_import": {
-          "http": 200, "ok": true,
+          "http": 200,
+          "ok": true,
           "imported": [],
-          "skipped": [{ "directiveNumber": "EASA-AD-2026-021", "reason": "duplicate", "revision": "R1" }],
+          "skipped": [
+            {
+              "directiveNumber": "EASA-AD-2026-021",
+              "reason": "duplicate",
+              "revision": "R1"
+            }
+          ],
           "failed": []
         },
-        "db_rows": [{
-          "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
-          "code": "EASA-AD-2026-021", "state": "active",
-          "authority": "EASA", "revision": "R1",
-          "applicableModels": ["A320"], "msnFrom": null, "msnTo": null
-        }],
+        "db_rows": [
+          {
+            "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
+            "code": "EASA-AD-2026-021",
+            "state": "active",
+            "authority": "EASA",
+            "revision": "R1",
+            "applicableModels": [
+              "A320"
+            ],
+            "msnFrom": null,
+            "msnTo": null
+          }
+        ],
         "db_row_count": 1,
         "temp_deleted": true
       },
@@ -4512,6 +4636,25 @@
         "finalClosure remains false."
       ],
       "nextStep": "When the desktop is idle, continue docs/NVDA_ACCEPTANCE_CHECKLIST.md from section 3 (keyboard contract), then dialogs, forms, tables, live regions and 200% zoom; record each step Pass/Fail with speech evidence."
+    },
+    {
+      "id": "ad-ui-redesign-2026-12-16",
+      "status": "complete",
+      "at": "2026-12-16T06:42:33+00:00",
+      "command": "node scripts/run-framework.mjs build; node selfhost/build.mjs; node tests/airworthiness-directives-modal.integration.mjs; node tests/airworthiness-directives.integration.mjs; node tests/i18n-english.test.mjs; node scripts/a11y-audit.mjs; node scripts/design-tokens.mjs; node scripts/lint-baseline.mjs; tsc --noEmit; visual check via selfhost/server.mjs on temp DB copy + agent-browser screenshots",
+      "evidence": "docs/IMPLEMENTATION_PROGRESS_AR.md; app/components/AirworthinessDirectives.tsx; app/globals.css; lib/i18n-phrases.ts",
+      "results": {
+        "tsc": "0 errors",
+        "adModalContractTest": "147 checks passed (owner-locked test unchanged)",
+        "adIntegrationTest": "passed",
+        "i18nEnglishTest": "3945 strings, 0 failures",
+        "a11yAudit": "OK",
+        "designTokens": "OK (393 tokens, 0 raw hex in app/lib TS)",
+        "lintBaseline": "2593 errors / 147 warnings within baseline 3247/193",
+        "productionBuild": "passed (run-framework build and selfhost/build.mjs)",
+        "visualCheck": "manual screenshots at 1440 desktop width: empty screen, populated screen after importing EASA-AD-2026-021, new directive form top/mid/bottom with advanced details open; temp DB, server and browser session removed afterwards",
+        "limitations": "manual desktop-width visual check only; no NVDA screen-reader run for the new screen; no 200% zoom or mobile check; finalClosure remains false"
+      }
     }
   ],
   "lastRecovery": {

@@ -1,3 +1,4 @@
+
 'use client';
 
 import {useLanguage} from './LanguageProvider';
@@ -6,7 +7,7 @@ import { t, currentLang , type Lang} from '../../lib/i18n';
 
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 
-import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,type LucideIcon} from 'lucide-react';
+import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,type LucideIcon} from 'lucide-react';
 
 import {apiFetch} from '../client-fetch';
 
@@ -742,6 +743,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  },[matrix,query,typeFilter,stateFilter,scopeFilter,sortBy]);
 
  const shownAircraft=aircraftFilter==='all'?aircraftList:aircraftList.filter(p=>p.id===aircraftFilter);
+ const hasActiveFilters=query.trim()!==''||typeFilter!=='all'||stateFilter!=='all'||scopeFilter!=='all'||aircraftFilter!=='all'||sortBy!=='deadline';
 
 
 
@@ -1494,9 +1496,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
 
 
- return <div className="panel"><div className="sectionhead"><div><h2>{t(lang,"pa15c3f19","التوجيهات الإلزامية (AD/SB)")}</h2><p>{t(lang,"p36603af8","تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.")}</p></div>
+ return <div className="panel ad-screen"><div className="sectionhead ad-hero"><div className="ad-hero-text"><h2>{t(lang,"pa15c3f19","التوجيهات الإلزامية (AD/SB)")}</h2><p>{t(lang,"p36603af8","تتبّع امتثال كل طائرة للتوجيهات الإلزامية ولوائح الخدمة الإلزامية، مع التكرار والاستحقاق القادم ودورة حياة الإصدارات.")}</p></div>
 
- <div style={{display:'flex',gap:8,flexWrap:'wrap'}}>
+ <div className="ad-hero-actions">
 
   {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?t(lang,"p1336d641","إخفاء الأرشيف"):t(lang,"pefe785ad","الأرشيف (")+archived.length+')'}</button>}
 
@@ -1508,21 +1510,24 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  {!view?<p role="status">{t(lang,"pd6eff703","جارٍ التحميل…")}</p>:<>
 
+ <div className="ad-overview">
  <div className="stats ad-summary" aria-label={t(lang,"p4782ab85","ملخص امتثال التوجيهات")}>
 
   {[[t(lang,"p7517c667","إجمالي الخلايا"),summary.total,'blue'],[t(lang,"pd62df742","ممتثل"),summary.compliant,'green'],[t(lang,"p6fcdf0ed","قيد التنفيذ"),summary.inProgress,'blue'],[t(lang,"pb8556a0b","متجاوز الموعد"),summary.overdue,'red'],[t(lang,"pd101e4a1","قريب الاستحقاق"),summary.dueSoon,'amber'],[t(lang,"p1001325d","غير منطبق"),summary.notApplicable,'gray'],[t(lang,"p49e5a47f","بانتظار التصنيف"),summary.pending,'gray'],[t(lang,"pb55f394f","خارج النطاق"),outOfScope,'gray'],[t(lang,"pc6749bfb","MSN غير مسجل"),unverifiedScope,'amber']].map(([l,v,c])=><div className="stat" key={l as string}><div>{l as string}<span className={'statdot '+(c as string)}/></div><strong>{String(v).padStart(2,'0')}</strong></div>)}
 
  </div>
 
- <div className="stats ad-horizon" aria-label={t(lang,"p205134a2","أفق الاستحقاق القادم")}>
+ <div className="stats ad-horizon" aria-label={t(lang,"p205134a2","أفق الاستحقاق القادم")}><p className="ad-horizon-title">{t(lang,"p205134a2","أفق الاستحقاق القادم")}</p>
 
   {[[t(lang,"p01f6ab58","خلال 30 يوماً"),horizon.d30],[t(lang,"pe5524ee8","خلال 60 يوماً"),horizon.d60],[t(lang,"p7717553e","خلال 90 يوماً"),horizon.d90]].map(([l,v])=><div className="stat" key={l as string}><div>{l as string}</div><strong>{String(v).padStart(2,'0')}</strong></div>)}
 
  </div>
+ </div>
 
- <div className="toolbar" aria-label={t(lang,"p942f89b1","تصفية التوجيهات")}>
+ <div className="toolbar ad-toolbar" aria-label={t(lang,"p942f89b1","تصفية التوجيهات")}>
 
-  <input placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/>
+  <div className="ad-search"><Search size={15} aria-hidden="true"/><input placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
+ <div className="ad-filters">
 
   <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
 
@@ -1539,19 +1544,21 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
 
+  {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline')}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void refreshFeedStatus()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
 
  </div>
+ </div>
 
- {showArchived&&!!archived.length&&<div className="tablewrap" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
+ <div className="ad-resultbar"><span role="status" aria-live="polite">{t(lang,"ad.ui.resultsCount","عرض {a} من {b} توجيه",{a:filteredMatrix.length,b:matrix.length})}</span></div>{showArchived&&!!archived.length&&<div className="tablewrap ad-archive" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
 
   {archived.map(d=><tr key={d.id}><td><strong className="mono">{d.data.directiveNumber}</strong></td><td>{d.data.subject}</td><td><span className="badge">{stateLabels(lang)[d.state]||d.state}</span></td><td className="mono">{d.updated?d.updated.slice(0,10):'—'}</td><td>{can&&<button type="button" className="iconbutton" onClick={()=>void restoreDirective(d)} aria-label={t(lang,"p8d6d81b2","إعادة تفعيل التوجيه {a}",{a:String(d.data.directiveNumber)})} title={t(lang,"p5d41ca25","إعادة التوجيه إلى ساري")} style={{padding:2}}><ArchiveRestore size={14}/></button>}</td></tr>)}
 
  </tbody></table></div>}
 
- {!filteredMatrix.length?<div className="empty"><FileText size={36}/><h3>{matrix.length?t(lang,"p8cd6f0e5","لا نتائج مطابقة للتصفية"):t(lang,"pf48b4c45","لا توجد توجيهات بعد")}</h3><p>{matrix.length?t(lang,"pbc4c6f6e","عدّل البحث أو الفلاتر لعرض التوجيهات."):t(lang,"p9b0a4594","أضف أول توجيه إلزامي لبدء تتبّع الامتثال.")}</p></div>:
+ {!filteredMatrix.length?<div className="empty ad-empty"><FileText size={36}/><h3>{matrix.length?t(lang,"p8cd6f0e5","لا نتائج مطابقة للتصفية"):t(lang,"pf48b4c45","لا توجد توجيهات بعد")}</h3><p>{matrix.length?t(lang,"pbc4c6f6e","عدّل البحث أو الفلاتر لعرض التوجيهات."):t(lang,"p9b0a4594","أضف أول توجيه إلزامي لبدء تتبّع الامتثال.")}</p></div>:
 
- <div className="tablewrap"><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p03362615","النوع")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"p59de6a8f","الفئة")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pd74fa27f","الموعد")}</th><th>{t(lang,"pf2e9e646","الاستحقاق القادم")}</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
+ <div className="tablewrap ad-matrix-wrap"><table className="ad-matrix"><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p03362615","النوع")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"p59de6a8f","الفئة")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pd74fa27f","الموعد")}</th><th>{t(lang,"pf2e9e646","الاستحقاق القادم")}</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
 
  <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive,t(lang,"pcbb2dbfd","كل الأسطول"));return <tr key={row.directive.id}>
 
@@ -1559,9 +1566,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <td><span className="badge soon">{typeLabel(lang,types,d.directiveType)}</span></td>
 
-  <td style={{maxWidth:200,overflow:'hidden',textOverflow:'ellipsis'}}>{d.subject}</td>
+  <td className="ad-subject-cell">{d.subject}</td>
 
-  <td style={{maxWidth:110,overflow:'hidden',textOverflow:'ellipsis',fontSize:11}}>{d.authority||'—'}</td>
+  <td className="ad-authority-cell">{d.authority||'—'}</td>
 
   <td style={{fontSize:11}}>{categories.find(c=>c.id===d.complianceCategory)?.label||'—'}</td>
 
@@ -1595,15 +1602,17 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  </>}
 
- {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?t(lang,"p8aa823c8","تعديل التوجيه الإلزامي"):t(lang,"p134c6c55","توجيه إلزامي جديد")}>{/* قفل المالك 0.57.0: نموذج «توجيه إلزامي» مقفل منذ 0.55.0 (رفع مستند المصدر بنمط 0.54.0) ثم 0.56.0 (فاصلا الساعات والدورات وقراءات الامتثال بإذن المالك «الأصالة الكاملة»)؛ أضيف 0.57.0 بإذن المالك: «الجهة المصدرة» قائمة إلزامية مُدارة من تهيئة النظام (نمط البرامج العالمية) وقائمة الطرازات اختيار متعدد من الأسطول مع «كل الأسطول» صريحاً؛ وأضيف 0.59.0 بإذن المالك: «يحل محل التوجيه» حقل هجين (ربط by ID من سلسلة الإصدارات + رقم خارجي)، وزر «نسخ كإصدار جديد»، وزر «عرض السلسلة» على الصف؛ وأضيف 0.60.0 بإذن المالك («طوّر الشاشة والنموذج ليواكب البرامج العالمية ويتفوق عليها»): مجال MSN للانطباق، ومراجعة الانطباق قبل الحفظ، وتحذير التكرار المبكر، وأفق الاستحقاق 30/60/90، وعرض «خارج النطاق» للمصفوفة؛ وأضيف 0.69.x بإذن المالك («ما هو الأفضل والمعتمد في البرامج العالمية المعتمدة»): «الطرازات المنطبقة» تُقرأ أيضًا من الكتالوج المُدار (المصنّع ← العائلة ← الطراز الدقيق) وتُخزَّن مع مرجع هوية الطراز `applicableModelRefs` فتُطابق بطاقة الطائرة بالمرجع وتبقى مطابقة الأسماء للسجلات القديمة؛ أي تعديل هيكلي آخر يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead"><div><h2>{modal.id?t(lang,"pcce125bd","تعديل التوجيه"):t(lang,"p134c6c55","توجيه إلزامي جديد")}</h2><p>{modal.id?t(lang,"p9117f91a","حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ."):t(lang,"pffb8de80","سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
+ {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={modal.id?t(lang,"p8aa823c8","تعديل التوجيه الإلزامي"):t(lang,"p134c6c55","توجيه إلزامي جديد")}>{/* قفل المالك 0.57.0: نموذج «توجيه إلزامي» مقفل منذ 0.55.0 (رفع مستند المصدر بنمط 0.54.0) ثم 0.56.0 (فاصلا الساعات والدورات وقراءات الامتثال بإذن المالك «الأصالة الكاملة»)؛ أضيف 0.57.0 بإذن المالك: «الجهة المصدرة» قائمة إلزامية مُدارة من تهيئة النظام (نمط البرامج العالمية) وقائمة الطرازات اختيار متعدد من الأسطول مع «كل الأسطول» صريحاً؛ وأضيف 0.59.0 بإذن المالك: «يحل محل التوجيه» حقل هجين (ربط by ID من سلسلة الإصدارات + رقم خارجي)، وزر «نسخ كإصدار جديد»، وزر «عرض السلسلة» على الصف؛ وأضيف 0.60.0 بإذن المالك («طوّر الشاشة والنموذج ليواكب البرامج العالمية ويتفوق عليها»): مجال MSN للانطباق، ومراجعة الانطباق قبل الحفظ، وتحذير التكرار المبكر، وأفق الاستحقاق 30/60/90، وعرض «خارج النطاق» للمصفوفة؛ وأضيف 0.69.x بإذن المالك («ما هو الأفضل والمعتمد في البرامج العالمية المعتمدة»): «الطرازات المنطبقة» تُقرأ أيضًا من الكتالوج المُدار (المصنّع ← العائلة ← الطراز الدقيق) وتُخزَّن مع مرجع هوية الطراز `applicableModelRefs` فتُطابق بطاقة الطائرة بالمرجع وتبقى مطابقة الأسماء للسجلات القديمة؛ أي تعديل هيكلي آخر يستلزم موافقة صريحة؛ العقد مثبت في tests/airworthiness-directives-modal.integration.mjs */}<div className="sectionhead ad-modal-head"><div><h2>{modal.id?t(lang,"pcce125bd","تعديل التوجيه"):t(lang,"p134c6c55","توجيه إلزامي جديد")}</h2><p>{modal.id?t(lang,"p9117f91a","حدّث بيانات التوجيه ودورة حياته؛ حالات امتثال الطائرات لا تتأثر بالحفظ."):t(lang,"pffb8de80","سجّل بيانات التوجيه ومصدره؛ بعد الحفظ تُوثَّق حالة امتثال كل طائرة من مصفوفة الأسطول.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}><X/></button></div>
 
  {modalError&&<p className="error" role="alert">{modalError}</p>}
 
  <form onSubmit={save} autoComplete="off"><fieldset className="formfieldset" disabled={busy}>
 
  <div className="formgrid ad-form">
+ <p className="ad-form-note ad-wide">{t(lang,"ad.ui.formNote","الحقول المعلّمة بـ * إلزامية. تُحفظ بيانات التوجيه أولاً، ثم تُسجَّل حالة امتثال كل طائرة من المصفوفة.")}</p>
 
-  <p className="ad-form-sec">{t(lang,"p102226e0","بيانات التوجيه")}</p>
+  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileText size={13}/></span>{t(lang,"p102226e0","بيانات التوجيه")}</p>
+  <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label>{t(lang,"pa6a5e842","رقم التوجيه *")}<input className="mono" required autoFocus value={modal.directiveNumber} onChange={e=>setModal({...modal,directiveNumber:e.target.value})} maxLength={100} placeholder="EASA AD 2026-0154R1"/></label>
 
@@ -1616,8 +1625,10 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label className="ad-wide">{t(lang,"p811ba096","الموضوع *")}<input required value={modal.subject} onChange={e=>setModal({...modal,subject:e.target.value})} maxLength={500}/></label>
 
   {duplicateNumber&&<p className="notice ad-duplicate-warning" role="status" style={{gridColumn:'1 / -1'}}>{t(lang,"p5cc46f27","رقم التوجيه مسجل بالفعل ({a}) — استخدم «نسخ كإصدار جديد» أو اربط «يحل محل التوجيه» قبل الحفظ.",{a:duplicateNumber.data?.revision||t(lang,"p9f0f4b83","بلا إصدار")})}</p>}
+  </div></div>
 
-  <p className="ad-form-sec">{t(lang,"pb6072e31","الامتثال والتكرار")}</p>
+  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><Building2 size={13}/></span>{t(lang,"ad.ui.agencySection","الجهة المصدرة والإصدار")}</p>
+  <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label>{t(lang,"pc533af13","الجهة المصدرة *")}<select required value={modal.authority} onChange={e=>setModal({...modal,authority:e.target.value})} aria-label={t(lang,"p3b2d159e","الجهة المصدرة")}><option value="">{t(lang,"pea73ffc2","اختر الجهة المصدرة…")}</option>{authorities.map(a=><option key={a.id||a.name} value={a.name}>{a.name}</option>)}{modal.authority&&!authorities.some(a=>a.name===modal.authority)&&<option value={modal.authority}>{modal.authority}  {t(lang,"pc34317fe","— قيمة محفوظة خارج القائمة")}</option>}</select><small style={{display:'block',color:COLORS.muted}}>{t(lang,"p67ceec6e","تُدار من الإعدادات ← الجهات المصدرة للتوجيهات")}</small></label>
 
@@ -1636,6 +1647,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    {effectivityPreview&&<><strong>{t(lang,"p9495b32f","مراجعة الانطباق: {a} من {b} طائرة داخل النطاق.",{a:effectivityPreview.inScope,b:effectivityPreview.total})}</strong>{effectivityPreview.outside.length>0&&<small style={{display:'block',color:COLORS.muted}}>{t(lang,"p17f265a2","خارج النطاق: {a}",{a:effectivityPreview.outside.map(r=>r.name+' ('+(r.verdict.reason?t(lang,r.verdict.reason,AD_REASON_FALLBACK[r.verdict.reason]||r.verdict.reason,r.verdict.reasonVars):'')+')').join(' · ')})}</small>}{effectivityPreview.unverified>0&&<small style={{display:'block',color:COLORS.warning}}>{effectivityPreview.unverified} {t(lang,"p24174344","طائرة بلا MSN مسجل — يبقى الانطباق بحاجة إلى تحقق يدوي.")}</small>}{effectivityPreview.total>0&&effectivityPreview.inScope===0&&<small style={{display:'block',color:COLORS.danger}}>{t(lang,"p0410e775","لا طائرة في الأسطول الحالي داخل هذا النطاق؛ راجع الطرازات ومجال MSN قبل الحفظ.")}</small>}</>}
 
   </div>
+  </div></div>
+  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><Clock size={13}/></span>{t(lang,"ad.ui.recurrenceSection","التكرار والاستبدال")}</p>
+  <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label className="check"><input type="checkbox" checked={modal.recurring} onChange={e=>setModal({...modal,recurring:e.target.checked})}/> {t(lang,"p2c6aec1c","توجيه تكراري (Repetitive AD)")}</label>
 
@@ -1650,10 +1664,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label className={modal.id?'':'ad-wide'}>{t(lang,"p50152bc8","يحل محل التوجيه")}<select value={modal.supersedesId||(modal.supersedesExternal?'__ext__':(modal.supersedesNumber?'__ext__':''))} onChange={e=>{const v=e.target.value;if(v==='')setModal({...modal,supersedesId:'',supersedesNumber:'',supersedesExternal:false});else if(v==='__ext__')setModal({...modal,supersedesId:'',supersedesExternal:true});else{const prior=candidatePriors.find(c=>c.id===v);setModal({...modal,supersedesId:v,supersedesNumber:prior?.data?.directiveNumber||modal.supersedesNumber,supersedesExternal:false})}}} aria-label={t(lang,"p50152bc8","يحل محل التوجيه")}><option value="">{t(lang,"pc8b7053c","— لا يحل محل توجيه —")}</option>{candidatePriors.map(c=><option key={c.id} value={c.id}>{c.data?.directiveNumber}{c.data?.revision?' · '+c.data.revision:''}{c.data?.authority?' — '+c.data.authority:''}</option>)}<option value="__ext__">{t(lang,"p0968d2a3","أدخل رقم خارجي…")}</option></select>{(!modal.supersedesId&&(modal.supersedesExternal||modal.supersedesNumber))&&<input className="mono" value={modal.supersedesNumber} onChange={e=>setModal({...modal,supersedesNumber:e.target.value,supersedesExternal:true})} maxLength={100} placeholder={t(lang,"pc3c99d58","رقم التوجيه السابق (خارجي)")} style={{marginTop:4}}/>}<small style={{display:'block',color:COLORS.muted}}>{t(lang,"pcf20c19d","يُربط تلقائياً بالنسخة السابقة ويُحدّث حالتها إلى «مُستبدل» عند الحفظ (نمط البرامج العالمية). للربط خارجي (AD من جهة أخرى) استخدم «أدخل رقم خارجي».")}</small></label>
 
   {modal.id&&<label>{t(lang,"p511c6ceb","حالة التوجيه")}<select value={modal.state} onChange={e=>setModal({...modal,state:e.target.value})}>{directiveStates.map(ds=><option key={ds.id} value={ds.id}>{t(lang,ds.label)}</option>)}</select><small style={{display:'block',color:COLORS.muted}}>{t(lang,"p8032b1f8","المؤرشف يخرج من مصفوفة الامتثال ويظهر في الأرشيف")}</small></label>}
+  </div></div>
 
-  <p className="ad-form-sec">{t(lang,"ad.sourceAndCompliance","المصدر وطريقة الامتثال")}</p>
+  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileCheck2 size={13}/></span>{t(lang,"ad.sourceAndCompliance","المصدر وطريقة الامتثال")}</p>
+  <div className="ad-card ad-wide"><div className="ad-card-grid"><p className="ad-subhead">{t(lang,"ad.ui.sourceSub","المستند المصدر")}</p>
 
   <div className="ad-wide"><label className={adDrag?'cert-file-upload dragover':'cert-file-upload'} onDragOver={e=>{e.preventDefault();setAdDrag(true)}} onDragLeave={()=>setAdDrag(false)} onDrop={e=>{e.preventDefault();setAdDrag(false);const f=e.dataTransfer.files?.[0];if(f)acceptAdFile(f)}}><input ref={adFileRef} type="file" accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png" onChange={e=>{const f=e.target.files?.[0];if(f)acceptAdFile(f)}} disabled={busy} aria-label={t(lang,"p45556931","مستند مصدر التوجيه")}/><span className="cert-file-upload-label"><Upload size={16}/> {adFile?t(lang,"pac108b63","الملف المختار: ")+adFile.name:(modal.id?t(lang,"pf373c51e","اختر ملفًا جديدًا لاستبدال المستند الحالي (اختياري عند التعديل)"):t(lang,"pebafe3fc","اختر ملف المستند المصدر (PDF/JPG/PNG، حد أقصى 10 ميجابايت)"))}<span className="required-mark" aria-hidden="true"> *</span></span><small className="hint" style={{marginTop:6}}>{t(lang,"pe0f0619c","أو اسحب الملف وأفلته هنا")}</small></label>{modal.id&&modal.file&&!adFile&&<div className="doc-ref-linked-info"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(modal.fileVersionId||'')} target="_blank" rel="noreferrer">{modal.file.name}</a><span>{Math.round(Number(modal.file.size||0)/1024)} {t(lang,"p2b0b09b4","كيلوبايت")}</span></div>}</div>
+  <p className="ad-subhead">{t(lang,"ad.ui.methodSub","طريقة الامتثال ووصف الحالة")}</p>
 
   <label className="ad-wide">{t(lang,"p660feedc","طريقة الامتثال *")}<textarea required value={modal.complianceMethod} onChange={e=>setModal({...modal,complianceMethod:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
 
@@ -1670,6 +1687,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"ad.serviceBulletinRef","مرجع النشرة الفنية (SB)")}<input className="mono" value={modal.serviceBulletinRef} onChange={e=>setModal({...modal,serviceBulletinRef:e.target.value})} maxLength={200}/></label>
 
   <label className="ad-wide">{t(lang,"ad.complianceRequirements","متطلبات التنفيذ التفصيلية")}<textarea value={modal.complianceRequirements} onChange={e=>setModal({...modal,complianceRequirements:e.target.value})} maxLength={8000} style={{minHeight:80}}/></label>
+  <p className="ad-subhead">{t(lang,"ad.ui.firstLimitSub","الحد الأول للامتثال")}</p>
 
   <label>{t(lang,"ad.initialComplianceDays","الحد الأول — أيام")}<input type="number" min={0} max={36500} value={modal.initialComplianceDays} onChange={e=>setModal({...modal,initialComplianceDays:e.target.value})}/></label>
 
@@ -1680,10 +1698,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"ad.initialComplianceDate","الحد الأول — تاريخ")}<input type="date" min="1900-01-01" max="9999-12-31" value={modal.initialComplianceDate} onChange={e=>setModal({...modal,initialComplianceDate:e.target.value})} onInput={clampDateYear}/></label>
 
   <label>{t(lang,"ad.initialComplianceBasis","أساس الحد الأول")}<select value={modal.initialComplianceBasis} onChange={e=>setModal({...modal,initialComplianceBasis:e.target.value})}><option value="">—</option><option value="effective_date">{t(lang,"ad.fromEffectiveDate","من تاريخ السريان")}</option><option value="fixed_date">{t(lang,"ad.fromFixedDate","من تاريخ محدد")}</option><option value="counter">{t(lang,"ad.fromCounter","من عداد محدد")}</option></select></label>
+  <p className="ad-subhead">{t(lang,"ad.ui.alternateSub","طريقة الامتثال البديلة")}</p>
 
   <label className="ad-wide">{t(lang,"ad.amoc","طريقة الامتثال البديلة (AMOC)")}<textarea value={modal.amoc} onChange={e=>setModal({...modal,amoc:e.target.value})} maxLength={4000} style={{minHeight:60}}/></label>
+  </div></div>
 
-  <p className="ad-form-sec">{t(lang,"ad.phase1Section","انطباق المكونات والنسخ (0.73.0)")}</p>
+  <details className="ad-card ad-advanced ad-wide"><summary className="ad-advanced-summary"><span className="ad-sec-ico" aria-hidden="true"><ShieldCheck size={13}/></span>{t(lang,"ad.phase1Section","انطباق المكونات والنسخ (0.73.0)")}</summary><div className="ad-card-grid">
+  <p className="ad-subhead">{t(lang,"ad.ui.advancedClass","التصنيف والإلزام وطريقة التقييم")}</p>
 
   <label>{t(lang,"ad.adCategory","تصنيف التوجيه")}<select value={modal.adCategory} onChange={e=>setModal({...modal,adCategory:e.target.value})}><option value="">—</option><option value="emergency">{t(lang,"ad.categoryEmergency","طارئ")}</option><option value="non_emergency">{t(lang,"ad.categoryNonEmergency","غير طارئ")}</option></select></label>
 
@@ -1698,6 +1719,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"ad.dueEvaluationMethodSource","مصدر طريقة التقييم")}<input value={modal.dueEvaluationMethodSource} onChange={e=>setModal({...modal,dueEvaluationMethodSource:e.target.value})} maxLength={100}/></label>
 
   <label className="check"><input type="checkbox" checked={modal.dueEvaluationMethodConfirmed} onChange={e=>setModal({...modal,dueEvaluationMethodConfirmed:e.target.checked})}/> {t(lang,"ad.dueEvaluationMethodConfirmed","طريقة التقييم مؤكدة")}</label>
+  <p className="ad-subhead">{t(lang,"ad.ui.advancedComponent","تفاصيل الانطباق والمكونات والعلاقات")}</p>
 
   <label className="ad-wide">{t(lang,"ad.applicabilityDetails","تفاصيل الانطباق")}<textarea value={modal.applicabilityDetails} onChange={e=>setModal({...modal,applicabilityDetails:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
 
@@ -1718,6 +1740,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label className="ad-wide">{t(lang,"ad.applicablePartNumbers","أرقام Part (مفصولة بفواصل)")}<input className="mono" value={modal.applicablePartNumbers} onChange={e=>setModal({...modal,applicablePartNumbers:e.target.value})} maxLength={1000}/></label>
 
   <label className="ad-wide">{t(lang,"ad.applicableSerialNumbers","الأرقام التسلسلية (مفصولة بفواصل)")}<input className="mono" value={modal.applicableSerialNumbers} onChange={e=>setModal({...modal,applicableSerialNumbers:e.target.value})} maxLength={2000}/></label>
+  <p className="ad-subhead">{t(lang,"ad.ui.advancedGrace","فترة السماح")}</p>
 
   <label>{t(lang,"ad.graceDays","فترة السماح — أيام")}<input type="number" min={0} max={36500} value={modal.graceDays} onChange={e=>setModal({...modal,graceDays:e.target.value})}/></label>
 
@@ -1727,9 +1750,10 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <label className="ad-wide">{t(lang,"ad.graceSource","مصدر فترة السماح")}<input value={modal.graceSource} onChange={e=>setModal({...modal,graceSource:e.target.value})} maxLength={500} placeholder={t(lang,"ad.graceSourceHint","المرجع التنظيمي الذي يسمح بفترة السماح")}/></label>
 
+  </div></details>
  </div>
 
- </fieldset><div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):modal.id?t(lang,"p33081e44","حفظ التغييرات"):t(lang,"p58b0cf31","حفظ التوجيه")}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div></form></section></div>}
+ </fieldset><div className="modalfoot ad-form-foot"><p className="ad-foot-note">{t(lang,"ad.ui.requiredNote","الحقول المعلّمة بـ * إلزامية")}</p><div className="ad-foot-actions"><button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):modal.id?t(lang,"p33081e44","حفظ التغييرات"):t(lang,"p58b0cf31","حفظ التوجيه")}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div></div></form></section></div>}
 
  {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"p013d7e35","امتثال {a} للطائرة {b}",{a:String(complianceModal.directiveNumber),b:String(complianceModal.aircraftName)})}><div className="sectionhead"><div><h2>{t(lang,"pb1db6076","امتثال التوجيه {a}",{a:complianceModal.directiveNumber})}</h2><p className="hint">{t(lang,"p4f0b2998","الطائرة:")} <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">{t(lang,"p51084062","الانطباق: {a}",{a:modalScope.reason?t(lang,modalScope.reason,AD_REASON_FALLBACK[modalScope.reason]||modalScope.reason,modalScope.reasonVars):''})}</p>}{complianceModal.state&&wfStateLabels(lang)[complianceModal.state]&&<p className="hint">{t(lang,"ad.wfState","حالة المسار")}: <strong>{wfStateLabels(lang)[complianceModal.state]}</strong></p>}</div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
 
