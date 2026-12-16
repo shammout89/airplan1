@@ -4381,3 +4381,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `docs/proof/nvda-acceptance-2026-12-16/nvda-ad-screen-form-excerpt.log`؛ `docs/proof/ad-ui-responsive-2026-12-16/`؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.3.
 - **القيود:** التنفيذ بقيادة آلية للوحة المفاتيح مع NVDA حقيقي وقراءة سجل النطق (ليس استماعًا بشريًا)، والواجهة إنجليزية؛ لم يُختبر تحت NVDA تعديل توجيه قائم ولا اختيار ملف فعلي ولا حفظ ناجح ولا بقية الشاشات/الحوارات. `finalClosure` يبقى false.
 - **التالي:** إكمال قبول NVDA لبقية شاشات التطبيق وحواراته، ثم إغلاق القائمة بعد مراجعة المستخدم.
+## 2026-12-16 — قبول NVDA لتعديل توجيه قائم واختيار ملف المصدر وحفظ توجيه جديد (وإصلاح إعلان النجاح)
+
+- **البيئة:** NVDA 2026.3.2 مع Chrome for Testing 159 (headed) على `http://localhost:5173` وقاعدة مؤقتة؛ الواجهة الإنجليزية (لا صوت عربي لـ NVDA على المضيف). أُوقف NVDA والخادم وحُذفت البيئة المؤقتة.
+- **تعديل توجيه قائم (Pass):** زر `Edit directive EASA-AD-2026-021` يفتح حوار «Edit the airworthiness directive» مع form landmark والتركيز على `Directive number *`؛ تعديل الموضوع والحفظ أغلق الحوار وحدّث الصف وأعاد التركيز إلى زر التعديل.
+- **اختيار ملف المصدر (Pass):** بعد اختيار `source-doc.pdf` يعلن NVDA «Directive source document: source-doc.pdf, button» وتظهر «Selected file: source-doc.pdf».
+- **حفظ توجيه جديد (Pass بعد الإصلاح):** EASA-AD-2026-099 ثم EASA-AD-2026-100 مع ملف PDF مرفق: الحوار يُغلق، الصف الجديد يظهر مع رابط المستند `/api/documents?version=…`، التركيز يعود إلى `Add directive`، والعدّاد المُعلَن يصبح «Showing 3 of 3 directives».
+- **المشكلة والإصلاح في `AirworthinessDirectives.tsx`:** رسالة نجاح الحفظ (`toast`) لم تكن معلنة في NVDA لأن عنصر `role=status` كان يُضاف إلى DOM مع نصّه معًا. أُبقيَ عنصر status حيّ دائم في DOM (`aria-live="polite" aria-atomic="true"`) مع صنف `.sr-live` الجديد في `globals.css` عند فراغه. بعد الإصلاح أعلن NVDA «The directive was updated» عند التعديل و«The directive was saved» عند الإنشاء (قبل الإصلاح لم يُعلن أي منهما).
+- **الفحوص بعد الإصلاح:** tsc=0؛ اختبار عقد الحوار 147 فحصًا؛ اختبار AD التكاملي ناجح؛ a11y-audit OK؛ design-tokens OK؛ lint 2593/147 ضمن الأساس؛ `run-framework build` و`selfhost/build.mjs` ناجحان.
+- **الأدلة:** `docs/proof/nvda-acceptance-2026-12-16/nvda-ad-edit-upload-save-excerpt.log`؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.4.
+- **القيود:** قيادة آلية للوحة المفاتيح والإدخال مع NVDA حقيقي وقراءة سجل النطق (ليست استماعًا بشريًا)؛ اختيار الملف بحقن ملف عبر CDP لا عبر منتقي ملفات النظام؛ لم يُختبر تحت NVDA رفض ملف غير صالح أو فشل الحفظ؛ بقية الشاشات والحوارات غير منفذة تحت NVDA. `finalClosure` يبقى false.
+- **التالي:** إكمال قبول NVDA لبقية شاشات التطبيق وحواراته (الأقسام 5–10)، ثم إغلاق القائمة بعد مراجعة المستخدم.

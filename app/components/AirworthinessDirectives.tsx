@@ -1520,7 +1520,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  </div></div>
 
- {error&&<p className="error" role="alert">{error}</p>}{toast&&<p className="notice" role="status">{toast}</p>}
+ {error&&<p className="error" role="alert">{error}</p>}<p className={toast?'notice':'sr-live'} role="status" aria-live="polite" aria-atomic="true">{toast}</p>
 
  {!view?<p role="status">{t(lang,"pd6eff703","جارٍ التحميل…")}</p>:<>
 
