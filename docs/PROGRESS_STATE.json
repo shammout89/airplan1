@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T12:00:00+00:00",
+  "updatedAt": "2026-12-16T13:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "AD publication import (id b5108140-bc82-4728-9632-8c98e2bba6a1) and pull-import (duplicate skipped) for EASA-AD-2026-021 executed on a temporary copy of the test DB; temp copy deleted, source DB unchanged. NVDA acceptance is still Blocked; finalClosure remains false.",
+  "nextAction": "NVDA 2026.3.2 installed and a partial manual acceptance run passed login/title/nav/fleet-tablist on a temp copy of the test DB at http://localhost:5173. The run stopped when the user started PowerShell (wsl --install). Re-run and finish keyboard, dialogs, forms, tables, live regions and 200% zoom when the desktop is idle. Evidence: docs/proof/nvda-acceptance-2026-12-16/nvda-speech-excerpt.log. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4467,6 +4467,51 @@
         "NVDA acceptance remains Blocked; finalClosure remains false."
       ],
       "nextStep": "Run the manual NVDA acceptance checklist after NVDA is installed on the host; finalClosure remains false."
+    },
+    {
+      "id": "nvda-install-partial-run-2026-12-16",
+      "status": "partial",
+      "at": "2026-12-16T13:00:00+00:00",
+      "command": "nvda_2026.3.2.exe --install-silent; node selfhost/server.mjs (temp DB copy, PORT=5173); agent-browser headed Chrome against http://localhost:5173; NVDA --debug-logging",
+      "evidence": "docs/NVDA_ACCEPTANCE_CHECKLIST.md (section 0.2); docs/proof/nvda-acceptance-2026-12-16/nvda-speech-excerpt.log; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": {
+        "nvda": {
+          "version": "2026.3.2 (2026.3.2.58707)",
+          "installer": "nvda_2026.3.2.exe from GitHub release",
+          "installer_sha256": "daf2abfe6f94ba4cb842d39f1a65224a6c6954ad1cb965332d554b70169bd13e",
+          "digest_matches_release": true,
+          "install_exit": 0,
+          "path": "C:\\Program Files\\NVDA\\nvda.exe",
+          "process_running": true
+        },
+        "server": "temp copy of /tmp/aeroplan-http-test-9ov3by at /tmp/nvda-accept-env/data with seed-sample-data; http://localhost:5173",
+        "browser": "Chrome for Testing 159.0.8154.59 (headed, agent-browser)",
+        "account": "docker-owner@example.test (admin, synthetic workspace SYN HTTP Airline)",
+        "passed": [
+          "login page: document title, main/region/form landmarks, Email address edit required, Password edit protected required, Sign in button",
+          "post-login: title AeroPlan | تخطيط الصيانة · Maintenance Planning, complementary landmark, workspace name and release 0.72.0",
+          "main nav: navigation landmark, current page on dashboard, section buttons announced",
+          "fleet section: h1 الأسطول and tablist with 9 tabs (الأسطول selected)"
+        ],
+        "not_executed": [
+          "all tabs in all sections",
+          "keyboard contract Tab/Shift+Tab/Enter/Space/Escape/focus trap/focus return",
+          "dialogs section 6",
+          "remaining forms/validation section 7",
+          "tables section 8",
+          "live regions section 9",
+          "200% zoom section 10",
+          "GUI Speech Viewer (nvda.log used as evidence instead)"
+        ],
+        "interruption": "User ran PowerShell (wsl --install, Ubuntu download) on the desktop during the run; NVDA started announcing PowerShell, and the headed Chrome window was closed to avoid stealing focus."
+      },
+      "limitations": [
+        "Partial run only; checklist is Incomplete, not Pass and not Fail overall.",
+        "Chrome Save password? prompt appeared unfocused after login and was not dismissed.",
+        "NVDA (PID 27020) and the temp server on 5173 are left running for continuation.",
+        "finalClosure remains false."
+      ],
+      "nextStep": "When the desktop is idle, continue docs/NVDA_ACCEPTANCE_CHECKLIST.md from section 3 (keyboard contract), then dialogs, forms, tables, live regions and 200% zoom; record each step Pass/Fail with speech evidence."
     }
   ],
   "lastRecovery": {

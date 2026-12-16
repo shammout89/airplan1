@@ -24,6 +24,22 @@
 - **حالة البنود:** الأقسام 2–10 كلها **Blocked**، ولا يوجد بند Pass ولا Fail.
 - **التالي:** تثبيت NVDA على هذا المضيف (أو تحديد مساره إن كان مثبتًا في مكان آخر)، ثم إعادة التنفيذ.
 
+## 0.2 سجل تنفيذ جزئي — 2026-12-16 (NVDA 2026.3.2 مثبت، ثم توقف بسبب استخدام متزامن للجهاز)
+
+- **NVDA:** ثُبّت NVDA 2026.3.2 من `nvda_2026.3.2.exe` (SHA-256 `daf2abfe6f94ba4cb842d39f1a65224a6c6954ad1cb965332d554b70169bd13e` يطابق digest إصدار GitHub) بالأمر `--install-silent` (رمز الخروج 0). المسار: `C:\Program Files\NVDA\nvda.exe`. العملية `nvda` تعمل (PID 27020). مفتاح إلغاء التثبيت: NVDA 2026.3.2 / 2026.3.2.58707.
+- **الخادم:** نسخة مؤقتة من قاعدة الاختبار في `/tmp/nvda-accept-env/data` مع `seed-sample-data --confirm`، على `http://localhost:5173` عبر `selfhost/server.mjs` (PUBLIC_URL=http://localhost:5173). حساب الاختبار: `docker-owner@example.test` (admin). البيانات: طائرات HTTP-DRAFT وHTTP-TEST-001 وSYN-B737-800 وSYN-A320-200، مهام وAD وشهادات (synthetic).
+- **المتصفح:** Chrome for Testing 159.0.8154.59 (headed) عبر agent-browser.
+- **الدليل:** `docs/proof/nvda-acceptance-2026-12-16/nvda-speech-excerpt.log` مأخوذ من `nvda.log` (`--debug-logging`) وفيه إعلانات النطق الفعلية.
+- **البنود المنفذة:**
+  - الدخول: أعلن NVDA «Sign in · AeroPlan» و«main landmark» و«region Sign in» و«form landmark» و«Email address, edit, required, you@company.com, blank» و«Password, edit, protected, required» و«Sign in, button» — **Pass** (قسم 2 جزئيًا + قسم 7 للحقلين).
+  - بعد الدخول: «AeroPlan | تخطيط الصيانة · Maintenance Planning»، ثم complementary landmark «AeroPlan MAINTENANCE PLANNING» و«SYN HTTP Airline الإصدار 0.72.0»؛ القائمة الرئيسية navigation landmark وفيها زر «لوحة القيادة» بوصف current page ثم أزرار الأقسام (الأسطول، خطة الصيانة، التنفيذ والجودة، الموارد والوثائق، التقارير والمتابعة) — **Pass** لقسم 4 (nav + aria-current) ولقسم 2 (عنوان الصفحة).
+  - الانتقال إلى قسم الأسطول: h1 = «الأسطول»، وtablist فيه أزرار tab: الأسطول (selected)، الرحلات والاستخدام، التوجيهات الإلزامية، شهادات الطائرة، عقود الإيجار واحتياطي الصيانة، حزمة الإرجاع للمؤجر، أوامر الإصلاح ومجمعات المكونات، المكونات والعمر، المحركات وAPU (من snapshot للـ DOM)؛ وأعلن NVDA «القائمة الرئيسية navigation landmark، الأسطول button current page» — **Pass** لفتح القسم وظهور tablist.
+  - ملاحظة: ظهر في سجل NVDA حوار Chrome «Save password?» (غير مركز) بعد الدخول؛ لم يُغلق.
+- **البنود غير المنفذة:** فحص كل tab في كل قسم، عقد لوحة المفاتيح (Tab/Shift+Tab/Enter/Space/Escape/focus trap/focus return)، الحوارات (قسم 6)، بقية النماذج والتحقق (قسم 7)، الجداول (قسم 8)، live regions (قسم 9)، تكبير 200% (قسم 10)، Speech Viewer الرسومي (استُخدم سجل `nvda.log` بدلاً منه).
+- **سبب التوقف:** أثناء التشغيل كان المستخدم يشغّل PowerShell على سطح المكتب (`wsl --install` وتنزيل Ubuntu)، وبدأ NVDA يعلن نافذة PowerShell ومخرجاتها. أُغلقت نافذة Chrome الآلية لمنع سرقة التركيز وتلويث الأدلة. الخادم المؤقت وNVDA ما زالا يعملان.
+- **النتيجة الكلية:** Incomplete — ليست Pass ولا Fail للقائمة كاملة؛ البنود المذكورة أعلاه فقط Pass. `finalClosure` يبقى false.
+- **التالي:** إعادة التشغيل عندما يكون سطح المكتب خاليًا من عمل المستخدم، وإكمال البنود غير المنفذة أعلاه.
+
 ## 1. المتطلبات
 
 - Windows 10/11.

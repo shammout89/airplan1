@@ -4352,3 +4352,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - صف واحد فقط في القاعدة المؤقتة: code=`EASA-AD-2026-021`، state=`active`، authority=`EASA`، revision=`R1`، applicableModels=[`A320`]، بلا نطاق MSN.
 - **التنظيف:** حُذفت النسخة المؤقتة كاملة (`tempDeleted=true`، لا مجلدات `aeroplan-ad-import-*` متبقية). قاعدة الاختبار الأصلية لم تتغير (0 صفوف لـ EASA-AD-2026-021).
 - **التالي:** قبول NVDA اليدوي؛ `finalClosure` يبقى false.
+
+## 2026-12-16 — تثبيت NVDA وتنفيذ جزئي لقائمة القبول (توقف بسبب عمل متزامن على الجهاز)
+
+- **التثبيت:** نُزّل `nvda_2026.3.2.exe` من GitHub release (SHA-256 مطابق لـ digest الإصدار) وثُبّت بـ `--install-silent` (exit 0) في `C:\Program Files\NVDA`. العملية `nvda` تعمل (PID 27020).
+- **البيئة:** نسخة مؤقتة من قاعدة الاختبار في `/tmp/nvda-accept-env/data` مع `seed-sample-data --confirm`، خادم `selfhost/server.mjs` على `http://localhost:5173`، حساب `docker-owner@example.test`، متصفح Chrome for Testing 159 (headed) عبر agent-browser.
+- **المنفذ (Pass):** إعلانات الدخول (Sign in · AeroPlan، main/region/form landmarks، Email address edit required، Password edit protected required، Sign in button)؛ بعد الدخول عنوان «AeroPlan | تخطيط الصيانة · Maintenance Planning» وlandmark «AeroPlan MAINTENANCE PLANNING» و«SYN HTTP Airline الإصدار 0.72.0» والقائمة الرئيسية مع «لوحة القيادة current page» وأزرار الأقسام؛ فتح قسم الأسطول أظهر h1 «الأسطول» وtablist بـ 9 tabs.
+- **الدليل:** `docs/proof/nvda-acceptance-2026-12-16/nvda-speech-excerpt.log` من `nvda.log` بوضع `--debug-logging`.
+- **التوقف:** المستخدم كان يشغل PowerShell (`wsl --install` / تنزيل Ubuntu) أثناء التشغيل؛ ظهرت إعلانات PowerShell في سجل NVDA، فأُغلقت نافذة Chrome الآلية. لم تُكمل بنود Tab/الحوارات/النماذج/الجداول/live regions/تكبير 200%. الخادم المؤقت (5173) وNVDA يعملان.
+- **الحالة:** Incomplete؛ `finalClosure` يبقى false. السجل الكامل في `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.2.
+- **التالي:** إعادة التشغيل على سطح مكتب خالٍ وإكمال البنود غير المنفذة.

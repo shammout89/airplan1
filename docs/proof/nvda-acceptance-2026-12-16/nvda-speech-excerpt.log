@@ -1,0 +1,120 @@
+IO - speech.speech.speak (09:15:37.227) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Sign in · AeroPlan', 'document', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:15:37.229) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'main landmark', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:15:37.231) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Sign in', 'region', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:15:37.232) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+DEBUGWARNING - NVDAObjects.IAccessible.IA2TextTextInfo._getLineOffsets (09:15:37.249) - MainThread (9876):
+IO - speech.speech.speak (09:15:37.265) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Email address', 'edit', 'required', CancellableSpeech (still valid), 'you@company.com', CancellableSpeech (still valid), 'blank']
+DEBUG - speech.speech.getControlFieldSpeech (09:15:37.326) - MainThread (9876):
+IO - speech.speech.speak (09:15:54.512) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Password', 'edit', 'protected', 'required', CancellableSpeech (still valid), '•••••••••••••••••••••••']
+IO - speech.speech.speak (09:15:54.901) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Sign in', 'button']
+DEBUG - NVDAObjects.IAccessible.chromium.Document._get_treeInterceptorClass (09:15:55.528) - MainThread (9876):
+DEBUG - treeInterceptorHandler.update (09:15:55.532) - MainThread (9876):
+DEBUG - virtualBuffers.VirtualBuffer._loadBuffer (09:15:55.542) - NVDAObjects.IAccessible.chromium.VirtualBuffer.loadBuffer (15100):
+DEBUG - browseMode.BrowseModeDocumentTreeInterceptor._getInitialCaretPos (09:15:55.543) - MainThread (9876):
+IO - speech.speech.speak (09:15:55.544) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', CancellableSpeech (still valid)]
+DEBUG - config.featureFlag._validateConfig_featureFlag (09:15:55.546) - MainThread (9876):
+IO - speech.speech.speak (09:15:55.858) - MainThread (9876):
+Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en_US'), 'complementary landmark', 'Arabic (not supported)', LangChangeCommand ('ar'), 'AeroPlan', CallbackCommand(name=say-all:lineReached), 'MAINTENANCE PLANNING', CallbackCommand(name=say-all:lineReached)]
+DEBUG - characterProcessing.SymbolDictionaryDefinition._initSymbols (09:15:55.973) - MainThread (9876):
+IO - speech.speech.speak (09:15:56.158) - MainThread (9876):
+Speaking [LangChangeCommand ('ar'), 'مساحة العملالإصدار 0.72.0', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.180) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'القائمة الرئيسية', 'navigation landmark', 'button', 'current page', LangChangeCommand ('ar'), 'لوحة القيادة', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.212) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'الأسطول', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.248) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'خطة الصيانة', CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), '0', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.252) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'التنفيذ والجودة', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.272) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'الموارد والوثائق', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:56.274) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'التقارير والمتابعة']
+DEBUG - browseMode.BrowseModeDocumentTreeInterceptor.terminate (09:15:57.411) - MainThread (9876):
+DEBUG - treeInterceptorHandler.killTreeInterceptor (09:15:57.414) - MainThread (9876):
+DEBUG - treeInterceptorHandler.killTreeInterceptor (09:15:57.417) - MainThread (9876):
+DEBUG - NVDAObjects.IAccessible.chromium.Document._get_treeInterceptorClass (09:15:57.433) - MainThread (9876):
+DEBUG - treeInterceptorHandler.update (09:15:57.437) - MainThread (9876):
+DEBUG - virtualBuffers.VirtualBuffer._loadBuffer (09:15:57.446) - NVDAObjects.IAccessible.chromium.VirtualBuffer.loadBuffer (5716):
+DEBUGWARNING - NVDAObjects.IAccessible.IAccessible._get_IAccessibleRole (09:15:57.450) - MainThread (9876):
+WARNING - synthDrivers.oneCore._OcSsmlConverter.convertLangChangeCommand (09:15:57.462) - MainThread (9876):
+DEBUG - browseMode.BrowseModeDocumentTreeInterceptor._getInitialCaretPos (09:15:57.707) - MainThread (9876):
+IO - speech.speech.speak (09:15:57.713) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', CancellableSpeech (still valid)]
+ERROR - speech.manager.SpeechManager._handleIndex (09:15:57.734) - MainThread (9876):
+IO - speech.speech.speak (09:15:57.786) - MainThread (9876):
+Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en_US'), 'complementary landmark', LangChangeCommand ('ar'), 'AeroPlan', CallbackCommand(name=say-all:lineReached), 'MAINTENANCE PLANNING', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.833) - MainThread (9876):
+Speaking [LangChangeCommand ('ar'), 'SYN HTTP Airlineالإصدار 0.72.0', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.844) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'القائمة الرئيسية', 'navigation landmark', 'button', 'current page', LangChangeCommand ('ar'), 'لوحة القيادة', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.890) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'الأسطول', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.925) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'خطة الصيانة', CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), '5', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.935) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'التنفيذ والجودة', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.960) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'الموارد والوثائق', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (09:15:57.962) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'button', LangChangeCommand ('ar'), 'التقارير والمتابعة']
+IO - speech.speech.speak (09:15:58.189) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'alert', '⚠', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:15:58.217) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'alert', '⚠', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:15:58.258) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'alert', '⚠', CancellableSpeech (still valid)]
+WARNING - synthDrivers.oneCore._OcSsmlConverter.convertLangChangeCommand (09:16:01.427) - MainThread (9876):
+ERROR - speech.manager.SpeechManager._handleIndex (09:16:05.901) - MainThread (9876):
+ERROR - speech.manager.SpeechManager._handleIndex (09:16:06.936) - MainThread (9876):
+WARNING - synthDrivers.oneCore._OcSsmlConverter.convertLangChangeCommand (09:16:06.937) - MainThread (9876):
+IO - speech.speech.speak (09:16:07.691) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Infobar']
+IO - speech.speech.speak (09:16:07.729) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'shammout89/airplan1: airplan1 - Discarded - Memory usage - 199 MB github.com']
+IO - speech.speech.speak (09:16:07.828) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'App bar']
+IO - speech.speech.speak (09:16:09.515) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Password']
+IO - speech.speech.speak (09:16:09.673) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Not now']
+IO - speech.speech.speak (09:16:10.156) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'More options']
+IO - speech.speech.speak (09:16:10.358) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Save']
+IO - speech.speech.speak (09:16:10.761) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), '•••••••••••••••••••••••']
+IO - speech.speech.speak (09:16:11.379) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'docker-owner@example.test']
+IO - speech.speech.speak (09:16:12.126) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Show password']
+IO - speech.speech.speak (09:16:12.543) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'region', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:16:12.569) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Save password?', 'alert', 'This dialog is not currently focused. Press Alt-Shift A to focus this dialog.', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:16:12.606) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Password', 'combo box', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:16:12.613) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Show password', 'button', 'checked', CancellableSpeech (still valid)]
+IO - speech.speech.speak (09:16:13.315) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Save']
+IO - speech.speech.speak (09:16:14.374) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan-NvdaTest-2026!']
+IO - speech.speech.speak (09:16:14.424) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'docker-owner@example.test']
+IO - speech.speech.speak (09:16:14.488) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Save password?']
+IO - speech.speech.speak (09:16:15.375) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'docker-owner@example.test']
+IO - speech.speech.speak (09:16:15.506) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan-NvdaTest-2026!']
+IO - speech.speech.speak (09:16:15.837) - MainThread (9876):
+Speaking [LangChangeCommand ('en_US'), 'Save']
