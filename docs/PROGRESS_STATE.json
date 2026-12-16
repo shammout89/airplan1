@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T10:30:00+00:00",
+  "updatedAt": "2026-12-16T12:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "AD publication import screen retested 2026-12-16 on the public raw.githubusercontent.com URL after the repository became public: fetch-publication 200, counts total 2 / applicable 1 / notApplicable 1 / unverified 0, validation probes 400. NVDA acceptance is still Blocked; finalClosure remains false.",
+  "nextAction": "AD publication import (id b5108140-bc82-4728-9632-8c98e2bba6a1) and pull-import (duplicate skipped) for EASA-AD-2026-021 executed on a temporary copy of the test DB; temp copy deleted, source DB unchanged. NVDA acceptance is still Blocked; finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4424,6 +4424,46 @@
       "limitations": [
         "Only preview-type actions were run; import and pull-import were not executed (no writes to the test DB).",
         "pull-preview fetched the feed body from a stubbed fetch; fetch-publication and preview used the real raw URL.",
+        "NVDA acceptance remains Blocked; finalClosure remains false."
+      ],
+      "nextStep": "Run the manual NVDA acceptance checklist after NVDA is installed on the host; finalClosure remains false."
+    },
+    {
+      "id": "ad-publication-import-write-2026-12-16",
+      "status": "passed",
+      "at": "2026-12-16T12:00:00+00:00",
+      "command": "node /tmp/test-ad-import-write.mjs <test-db> https://raw.githubusercontent.com/shammout89/airplan1/main/docs/samples/ad-publication.json",
+      "evidence": "docs/samples/ad-publication.json; docs/IMPLEMENTATION_PROGRESS_AR.md (entry 2026-12-16 import/pull-import)",
+      "results": {
+        "temp_db_copy": "whole test data dir copied to temp dir, deleted after run (tempDeleted=true)",
+        "source_db_unchanged": true,
+        "fetch_publication": { "http": 200, "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }, "duplicate": null },
+        "import": {
+          "http": 200, "ok": true,
+          "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
+          "directiveNumber": "EASA-AD-2026-021",
+          "counts": { "total": 2, "applicable": 1, "notApplicable": 1, "unverified": 0 }
+        },
+        "preview_after_import": { "http": 200, "duplicate": { "id": "b5108140-bc82-4728-9632-8c98e2bba6a1", "revision": "R1", "state": "active" } },
+        "import_again": { "http": 409, "error": "رقم التوجيه مسجل بالفعل (R1)؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق" },
+        "pull_import": {
+          "http": 200, "ok": true,
+          "imported": [],
+          "skipped": [{ "directiveNumber": "EASA-AD-2026-021", "reason": "duplicate", "revision": "R1" }],
+          "failed": []
+        },
+        "db_rows": [{
+          "id": "b5108140-bc82-4728-9632-8c98e2bba6a1",
+          "code": "EASA-AD-2026-021", "state": "active",
+          "authority": "EASA", "revision": "R1",
+          "applicableModels": ["A320"], "msnFrom": null, "msnTo": null
+        }],
+        "db_row_count": 1,
+        "temp_deleted": true
+      },
+      "limitations": [
+        "Test ran on a temporary copy of the configured test DB, not on production data.",
+        "The directive exists only in the deleted temporary copy; the source test DB is unchanged.",
         "NVDA acceptance remains Blocked; finalClosure remains false."
       ],
       "nextStep": "Run the manual NVDA acceptance checklist after NVDA is installed on the host; finalClosure remains false."

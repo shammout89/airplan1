@@ -4340,3 +4340,15 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - أخطاء التحقق (HTTP 400): authority فارغ → «الجهة المصدرة مطلوبة لمنشور AD»؛ publishedAt=`2026/12/10` → «تاريخ نشر AD غير صالح (YYYY-MM-DD)»؛ subject=`abc` → «الموضوع مطلوب (5-500 حرف)».
 - **القيود:** لم يُنفَّذ `import`/`pull-import` (لا كتابة في قاعدة الاختبار). قبول NVDA ما زال Blocked. `finalClosure` يبقى false.
 - **التالي:** قبول NVDA اليدوي بعد تثبيت NVDA على المضيف؛ `finalClosure` يبقى false.
+
+## 2026-12-16 — تنفيذ import ثم pull-import لمنشور EASA-AD-2026-021 على نسخة مؤقتة
+
+- **الطريقة:** نُسخ مجلد قاعدة الاختبار `/tmp/aeroplan-http-test-9ov3by` كاملًا (القاعدة ومفتاح توقيع التدقيق) إلى مجلد مؤقت، ثم نُفذت الإجراءات على النسخة عبر الرابط `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/samples/ad-publication.json`.
+  - `fetch-publication`: HTTP 200، duplicate=null؛ total=2، applicable=1، notApplicable=1، unverified=0.
+  - `import`: HTTP 200، ok=true، id=`b5108140-bc82-4728-9632-8c98e2bba6a1`، directiveNumber=`EASA-AD-2026-021`، نفس الأعداد (2/1/1/0).
+  - `preview` بعد الإدراج: duplicate={id=`b5108140-…`, revision=`R1`, state=`active`}.
+  - `import` ثانٍ لنفس المنشور: HTTP 409 برسالة «رقم التوجيه مسجل بالفعل (R1)؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق».
+  - `pull-import` بموجز يحوي المنشور: HTTP 200، imported=[]، skipped=[{directiveNumber:`EASA-AD-2026-021`, reason:`duplicate`, revision:`R1`}]، failed=[]، ok=true.
+  - صف واحد فقط في القاعدة المؤقتة: code=`EASA-AD-2026-021`، state=`active`، authority=`EASA`، revision=`R1`، applicableModels=[`A320`]، بلا نطاق MSN.
+- **التنظيف:** حُذفت النسخة المؤقتة كاملة (`tempDeleted=true`، لا مجلدات `aeroplan-ad-import-*` متبقية). قاعدة الاختبار الأصلية لم تتغير (0 صفوف لـ EASA-AD-2026-021).
+- **التالي:** قبول NVDA اليدوي؛ `finalClosure` يبقى false.
