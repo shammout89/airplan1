@@ -1,7 +1,7 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
-import {useEffect,useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus,X,RefreshCw,Handshake,CircleAlert} from 'lucide-react';
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
@@ -35,6 +35,9 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
   setReport(report);
  }
  useEffect(()=>{load().catch(e=>setError(t(currentLang(),e.message)))},[]);
+ const dlgRef=useRef<HTMLElement|null>(null);const open=!!form;
+ useEffect(()=>{if(!open)return;const opener=document.activeElement as HTMLElement|null;const dlg=dlgRef.current;const nodes=()=>Array.from(dlg?.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')||[]).filter(n=>n.offsetParent!==null);const first=nodes()[0];(first||dlg)?.focus();const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape'){e.preventDefault();setForm(null);return}if(e.key!=='Tab')return;const list=nodes();if(!list.length){e.preventDefault();dlg?.focus();return}const i=list.indexOf(document.activeElement as HTMLElement);if(e.shiftKey){if(i<=0){e.preventDefault();list[list.length-1].focus()}}else if(i<0||i===list.length-1){e.preventDefault();list[0].focus()}};document.addEventListener('keydown',onKey);return()=>{document.removeEventListener('keydown',onKey);if(opener?.isConnected&&!opener.closest('[role="dialog"]'))opener.focus()}},[open]);
+
  async function request(body:any,success=t(lang,"pce5280d4","تم حفظ السجل وتسجيله في سجل التدقيق.")){
   setBusy(true);setError('');setMessage('');
   try{
@@ -160,7 +163,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
   </tbody></table>
   {!(report?.loans||[]).length&&<div className="empty">{t(lang,"pdb54380e","لا توجد إعارات معتمدة.")}</div>}
   </div>
-  {form&&<div className="overlay"><section className="modal programmodal" role="dialog" aria-modal="true" aria-label={form.type==='order'?t(lang,"pfaa89297","أمر إصلاح خارجي"):form.type==='pool'?t(lang,"p48e8d4aa","مجمع مكونات"):form.type==='loan'?t(lang,"pde542cf5","إعارة مكون"):t(lang,"pdd6eb173","استلام إصلاح")}>
+  {form&&<div className="overlay"><section ref={dlgRef} tabIndex={-1} className="modal programmodal" role="dialog" aria-modal="true" aria-label={form.type==='order'?t(lang,"pfaa89297","أمر إصلاح خارجي"):form.type==='pool'?t(lang,"p48e8d4aa","مجمع مكونات"):form.type==='loan'?t(lang,"pde542cf5","إعارة مكون"):t(lang,"pdd6eb173","استلام إصلاح")}>
    <div className="sectionhead"><h2>{form.id?t(lang,"pb4f76c3a","تعديل"):form.type==='order'?t(lang,"p3d0deb2d","أمر إصلاح جديد"):form.type==='pool'?t(lang,"p8bdeb245","مجمع مكونات جديد"):form.type==='loan'?t(lang,"pde542cf5","إعارة مكون"):t(lang,"pa52f7ec9","استلام وحدة من الإصلاح")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={()=>setForm(null)} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
    <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
     {error&&<div className="error" role="alert">{error}</div>}

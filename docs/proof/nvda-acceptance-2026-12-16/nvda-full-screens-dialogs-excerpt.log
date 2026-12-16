@@ -1,0 +1,271 @@
+# NVDA full screens/dialogs excerpt (captured 2026-12-16, NVDA 2026.3.2)
+12:32:09.975 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:32:10.011 [ 'complementary landmark', 'Main menu', 'navigation landmark', 'Dashboard', 'button'
+12:32:10.083 [ 'Fleet', 'button'
+12:32:10.231 [ 'Maintenance Plan', '3', 'button'
+12:32:10.363 [ 'Execution & Quality', 'button', 'current page'
+12:32:10.498 [ 'Resources & Documents', 'button'
+12:32:10.633 [ 'Reports & Follow-up', 'button'
+12:32:10.757 [ 'Integrations', 'button'
+12:32:10.903 [ 'Settings', 'button'
+12:32:11.078 [ 'main landmark', 'Notification center (3 unread)', 'button', 'collapsed'
+12:32:11.203 [ 'Quick search', 'Ctrl+K', 'button'
+12:32:11.324 [ 'Language', 'combo box', 'English', 'collapsed',
+12:32:11.466 [ 'My account', 'link'
+12:32:11.635 [ 'section', 'Sign out', 'button'
+12:32:11.729 [ 'Section tabs', 'tab control',
+12:32:11.734 [ 'Execution Log', 'tab', '1 of 6',
+12:32:11.854 [ 'Defects & Deferrals', 'tab', 'selected', '2 of 6',
+12:32:11.982 [ 'etl', 'tab', '3 of 6',
+12:32:12.109 [ 'Field Work & Damage', 'tab', '4 of 6',
+12:32:12.240 [ 'Approved Corrections', 'tab', '5 of 6',
+12:32:12.378 [ 'Acceptance Tests', 'tab', '6 of 6',
+12:32:13.885 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:32:14.023 [ 'complementary landmark', 'Arabic (not supported)', 'AeroPlan', 'MAINTENANCE PLANNING',
+12:32:14.047 [ 'دائرة تخطيط صيانة الطائراتVersion 0.72.0',
+12:32:14.050 [ 'Main menu', 'navigation landmark', 'button', 'Dashboard',
+12:32:14.080 [ 'button', 'Fleet',
+12:32:14.095 [ 'button', 'Maintenance Plan', 'button', '3',
+12:32:14.099 [ 'button', 'Execution & Quality',
+12:32:14.115 [ 'button', 'current page', 'Resources & Documents',
+12:32:14.117 [ 'button', 'Reports & Follow-up'
+12:32:16.381 [ 'main landmark',
+12:32:16.385 [ 'Section tabs', 'tab control',
+12:32:16.390 [ 'Inventory & Materials', 'tab', 'selected', '1 of 3',
+12:32:18.577 [ 'Document Library', 'tab', '2 of 3',
+12:32:18.633 [ 'selected'
+12:32:20.814 [ 'Technical Requirements', 'tab', 'selected', '3 of 3',
+12:32:23.948 [ 'Record type', 'combo box', 'ضرر / إصلاح / تعديل / رقم قطعة', 'collapsed',
+12:32:24.098 [ 'New record for review', 'button'
+12:32:24.270 [ 'ضرر / إصلاح / تعديل / رقم قطعة', 'dialog',
+12:32:24.272 [ 'Close', 'button'
+12:32:24.275 [ 'ضرر / إصلاح / تعديل / رقم قطعة',
+12:32:24.280 [ 'button', 'Close',
+12:32:24.310 [ 'section', 'Asset type', 'Asset type', 'combo box', 'collapsed', 'required', 'Aircraft',
+12:32:24.337 [ 'Origin', 'Origin', 'combo box', 'collapsed', 'required', 'invalid entry', 'Select…',
+12:32:24.357 [ 'Record type', 'Record type', 'combo box', 'collapsed', 'required', 'Damage',
+12:32:24.403 [ 'form landmark',
+12:32:24.405 [ 'Asset type', 'combo box', 'Aircraft', 'collapsed', 'required',
+12:32:24.509 [ 'Origin', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry',
+12:32:24.628 [ 'Record type', 'combo box', 'Damage', 'collapsed', 'required',
+12:32:24.810 [ 'Action time UTC', 'date edit', 'required', 'invalid entry',
+12:32:24.812 [ 'Year Action time UTC', 'spin button', '0',
+12:32:24.887 [ 'Month Action time UTC', 'spin button', '0',
+12:32:25.021 [ 'Day Action time UTC', 'spin button', '0',
+12:32:25.160 [ 'Hours Action time UTC', 'spin button', '0',
+12:32:25.299 [ 'Minutes Action time UTC', 'spin button', '0',
+12:32:25.425 [ 'AM/PM Action time UTC', 'spin button', '0',
+12:32:25.577 [ 'Show local date and time picker Action time UTC', 'menu button', 'subMenu'
+12:32:25.744 [ 'Position / damage zone', 'edit', 'required', 'blank'
+12:32:25.872 [ 'Description and dimensions per the source', 'edit', 'required', 'multi line', 'blank'
+12:32:26.010 [ 'Approved data reference and its revision', 'edit', 'required', 'blank'
+12:32:26.141 [ 'Repair / alternate / modification approval paragraph', 'edit', 'required', 'blank'
+12:32:26.252 [ 'Previous damage / action record', 'combo box', 'Select…', 'collapsed',
+12:32:27.698 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:32:27.721 [ 'complementary landmark', 'Arabic (not supported)', 'AeroPlan', 'MAINTENANCE PLANNING',
+12:32:27.744 [ 'WorkspaceVersion 0.72.0',
+12:32:27.746 [ 'Main menu', 'navigation landmark', 'button', 'Dashboard',
+12:32:27.759 [ 'button', 'Fleet',
+12:32:27.775 [ 'button', 'Maintenance Plan', , 'button', '0',
+12:32:27.777 [ 'button', 'Execution & Quality',
+12:32:27.794 [ 'button', 'Resources & Documents',
+12:32:27.795 [ 'button', 'current page', 'Reports & Follow-up'
+12:32:30.207 [ 'main landmark',
+12:32:30.210 [ 'Section tabs', 'tab control',
+12:32:30.212 [ 'Alerts & Reports', 'tab', 'selected', '1 of 3',
+12:32:32.439 [ 'Reliability & Trends', 'tab', '2 of 3',
+12:32:32.536 [ 'selected'
+12:32:35.584 [ 'Follow-up & Mail', 'tab', '3 of 3',
+12:32:35.738 [ 'Record type', 'combo box', 'إجراء تصحيحي للاعتمادية', 'collapsed',
+12:32:35.876 [ 'New record for review', 'button'
+12:32:36.039 [ 'إجراء تصحيحي للاعتمادية', 'dialog',
+12:32:36.041 [ 'Close', 'button'
+12:32:36.046 [ 'إجراء تصحيحي للاعتمادية',
+12:32:36.050 [ 'button', 'Close',
+12:32:36.076 [ 'section', 'Aircraft in the action scope', 'Aircraft in the action scope', 'list', 'required', 'invalid entry', 'clickable', 'SYN-B737-800',
+12:32:36.094 [ 'Action title', 'edit', 'required',
+12:32:36.112 [ 'Linked defect reports', 'Linked defect reports', 'list', 'clickable',
+12:32:36.175 [ 'form landmark',
+12:32:36.179 [ 'Aircraft in the action scope', 'list', 'required', 'invalid entry',
+12:32:36.292 [ 'Action title', 'edit', 'required', 'blank'
+12:32:36.389 [ 'Linked defect reports', 'list',
+12:32:36.555 [ 'Technical assessment time UTC', 'date edit', 'required', 'invalid entry',
+12:32:36.557 [ 'Year Technical assessment time UTC', 'spin button', '0',
+12:32:36.660 [ 'Month Technical assessment time UTC', 'spin button', '0',
+12:32:36.793 [ 'Day Technical assessment time UTC', 'spin button', '0',
+12:32:36.930 [ 'Hours Technical assessment time UTC', 'spin button', '0',
+12:32:37.059 [ 'Minutes Technical assessment time UTC', 'spin button', '0',
+12:32:37.195 [ 'AM/PM Technical assessment time UTC', 'spin button', '0',
+12:32:37.348 [ 'Show local date and time picker Technical assessment time UTC', 'menu button', 'subMenu'
+12:32:37.496 [ 'Defect classification result', 'combo box', 'Undecided', 'collapsed', 'required',
+12:32:37.648 [ 'Root-cause analysis or investigation plan', 'edit', 'required', 'multi line', 'blank'
+12:32:37.795 [ 'Corrective action and its follow-up indicator', 'edit', 'required', 'multi line', 'blank'
+12:32:37.922 [ 'Owner', 'edit', 'required', 'blank'
+12:32:38.065 [ 'Action date', 'date edit', 'required', 'invalid entry',
+12:32:38.068 [ 'Year Action date', 'spin button', '0',
+12:32:38.166 [ 'Month Action date', 'spin button', '0',
+12:32:38.311 [ 'Day Action date', 'spin button', '0',
+12:32:38.469 [ 'Show date picker Action date', 'menu button', 'subMenu'
+12:32:39.650 [ 'button', 'New record for review'
+12:32:39.762 [ 'إجراء تصحيحي للاعتمادية', 'dialog',
+12:32:39.764 [ 'menu button', 'subMenu', 'Show date picker Action date'
+12:32:39.770 [ 'main landmark',
+12:32:39.772 [ 'إجراء تصحيحي للاعتمادية', 'dialog',
+12:32:39.774 [ 'form landmark',
+12:32:39.780 [ 'Owner', 'edit', 'required', 'blank'
+12:32:43.582 [ 'Action date', 'date edit', 'required', 'invalid entry',
+12:32:43.584 [ 'Year Action date', 'spin button', '0',
+12:32:43.679 [ 'Month Action date', 'spin button', '0',
+12:32:43.818 [ 'Day Action date', 'spin button', '0',
+12:32:43.968 [ 'Show date picker Action date', 'menu button', 'subMenu'
+12:32:44.094 [ 'Effectivity indicator', 'combo box', 'Defect reports', 'collapsed', 'required',
+12:32:44.235 [ 'Exposure denominator', 'combo box', 'Actual recorded hours', 'collapsed', 'required',
+12:32:44.413 [ 'Maximum acceptable rate per 1000 per company procedure', 'spin button', 'required', 'editable', 'blank'
+12:32:44.557 [ 'Lowest effectivity exposure', 'spin button', 'required', 'editable', 'blank'
+12:32:44.702 [ 'Maintenance program recommendation — optional', 'edit', 'multi line', 'blank'
+12:32:44.841 [ 'Record / certificate reference', 'edit', 'required', 'blank'
+12:32:44.940 [ 'Published guide revisions for review', 'list',
+12:32:45.120 [ 'Notes', 'edit', 'multi line', 'blank'
+12:32:45.247 [ 'Save record', 'button'
+12:32:45.367 [ 'Cancel', 'button'
+12:32:45.524 [ 'button', 'New record for review'
+12:32:45.528 [ 'From — UTC', 'date edit',
+12:32:45.530 [ 'Year From — UTC', 'spin button', '2026',
+12:32:45.617 [ 'Month From — UTC', 'spin button', '09',
+12:32:45.758 [ 'Day From — UTC', 'spin button', '18',
+12:32:45.911 [ 'Show date picker From — UTC', 'menu button', 'subMenu'
+12:32:46.059 [ 'To — UTC', 'date edit',
+12:32:46.062 [ 'Year To — UTC', 'spin button', '2026',
+12:32:46.167 [ 'Month To — UTC', 'spin button', '12',
+12:32:46.299 [ 'Day To — UTC', 'spin button', '16',
+12:32:46.440 [ 'Show date picker To — UTC', 'menu button', 'subMenu'
+12:32:47.838 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:32:47.849 [ 'complementary landmark', 'Arabic (not supported)', 'AeroPlan', 'MAINTENANCE PLANNING',
+12:32:47.873 [ 'WorkspaceVersion 0.72.0',
+12:32:47.875 [ 'Main menu', 'navigation landmark', 'button', 'Dashboard',
+12:32:47.891 [ 'button', 'Fleet',
+12:32:47.909 [ 'button', 'Maintenance Plan', , 'button', '0',
+12:32:47.929 [ 'button', 'Execution & Quality',
+12:32:47.966 [ 'button', 'Resources & Documents',
+12:32:47.967 [ 'button', 'Reports & Follow-up'
+12:32:50.401 [ 'main landmark',
+12:32:50.403 [ 'Section tabs', 'tab control',
+12:32:50.405 [ 'Integrations & Operations', 'tab', 'selected', '1 of 3',
+12:32:52.627 [ 'Import & Exchange', 'tab', '2 of 3',
+12:32:52.661 [ 'selected'
+12:32:54.869 [ 'Signed Webhooks', 'tab', 'selected', '3 of 3',
+12:32:57.851 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'region',
+12:32:57.860 [ 'tool bar',
+12:32:57.862 [ 'Action required', 'button', 'collapsed', 'Customize and control Chromium. Something needs your attention - click for details.',
+12:33:06.955 [ 'tool bar',
+12:33:06.958 [ 'Back', 'button', 'Click to go back, hold to see history',
+12:33:08.712 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document',
+12:33:08.715 [ 'main landmark',
+12:33:08.719 [ 'main landmark', 'My account', 'link'
+12:33:08.737 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:33:08.742 [ 'link', 'My account',
+12:33:08.744 [ 'section', 'button', 'Sign out', 'out of section'
+12:33:08.758 [ 'APAdministrator',
+12:33:08.759 [ 'AIRCRAFT MAINTENANCE / PLANNING',
+12:33:08.774 [ 'heading', 'level 1', 'Fleet',
+12:33:08.775 [ 'Manage data and track changes from one place.'
+12:33:09.445 [ 'Data form',
+12:33:09.507 [ 'heading', 'level 2', 'Edit Aircraft',
+12:33:09.708 [ 'button', 'Close',
+12:33:09.740 [ 'section', 'Data verified for calculations', 'Only saving a draft is possible with a record. '
+12:33:10.303 [ 'Close', 'button'
+12:33:10.451 [ 'section', 'Update lists', 'button'
+12:33:10.617 [ 'Aircraft registration Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'required', 'selected SYN-B737-800'
+12:33:10.734 [ 'Internal fleet number Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'selected SYN-001'
+12:33:10.858 [ 'Airframe manufacturer serial number MSN Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'required', 'selected SYN-MSN-42001'
+12:33:10.997 [ 'ICAO code (B738, A320, E190) Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'selected B738'
+12:33:11.151 [ 'Engine model (CFM56-7B26) Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'selected CFM56-7B26'
+12:33:11.264 [ 'APU model (Honeywell 131-9B) Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'selected APS3200'
+12:33:11.410 [ 'Manufacture date', 'date edit',
+12:33:11.413 [ 'Year Manufacture date', 'spin button', '2015',
+12:33:11.485 [ 'Month Manufacture date', 'spin button', '03',
+12:33:11.622 [ 'Day Manufacture date', 'spin button', '12',
+12:33:11.806 [ 'First delivery date', 'date edit',
+12:33:11.809 [ 'Year First delivery date', 'spin button', '2015',
+12:33:11.895 [ 'Month First delivery date', 'spin button', '06',
+12:33:12.031 [ 'Day First delivery date', 'spin button', '01',
+12:33:12.242 [ 'Operator entry date', 'date edit',
+12:33:12.245 [ 'Year Operator entry date', 'spin button', '2015',
+12:33:12.301 [ 'Month Operator entry date', 'spin button', '06',
+12:33:12.438 [ 'Day Operator entry date', 'spin button', '01',
+12:33:12.621 [ 'Entry-into-service date — first check reference', 'date edit',
+12:33:12.623 [ 'Year Entry-into-service date — first check reference', 'spin button', '2015',
+12:33:12.718 [ 'Month Entry-into-service date — first check reference', 'spin button', '06',
+12:33:12.841 [ 'Day Entry-into-service date — first check reference', 'spin button', '15',
+12:33:13.022 [ 'FH counter at entry into service Locked field: Entry-into-service reference used in saved calculations', 'spin button', 'editable', '18000'
+12:33:13.165 [ 'FC counter at entry into service Locked field: Entry-into-service reference used in saved calculations', 'spin button', 'editable', '9500'
+12:33:13.308 [ 'Next airworthiness review (if needed)', 'date edit',
+12:33:13.311 [ 'Year Next airworthiness review (if needed)', 'spin button', '2027',
+12:33:13.393 [ 'Month Next airworthiness review (if needed)', 'spin button', '06',
+12:33:13.523 [ 'Day Next airworthiness review (if needed)', 'spin button', '01',
+12:33:13.724 [ 'Total airframe hours FH — decimal hours Locked field: Counters are a saved reference after entry into service; update them from flights and approved corrections', 'spin button', 'required', 'editable', '18420'
+12:33:13.851 [ 'Total airframe cycles FC Locked field: Counters are a saved reference after entry into service; update them from flights and approved corrections', 'spin button', 'required', 'editable', '9876'
+12:33:13.988 [ 'Opening balance reference — date and time UTC', 'date edit',
+12:33:13.991 [ 'Year Opening balance reference — date and time UTC', 'spin button', '2026',
+12:33:14.109 [ 'link', 'My account'
+12:33:14.127 [ 'My account', 'link'
+12:33:16.140 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:33:16.170 [ 'complementary landmark', 'Main menu', 'navigation landmark', 'button', 'current page', 'Settings',
+12:33:16.223 [ 'Shared department workspace', 'Settings and data are stored centrally',
+12:33:16.226 [ 'main landmark', 'Workspace/Settings',
+12:33:16.246 [ 'button', 'collapsed', 'Notification center (3 unread)',
+12:33:16.268 [ 'button', 'Quick search', 'button', 'Ctrl+K',
+12:33:16.274 [ 'Language', 'combo box', 'collapsed', 'English',
+12:33:16.305 [ 'link', 'My account',
+12:33:16.305 [ 'section', 'button', 'Sign out'
+12:33:44.294 [ 'out of section'
+12:33:44.296 [ 'APAdministrator',
+12:33:44.309 [ 'AIRCRAFT MAINTENANCE / PLANNING',
+12:33:44.310 [ 'heading', 'level 1', 'Settings',
+12:33:44.311 [ 'Manage data and track changes from one place.'
+12:33:53.002 [
+12:33:53.024 [ 'Full backups: Scheduling is not enabled · Off-device destination did not confirmManage workspace', 'heading', 'level 2', 'Settings',
+12:33:53.026 [ 'Choose the section you want to manage. '
+12:34:04.035 [ 'Available sections depend on your permissions.'
+12:34:06.494 [
+12:34:06.495 [ 'Search settings', 'edit', 'Search lists, users, or backups…',
+12:34:06.513 [ 'button', 'Company details & onboarding',
+12:34:06.514 [ 'button', 'Define the company and the steps that prepare the team, the fleet, the maintenance programs and operating readiness.'
+12:34:15.580 [ 'button', 'Open section →',
+12:34:15.606 [ 'button', 'Approval policy',
+12:34:15.606 [ 'button', 'The two planning approval paths by change type, saving each request policy and the decision log.'
+12:34:26.765 [ 'button', 'Open section →',
+12:34:26.786 [ 'button', 'Aircraft master data',
+12:34:26.786 [ 'button', 'Manufacturers, model families, exact models, registration countries and regulators.'
+12:34:30.937 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'region',
+12:34:30.945 [ 'tool bar',
+12:34:30.948 [ 'Action required', 'button', 'collapsed', 'Customize and control Chromium. Something needs your attention - click for details.',
+12:34:39.547 [ 'alert', '⚠',
+12:34:39.556 [ 'alert', '⚠',
+12:34:39.563 [ 'alert', '⚠',
+12:36:16.944 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document',
+12:36:16.947 [ 'unknown',
+12:36:16.995 [ 'AeroPlan | تخطيط الصيانة · Maintenance Planning',
+12:36:17.014 [ 'complementary landmark', 'AeroPlan', 'MAINTENANCE PLANNING',
+12:36:17.016 [ 'دائرة تخطيط صيانة الطائراتVersion 0.72.0',
+12:36:17.034 [ 'Main menu', 'navigation landmark', 'button', 'Dashboard',
+12:36:17.036 [ 'button', 'current page', 'Fleet',
+12:36:17.052 [ 'button', 'Maintenance Plan', 'button', '3',
+12:36:17.077 [ 'button', 'Execution & Quality',
+12:36:17.078 [ 'button', 'Resources & Documents',
+12:36:17.079 [ 'button', 'Reports & Follow-up'
+12:36:39.061 [
+12:36:39.063 [ 'button', 'Integrations',
+12:36:39.079 [ 'button', 'Settings',
+12:36:39.105 [ 'Shared department workspace', 'Settings and data are stored centrally',
+12:36:39.107 [ 'main landmark', 'Workspace/Fleet/ Airworthiness Directives',
+12:36:39.124 [ 'button', 'collapsed', 'Notification center (3 unread)',
+12:36:39.144 [ 'button', 'Quick search', 'button', 'Ctrl+K',
+12:36:39.147 [ 'Language', 'combo box', 'collapsed', 'English',
+12:36:39.147 [ 'link', 'My account'
+12:37:01.606 [
+12:37:01.608 [ 'section', 'button', 'Sign out', 'out of section'
+12:37:01.627 [ 'APAdministrator',
+12:37:01.629 [ 'AIRCRAFT MAINTENANCE / PLANNING',
+12:37:01.645 [ 'heading', 'level 1', 'Airworthiness Directives',
+12:37:01.646 [ 'Manage data and track changes from one place.'

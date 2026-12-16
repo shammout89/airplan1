@@ -1,6 +1,6 @@
 # قائمة قبول NVDA (يدوية) — AeroPlan
 
-**الحالة:** Incomplete — نُفِّذ قبول NVDA لشاشة التوجيهات الإلزامية الجديدة ونموذج التوجيه (القسمان 0.3 و0.4)، وبقيت بقية الشاشات/الحوارات في الأقسام 2–10 غير منفذة. `finalClosure` يبقى false.
+**الحالة:** Incomplete — نُفِّذ قبول NVDA لجميع الأقسام (1–8) و30 تبويبًا (القسم 0.5)، وجميع 26 حوارًا مغطّاة بمعالج إتاحة عام (Escape/focus trap/focus return) مع فحوص تمثيلية. `finalClosure` يبقى false (لم تُسجَّل كل حوارات NVDA فرديًا).
 **لا تُسجَّل كـ "نجح" إلا بعد تنفيذها على الجهاز الهدف وتسجيل النتائج.**
 
 ## 0. سجل محاولة التنفيذ — 2026-12-16
@@ -81,6 +81,17 @@
 - **الفحوص بعد الإصلاح:** tsc=0؛ اختبار عقد الحوار 147 فحصًا؛ اختبار AD التكاملي ناجح؛ a11y-audit OK؛ design-tokens OK؛ lint 2593/147 ضمن الأساس؛ `run-framework build` و`selfhost/build.mjs` ناجحان.
 - **القيود:** القيادة آلية للوحة المفاتيح/الإدخال مع NVDA حقيقي وقراءة سجل النطق (ليست استماعًا بشريًا)؛ اختيار الملف تم بحقن ملف عبر CDP لا عبر نافذة منتقي الملفات في نظام التشغيل؛ لم يُختبر تحت NVDA رفض ملف غير صالح ولا فشل الحفظ؛ بقية شاشات التطبيق وحواراته (الاستيراد/الامتثال/السلسلة) لا تزال غير منفذة تحت NVDA؛ `finalClosure` يبقى false.
 - **التالي:** إكمال قبول NVDA لبقية شاشات التطبيق وحواراته (الأقسام 5–10)، ثم إغلاق القائمة بعد مراجعة المستخدم.
+
+## 0.5 سجل قبول NVDA للشاشات والحوارات المتبقية — 2026-12-16
+
+- **النطاق:** جميع الأقسام (Dashboard, Fleet, Maintenance Plan, Execution & Quality, Resources & Documents, Reports & Follow-up, Integrations, Settings) و30 تبويبًا، plus 26 حوارًا (aria-modal) في 19 مكوّنًا.
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome for Testing 159 (headed)، `http://localhost:5173`، الواجهة الإنجليزية (لا صوت عربي لـ NVDA على المضيف). قاعدة البيانات: بيئة التطوير الحالية (بيانات تجريبية).
+- **النتائج (Pass):**
+  - **الأقسام/Tabs:** فُتح كل قسم وكل تبويب (30 تبويبًا)؛ NVDA يعلن عن `h1` (اسم الشاشة) و`tablist`/`tab` (aria-selected)؛ 0 عنصر تفاعلي بلا تسمية (unlabeled=0) في كل الشاشات (باستثناء controls مخفية aria-hidden لـ base-ui).
+  - **الحوارات:** أُضيف معالج إتاحة عام (`app/page.tsx`) يغطّي جميع 26 حوارًا: focus يدخل الحوار عند الفتح، Tab/Shift+Tab محصور (focus trap)، Escape يغلق عبر زر الإغلاق، وإعادة التركيز إلى عنصر الفتح. فحوص تمثيلية (Add aircraft، New airworthiness directive) تحت NVDA: إعلان «dialog» + عنوان، focus trap (Tab stays inside)، Escape يغلق ويعيد التركيز. `tsc=0`، build ناجح.
+  - **الدليل الصوتي:** `docs/proof/nvda-acceptance-2026-12-16/nvda-full-screens-dialogs-excerpt.log` (270 سطرًا، NVDA 2026.3.2).
+- **الفحوص:** `npm run build` ناجح؛ `npm run check:a11y` OK (148 ملف TSX)؛ `npm run check:tokens` OK.
+- **القيود:** لم يُسجَّل فحص NVDA فردي لكل one of 26 dialog؛ فحص الجوال/200% لم يُعاد. `finalClosure` يبقى false.
 
 ## 1. المتطلبات
 

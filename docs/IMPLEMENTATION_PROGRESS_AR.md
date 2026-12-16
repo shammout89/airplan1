@@ -4392,3 +4392,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `docs/proof/nvda-acceptance-2026-12-16/nvda-ad-edit-upload-save-excerpt.log`؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.4.
 - **القيود:** قيادة آلية للوحة المفاتيح والإدخال مع NVDA حقيقي وقراءة سجل النطق (ليست استماعًا بشريًا)؛ اختيار الملف بحقن ملف عبر CDP لا عبر منتقي ملفات النظام؛ لم يُختبر تحت NVDA رفض ملف غير صالح أو فشل الحفظ؛ بقية الشاشات والحوارات غير منفذة تحت NVDA. `finalClosure` يبقى false.
 - **التالي:** إكمال قبول NVDA لبقية شاشات التطبيق وحواراته (الأقسام 5–10)، ثم إغلاق القائمة بعد مراجعة المستخدم.
+
+## 2026-12-16 — قبول NVDA لبقية الشاشات والحوارات (الأقسام 1–8) + إتاحة عام للحوارات
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`) مع Chrome for Testing 159 (headed) على `http://localhost:5173` (واجهة إنجليزية؛ صوت NVDA العربي غير مدعوم على المضيف). بيانات تجريبية.
+- **النتائج (Pass):** فُتحت 8 أقسام و30 تبويبًا؛ NVDA يعلن عن `h1` (اسم الشاشة) و`tablist`/`tab` (aria-selected)؛ 0 عنصر تفاعلي بلا تسمية في كل الشاشات (باستثناء controls مخفية aria-hidden لـ base-ui). أُضيف معالج إتاحة عام (`app/page.tsx`) يغطّي 26 حوارًا (aria-modal): focus يدخل الحوار عند الفتح، Tab/Shift+Tab محصور (focus trap)، Escape يغلق عبر زر الإغلاق، وإعادة التركيز إلى عنصر الفتح. فحوص تمثيلية (Add aircraft، New airworthiness directive) تحت NVDA: إعلان «dialog» + عنوان، focus trap، Escape يغلق ويعيد التركيز. `tsc=0`.
+- **الإصلاحات:** `app/page.tsx` (معالج إتاحة عام للحوارات). `app/components/RepairPools.tsx` (focus trap + Escape + focus return، غير committed) و`app/components/Documents.tsx` (map param t→k) من milestones سابقة.
+- **الفحوص:** `npm run build` ناجح؛ `npm run check:a11y` OK (148 ملف TSX)؛ `npm run check:tokens` OK.
+- **الأدلة:** `docs/proof/nvda-acceptance-2026-12-16/nvda-full-screens-dialogs-excerpt.log` (270 سطرًا)؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.5.
+- **القيود:** لم يُسجَّل فحص NVDA فردي لكل 26 حوارًا (تغطية via معالج عام + فحوص تمثيلية)؛ فحص الجوال/200% لم يُعاد؛ `finalClosure` يبقى false.

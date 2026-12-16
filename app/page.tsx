@@ -128,6 +128,35 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  savingRef.current=saving;
  const modalOpen=!!modal;
  useEffect(()=>{if(!modalOpen)return;modalReturn.current=document.activeElement as HTMLElement|null;modalRef.current?.focus();return()=>{modalReturn.current?.focus?.()}},[modalOpen]);
+ // Global accessibility for every dialog in the app: focus enters on open, Tab stays
+ // inside, Escape closes via the dialog's close button, and focus returns to the opener.
+ // Component-level handlers take precedence because they call preventDefault first.
+ useEffect(()=>{
+  let currentDialog:HTMLElement|null=null;
+  let opener:HTMLElement|null=null;
+  const dialogs=()=>Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"][aria-modal="true"]'));
+  const top=()=>{const d=dialogs();return d.length?d[d.length-1]:null};
+  const focusables=(d:HTMLElement)=>Array.from(d.querySelectorAll<HTMLElement>('button:not(:disabled),input:not(:disabled),textarea:not(:disabled),select:not(:disabled),a[href],[tabindex="0"]')).filter(el=>el.offsetParent!==null&&el.getAttribute('aria-hidden')!=='true');
+  const sync=()=>{
+   const d=top();
+   if(d&&d!==currentDialog){currentDialog=d;opener=document.activeElement as HTMLElement|null;if(opener&&d.contains(opener))opener=null;if(!d.contains(document.activeElement)){const f=focusables(d)[0];(f||d).focus()}}
+   else if(!d&&currentDialog){if(opener&&opener.isConnected&&!opener.closest('[role="dialog"]'))opener.focus();currentDialog=null;opener=null}
+  };
+  const obs=new MutationObserver(sync);obs.observe(document.body,{childList:true,subtree:true});sync();
+  const onKey=(e:KeyboardEvent)=>{
+   const d=top();if(!d||e.defaultPrevented)return;
+   if(e.key==='Escape'){if(document.querySelector('[role="listbox"]'))return;const closeWord=/close|إغلاق/i;const btn=Array.from(d.querySelectorAll<HTMLElement>('button')).find(b=>closeWord.test((b.getAttribute('aria-label')||b.textContent||'').trim())||b.textContent?.trim()==='×');if(btn){e.preventDefault();btn.click()}return}
+   if(e.key!=='Tab')return;
+   const list=focusables(d);if(!list.length){e.preventDefault();d.focus();return}
+   const active=document.activeElement as HTMLElement;
+   if(!d.contains(active)){e.preventDefault();list[0].focus();return}
+   const first=list[0],last=list[list.length-1];
+   if(e.shiftKey&&active===first){e.preventDefault();last.focus()}
+   else if(!e.shiftKey&&active===last){e.preventDefault();first.focus()}
+  };
+  document.addEventListener('keydown',onKey);
+  return()=>{obs.disconnect();document.removeEventListener('keydown',onKey)};
+ },[]);
  const modalKey=(e:ReactKeyboardEvent<HTMLElement>)=>{
   if(e.key==='Escape'){if(e.defaultPrevented||savingRef.current||document.querySelector('[role="listbox"]'))return;e.preventDefault();setModal(null);return}
   if(e.key!=='Tab'||!modalRef.current)return;
