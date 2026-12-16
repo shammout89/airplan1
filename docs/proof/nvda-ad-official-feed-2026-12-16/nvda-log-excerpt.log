@@ -1,0 +1,28 @@
+IO - speech.speech.speak (16:21:01.877) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'استيراد من الموجز الرسمي', 'button']
+IO - speech.speech.speak (16:21:02.212) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'unavailable']
+IO - speech.speech.speak (16:21:02.522) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'لا توجد منشورات جديدة للإدراج ']
+IO - speech.speech.speak (16:21:03.541) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Download Chrome']
+IO - speech.speech.speak (16:21:03.572) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Infobar']
+IO - speech.speech.speak (16:21:03.646) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'You']
+IO - speech.speech.speak (16:21:04.532) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'localhost:5173/?section=fleet&tab=ad_directives']
+IO - speech.speech.speak (16:21:04.592) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Infobar']
+IO - speech.speech.speak (16:21:04.631) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Chrome for Testing v159.0.8154.59 is only for automated testing. For regular browsing, use a standard version of Chrome that updates automatically.']
+IO - speech.speech.speak (16:21:05.059) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'استيراد من الموجز الرسمي', 'button', 'unavailable']
+IO - speech.speech.speak (16:21:05.110) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'لا توجد منشورات جديدة للإدراج ']
+IO - speech.speech.speak (16:21:09.175) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Airworthiness Directive (AD)']
+IO - speech.speech.speak (16:21:10.157) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Applies to: A320 · MSN 1000–20000']
+IO - speech.speech.speak (16:21:10.196) - MainThread (21484):
+Speaking [LangChangeCommand ('en_US'), 'Applies to: A320 · MSN 1000–20000']

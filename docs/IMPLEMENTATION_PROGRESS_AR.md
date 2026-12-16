@@ -4425,3 +4425,36 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** لقطة شاشة (شجرة الوصولية) تُظهر زر «استيراد من الموجز الرسمي» وصف «EASA-AD-2026-0014» في القائمة؛ رابط الموجز أعلاه.
 - **الحدود:** فحص متصفح (Chromium عبر agent-browser) فقط. لا NVDA، ولا Windows/Docker، ولا قبول ببيانات شركة. `finalClosure` يبقى false.
 - **التالي:** قبول NVDA/لوحة المفاتيح للشاشة، ثم قبول Windows/Docker وبيانات شركة حقيقية.
+
+## 2026-12-16 — قبول NVDA: شاشة التوجيهات الإلزامية + استيراد بنقرة واحدة من الموجز (0.72.0)
+
+- **النطاق:** شاشة التوجيهات الإلزامية (AD) مع زر «استيراد من الموجز الرسمي» (one-click) باستخدام الموجز المحفوظ (`ad-feed.json`).
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome for Testing 159 (headed, `--headed`)، selfhost على `http://localhost:5173`، data dir `data` (حساب المالك `seedy@sites.test`)، الموجز المحفوظ `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/proof/ad-publication-sample/ad-feed.json`. الواجهة بالعربية (NVDA أظهر «Arabic (not supported)» لبعض أجزاء complementary landmark لكنه أعلن النص العربي).
+- **الطريقة:** NVDA حقيقي مع متصفح ظاهر، وقيادة لوحة المفاتيح/التركيز عبر CDP (agent-browser) مع إبقاء نافذة Chrome في المقدمة. الأدلة مقتطعة من `%TEMP%\nvda.log`.
+- **النتائج (Pass):**
+  - زر «استيراد من الموجز الرسمي»: NVDA يعلنه `استيراد من الموجز الرسمي, button`.
+  - أثناء التنفيذ: NVDA يعلنه `unavailable` (حالة مشغول) ثم `استيراد من الموجز الرسمي, button, unavailable`.
+  - بعد الانتهاء (لا منشورات جديدة): NVDA يعلنه `لا توجد منشورات جديدة للإدراج` (live region/toast).
+  - الشاشة: complementary landmark وnavigation landmark و`الأسطول` current page أُعلِنوا. لا عنصر تفاعلي بلا تسمية (unlabeled) في هذا المسار.
+- **المشاكل/الضوضاء (ليست عيوبًا في التطبيق):**
+  - ظهر حوار Chrome «Save password?» (infobar) مع إعلانات إضافية؛ أُغلق بـ Escape.
+  - ظهر infobar «Chrome for Testing v159… only for automated testing».
+  - Arabic voice غير مدعوم بالكامل على المضيف (أُعلِن النص العربي مع ملاحظة «Arabic (not supported)»).
+- **الدليل الصوتي:** `docs/proof/nvda-ad-official-feed-2026-12-16/nvda-log-excerpt.log`.
+- **القيود:** تم اختبار مسار «لا توجد منشورات جديدة» فقط (جميع منشورات الموجز مستوردة مسبقًا). لم يُختبر تحت NVDA مسار إدراج منشور جديد (toast «أُدرج …») ولا تعديل/امتثال/سلسلة. `finalClosure` يبقى false.
+- **التالي:** إعادة اختبار NVDA بعد إعادة تهيئة بيانات (أو موجز بمنشور جديد) لمسار الإدراج الناجح؛ ثم قبول NVDA لبقية الشاشات/الحوارات.
+
+## 2026-12-16 — Windows/Docker acceptance: one-click official-feed import (0.72.0)
+
+- **Request:** Run Windows/Docker acceptance for the one-click official-feed import.
+- **Environment:** Docker image `aeroplan:0.72.0` (build fingerprint `65ebb974154b5dbfbd3db94719b72677cef204f64de3137480d31e3b83d906f0`), container `aeroplan-docker-test` on `http://localhost:8091`, data volume `aeroplan-docker-test-data`, owner `seedy@sites.test` / `TestPass1234`.
+- **Commands run:**
+  1. `docker run -d --name aeroplan-docker-test -p 127.0.0.1:8091:3000 -e PUBLIC_URL=http://localhost:8091 -v aeroplan-docker-test-data:/var/lib/aeroplan aeroplan:0.72.0`
+  2. Owner initialized inside the container with `node -e` calling `auth.initializeOwner` and `bootstrapWorkspace`.
+  3. Browser login at `http://localhost:8091`, then opened `?section=fleet&tab=ad_directives`.
+  4. Opened "Import AD publication", entered feed URL `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/proof/ad-publication-sample/ad-feed.json`, clicked "Save schedule", closed dialog.
+  5. Clicked "Import from official feed".
+- **Result:** PASS. `EASA-AD-2026-0014` appeared in the AD list after the import. After a container restart and re-login, the row was still present. A second click showed no new publications.
+- **Evidence:** Browser accessibility snapshot showing the button and the `EASA-AD-2026-0014` row; container healthz reported `status: ok`, `version: 0.72.0`.
+- **Limitations:** Tested only the supplied sample feed and the no-new-publications path under Docker; no real company data or sign-off. `finalClosure` remains false.
+- **Next exact step:** Real-company/operational acceptance with production data and approver sign-off; remaining NVDA screens/dialogs.
