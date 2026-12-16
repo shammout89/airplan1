@@ -396,5 +396,40 @@ try{
  await act(async()=>{fireEvent.click(getByRole(eDialog,'button',{name:'إلغاء'}))});
  ok(!win.document.querySelector('[role=dialog]'),'cancel closes the edit dialog');
  await act(async()=>{root3.unmount()});
+// ─── 6. Multi-file save/load ─────────────────────────────────────────────
+// 6a. Logic: multiple file version ids are preserved
+const mfNorm=normalizeCertificate({...base,fileVersionIds:['v-a','v-b']},null,{id:'plane-1',data:{name:'JY-AAA'}});
+eq(mfNorm.fileVersionId,'v-a','multi-file: primary id is first');
+eq(mfNorm.fileVersionIds,['v-a','v-b'],'multi-file: all ids preserved');
+// 6b. Logic: legacy single id is normalised to an array
+const legacyNorm=normalizeCertificate({...base,fileVersionId:'v-legacy'},null,{id:'plane-1',data:{name:'JY-AAA'}});
+eq(legacyNorm.fileVersionIds,['v-legacy'],'legacy single file becomes a one-element array');
+// 6c. Logic: empty replacement preserves the existing file ids
+const preservedNorm=normalizeCertificate({...base,fileVersionIds:[]},{data:{...base,fileVersionId:'v-keep',fileVersionIds:['v-keep']}},{id:'plane-1',data:{name:'JY-AAA'}});
+eq(preservedNorm.fileVersionIds,['v-keep'],'empty replacement preserves existing files');
+// 6d. DOM: selecting two files sends two file entries
+const root4=createRoot(win.document.getElementById('root'));
+await act(async()=>{root4.render(React.createElement(AircraftCertificates,{permissions:['read','manage_technical'],onChanged:async()=>{onChangedCalls++}}))});
+await waitFor(()=>win.document.querySelector('table'));
+calls=[];
+await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+const mfDialog=win.document.querySelector('[role=dialog]');
+const mfAircraft=getByLabelText(mfDialog,'الطائرة'),mfType=getByLabelText(mfDialog,'نوع الشهادة');
+const mfIssue=getByLabelText(mfDialog,'تاريخ الإصدار'),mfExpiry=getByLabelText(mfDialog,'تاريخ الانتهاء');
+await act(async()=>{fireEvent.change(mfAircraft,{target:{value:'p1'}})});
+await act(async()=>{fireEvent.change(mfType,{target:{value:'cofa'}})});
+await act(async()=>{fireEvent.change(mfIssue,{target:{value:relDay(0)}})});
+await act(async()=>{fireEvent.change(mfExpiry,{target:{value:relDay(365)}})});
+const mfInput=getByLabelText(mfDialog,'ملف الشهادة');
+const mf1=new win.File(['%PDF-1.4'],'a.pdf',{type:'application/pdf'});
+const mf2=new win.File(['%PDF-1.4'],'b.pdf',{type:'application/pdf'});
+await act(async()=>{fireEvent.change(mfInput,{target:{files:[mf1,mf2]}})});
+await act(async()=>{fireEvent.submit(mfDialog.querySelector('form'))});
+await waitFor(()=>calls.some(c=>c.method==='POST'));
+const mfPost=calls.find(c=>c.method==='POST');
+eq(mfPost.body.getAll('file').length,2,'two selected files are sent as two file entries');
+await act(async()=>{fireEvent.click(getByRole(mfDialog,'button',{name:'إغلاق'}))});
+await act(async()=>{root4.unmount()});
+
  console.log(`\nRESULT: ${checks} checks passed, 0 failed`);
 }catch(e){console.error('FAIL:',e.message);process.exit(1)}

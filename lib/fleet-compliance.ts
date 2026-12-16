@@ -729,8 +729,11 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  if(issuingAuthority&&!text(issuingAuthority,3,200))throw Error('جهة الإصدار غير صالحة');
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
  if(notes&&!text(notes,3,2000))throw Error('الملاحظات طويلة جداً');
- const fileVersionId=raw.fileVersionId||old?.data?.fileVersionId||'';
- return {aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
+ const rawIds=Array.isArray(raw.fileVersionIds)&&raw.fileVersionIds.length?raw.fileVersionIds:(raw.fileVersionId?[raw.fileVersionId]:[]);
+ const oldIds=Array.isArray(old?.data?.fileVersionIds)&&old.data.fileVersionIds.length?old.data.fileVersionIds:(old?.data?.fileVersionId?[old.data.fileVersionId]:[]);
+ const fileVersionIds=rawIds.length?rawIds:oldIds;
+ const fileVersionId=fileVersionIds[0]??'';
+ return {aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,fileVersionIds,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
  }
 
 // Compute certificate status based on expiry date; an empty expiry is NOT
