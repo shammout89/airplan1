@@ -4316,3 +4316,16 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **NVDA غير موجود:** لا عملية nvda، ولا مجلد تثبيت في Program Files أو Program Files (x86)، ولا مدخل في سجل إلغاء التثبيت، ولا `nvda.exe` في PATH، ولا مجلدات في `%LOCALAPPDATA%\NVDA` أو `%APPDATA%\nvda`، وبحث `nvda*.exe` بعمق 4 في Program Files وProgramData وUsers وTools وC:\NVDA بلا نتائج.
 - **النتيجة:** كل الأقسام 2–10 **Blocked** وفق القاعدة 12؛ لا Pass ولا Fail. حُدِّثت `docs/NVDA_ACCEPTANCE_CHECKLIST.md` (قسم 0.1) و`docs/PROGRESS_STATE.json` (نقطة تفتيش `nvda-acceptance-rerun-2026-12-16`). `finalClosure` يبقى false.
 - **التالي:** تثبيت NVDA فعليًا على هذا المضيف أو تحديد مساره، ثم إعادة التنفيذ.
+
+## 2026-12-16 — إعادة اختبار شاشة استيراد منشور AD بالرابط العام
+
+- **الطلب:** وضع JSON منشور AD المصحّح في `docs/samples/ad-publication.json`، ثم الاختبار برابط `raw.githubusercontent.com` العام وتسجيل الأعداد وأخطاء التحقق.
+- **الملف:** أُنشئ `docs/samples/ad-publication.json` (مغلّف بـ `publication`): authority=`EASA`، directiveNumber=`EASA-AD-2026-021`، applicableModels=`["A320"]`، بلا نطاق MSN، revision=`R1`، publishedAt=`2026-12-10`، issueDate=`2026-12-09`. حُفظ في `main` (commit `289129c`).
+- **رابط raw:** `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/samples/ad-publication.json` أعاد HTTP 404 لأن مستودع `shammout89/airplan1` خاص (صفحة GitHub وواجهة API تعيدان 404 بلا مصادقة). الاختبار عبره: `fetch-publication` → HTTP 400 برسالة «فشل منشور AD برمز HTTP 404».
+- **رابط عام بديل:** نفس الملف رُفع إلى `https://paste.rs/IawgM` (HTTP 200). الاختبار على قاعدة بيانات الاختبار `/tmp/aeroplan-http-test-9ov3by/aeroplan.sqlite` (طائرات: HTTP-TEST-001/A320، HTTP-DRAFT بلا طراز):
+  - `fetch-publication`: HTTP 200، ok=true، لا تكرار؛ الأعداد total=2، applicable=1 (HTTP-TEST-001)، notApplicable=1 (HTTP-DRAFT، السبب `ad.reason.modelMismatch`)، unverified=0.
+  - `preview` بنفس الحمولة: HTTP 200، نفس الأعداد، duplicate=null (بلا كتابة).
+  - `pull-preview` لموجز يحوي المنشور: HTTP 200، الأعداد total=1، valid=1، invalid=0، duplicates=0، new=1، بلا أخطاء.
+  - فحوص أخطاء التحقق (preview بلا كتابة): authority فارغ → «الجهة المصدرة مطلوبة لمنشور AD»؛ publishedAt=`2026/12/10` → «تاريخ نشر AD غير صالح (YYYY-MM-DD)»؛ subject=`abc` → «الموضوع مطلوب (5-500 حرف)». كلها HTTP 400.
+- **القيود:** رابط raw لن يعمل حتى يصبح المستودع عامًا؛ الرابط البديل على paste.rs مؤقت. لم يُنفَّذ `import`/`pull-import` (لا كتابة في قاعدة الاختبار).
+- **التالي:** جعل المستودع عامًا (أو استضافة دائمة للملف) ثم إعادة `fetch-publication` على رابط raw؛ `finalClosure` يبقى false.
