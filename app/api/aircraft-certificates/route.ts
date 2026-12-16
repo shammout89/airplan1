@@ -103,7 +103,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // Preserve existing files when no replacement is given.
   fileVersionIds=oldIds.slice();
  }
- const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionIds,fileVersionId:fileVersionIds[0]||''},old,aircraft);
+ const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionIds},old,aircraft);
  const result=await commitDomain(db,a,lock,old,'aircraft_certificate',valid.code,valid,'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${aircraft.data.name}: ${certTypeItem.label||certificateType}${fileMeta?' — رفع ملف '+fileMeta.name:''}`);
  return Response.json(result);
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
