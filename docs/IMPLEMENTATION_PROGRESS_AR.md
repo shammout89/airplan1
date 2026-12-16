@@ -4401,3 +4401,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** `npm run build` ناجح؛ `npm run check:a11y` OK (148 ملف TSX)؛ `npm run check:tokens` OK.
 - **الأدلة:** `docs/proof/nvda-acceptance-2026-12-16/nvda-full-screens-dialogs-excerpt.log` (270 سطرًا)؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.5.
 - **القيود:** لم يُسجَّل فحص NVDA فردي لكل 26 حوارًا (تغطية via معالج عام + فحوص تمثيلية)؛ فحص الجوال/200% لم يُعاد؛ `finalClosure` يبقى false.
+
+## 2026-12-16 — استيراد منشور AD بنقرة واحدة من الموجز الرسمي
+
+- **الهدف:** تبسيط استيراد منشورات AD لموظفي الهندسة: ضبط رابط الموجز (موقع رسمي) مرة واحدة، ثم ضغط "استيراد من الموجز الرسمي" (Import from official feed) لجلب وإدراج المنشورات الجديدة تلقائيًا دون لصق JSON.
+- **التنفيذ (`app/components/AirworthinessDirectives.tsx`):** دالة `importFromOfficialFeed()` تقرأ الإعداد via `feed-config`، تنفّذ `pull-preview`، تجمع المنشورات الجديدة (ok && !duplicate)، تنفّذ `pull-import`، تُحدّث البيانات (`load()` + `onChanged()`)، وتعرض عدّادات. زر `primary` "استيراد من الموجز الرسمي" في رأس شاشة AD.
+- **الأوامر والنتائج:** `tsc --noEmit` = 0؛ `run-framework build` = Build complete. commit `866804f` pushed to main.
+- **الأدلة:** `app/components/AirworthinessDirectives.tsx` (importFromOfficialFeed + button); `docs/proof/ad-publication-sample/ad-publication-easa-2026-0014.json`.
+- **القيود:** لا فحص متصفح/Windows/operational؛ يتطلب رابط HTTPS JSON مطابق لعقد المنشور ومُضبطًا مسبقًا؛ `finalClosure` يبقى false.
+- **التالي:** ضبط رابط الموجز (موقع رسمي) في حوار الاستيراد، تجربة الاستيراد بنقرة واحدة على بيانات الهدف، وإكمال قبول NVDA/يدوي لشاشة AD.

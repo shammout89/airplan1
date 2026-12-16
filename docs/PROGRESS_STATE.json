@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T07:26:07+00:00",
+  "updatedAt": "2026-12-16T20:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -894,6 +894,17 @@
       "changes": "Phase (b) type-debt conversions: removed explicit any and eslint-disable from 8 more files via per-field casts; tsc and build green.",
       "limitations": "~181 files still contain any (3085 violations). Browser/Windows-Docker and real-company acceptance remain pending. finalClosure remains false.",
       "nextStep": "Continue phase (b) type-debt conversions on remaining small files (1-5 explicit any, <=100 lines); run tsc + lint baseline + build after each batch; NVDA target-host check pending."
+    },
+    {
+      "id": "ad-official-feed-one-click-import-2026-12-16",
+      "status": "software_verified",
+      "at": "2026-12-16T20:00:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" scripts/run-framework.mjs build",
+      "result": "tsc exit 0; build complete. Added importFromOfficialFeed() and a one-click button 'استيراد من الموجز الرسمي' in app/components/AirworthinessDirectives.tsx. Pushed commit 866804f.",
+      "evidence": "app/components/AirworthinessDirectives.tsx (importFromOfficialFeed + button); docs/proof/ad-publication-sample/ad-publication-easa-2026-0014.json; commit 866804f.",
+      "changes": "One-click import from a pre-configured official AD feed: reads saved feed URL via feed-config, runs pull-preview, imports all new publications, reloads data, and reports counts. No manual JSON paste required.",
+      "limitations": "No browser/Windows or operational acceptance performed. Requires an HTTPS JSON feed in the publication contract and a saved feed URL. finalClosure remains false.",
+      "nextStep": "Configure the official feed URL in the Import dialog, run one-click import against target data, and complete NVDA/manual acceptance for the AD screen."
     }
   ],
   "pending": [
@@ -1098,7 +1109,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "NVDA acceptance now covers the redesigned AD screen, New directive form, editing an existing directive, choosing the source file, and saving a new directive with success announcement (fixed persistent live region for toasts). Remaining: NVDA checklist for the rest of the app screens/dialogs, then user review. finalClosure remains false.",
+  "nextAction": "Configure the official AD feed URL and test one-click import; complete NVDA/manual acceptance for the AD screen. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5124,6 +5135,14 @@
       "command": "\"$NODE\" node_modules/typescript/lib/tsc.js --noEmit ; \"$NODE\" scripts/lint-baseline.mjs ; \"$NODE\" scripts/run-framework.mjs build",
       "result": "tsc exit 0; lint 2593 errors / 147 warnings (baseline 3247/193); build complete; converted lib/repair-pools-view.ts, app/components/FleetPlanning.tsx, lib/aircraft-scope.test.ts",
       "evidence": "lib/repair-pools-view.ts; app/components/FleetPlanning.tsx; lib/aircraft-scope.test.ts"
+    },
+    {
+      "id": "ad-official-feed-one-click-import-2026-12-16",
+      "status": "software_verified",
+      "at": "2026-12-16T20:00:00+00:00",
+      "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" scripts/run-framework.mjs build",
+      "result": "tsc exit 0; build complete.",
+      "evidence": "app/components/AirworthinessDirectives.tsx; commit 866804f"
     }
   ]
 }
