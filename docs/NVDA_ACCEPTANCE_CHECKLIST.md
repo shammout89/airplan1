@@ -16,6 +16,14 @@
 - **بيانات التسجيل:** NVDA version = غير متاح؛ Browser = غير متاح؛ Evidence = مخرجات الأوامر أعلاه.
 - **التالي:** تثبيت NVDA (أحدث إصدار مستقر) وتشغيل خادم AeroPlan على Windows host، ثم تنفيذ القائمة وتسجيل النتائج لكل بند.
 
+## 0.1 سجل إعادة المحاولة — 2026-12-16 (الخادم يعمل، NVDA غير موجود)
+
+- **النتيجة الكلية:** Blocked (لم يُنفَّذ أي بند).
+- **الخادم:** يعمل الآن. `docker ps` يعرض `aeroplan-app-1` بصورة `aeroplan:0.72.0` على `127.0.0.1:8080->3000/tcp`، و`PUBLIC_URL=http://localhost:8080`. `curl -H "Host: localhost:8080" http://127.0.0.1:8080/` أعاد 303 (تحويل، متوقع). الخادم `aeroplan-qa` يعمل على 8090.
+- **NVDA:** غير موجود على هذا المضيف. `Get-Process` بلا عملية nvda؛ لا مجلد `Program Files/NVDA` أو `Program Files (x86)/NVDA`؛ لا مفتاح في سجل إلغاء التثبيت؛ `where nvda.exe` بلا نتيجة؛ `Test-Path` على `%LOCALAPPDATA%\NVDA` و`%APPDATA%\nvda` كليهما False؛ بحث `nvda*.exe` بعمق 4 في Program Files وProgramData وUsers وTools وC:\NVDA بلا نتائج.
+- **حالة البنود:** الأقسام 2–10 كلها **Blocked**، ولا يوجد بند Pass ولا Fail.
+- **التالي:** تثبيت NVDA على هذا المضيف (أو تحديد مساره إن كان مثبتًا في مكان آخر)، ثم إعادة التنفيذ.
+
 ## 1. المتطلبات
 
 - Windows 10/11.

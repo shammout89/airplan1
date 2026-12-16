@@ -4308,3 +4308,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **البنود:** كل الأقسام 2–10 (الإعداد، عقد لوحة المفاتيح، الأقسام والتبويبات، الحوارات، النماذج، الجداول، live regions، تكبير 200%) **Blocked** وفق القاعدة 12. لم يُسجَّل أي بند Pass أو Fail.
 - **الحدود:** لم يُثبَّت NVDA في هذه البيئة، ولم يُشغَّل خادم؛ القبول اليدوي يحتاج مستخدمًا يسمع إعلانات قارئ الشاشة. `finalClosure` يبقى false.
 - **التالي:** تثبيت NVDA وتشغيل خادم AeroPlan على Windows host، ثم إعادة تنفيذ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` وتسجيل النتائج لكل بند.
+
+## 2026-12-16 — إعادة محاولة NVDA بعد تشغيل الخادم: ما زالت Blocked
+
+- **الطلب:** إعادة تنفيذ قائمة NVDA بعد أن ذكر المستخدم أنه ثبّت NVDA وشغّل خادم AeroPlan.
+- **الخادم مؤكد:** `docker ps` يعرض `aeroplan-app-1` (`aeroplan:0.72.0`، `127.0.0.1:8080->3000/tcp`)، و`PUBLIC_URL=http://localhost:8080`؛ `curl -H "Host: localhost:8080" http://127.0.0.1:8080/` أعاد 303.
+- **NVDA غير موجود:** لا عملية nvda، ولا مجلد تثبيت في Program Files أو Program Files (x86)، ولا مدخل في سجل إلغاء التثبيت، ولا `nvda.exe` في PATH، ولا مجلدات في `%LOCALAPPDATA%\NVDA` أو `%APPDATA%\nvda`، وبحث `nvda*.exe` بعمق 4 في Program Files وProgramData وUsers وTools وC:\NVDA بلا نتائج.
+- **النتيجة:** كل الأقسام 2–10 **Blocked** وفق القاعدة 12؛ لا Pass ولا Fail. حُدِّثت `docs/NVDA_ACCEPTANCE_CHECKLIST.md` (قسم 0.1) و`docs/PROGRESS_STATE.json` (نقطة تفتيش `nvda-acceptance-rerun-2026-12-16`). `finalClosure` يبقى false.
+- **التالي:** تثبيت NVDA فعليًا على هذا المضيف أو تحديد مساره، ثم إعادة التنفيذ.

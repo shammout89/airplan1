@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-16T00:00:00+00:00",
+  "updatedAt": "2026-12-16T06:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1098,7 +1098,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "NVDA acceptance run attempted 2026-12-16: blocked - NVDA is not installed on the Windows host and no AeroPlan server is listening on 127.0.0.1:5173 or 127.0.0.1:3000; all checklist steps are Blocked; finalClosure remains false.",
+  "nextAction": "NVDA acceptance rerun 2026-12-16: server confirmed running (aeroplan-app-1, aeroplan:0.72.0, 127.0.0.1:8080, PUBLIC_URL http://localhost:8080), but NVDA is still not installed on this host; all checklist steps remain Blocked; finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4332,6 +4332,31 @@
         "finalClosure remains false."
       ],
       "nextStep": "Install NVDA and start the AeroPlan server on the Windows host, then run docs/NVDA_ACCEPTANCE_CHECKLIST.md and record each step as Pass or Fail."
+    },
+    {
+      "id": "nvda-acceptance-rerun-2026-12-16",
+      "status": "blocked",
+      "at": "2026-12-16T06:00:00+00:00",
+      "command": "docker ps; docker inspect aeroplan-app-1 env PUBLIC_URL; curl -H 'Host: localhost:8080' http://127.0.0.1:8080/; Get-Process nvda*; Get-ChildItem nvda*.exe (recursive depth 4); where.exe nvda.exe; Uninstall registry DisplayName like *NVDA*; Test-Path LOCALAPPDATA/NVDA and APPDATA/nvda",
+      "evidence": "docs/NVDA_ACCEPTANCE_CHECKLIST.md (section 0.1); docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": {
+        "server_container": "aeroplan-app-1 aeroplan:0.72.0 127.0.0.1:8080->3000/tcp",
+        "public_url": "http://localhost:8080",
+        "http_with_matching_host": 303,
+        "http_with_127_0_0_1_host": 421,
+        "nvda_installed": false,
+        "nvda_process": false,
+        "steps_passed": 0,
+        "steps_failed": 0,
+        "steps_blocked": "all (sections 2-10)"
+      },
+      "limitations": [
+        "NVDA is still not installed on this host: no process, no Program Files folder, no Uninstall registry entry, no nvda.exe in PATH, no LOCALAPPDATA/NVDA or APPDATA/nvda folder, no nvda*.exe found in depth-4 search of Program Files, ProgramData, Users, Tools, C:/NVDA.",
+        "AeroPlan 0.72.0 server runs in Docker on 127.0.0.1:8080; requests must use Host localhost:8080 (PUBLIC_URL), otherwise the server returns 421.",
+        "Per checklist rule 12 every step is Blocked, not Pass or Fail; no screen-reader run happened.",
+        "finalClosure remains false."
+      ],
+      "nextStep": "Install NVDA on this Windows host (or report its install path), then re-run docs/NVDA_ACCEPTANCE_CHECKLIST.md and record each step as Pass or Fail."
     }
   ],
   "lastRecovery": {
