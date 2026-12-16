@@ -4299,3 +4299,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **المحتوى:** متطلبات، إعداد NVDA، عقد لوحة المفاتيح، فحص 25 شاشة، فحص الحوارات، النماذج، الجداول، live regions، تكبير 200%، نموذج تسجيل النتائج، قواعد Pass/Fail.
 - **الحالة:** NVDA لم يُشغَّل فعليًا. القائمة غير منفّذة. `finalClosure` يبقى false.
 - **التالي:** تنفيذ القائمة على Windows host مع NVDA وتسجيل النتائج (لا تُسجَّل كـ pass قبل التنفيذ).
+
+## 2026-12-16 — محاولة تنفيذ قائمة قبول NVDA: Blocked
+
+- **الطلب:** تنفيذ قائمة NVDA اليدوية على Windows host وتسجيل كل بند Pass/Fail مع الأدلة.
+- **ما حُدِّث:** قسم «0. سجل محاولة التنفيذ — 2026-12-16» في `docs/NVDA_ACCEPTANCE_CHECKLIST.md`، ونقطة تفتيش `nvda-acceptance-run-2026-12-16` في `docs/PROGRESS_STATE.json`.
+- **النتيجة:** Blocked. NVDA غير مثبت على المضيف: لا مجلد في `Program Files` أو `Program Files (x86)`، ولا نتائج في مفاتيح إلغاء التثبيت (HKLM/HKCU، 64/32 بت)، ولا `nvda` في PATH، ولا عملية `nvda`. كذلك لا خادم AeroPlan يعمل: `curl http://127.0.0.1:5173/` و`curl http://127.0.0.1:3000/` أعادا 000.
+- **البنود:** كل الأقسام 2–10 (الإعداد، عقد لوحة المفاتيح، الأقسام والتبويبات، الحوارات، النماذج، الجداول، live regions، تكبير 200%) **Blocked** وفق القاعدة 12. لم يُسجَّل أي بند Pass أو Fail.
+- **الحدود:** لم يُثبَّت NVDA في هذه البيئة، ولم يُشغَّل خادم؛ القبول اليدوي يحتاج مستخدمًا يسمع إعلانات قارئ الشاشة. `finalClosure` يبقى false.
+- **التالي:** تثبيت NVDA وتشغيل خادم AeroPlan على Windows host، ثم إعادة تنفيذ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` وتسجيل النتائج لكل بند.
