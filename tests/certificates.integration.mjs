@@ -147,7 +147,7 @@ const certTypes=[
  {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true},{id:'other',label:'أخرى',active:false,requiresExpiry:false,builtin:true},
  {id:'custom_learning_pool',label:'وثيقة تدريب الصيانة',active:true,requiresExpiry:false,builtin:false},
  {id:'custom_camo_mandate',label:'جدارية الصلاحية المؤقتة',active:true,requiresExpiry:true,builtin:false}];
-const aircraft=[{id:'p1',name:'JY-AAA',model:'A320'},{id:'p2',name:'JY-BBB',model:'737-800'}];
+const aircraft=[{id:'p1',name:'JY-AAA',model:'A320',profileStatus:'verified'},{id:'p2',name:'JY-BBB',model:'737-800',profileStatus:'verified'}];
 const fixtureCerts=[
  {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'}},
  {id:'c2',aircraftId:'p1',certificateType:'insurance',certificateNumber:'INS-2026-7',issueDate:relDay(-100),expiryDate:relDay(15),issuingAuthority:'مجمع تأمين',notes:'',status:'expiring_soon',statusLabel:'قريب الانتهاء',file:null},
