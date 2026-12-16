@@ -1,0 +1,39 @@
+{
+  "publications": [
+    {
+      "authority": "EASA",
+      "sourceReference": "EASA AD 2026-0014",
+      "publishedAt": "2026-11-20",
+      "revision": "R1",
+      "directive": {
+        "directiveNumber": "EASA-AD-2026-0014",
+        "directiveType": "ad",
+        "issueDate": "2026-11-20",
+        "effectiveDate": "2026-11-27",
+        "subject": "Inspection of aft fuselage frame 46 for cracking",
+        "authority": "EASA",
+        "applicableModels": [
+          "A320"
+        ],
+        "complianceMethod": "Perform a detailed visual inspection of aft fuselage frame 46 in accordance with Service Bulletin A320-53-1234 Rev 02. Repair any crack found per the approved repair scheme before further flight.",
+        "sourceReference": "EASA AD 2026-0014",
+        "complianceCategory": "inspection",
+        "deadline": "2026-12-31",
+        "msnFrom": 1000,
+        "msnTo": 20000,
+        "recurring": false,
+        "unsafeCondition": "Cracking of aft fuselage frame 46 may reduce structural integrity.",
+        "affectedComponents": "Aft fuselage frame 46",
+        "partNumbers": "PN-A320-F46-001",
+        "complianceRequirements": "Inspect within 30 days or 100 flight hours, whichever occurs first. Report findings to EASA within 7 days.",
+        "adCategory": "non_emergency",
+        "mandatoryLevel": "mandatory",
+        "mandatoryBasis": "Regulation (EU) 2019/696, Part 25",
+        "applicabilityDetails": "All Airbus A320 (CEO) aircraft, MSN 1000 to 5000, except those with Mod 123456 incorporated.",
+        "effectivityReference": "Airbus SB A320-53-1234 Rev 02",
+        "terminatingAction": "Incorporation of Modification 123456 terminates the repetitive inspection requirement.",
+        "relationshipType": "none"
+      }
+    }
+  ]
+}
