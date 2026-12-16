@@ -729,11 +729,25 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  if(issuingAuthority&&!text(issuingAuthority,3,200))throw Error('جهة الإصدار غير صالحة');
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
  if(notes&&!text(notes,3,2000))throw Error('الملاحظات طويلة جداً');
+ const placeOfIssue=(typeof raw.placeOfIssue==='string'?raw.placeOfIssue.trim():(old?.data?.placeOfIssue||''));
+ if(placeOfIssue&&!text(placeOfIssue,2,100))throw Error('مكان الإصدار غير صالح');
+ const regulationReference=(typeof raw.regulationReference==='string'?raw.regulationReference.trim():(old?.data?.regulationReference||''));
+ if(regulationReference&&!text(regulationReference,2,100))throw Error('المرجع التنظيمي غير صالح');
+ const validityMonths=raw.validityMonths===undefined||raw.validityMonths===null||raw.validityMonths===''?(old?.data?.validityMonths||0):Number(raw.validityMonths);
+ if(!Number.isInteger(validityMonths)||validityMonths<0||validityMonths>120)throw Error('مدة الصلاحية غير صالحة');
+ const effectiveDate=(typeof raw.effectiveDate==='string'?raw.effectiveDate.trim():(old?.data?.effectiveDate||''));
+ if(effectiveDate&&!text(effectiveDate,10,10))throw Error('تاريخ السريان غير صالح');
+ if(issueDate&&effectiveDate&&effectiveDate<issueDate)throw Error('تاريخ السريان قبل الإصدار');
  const rawIds=Array.isArray(raw.fileVersionIds)&&raw.fileVersionIds.length?raw.fileVersionIds:(raw.fileVersionId?[raw.fileVersionId]:[]);
  const oldIds=Array.isArray(old?.data?.fileVersionIds)&&old.data.fileVersionIds.length?old.data.fileVersionIds:(old?.data?.fileVersionId?[old.data.fileVersionId]:[]);
  const fileVersionIds=rawIds.length?rawIds:oldIds;
  const fileVersionId=fileVersionIds[0]??'';
- return {aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,fileVersionIds,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
+ const result:any={aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,fileVersionIds,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
+ if(placeOfIssue)result.placeOfIssue=placeOfIssue;
+ if(regulationReference)result.regulationReference=regulationReference;
+ if(validityMonths)result.validityMonths=validityMonths;
+ if(effectiveDate)result.effectiveDate=effectiveDate;
+ return result;
  }
 
 // Compute certificate status based on expiry date; an empty expiry is NOT

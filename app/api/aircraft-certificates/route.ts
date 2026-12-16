@@ -14,7 +14,7 @@ export async function GET(req:Request){try{
  const aircraftId=new URL(req.url).searchParams.get('aircraftId');
  const certs=c.items.filter((r:any)=>r.kind==='aircraft_certificate').filter((r:any)=>!aircraftId||r.data.aircraftId===aircraftId);
  // Attach file metadata from document_versions
- const result=certs.map((r:any)=>{const ids=Array.isArray(r.data.fileVersionIds)?r.data.fileVersionIds:(r.data.fileVersionId?[r.data.fileVersionId]:[]);const files=ids.map((id:string)=>{const v=c.versions.find((ver:any)=>ver.id===id);return v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null}).filter(Boolean);const v=files[0]??null;return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v,files,etag:r.etag,created:r.created,updated:r.updated}});
+ const result=certs.map((r:any)=>{const ids=Array.isArray(r.data.fileVersionIds)?r.data.fileVersionIds:(r.data.fileVersionId?[r.data.fileVersionId]:[]);const files=ids.map((id:string)=>{const v=c.versions.find((ver:any)=>ver.id===id);return v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null}).filter(Boolean);const v=files[0]??null;return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,placeOfIssue:r.data.placeOfIssue||'',regulationReference:r.data.regulationReference||'',validityMonths:r.data.validityMonths||0,effectiveDate:r.data.effectiveDate||'',status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v,files,etag:r.etag,created:r.created,updated:r.updated}});
  const aircraft=c.records.filter((r:any)=>r.kind==='aircraft'&&r.data.profileStatus==='verified').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
  // Synchronized type list: the settings-managed list (certificate_types/list) drives
  // the form dropdown; labels for deactivated types still resolve for old records.
@@ -29,7 +29,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const db=env.DB!,bucket=env.BUCKET!;
  const contentType=req.headers.get('Content-Type')||'';
  // Handle multipart form data for file upload
- let aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',uploadedFiles:any[]=[];
+ let aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',placeOfIssue:string='',regulationReference:string='',validityMonths:string='',effectiveDate:string='',uploadedFiles:any[]=[];
  if(contentType.startsWith('multipart/form-data')){
   const form=await req.formData();
   aircraftId=String(form.get('aircraftId')||'');
@@ -39,11 +39,15 @@ export async function POST(req:Request){let lease:string|null=null;try{
   expiryDate=String(form.get('expiryDate')||'');
   issuingAuthority=String(form.get('issuingAuthority')||'');
   notes=String(form.get('notes')||'');
+  placeOfIssue=String(form.get('placeOfIssue')||'');
+  regulationReference=String(form.get('regulationReference')||'');
+  validityMonths=String(form.get('validityMonths')||'');
+  effectiveDate=String(form.get('effectiveDate')||'');
   const fs=form.getAll('file').filter((x:any)=>x instanceof File) as File[];
   uploadedFiles=await Promise.all(fs.map(async (f:File)=>{let content=await f.text();if(f.type==='application/pdf'||f.type.startsWith('image/')){const buf=await f.arrayBuffer();content=Buffer.from(buf).toString('base64')}return {name:f.name,type:f.type,size:f.size,content}}));
  }else{
   // JSON body without file
-  const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';
+  const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';placeOfIssue=b.placeOfIssue||'';regulationReference=b.regulationReference||'';validityMonths=b.validityMonths||'';effectiveDate=b.effectiveDate||'';
  }
  // Synchronized managed list: unknown ids are rejected, deactivated ids only pass
  // when the save updates an existing record of that type (checked after `old` is
@@ -103,7 +107,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // Preserve existing files when no replacement is given.
   fileVersionIds=oldIds.slice();
  }
- const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionIds},old,aircraft);
+ const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,placeOfIssue,regulationReference,validityMonths:validityMonths?Number(validityMonths):undefined,effectiveDate,fileVersionIds},old,aircraft);
  const result=await commitDomain(db,a,lock,old,'aircraft_certificate',valid.code,valid,'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${aircraft.data.name}: ${certTypeItem.label||certificateType}${fileMeta?' — رفع ملف '+fileMeta.name:''}`);
  return Response.json(result);
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
