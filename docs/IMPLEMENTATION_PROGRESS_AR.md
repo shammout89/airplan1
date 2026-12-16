@@ -4329,3 +4329,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - فحوص أخطاء التحقق (preview بلا كتابة): authority فارغ → «الجهة المصدرة مطلوبة لمنشور AD»؛ publishedAt=`2026/12/10` → «تاريخ نشر AD غير صالح (YYYY-MM-DD)»؛ subject=`abc` → «الموضوع مطلوب (5-500 حرف)». كلها HTTP 400.
 - **القيود:** رابط raw لن يعمل حتى يصبح المستودع عامًا؛ الرابط البديل على paste.rs مؤقت. لم يُنفَّذ `import`/`pull-import` (لا كتابة في قاعدة الاختبار).
 - **التالي:** جعل المستودع عامًا (أو استضافة دائمة للملف) ثم إعادة `fetch-publication` على رابط raw؛ `finalClosure` يبقى false.
+
+## 2026-12-16 — إعادة اختبار استيراد منشور AD على رابط raw بعد جعل المستودع عامًا
+
+- **الحالة:** أصبح `https://raw.githubusercontent.com/shammout89/airplan1/main/docs/samples/ad-publication.json` يعيد HTTP 200.
+- **الاختبار:** نفس السكربت `/tmp/test-ad-import2.mjs` على قاعدة الاختبار `/tmp/aeroplan-http-test-9ov3by/aeroplan.sqlite` بالرابط أعلاه (fetch حقيقي بلا محاكاة):
+  - `fetch-publication`: HTTP 200، ok=true، duplicate=null؛ الأعداد total=2، applicable=1 (HTTP-TEST-001)، notApplicable=1 (HTTP-DRAFT، السبب `ad.reason.modelMismatch`)، unverified=0.
+  - `preview`: HTTP 200، نفس الأعداد، duplicate=null (بلا كتابة).
+  - `pull-preview`: HTTP 200، total=1، valid=1، invalid=0، duplicates=0، new=1، errors=[] (مرحلة الموجز بمحاكاة جسم الموجز فقط).
+  - أخطاء التحقق (HTTP 400): authority فارغ → «الجهة المصدرة مطلوبة لمنشور AD»؛ publishedAt=`2026/12/10` → «تاريخ نشر AD غير صالح (YYYY-MM-DD)»؛ subject=`abc` → «الموضوع مطلوب (5-500 حرف)».
+- **القيود:** لم يُنفَّذ `import`/`pull-import` (لا كتابة في قاعدة الاختبار). قبول NVDA ما زال Blocked. `finalClosure` يبقى false.
+- **التالي:** قبول NVDA اليدوي بعد تثبيت NVDA على المضيف؛ `finalClosure` يبقى false.
