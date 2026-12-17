@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-17T06:55:40Z",
+  "environment": {
+    "server": "dev server on http://127.0.0.1:5173 (vite/vinext, existing process)",
+    "browser": "Local browser tab (Chromium) via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "workspace": "maintenance-department",
+    "dataSource": "synthetic sample data seeded into the dev D1 database (.wrangler/state/v3/d1/miniflare-D1DatabaseObject/faaf2b0445ab934c3aac48ddf0cdfade8f9bac050be98993748742cdd2cb05fb.sqlite) with selfhost/seed-sample-data.mjs --confirm; backup written by the script under .wrangler/.../backups/",
+    "aircraft": "syn-ac-002 (SYN-A320-200), synthetic and verified"
+  },
+  "steps": [
+    {
+      "action": "Open Aircraft Certificates tab",
+      "url": "http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates",
+      "observed": "Screen opened with an empty certificate list before the test."
+    },
+    {
+      "action": "Add certificate TEST-MULTI-A (aircraft syn-ac-002, type cofa)",
+      "observed": "Save closed the dialog and the table listed TEST-MULTI-A."
+    },
+    {
+      "action": "Add certificate TEST-MULTI-B (same aircraft syn-ac-002, same type cofa)",
+      "observed": "The add dialog showed the notice: 'Note: another certificate of this type already exists for this aircraft (No expiry date). Saving will add a new independent certificate and will not change the existing one.' Save succeeded and the table showed two rows: TEST-MULTI-B and TEST-MULTI-A."
+    },
+    {
+      "action": "Edit TEST-MULTI-A and change certificate number to TEST-MULTI-A-EDITED",
+      "observed": "Save closed the dialog. The table showed TEST-MULTI-A-EDITED and TEST-MULTI-B; TEST-MULTI-B was unchanged."
+    }
+  ],
+  "databaseCheck": {
+    "extension_items_aircraft_certificate_count": 2,
+    "rows": [
+      {"id": "98dc5d65-f2a2-4a51-85c1-b8f8bbb2aff0", "code": "syn-ac-002|cofa|98dc5d65-f2a2-4a51-85c1-b8f8bbb2aff0", "state": "active", "aircraftId": "syn-ac-002", "certificateType": "cofa", "certificateNumber": "TEST-MULTI-A-EDITED"},
+      {"id": "351f4ade-40a2-4f80-8e94-7845a647ebce", "code": "syn-ac-002|cofa|351f4ade-40a2-4f80-8e94-7845a647ebce", "state": "active", "aircraftId": "syn-ac-002", "certificateType": "cofa", "certificateNumber": "TEST-MULTI-B"}
+    ]
+  },
+  "apiCheck": "GET /api/aircraft-certificates returned two entries: TEST-MULTI-B (351f4ade-...) and TEST-MULTI-A-EDITED (98dc5d65-...).",
+  "result": "PASS",
+  "limitations": "Used synthetic seeded aircraft and test certificate numbers. No file attachments were uploaded in this browser run. Not a real-company acceptance check. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2026-12-17/multi-certificate/certificates-two-rows.png",
+    "docs/proof/browser-2026-12-17/multi-certificate/result.json"
+  ]
+}

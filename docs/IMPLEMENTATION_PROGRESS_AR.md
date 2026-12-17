@@ -4496,3 +4496,32 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Checks:** `node tests/certificates.integration.mjs` exit 0; `node tests/i18n-english.test.mjs` exit 0 (3953 strings, 0 failures); `node node_modules/typescript/bin/tsc --noEmit` exit 0; `node scripts/run-framework.mjs build` exit 0 (Build complete).
 - **Limitations:** UI/API behavior covered by JSDOM integration tests and build checks; not exercised live in the browser or against a running database route after this change. No commit/push requested. `finalClosure` remains false.
 - **Next exact step:** In the browser, add two certificates of the same type for one aircraft, confirm two rows appear, then edit/renew one row and confirm the other row is unchanged; then continue remaining NVDA evidence and real-company acceptance.
+
+## 2026-12-17 — Browser check: two certificates same aircraft+type, edit one, other unchanged
+
+- **Environment:** existing dev server on `http://127.0.0.1:5173` (PID 484, `scripts/run-framework.mjs dev`); Local browser tab (Chromium) through preview tools; user `seedy@sites.test` (Administrator); workspace `maintenance-department`.
+- **Test data setup:** the dev D1 database had no aircraft, so it was seeded with `node selfhost/seed-sample-data.mjs --confirm --db .wrangler/state/v3/d1/miniflare-D1DatabaseObject/faaf2b0445ab934c3aac48ddf0cdfade8f9bac050be98993748742cdd2cb05fb.sqlite` (script wrote a backup under `.wrangler/.../backups/`). Used synthetic verified aircraft `syn-ac-002` (`SYN-A320-200`).
+- **Steps and observed results:**
+  1. Opened `http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates`; the list was empty before the test.
+  2. Added certificate `TEST-MULTI-A` for `SYN-A320-200`, type CofA (`cofa`). Save closed the dialog and the row appeared.
+  3. Added certificate `TEST-MULTI-B` for the same aircraft and type. The add dialog showed: “Note: another certificate of this type already exists for this aircraft (No expiry date). Saving will add a new independent certificate and will not change the existing one.” Save succeeded; the table showed two rows (`TEST-MULTI-B` and `TEST-MULTI-A`).
+  4. Edited `TEST-MULTI-A` and changed its number to `TEST-MULTI-A-EDITED`. After save the table showed `TEST-MULTI-A-EDITED` and `TEST-MULTI-B`; `TEST-MULTI-B` was unchanged.
+  5. Database check: `extension_items` had 2 `aircraft_certificate` rows for `syn-ac-002`/`cofa` with distinct ids and codes (`syn-ac-002|cofa|<recordId>`): `TEST-MULTI-A-EDITED` and `TEST-MULTI-B`. `GET /api/aircraft-certificates` returned both entries.
+- **Result:** PASS for the requested browser scenario.
+- **Evidence:** `docs/proof/browser-2026-12-17/multi-certificate/certificates-two-rows.png`, `docs/proof/browser-2026-12-17/multi-certificate/result.json`.
+- **Limitations:** Synthetic seeded aircraft and test certificate numbers; no file attachments uploaded in this browser run; no real-company data or approver sign-off. `finalClosure` remains false.
+- **Next exact step:** Continue remaining NVDA dialog-by-dialog evidence for the remaining dialogs/screens, then real-company/operational acceptance with real data and approver sign-off.
+
+## 2026-12-17 — Browser check: two same-type certificates each with a file; editing one leaves the other file unchanged
+
+- **Environment:** existing dev server on `http://127.0.0.1:5173` (PID 484); Local browser tab (Chromium) via preview tools; user `seedy@sites.test`; synthetic verified aircraft `syn-ac-002` (`SYN-A320-200`); type CofA (`cofa`).
+- **Steps and observed results:**
+  1. Added `TEST-FILE-1` with attached file `cert-file-one.pdf`. Save succeeded; table showed the row with the file link. DB: version `44dcaf8d-...`, digest `77ceeed3...`, path `certificates/maintenance-department/syn-ac-002/cofa/8e194cc9-.../1-cert-file-one.pdf`.
+  2. Added `TEST-FILE-2` for the same aircraft and type with attached file `cert-file-two.pdf`. The add dialog showed the add-new notice and the selected file. Save succeeded; table showed two rows with their file links. DB: version `7f560471-...`, digest `ef3b0a6f...`, path `certificates/maintenance-department/syn-ac-002/cofa/6cccf0ef-.../1-cert-file-two.pdf`.
+  3. Edited `TEST-FILE-1`: the edit dialog showed the current file `cert-file-one.pdf`; changed the number to `TEST-FILE-1-EDITED` and selected replacement file `cert-file-one-v2.pdf`. After save the table showed `TEST-FILE-1-EDITED` with `cert-file-one-v2.pdf`, and `TEST-FILE-2` with `cert-file-two.pdf`.
+  4. DB after the edit: `TEST-FILE-1-EDITED` points to new version `341323a2-...` (`cert-file-one-v2.pdf`, digest `e72343cb...`); the old version row `44dcaf8d-...` was deleted. `TEST-FILE-2` still points to the same version `7f560471-...`, same storage path and same digest `ef3b0a6f...`.
+  5. Downloaded `GET /api/documents?version=7f560471-8cfb-42cb-8f72-0c97da8b3466`: returned the original content (`FILE-TWO`), matching the unchanged digest.
+- **Result:** PASS for the requested browser scenario.
+- **Evidence:** `docs/proof/browser-2026-12-17/multi-certificate-files/certificates-files-two-rows.png`, `docs/proof/browser-2026-12-17/multi-certificate-files/result.json`.
+- **Limitations:** Synthetic test PDF content and test certificate numbers on the dev database; not real-company acceptance. `finalClosure` remains false.
+- **Next exact step:** Continue remaining NVDA dialog-by-dialog evidence for the remaining dialogs/screens, then real-company/operational acceptance with real data and approver sign-off.

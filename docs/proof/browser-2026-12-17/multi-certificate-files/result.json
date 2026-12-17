@@ -1,0 +1,66 @@
+{
+  "date": "2026-12-17T07:02:32Z",
+  "environment": {
+    "server": "existing dev server on http://127.0.0.1:5173 (PID 484)",
+    "browser": "Local browser tab (Chromium) via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "workspace": "maintenance-department",
+    "aircraft": "syn-ac-002 (SYN-A320-200), synthetic verified aircraft from earlier seed run",
+    "certificateType": "cofa"
+  },
+  "steps": [
+    {
+      "action": "Add certificate TEST-FILE-1 for syn-ac-002/cofa with file cert-file-one.pdf",
+      "observed": "Dialog listed cert-file-one.pdf as selected. Save succeeded; table showed TEST-FILE-1 with link cert-file-one.pdf.",
+      "before": {
+        "certId": "8e194cc9-6f81-46b9-b806-f2f5bab1e554",
+        "versionId": "44dcaf8d-257d-4bba-8e28-b40a4a8091bc",
+        "storageKey": "certificates/maintenance-department/syn-ac-002/cofa/8e194cc9-6f81-46b9-b806-f2f5bab1e554/1-cert-file-one.pdf",
+        "digest": "77ceeed3bc602141c2bfb3e66df390feb8c447c6ccd62c4aa4373b4649b8d3e9"
+      }
+    },
+    {
+      "action": "Add certificate TEST-FILE-2 for the same aircraft and type with file cert-file-two.pdf",
+      "observed": "Dialog showed the add-new notice and listed cert-file-two.pdf. Save succeeded; table showed two rows.",
+      "before": {
+        "certId": "6cccf0ef-89ec-4d93-89d6-bf2ce2ee1946",
+        "versionId": "7f560471-8cfb-42cb-8f72-0c97da8b3466",
+        "storageKey": "certificates/maintenance-department/syn-ac-002/cofa/6cccf0ef-89ec-4d93-89d6-bf2ce2ee1946/1-cert-file-two.pdf",
+        "digest": "ef3b0a6f77718fae8330f75ac12f66060909a9cda01474917829f01a0d21f4f0"
+      }
+    },
+    {
+      "action": "Edit TEST-FILE-1: change number to TEST-FILE-1-EDITED and attach replacement file cert-file-one-v2.pdf",
+      "observed": "Edit dialog showed the current file cert-file-one.pdf. After save the table showed TEST-FILE-1-EDITED with link cert-file-one-v2.pdf; TEST-FILE-2 still showed link cert-file-two.pdf."
+    }
+  ],
+  "after": {
+    "testFile1": {
+      "certId": "8e194cc9-6f81-46b9-b806-f2f5bab1e554",
+      "certificateNumber": "TEST-FILE-1-EDITED",
+      "versionId": "341323a2-5a91-4b91-90d0-87ebb3aa9d6f",
+      "storageKey": "certificates/maintenance-department/syn-ac-002/cofa/8e194cc9-6f81-46b9-b806-f2f5bab1e554/1-cert-file-one-v2.pdf",
+      "fileName": "cert-file-one-v2.pdf",
+      "digest": "e72343cbb9cf8e51b1d319948951ba7822f2be9a4ae8939c273eeba72f6cebcb",
+      "oldVersionRowDeleted": true
+    },
+    "testFile2": {
+      "certId": "6cccf0ef-89ec-4d93-89d6-bf2ce2ee1946",
+      "certificateNumber": "TEST-FILE-2",
+      "versionId": "7f560471-8cfb-42cb-8f72-0c97da8b3466",
+      "storageKey": "certificates/maintenance-department/syn-ac-002/cofa/6cccf0ef-89ec-4d93-89d6-bf2ce2ee1946/1-cert-file-two.pdf",
+      "fileName": "cert-file-two.pdf",
+      "digest": "ef3b0a6f77718fae8330f75ac12f66060909a9cda01474917829f01a0d21f4f0",
+      "unchanged": true
+    }
+  },
+  "downloadChecks": {
+    "testFile2Version": "GET /api/documents?version=7f560471-8cfb-42cb-8f72-0c97da8b3466 returned the original PDF content ('FILE-TWO'), matching the original digest."
+  },
+  "result": "PASS",
+  "limitations": "Synthetic test files and test certificates on the dev database; real PDF content not used; not real-company acceptance. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2026-12-17/multi-certificate-files/certificates-files-two-rows.png",
+    "docs/proof/browser-2026-12-17/multi-certificate-files/result.json"
+  ]
+}
