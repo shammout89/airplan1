@@ -709,7 +709,7 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  return 'تاريخ الانتهاء مطلوب لهذا النوع من الشهادات لأنه يتطلب تجديدًا دوريًا (التسجيل / التأمين / رخصة الراديو)';
 }
 
- export function normalizeCertificate(raw:any,old:any,aircraft:any){
+ export function normalizeCertificate(raw:any,old:any,aircraft:any,recordId?:string){
  if(!raw||typeof raw!=='object')throw Error('بيانات الشهادة غير صالحة');
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  const certificateType=raw.certificateType;
@@ -742,7 +742,10 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  const oldIds=Array.isArray(old?.data?.fileVersionIds)&&old.data.fileVersionIds.length?old.data.fileVersionIds:(old?.data?.fileVersionId?[old.data.fileVersionId]:[]);
  const fileVersionIds=rawIds.length?rawIds:oldIds;
  const fileVersionId=fileVersionIds[0]??'';
- const result:any={aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,fileVersionIds,state:old?.state||'active',code:aircraft.id+'|'+certificateType+'|'+(old?.data?.version||1)};
+ // Multiple independent certificates may exist for the same aircraft+type, so a new
+ // record embeds its own record id in the unique code; edits keep the stored code.
+ const code=old?.data?.code||(aircraft.id+'|'+certificateType+'|'+String(recordId||old?.data?.version||1));
+ const result:any={aircraftId:aircraft.id,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,fileVersionId,fileVersionIds,state:old?.state||'active',code};
  if(placeOfIssue)result.placeOfIssue=placeOfIssue;
  if(regulationReference)result.regulationReference=regulationReference;
  if(validityMonths)result.validityMonths=validityMonths;

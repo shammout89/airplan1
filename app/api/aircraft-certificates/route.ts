@@ -29,9 +29,10 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const db=env.DB!,bucket=env.BUCKET!;
  const contentType=req.headers.get('Content-Type')||'';
  // Handle multipart form data for file upload
- let aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',placeOfIssue:string='',regulationReference:string='',validityMonths:string='',effectiveDate:string='',uploadedFiles:any[]=[];
+ let certId:string='',aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',placeOfIssue:string='',regulationReference:string='',validityMonths:string='',effectiveDate:string='',uploadedFiles:any[]=[];
  if(contentType.startsWith('multipart/form-data')){
   const form=await req.formData();
+  certId=String(form.get('id')||'');
   aircraftId=String(form.get('aircraftId')||'');
   certificateType=String(form.get('certificateType')||'');
   certificateNumber=String(form.get('certificateNumber')||'');
@@ -47,7 +48,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   uploadedFiles=await Promise.all(fs.map(async (f:File)=>{let content=await f.text();if(f.type==='application/pdf'||f.type.startsWith('image/')){const buf=await f.arrayBuffer();content=Buffer.from(buf).toString('base64')}return {name:f.name,type:f.type,size:f.size,content}}));
  }else{
   // JSON body without file
-  const b:any=await readWriteBody(req);aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';placeOfIssue=b.placeOfIssue||'';regulationReference=b.regulationReference||'';validityMonths=b.validityMonths||'';effectiveDate=b.effectiveDate||'';
+  const b:any=await readWriteBody(req);certId=b.id||'';aircraftId=b.aircraftId;certificateType=b.certificateType;certificateNumber=b.certificateNumber||'';issueDate=b.issueDate||'';expiryDate=b.expiryDate||'';issuingAuthority=b.issuingAuthority||'';notes=b.notes||'';placeOfIssue=b.placeOfIssue||'';regulationReference=b.regulationReference||'';validityMonths=b.validityMonths||'';effectiveDate=b.effectiveDate||'';
  }
  // Synchronized managed list: unknown ids are rejected, deactivated ids only pass
  // when the save updates an existing record of that type (checked after `old` is
@@ -65,7 +66,12 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(!aircraft)throw new AccessError('الطائرة غير موجودة',404);
  if(aircraft.data?.profileStatus!=='verified')throw new AccessError('أكمل بطاقة الطائرة والتحقق منها قبل إصدار شهادة',409);
  requireAircraftIdInScope(a,aircraftId);
- const old=c.items.find((r:any)=>r.kind==='aircraft_certificate'&&r.data.aircraftId===aircraftId&&r.data.certificateType===certificateType&&r.state==='active');
+ // An id selects the existing certificate to update (edit/renew). Without an id a
+ // new independent record is created even when another certificate of the same
+ // aircraft+type already exists.
+ const old=certId?c.items.find((r:any)=>r.id===certId&&r.kind==='aircraft_certificate'):undefined;
+ if(certId&&!old)throw new AccessError('الشهادة غير موجودة',404);
+ if(old&&(old.data.aircraftId!==aircraftId||old.data.certificateType!==certificateType))throw Error('لا يمكن تغيير الطائرة أو نوع الشهادة عند تعديل شهادة قائمة');
  if(!certTypeItem.active&&!old)throw Error('نوع الشهادة «'+certTypeItem.label+'» معطّل في الإعدادات؛ فعّله من «أنواع شهادات الطائرات» لحفظ شهادة جديدة به');
  // Synchronized managed authority list: same rule as types — any values rejected
  // for new records, legacy free-text values kept when updating the same record (the
@@ -73,8 +79,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
  // file/bucket write so a rejected save leaves no orphan object.
  const authorityErr=issuingAuthorityWriteError(issuingAuthority,issuingAuthorityItemsFromSetting(await currentSetting(db,a.scope,'issuing_authorities','list')),old?.data?.issuingAuthority||'');
  if(authorityErr)throw Error(authorityErr);
- // Validate and store files if provided (supports multiple files per certificate)
- const documentId=aircraftId+'|'+certificateType;
+ // Validate and store files if provided (supports multiple files per certificate).
+ // The record id scopes the document id and storage path so two certificates of the
+ // same aircraft+type never collide in document_versions or the bucket.
+ const recordId=old?.id||crypto.randomUUID();
+ const documentId=aircraftId+'|'+certificateType+'|'+recordId;
  const now=new Date().toISOString();
  const oldIds=Array.isArray(old?.data?.fileVersionIds)?old.data.fileVersionIds:(old?.data?.fileVersionId?[old.data.fileVersionId]:[]);
  let fileVersionIds:string[]=[];
@@ -95,7 +104,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
    if(file.type==='application/pdf'||file.type.startsWith('image/')){buffer=Buffer.from(content,'base64')}
    else{buffer=Buffer.from(content,'utf8')}
    const digestArray=await crypto.subtle.digest('SHA-256',new Uint8Array(buffer));const digest=Array.from(new Uint8Array(digestArray),b=>b.toString(16).padStart(2,'0')).join('');
-   const storageKey=`certificates/${a.scope}/${aircraftId}/${certificateType}/${i+1}-${sanitized}`;
+   const storageKey=`certificates/${a.scope}/${aircraftId}/${certificateType}/${recordId}/${i+1}-${sanitized}`;
    await bucket.put(storageKey,buffer);
    const versionId=crypto.randomUUID();
    await db.prepare('INSERT INTO document_versions(id,workspace_id,document_id,revision,storage_key,file_name,content_type,size,digest,note,uploaded_by,published,created) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(versionId,a.scope,documentId,String(i+1),storageKey,sanitized,file.type,String(buffer.length),digest,'شهادة طائرة',a.userId,now,now).run();
@@ -107,8 +116,8 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // Preserve existing files when no replacement is given.
   fileVersionIds=oldIds.slice();
  }
- const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,placeOfIssue,regulationReference,validityMonths:validityMonths?Number(validityMonths):undefined,effectiveDate,fileVersionIds},old,aircraft);
- const result=await commitDomain(db,a,lock,old,'aircraft_certificate',valid.code,valid,'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${aircraft.data.name}: ${certTypeItem.label||certificateType}${fileMeta?' — رفع ملف '+fileMeta.name:''}`);
+ const valid=normalizeCertificate({aircraftId,certificateType,certificateNumber,issueDate,expiryDate,issuingAuthority,notes,placeOfIssue,regulationReference,validityMonths:validityMonths?Number(validityMonths):undefined,effectiveDate,fileVersionIds},old,aircraft,recordId);
+ const result=await commitDomain(db,a,lock,old,'aircraft_certificate',valid.code,valid,'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${aircraft.data.name}: ${certTypeItem.label||certificateType}${fileMeta?' — رفع ملف '+fileMeta.name:''}`,recordId);
  return Response.json(result);
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 export async function DELETE(req:Request){let lease:string|null=null;try{

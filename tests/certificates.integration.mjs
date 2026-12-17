@@ -11,7 +11,7 @@ await mkdir('.sites-runtime',{recursive:true});
 await build({
  stdin:{
   contents:`
-   export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints} from './app/components/AircraftCertificates';
+   export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,certFileList} from './app/components/AircraftCertificates';
    export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY} from './lib/fleet-compliance';
    export {certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds} from './lib/certificate-types';
   `,
@@ -26,7 +26,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY,certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds}=await import('../.sites-runtime/cert-test.mjs');
+const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,certFileList,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY,certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds}=await import('../.sites-runtime/cert-test.mjs');
 
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
 
@@ -35,6 +35,13 @@ const base={aircraftId:'plane-1',certificateType:'cofa',certificateNumber:'GCAA-
 const valid=normalizeCertificate(base,null,{id:'plane-1',data:{name:'JY-AAA'}});
 eq(valid.certificateNumber,'GCAA-CofA-2026-041');eq(valid.state,'active');
 eq(valid.code,'plane-1|cofa|1');checks++;
+const normA=normalizeCertificate({...base},null,{id:'plane-1',data:{name:'JY-AAA'}},'rec-a');
+const normB=normalizeCertificate({...base},null,{id:'plane-1',data:{name:'JY-AAA'}},'rec-b');
+eq(normA.code,'plane-1|cofa|rec-a','new certificate code embeds its record id');
+eq(normB.code,'plane-1|cofa|rec-b','second certificate same aircraft+type gets a different unique code');
+ok(normA.code!==normB.code,'two certificates of the same aircraft+type do not share a code');
+const normEdit=normalizeCertificate({...base},{data:{...base,code:'plane-1|cofa|rec-a'}},{id:'plane-1',data:{name:'JY-AAA'}},'rec-other');
+eq(normEdit.code,'plane-1|cofa|rec-a','edit preserves the stored code');
 eq(valid.fileVersionId,'','fresh record without file has empty fileVersionId');
 const withFile=normalizeCertificate({...base,fileVersionId:'ver-9'},null,{id:'plane-1',data:{name:'JY-AAA'}});
 eq(withFile.fileVersionId,'ver-9');
@@ -126,7 +133,8 @@ const dupCerts=[{id:'a',aircraftId:'p1',certificateType:'insurance',expiryDate:'
 ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('توجد شهادة أخرى'),'duplicate detected');
 ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('تنتهي 2026-07-01'),'duplicate warning shows existing expiry');
 ok(certDuplicateWarning(dupCerts,'p1','insurance','a').includes('بلا تاريخ انتهاء'),'excludeId exempts the edited record');
-ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('سيستبدل'),'replacement semantics disclosed');
+ok(certDuplicateWarning(dupCerts,'p1','insurance').includes('سيضيف شهادة جديدة مستقلة'),'add-new semantics disclosed');
+ok(!certDuplicateWarning(dupCerts,'p1','insurance').includes('سيستبدل'),'warning no longer says it replaces the existing certificate');
 eq(certDuplicateWarning(dupCerts,'p2','insurance'),'','no warning for another aircraft');
 eq(certDuplicateWarning(dupCerts,'p1','cofr'),'','no warning for another type');
 eq(certDuplicateWarning(dupCerts,'','insurance'),'','no warning without aircraft');
@@ -149,7 +157,7 @@ const certTypes=[
  {id:'custom_camo_mandate',label:'جدارية الصلاحية المؤقتة',active:true,requiresExpiry:true,builtin:false}];
 const aircraft=[{id:'p1',name:'JY-AAA',model:'A320',profileStatus:'verified'},{id:'p2',name:'JY-BBB',model:'737-800',profileStatus:'verified'}];
 const fixtureCerts=[
- {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'}},
+ {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},files:[{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},{name:'cofa-attachment.pdf',size:2048,type:'application/pdf',versionId:'v2'}]},
  {id:'c2',aircraftId:'p1',certificateType:'insurance',certificateNumber:'INS-2026-7',issueDate:relDay(-100),expiryDate:relDay(15),issuingAuthority:'مجمع تأمين',notes:'',status:'expiring_soon',statusLabel:'قريب الانتهاء',file:null},
  {id:'c3',aircraftId:'p2',certificateType:'cofr',certificateNumber:'REG-88',issueDate:relDay(-500),expiryDate:relDay(-10),issuingAuthority:'GCAA',notes:'',status:'expired',statusLabel:'منتهي',file:null},
  {id:'c4',aircraftId:'p2',certificateType:'radio_license',certificateNumber:'',issueDate:'',expiryDate:'',issuingAuthority:'',notes:'',status:'valid',statusLabel:'ساري',file:null}
@@ -193,6 +201,8 @@ try{
  ok(rows[2].textContent.includes('ينتهي بعد 200 يومًا')||rows[2].textContent.includes('ينتهي بعد 199 يومًا'),'valid days phrase');
  eq(rows[3].textContent.includes('بلا تاريخ انتهاء'),true,'no-expiry hint');
  eq(rows[2].querySelector('a')?.href.includes('v1'),true,'file view link present on the valid row that has a file');
+ eq(rows[2].querySelectorAll('a').length,2,'all certificate files listed in the table row');
+ ok(rows[2].textContent.includes('cofa-attachment.pdf'),'second certificate file name shown');
  // 5c. Search narrows
  const search=getByLabelText(win.document,'بحث في الشهادات');
  await act(async()=>{fireEvent.change(search,{target:{value:'REG-88'}})});
@@ -247,6 +257,7 @@ try{
  eq(post.body.get('aircraftId'),'p1');eq(post.body.get('certificateType'),'cofa');
  eq(post.body.get('expiryDate'),relDay(365));
  eq(post.body.has('file'),false,'no file entry when none selected');
+ eq(post.body.has('id'),false,'add sends no id so a new independent record is created');
  eq(onChangedCalls,1,'onChanged called after save');
  ok(!win.document.querySelector('[role=dialog]'),'modal closed after save');
  // 5j. Edit modal: prefilled, locked aircraft/type, keeps file when none selected
@@ -261,13 +272,16 @@ try{
  eq(editAircraft.value,'p1','aircraft prefilled');
  eq(getByLabelText(editDialog,'رقم الشهادة').value,'GCAA-CofA-041','number prefilled');
  ok(editDialog.textContent.includes('cofa.pdf'),'current file shown');
+ ok(editDialog.textContent.includes('cofa-attachment.pdf'),'all current files shown in edit modal');
+ ok(editDialog.textContent.includes('الملفات الحالية (2)'),'current files count shown when more than one');
  calls=[];
  await act(async()=>{fireEvent.change(getByLabelText(editDialog,'تاريخ الانتهاء'),{target:{value:relDay(600)}})});
  await act(async()=>{fireEvent.submit(editDialog.querySelector('form'))});
  await waitFor(()=>win.document.body.textContent.includes('تم حفظ تعديلات الشهادة'));
  const editPost=calls.find(c=>c.method==='POST');
  ok(editPost,'edit POST issued');
- eq(editPost.body.get('aircraftId'),'p1','edit POST keeps same aircraft+type (upsert)');
+ eq(editPost.body.get('aircraftId'),'p1','edit POST keeps same aircraft+type');
+ eq(editPost.body.get('id'),'c1','edit POST sends the certificate id so only that record is updated');
  eq(editPost.body.has('file'),false,'no file key → server preserves existing file');
  eq(onChangedCalls,2,'onChanged called after edit');
  // 5k. Escape closes modal
@@ -328,7 +342,7 @@ try{
  await act(async()=>{fireEvent.change(fAircraft,{target:{value:'p1'}})});
  await act(async()=>{fireEvent.change(fType,{target:{value:'insurance'}})});
  ok(fDialog.textContent.includes('توجد شهادة أخرى'),'duplicate warning rendered for p1+insurance');
- ok(fDialog.textContent.includes('سيستبدل'),'warning discloses replacement semantics');
+ ok(fDialog.textContent.includes('سيضيف شهادة جديدة مستقلة'),'warning discloses add-new semantics');
  // 5o-2: warning clears when the pair no longer conflicts
  await act(async()=>{fireEvent.change(fType,{target:{value:'noise'}})});
  ok(!fDialog.textContent.includes('توجد شهادة أخرى'),'warning clears for a non-conflicting pair');
@@ -428,8 +442,44 @@ await act(async()=>{fireEvent.submit(mfDialog.querySelector('form'))});
 await waitFor(()=>calls.some(c=>c.method==='POST'));
 const mfPost=calls.find(c=>c.method==='POST');
 eq(mfPost.body.getAll('file').length,2,'two selected files are sent as two file entries');
+eq(mfPost.body.has('id'),false,'multi-file add sends no id (new independent certificate)');
 await act(async()=>{fireEvent.click(getByRole(mfDialog,'button',{name:'إغلاق'}))});
 await act(async()=>{root4.unmount()});
+// 6e. Logic: file list helper prefers files[] and keeps legacy single-file records
+eq(certFileList({file:{name:'one.pdf'}}).length,1,'certFileList falls back to legacy single file');
+eq(certFileList({file:{name:'one.pdf'},files:[{name:'a.pdf'},{name:'b.pdf'}]}).length,2,'certFileList prefers the files array');
+eq(certFileList(null).length,0,'certFileList tolerates empty records');
+// 6f. DOM: separate selections append; duplicate ignored; per-file remove; remaining files sent
+const root5=createRoot(win.document.getElementById('root'));
+await act(async()=>{root5.render(React.createElement(AircraftCertificates,{permissions:['read','manage_technical'],onChanged:async()=>{onChangedCalls++}}))});
+await waitFor(()=>win.document.querySelector('table'));
+calls=[];
+await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
+const mf2Dialog=win.document.querySelector('[role=dialog]');
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'الطائرة'),{target:{value:'p1'}})});
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'نوع الشهادة'),{target:{value:'cofa'}})});
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'تاريخ الإصدار'),{target:{value:relDay(0)}})});
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'تاريخ الانتهاء'),{target:{value:relDay(365)}})});
+const stepInput=getByLabelText(mf2Dialog,'ملف الشهادة');
+const sf1=new win.File(['%PDF-1.4'],'page-1.pdf',{type:'application/pdf'});
+const sf2=new win.File(['%PDF-1.4'],'page-2.pdf',{type:'application/pdf'});
+await act(async()=>{fireEvent.change(stepInput,{target:{files:[sf1]}})});
+await act(async()=>{fireEvent.change(stepInput,{target:{files:[sf2]}})});
+ok(mf2Dialog.textContent.includes('page-1.pdf')&&mf2Dialog.textContent.includes('page-2.pdf'),'second selection appends instead of replacing');
+ok(mf2Dialog.textContent.includes('الملفات المختارة (2)'),'selected files count shown for multiple files');
+await act(async()=>{fireEvent.change(stepInput,{target:{files:[sf2]}})});
+eq(mf2Dialog.querySelectorAll('button[aria-label^="إزالة الملف"]').length,2,'duplicate selection is ignored');
+await act(async()=>{fireEvent.click(getByLabelText(mf2Dialog,'إزالة الملف page-1.pdf'))});
+ok(!mf2Dialog.textContent.includes('page-1.pdf'),'removing one selected file deletes only that file');
+ok(mf2Dialog.textContent.includes('page-2.pdf'),'other selected file stays after removal');
+const sf3=new win.File(['%PDF-1.4'],'page-3.pdf',{type:'application/pdf'});
+await act(async()=>{fireEvent.change(stepInput,{target:{files:[sf3]}})});
+await act(async()=>{fireEvent.submit(mf2Dialog.querySelector('form'))});
+await waitFor(()=>calls.some(c=>c.method==='POST'));
+const stepPost=calls.find(c=>c.method==='POST');
+eq(stepPost.body.getAll('file').length,2,'both remaining selected files are sent');
+eq(stepPost.body.has('id'),false,'second certificate same aircraft+type posts without id');
+await act(async()=>{root5.unmount()});
 
  console.log(`\nRESULT: ${checks} checks passed, 0 failed`);
 }catch(e){console.error('FAIL:',e.message);process.exit(1)}

@@ -4475,3 +4475,24 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Evidence files:** `docs/proof/nvda-2026-12-17/nvda-full-sweep.log`, `nvda-certificates.log`, `nvda-dialog-add-aircraft.log`.
 - **Result:** Pass for navigation (all 6 sections + 29 tabs announced with names/positions); Pass for 2 dialogs (Aircraft Certificates add, Add Aircraft) with field announcements and Escape close. Remaining 24 dialogs not individually tested. `finalClosure` remains false.
 - **Next exact step:** NVDA dialog-by-dialog for remaining dialogs (AD form, defects, damage map, planning, operations, settings); then real-company/operational acceptance.
+
+## 2026-12-17 — Aircraft Certificates add-form multi-file UI fix
+
+- **Problem reported:** In the Add certificate screen, only one file/certificate attachment could be added even after the earlier multi-file backend change.
+- **Cause:** The form replaced the selected file list on each new selection (no append), showed only the first file name, offered a single clear button, and the table/edit/renew modal only rendered `cert.file` (the first file) while ignoring the `files` array returned by the API.
+- **Fix (`app/components/AircraftCertificates.tsx`):** `acceptFiles` now appends new files to the current selection and ignores duplicates; added per-file remove buttons; the upload zone shows the selected file count and a list of all selected files; the certificate table lists every file in `files` (fallback legacy `file`); edit and renew modals list all current files; updated Arabic/English hints (phrases added via `tools/add_phrase.py`). Also removed 4 pre-existing duplicate keys from `lib/i18n-phrases.ts` that made `tsc --noEmit` fail.
+- **Tests (`tests/certificates.integration.mjs`):** added `certFileList` checks, table/list rendering of multiple files, and a DOM scenario that selects files in two separate steps, ignores a duplicate, removes one file, and submits the remaining files. Result: `RESULT: 199 checks passed, 0 failed`.
+- **Checks:** `node tests/certificates.integration.mjs` exit 0; `node tests/i18n-english.test.mjs` exit 0 (3953 strings, 0 failures); `node node_modules/typescript/bin/tsc --noEmit` exit 0; `node scripts/run-framework.mjs build` exit 0 (Build complete).
+- **Limitations:** UI change verified by JSDOM integration tests only; not viewed in a browser after this change. No commit/push requested. `finalClosure` remains false.
+- **Next exact step:** Re-check the Add certificate dialog in the browser and confirm multiple files appear in the table and edit modal; then continue the remaining NVDA dialog-by-dialog evidence and real-company/operational acceptance.
+
+## 2026-12-17 — Multiple independent certificates per aircraft+type
+
+- **Requirement confirmed:** the user wants more than one certificate record for the same aircraft (and type), not only multiple files on one record.
+- **API (`app/api/aircraft-certificates/route.ts`):** POST now reads optional `id`. With an `id` (edit/renew) it updates only that certificate and rejects a changed aircraft or type. Without an `id` it always creates a new independent record. The record id scopes `document_versions.document_id` and the bucket path (`certificates/{scope}/{aircraftId}/{certificateType}/{recordId}/...`) so two certificates of the same type do not collide.
+- **Validator (`lib/fleet-compliance.ts`):** `normalizeCertificate` accepts the record id and builds a unique `code` for a new certificate (`aircraftId|certificateType|<recordId>`), while edits and backup validation keep the stored `code`. Legacy rows still validate.
+- **UI (`app/components/AircraftCertificates.tsx`):** edit and renew now send the certificate `id`; add sends no `id`. The duplicate notice now says saving adds a new independent certificate and does not change the existing one. Add-form description states that more than one certificate can be added for the same aircraft and type. Two phrases added via `tools/add_phrase.py`.
+- **Tests (`tests/certificates.integration.mjs`):** unique code per record, edit keeps stored code, edit/renew POST includes `id`, add/multi-file POST omits `id`, and updated notice text. Result: `RESULT: 208 checks passed, 0 failed`.
+- **Checks:** `node tests/certificates.integration.mjs` exit 0; `node tests/i18n-english.test.mjs` exit 0 (3953 strings, 0 failures); `node node_modules/typescript/bin/tsc --noEmit` exit 0; `node scripts/run-framework.mjs build` exit 0 (Build complete).
+- **Limitations:** UI/API behavior covered by JSDOM integration tests and build checks; not exercised live in the browser or against a running database route after this change. No commit/push requested. `finalClosure` remains false.
+- **Next exact step:** In the browser, add two certificates of the same type for one aircraft, confirm two rows appear, then edit/renew one row and confirm the other row is unchanged; then continue remaining NVDA evidence and real-company acceptance.
