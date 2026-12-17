@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-17T08:31:20+00:00",
+  "updatedAt": "2026-12-17T09:11:42+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -1136,7 +1136,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Place of issue dropdown with managed Settings tab (31 real seed places), mandatory Regulation reference, and issue-date validation (1900..2100, rejects 202666) implemented and verified with unit/integration tests, tsc, build and browser check. Remaining: real-company/operational acceptance, five NVDA dialogs blocked by missing rows/preconditions, and approver sign-off. finalClosure remains false.",
+  "nextAction": "Certificate Validity (months) and Effective date are mandatory with strict 1900..2100 date validation for expiry/effective (rejects 202333/202600) and file upload is locked until required fields are valid; verified by 282 certificate integration checks, helper tests, tsc, build and live browser/API check. Remaining: user review, real-company/operational acceptance, five NVDA dialogs blocked, approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4741,6 +4741,14 @@
       "command": "node tests/places-of-issue.test.mjs; node tests/certificates.integration.mjs; node tests/settings-reference-tabs.test.mjs; node tests/certificate-authorities-validity.test.mjs; node tests/certificate-types-settings.test.mjs; node tests/i18n-english.test.mjs; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build; Playwright headed-less browser check on http://127.0.0.1:5173",
       "evidence": "docs/proof/places-of-issue-2026-12-17/result.json; lib/places-of-issue.ts; lib/certificate-issue-date.ts; tests/places-of-issue.test.mjs; tests/certificates.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md",
       "results": "57+233+30+60+44 tests pass; i18n 3958/0; tsc 0; build complete; browser live check passed"
+    },
+    {
+      "id": "certificate-validity-effective-expiry-upload-lock-2026-12-17",
+      "status": "software_verified",
+      "at": "2026-12-17T09:11:42+00:00",
+      "command": "node tests/certificates.integration.mjs; node tests/places-of-issue.test.mjs; node tests/settings-reference-tabs.test.mjs; node tests/certificate-authorities-validity.test.mjs; node tests/certificate-types-settings.test.mjs; node tests/i18n-english.test.mjs; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build; Playwright browser/API check on http://127.0.0.1:5173",
+      "evidence": "docs/proof/certificate-fields-2026-12-17/result.json; tests/certificates.integration.mjs; lib/certificate-issue-date.ts; app/components/AircraftCertificates.tsx; app/api/aircraft-certificates/route.ts; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": "282 certificate checks pass; 57+30+60+44 other tests pass; i18n 3958/0; tsc 0; build complete; browser/API live check passed"
     }
   ],
   "lastRecovery": {
@@ -5211,6 +5219,15 @@
       "result": "places-of-issue 57 checks pass; certificates 233 pass; settings reference 30 pass; authorities 60 pass; certificate types 44 pass; i18n 3958 strings 0 failures; tsc 0; build complete. Browser: Place of issue settings tab shows 31 real seed places; custom QA place saved and synced into certificate dropdown (33 options incl. placeholder), then default list restored; Place of issue / Regulation reference / Issue date are required; invalid year 2101 shows English error; API rejects missing place (400), missing regulation reference (400), and year 202666 (400).",
       "evidence": "docs/proof/places-of-issue-2026-12-17/result.json; lib/places-of-issue.ts; lib/certificate-issue-date.ts; tests/places-of-issue.test.mjs; tests/certificates.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md",
       "limitations": "Synthetic development data and dev DB settings versions only; source changes uncommitted; real-company/operational acceptance still pending. finalClosure remains false."
+    },
+    {
+      "id": "certificate-validity-effective-expiry-upload-lock-2026-12-17",
+      "status": "software_verified",
+      "at": "2026-12-17T09:11:42+00:00",
+      "command": "node tests/certificates.integration.mjs; node tests/places-of-issue.test.mjs; node tests/settings-reference-tabs.test.mjs; node tests/certificate-authorities-validity.test.mjs; node tests/certificate-types-settings.test.mjs; node tests/i18n-english.test.mjs; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build; Playwright browser/API check on http://127.0.0.1:5173",
+      "result": "certificates 282 checks pass (0 failed); places-of-issue 57; settings reference 30; authorities 60; certificate types 44; i18n 3958 strings 0 failures; tsc 0; build complete. Browser: Validity (months) and Effective date required; upload disabled with hint until all required fields are valid then enabled; 0 validity and year 2101 expiry/effective show inline errors; temp certificate with file saved (validityMonths=12, effectiveDate set, 1 file) then deleted and verified gone; API rejects missing validity (400), zero validity (400), missing effective date (400), effective 202600-12-31 (400), expiry 202333-03-12 (400), impossible dates (400) with no record created.",
+      "evidence": "docs/proof/certificate-fields-2026-12-17/result.json; tests/certificates.integration.mjs; lib/certificate-issue-date.ts; app/components/AircraftCertificates.tsx; app/api/aircraft-certificates/route.ts; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "limitations": "Synthetic development data only; temp QA certificate/file cleaned up; source changes uncommitted; real-company/operational acceptance still pending. finalClosure remains false."
     }
   ]
 }

@@ -8,7 +8,7 @@ import {currentSetting} from '../../../lib/settings';
 import {certificateItemsFromSetting,certificateExpiryRequiredIds} from '../../../lib/certificate-types';
 import {issuingAuthorityItemsFromSetting,issuingAuthorityWriteError} from '../../../lib/issuing-authorities';
 import {placeOfIssueItemsFromSetting,placeOfIssueWriteError} from '../../../lib/places-of-issue';
-import {certificateIssueDateError} from '../../../lib/certificate-issue-date';
+import {certificateIssueDateError,certificateExpiryDateError,certificateEffectiveDateError,certificateValidityMonthsError} from '../../../lib/certificate-issue-date';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
@@ -86,6 +86,14 @@ export async function POST(req:Request){let lease:string|null=null;try{
  if(placeErr)throw Error(placeErr);
  const issueErr=certificateIssueDateError(issueDate);
  if(issueErr)throw Error(issueErr);
+ const expiryDateErr=certificateExpiryDateError(expiryDate);
+ if(expiryDateErr)throw Error(expiryDateErr);
+ if(issueDate&&expiryDate&&expiryDate<issueDate)throw Error('تاريخ الانتهاء قبل الإصدار');
+ const effectiveErr=certificateEffectiveDateError(effectiveDate);
+ if(effectiveErr)throw Error(effectiveErr);
+ if(issueDate&&effectiveDate&&effectiveDate<issueDate)throw Error('تاريخ السريان قبل الإصدار');
+ const validityErr=certificateValidityMonthsError(validityMonths);
+ if(validityErr)throw Error(validityErr);
  if(!String(regulationReference||'').trim())throw Error('المرجع التنظيمي مطلوب');
  // Validate and store files if provided (supports multiple files per certificate).
  // The record id scopes the document id and storage path so two certificates of the

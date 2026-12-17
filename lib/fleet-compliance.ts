@@ -8,7 +8,7 @@ import {AccessError} from './permissions';
 import { t } from './i18n';
 import type { Lang } from './i18n';
 import {BUILTIN_CERTIFICATE_TYPE_ITEMS,CUSTOM_CERTIFICATE_TYPE_PATTERN} from './certificate-types';
-import {certificateIssueDateError} from './certificate-issue-date';
+import {certificateIssueDateError,certificateExpiryDateError,certificateEffectiveDateError} from './certificate-issue-date';
 
 export const adDirectiveTypes:{id:string,label:string}[]=[
  {id:'ad',label:'توجيه إلزامي (AD)'},
@@ -724,7 +724,7 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  const issueDate=raw.issueDate||'';
  if(issueDate){const issueErr=certificateIssueDateError(issueDate);if(issueErr)throw Error(issueErr);}
  const expiryDate=raw.expiryDate||'';
- if(expiryDate&&!text(expiryDate,10,10))throw Error('تاريخ الانتهاء غير صالح');
+ if(expiryDate){const expiryErr=certificateExpiryDateError(expiryDate);if(expiryErr)throw Error(expiryErr);}
  if(issueDate&&expiryDate&&expiryDate<issueDate)throw Error('تاريخ الانتهاء قبل الإصدار');
  const issuingAuthority=(typeof raw.issuingAuthority==='string'?raw.issuingAuthority.trim():'');
  if(issuingAuthority&&!text(issuingAuthority,3,200))throw Error('جهة الإصدار غير صالحة');
@@ -737,7 +737,7 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  const validityMonths=raw.validityMonths===undefined||raw.validityMonths===null||raw.validityMonths===''?(old?.data?.validityMonths||0):Number(raw.validityMonths);
  if(!Number.isInteger(validityMonths)||validityMonths<0||validityMonths>120)throw Error('مدة الصلاحية غير صالحة');
  const effectiveDate=(typeof raw.effectiveDate==='string'?raw.effectiveDate.trim():(old?.data?.effectiveDate||''));
- if(effectiveDate&&!text(effectiveDate,10,10))throw Error('تاريخ السريان غير صالح');
+ if(effectiveDate){const effectiveErr=certificateEffectiveDateError(effectiveDate);if(effectiveErr)throw Error(effectiveErr);}
  if(issueDate&&effectiveDate&&effectiveDate<issueDate)throw Error('تاريخ السريان قبل الإصدار');
  const rawIds=Array.isArray(raw.fileVersionIds)&&raw.fileVersionIds.length?raw.fileVersionIds:(raw.fileVersionId?[raw.fileVersionId]:[]);
  const oldIds=Array.isArray(old?.data?.fileVersionIds)&&old.data.fileVersionIds.length?old.data.fileVersionIds:(old?.data?.fileVersionId?[old.data.fileVersionId]:[]);

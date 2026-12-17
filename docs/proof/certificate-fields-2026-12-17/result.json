@@ -1,0 +1,67 @@
+{
+ "validity_required": true,
+ "effective_required": true,
+ "expiry_limits": [
+  "1900-01-01",
+  "2100-12-31",
+  false
+ ],
+ "upload_disabled_initially": true,
+ "upload_hint_initially": true,
+ "upload_enabled_after_fields": true,
+ "upload_hint_cleared": true,
+ "validity_zero_msg": [
+  "Validity (months) must be a whole number greater than 0 and up to 120"
+ ],
+ "expiry_year_msg": [
+  "Expiry date year must be between 1900 and 2100"
+ ],
+ "effective_year_msg": [
+  "Effective date year must be between 1900 and 2100"
+ ],
+ "file_selected": true,
+ "saved_toast": false,
+ "saved_record": {
+  "id": "b6ae1e4c-f182-4d77-9593-c27c68aeafab",
+  "validityMonths": 12,
+  "effectiveDate": "2026-12-17",
+  "expiryDate": "2027-12-17",
+  "files": 1,
+  "placeOfIssue": "amman-carc",
+  "regulationReference": "CAR 21"
+ },
+ "cleanup_deleted": {
+  "status": 200,
+  "ok": true
+ },
+ "cleanup_confirmed": true,
+ "api_missing_validity": {
+  "status": 400,
+  "error": "مدة الصلاحية مطلوبة"
+ },
+ "api_zero_validity": {
+  "status": 400,
+  "error": "مدة الصلاحية يجب أن تكون عددًا صحيحًا أكبر من 0 وحتى 120"
+ },
+ "api_missing_effective": {
+  "status": 400,
+  "error": "تاريخ السريان مطلوب"
+ },
+ "api_bad_effective_202600": {
+  "status": 400,
+  "error": "سنة تاريخ السريان يجب أن تكون بين 1900 و2100"
+ },
+ "api_bad_expiry_202333": {
+  "status": 400,
+  "error": "سنة تاريخ الانتهاء يجب أن تكون بين 1900 و2100"
+ },
+ "api_bad_effective_impossible": {
+  "status": 400,
+  "error": "تاريخ السريان غير صالح"
+ },
+ "api_bad_expiry_impossible": {
+  "status": 400,
+  "error": "تاريخ الانتهاء غير صالح"
+ },
+ "no_rejected_record_created": true
+}

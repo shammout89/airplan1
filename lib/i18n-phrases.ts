@@ -3797,4 +3797,12 @@ export const phraseBySource: Record<string,string> = {
   "تسمية المكان كما تظهر في النموذج": "Place label as shown in the form",
   "إضافة مكان إصدار جديد": "Add a new place of issue",
   "أماكن إصدار شهادات الطائرات المعتمدة في نموذج «إضافة / تعديل / تجديد شهادة». القائمة مبدئيًا بأماكن إصدار حقيقية لأهم سلطات الطيران المدني، وأضف أي مكان آخر يظهر فورًا في النموذج لجميع المستخدمين. لا حذف — التعطيل فقط لحماية الشهادات المسجلة، وكل حفظ ينشئ إصدارًا موثقًا في سجل الإعدادات. القيم القديمة المحفوظة بنص حر تبقى معروضة عند تعديلها حتى يُحدَّث الاختيار.": "Approved aircraft certificate places of issue for the Add / Edit / Renew certificate form. The list starts with real places of issue for major civil aviation authorities; add any other place to show it immediately in the form for all users. No deletion — deactivate only to protect saved certificates, and every save creates an audited setting version. Legacy free-text values stay visible when editing until the selection is updated.",
+  "تاريخ الانتهاء غير صالح": "Expiry date is invalid",
+  "سنة تاريخ الانتهاء يجب أن تكون بين 1900 و2100": "Expiry date year must be between 1900 and 2100",
+  "تاريخ السريان مطلوب": "Effective date is required",
+  "سنة تاريخ السريان يجب أن تكون بين 1900 و2100": "Effective date year must be between 1900 and 2100",
+  "تاريخ السريان قبل الإصدار": "Effective date is before the issue date",
+  "مدة الصلاحية مطلوبة": "Validity (months) is required",
+  "مدة الصلاحية يجب أن تكون عددًا صحيحًا أكبر من 0 وحتى 120": "Validity (months) must be a whole number greater than 0 and up to 120",
+  "أكمل جميع الحقول الإلزامية بشكل صحيح أولًا لرفع الملف": "Complete all required fields correctly before uploading a file",
 };
