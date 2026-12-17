@@ -1,5 +1,5 @@
 'use client';
-import {t, type Lang} from '../../lib/i18n';
+import {t, tr, type Lang} from '../../lib/i18n';
 import {Plus, X, Trash2} from 'lucide-react';
 
 export interface LeasingReserveModalProps {
