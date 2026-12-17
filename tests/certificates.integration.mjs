@@ -219,46 +219,45 @@ try{
  eq(statButtons[3].textContent.includes('1'),true,'expired = 1');
  eq(statButtons[4].textContent.includes('1'),true,'no-expiry = 1');
  // 5b. Urgency ordering + badges + days phrases
- const rows=[...win.document.querySelectorAll('tbody tr')];
+ const rows=[...win.document.querySelectorAll('tbody tr:not(.cert-group-header)')];
  eq(rows.length,4,'all four rows render');
  eq(rows[0].textContent.includes('REG-88'),true,'expired certificate first');
- eq(rows[3].textContent.includes('radio_license')||rows[3].textContent.includes('رخصة المحطة اللاسلكية'),true,'no-expiry certificate last');
  eq(rows[0].textContent.includes('منتهي'),true,'expired badge');
  eq(rows[0].textContent.includes('منتهٍ منذ'),true,'expired days phrase');
- eq(rows[1].textContent.includes('قريب الانتهاء'),true,'due-soon badge');
- eq(rows[1].textContent.includes('ينتهي بعد 15 يومًا'),true,'due-soon days phrase');
- eq(rows[2].textContent.includes('ساري'),true,'valid badge');
- ok(rows[2].textContent.includes('ينتهي بعد 200 يومًا')||rows[2].textContent.includes('ينتهي بعد 199 يومًا'),'valid days phrase');
- eq(rows[3].textContent.includes('بلا تاريخ انتهاء'),true,'no-expiry hint');
- eq(rows[2].querySelector('a')?.href.includes('v1'),true,'file view link present on the valid row that has a file');
- eq(rows[2].querySelectorAll('a').length,2,'all certificate files listed in the table row');
- ok(rows[2].textContent.includes('cofa-attachment.pdf'),'second certificate file name shown');
+ eq(rows[1].textContent.includes('بلا تاريخ انتهاء'),true,'no-expiry hint (grouped by aircraft)');
+ eq(rows[2].textContent.includes('قريب الانتهاء'),true,'due-soon badge');
+ eq(rows[2].textContent.includes('ينتهي بعد 15 يومًا'),true,'due-soon days phrase');
+ eq(rows[3].textContent.includes('ساري'),true,'valid badge');
+ ok(rows[3].textContent.includes('ينتهي بعد 200 يومًا')||rows[3].textContent.includes('ينتهي بعد 199 يومًا'),'valid days phrase');
+ eq(rows[3].querySelector('a')?.href.includes('v1'),true,'file view link present on the valid row that has a file');
+ eq(rows[3].querySelectorAll('a').length,2,'all certificate files listed in the table row');
+ ok(rows[3].textContent.includes('cofa-attachment.pdf'),'second certificate file name shown');
  // 5c. Search narrows
  const search=getByLabelText(win.document,'بحث في الشهادات');
  await act(async()=>{fireEvent.change(search,{target:{value:'REG-88'}})});
- eq(win.document.querySelectorAll('tbody tr').length,1,'search narrows to one row');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,1,'search narrows to one row');
  await act(async()=>{fireEvent.change(search,{target:{value:''}})});
  // 5d. Status select filter
  const statusSelect=getByLabelText(win.document,'تصفية حالة الشهادة');
  await act(async()=>{fireEvent.change(statusSelect,{target:{value:'expired'}})});
- eq(win.document.querySelectorAll('tbody tr').length,1,'status filter narrows');
- eq(win.document.querySelector('tbody tr').textContent.includes('REG-88'),true,'filtered row is the expired one');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,1,'status filter narrows');
+ eq(win.document.querySelector('tbody tr:not(.cert-group-header)').textContent.includes('REG-88'),true,'filtered row is the expired one');
  await act(async()=>{fireEvent.change(statusSelect,{target:{value:''}})});
  // 5e. Type filter
  const typeSelect=getByLabelText(win.document,'تصفية نوع الشهادة');
  await act(async()=>{fireEvent.change(typeSelect,{target:{value:'insurance'}})});
- eq(win.document.querySelectorAll('tbody tr').length,1,'type filter narrows');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,1,'type filter narrows');
  await act(async()=>{fireEvent.change(typeSelect,{target:{value:''}})});
  // 5f. Stat card click filters (aria-pressed)
  await act(async()=>{fireEvent.click(statButtons[3])});
  eq(statCards()[3].getAttribute('aria-pressed'),'true','expired card pressed after click');
- eq(win.document.querySelectorAll('tbody tr').length,1,'stat click filters table');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,1,'stat click filters table');
  await act(async()=>{fireEvent.click(statCards()[0])});
- eq(win.document.querySelectorAll('tbody tr').length,4,'الكل card clears filter');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,4,'الكل card clears filter');
  // 5g. Sort select
  const sortSelect=getByLabelText(win.document,'ترتيب الشهادات');
  await act(async()=>{fireEvent.change(sortSelect,{target:{value:'aircraft'}})});
- const afterSort=[...win.document.querySelectorAll('tbody tr')];
+ const afterSort=[...win.document.querySelectorAll('tbody tr:not(.cert-group-header)')];
  ok(afterSort[0].textContent.includes('JY-AAA'),'aircraft sort puts JY-AAA first');
  await act(async()=>{fireEvent.change(sortSelect,{target:{value:'expiry'}})});
  // 5h. Add modal + client validation without hitting the server
@@ -341,7 +340,7 @@ try{
  ok(!win.document.querySelector('[role=dialog]'),'modal closed after save');
  // 5j. Edit modal: prefilled, locked aircraft/type, keeps file when none selected
  // (row order is urgency-first: c3 expired, c2 soon, c1 valid, c4 no-expiry → edit button [2] is c1)
- await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/تعديل شهادة/})[2])});
+ await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/تعديل شهادة/})[3])});
  const editDialog=win.document.querySelector('[role=dialog]');
  eq(win.document.querySelector('[role=dialog] h2').textContent,'تعديل / تجديد الشهادة','edit modal title');
  ok(win.document.querySelector('[role=dialog] h2')?.textContent,'edit dialog header');
@@ -419,7 +418,7 @@ try{
  await waitFor(()=>win.document.querySelector('table'));
  ok(!queryByRole(win.document,'button',{name:'إضافة شهادة طائرة'}),'viewer sees no add button');
  eq(queryAllByRole(win.document,'button',{name:/تعديل شهادة|حذف شهادة/}).length,0,'viewer sees no edit/delete buttons');
- eq(win.document.querySelectorAll('tbody tr').length,4,'viewer still sees the full table');
+ eq(win.document.querySelectorAll('tbody tr:not(.cert-group-header)').length,4,'viewer still sees the full table');
  ok(win.document.body.textContent.includes('ساري'),'viewer sees status badges');
  await act(async()=>{root2.unmount()});
  // Certificate saved with a now-deactivated type ('other') — its label must still
@@ -472,13 +471,13 @@ try{
  eq(cofrPost.body.get('placeOfIssue'),'cologne-easa');eq(cofrPost.body.get('regulationReference'),'EASA Part-21');
  eq(cofrPost.body.get('validityMonths'),'12');eq(cofrPost.body.get('effectiveDate'),relDay(-100));
  // 5o-6: no-expiry table row shows a neutral badge (not green ساري)
- const noneRow=[...win.document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('بلا تاريخ انتهاء'));
+ const noneRow=[...win.document.querySelectorAll('tbody tr:not(.cert-group-header)')].find(r=>r.textContent.includes('بلا تاريخ انتهاء'));
  ok(noneRow,'no-expiry row exists');
  ok(noneRow.querySelector('.badge').className.includes('closed'),'no-expiry row uses neutral badge');
  ok(noneRow.textContent.includes('أكمل تاريخ الانتهاء'),'no-expiry row nudges completion');
  // ─── 5p. Settings-managed type list synchronization ───────────────────────
  // 5p-1: deactivated type label still resolves in the table (c5 uses inactive 'other')
- const inactiveRow=[...win.document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('NC-9'));
+ const inactiveRow=[...win.document.querySelectorAll('tbody tr:not(.cert-group-header)')].find(r=>r.textContent.includes('NC-9'));
  ok(inactiveRow,'row saved with a deactivated type is still listed');
  ok(inactiveRow.textContent.includes('أخرى'),'deactivated type label resolves for old records');
  // 5p-2: add-modal dropdown lists ACTIVE types only (custom types included)

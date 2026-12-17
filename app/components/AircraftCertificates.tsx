@@ -1,7 +1,7 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
 import { t as tr, currentLang , type Lang} from '../../lib/i18n';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,Fragment} from 'react';
 import {Plus,X,Upload,FileText,Trash2,Eye,AlertTriangle,Check,Clock,Pencil,RefreshCw} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import {addMonthsISO} from '../../lib/certificate-types';
@@ -264,7 +264,21 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   {!view.certificates.length?<div className="empty"><FileText size={36}/><h3>{tr(lang,"p69d357f6","لا توجد شهادات بعد")}</h3><p>{tr(lang,"pb725b0a4","أضف أول شهادة طائرة لبدء التتبّع وتنبيهات الانتهاء.")}</p>{can&&<button type="button" className="secondary" onClick={openAdd}><Plus size={14}/> {tr(lang,"pd3d9ddbf","إضافة شهادة")}</button>}</div>:
   !filteredCount?<div className="empty"><FileText size={30}/><h3>{tr(lang,"p2d6c0412","لا نتائج مطابقة")}</h3><p>{tr(lang,"p2c0dfb57","لا توجد شهادات تطابق عوامل التصفية الحالية؛ عدّل البحث أو الفلاتر.")}</p></div>:
   <div className="tablewrap"><table aria-label={tr(lang,"p913a731e","جدول شهادات الطائرات")}><thead><tr><th>{tr(lang,"pbd1c8c01","الطائرة")}</th><th>{tr(lang,"p03362615","النوع")}</th><th>{tr(lang,"p3a4ffd08","الرقم")}</th><th>{tr(lang,"pf9cfac51","الإصدار")}</th><th>{tr(lang,"p653f67ab","الانتهاء")}</th><th>{tr(lang,"p04e4b462","الحالة والمتبقي")}</th><th>{tr(lang,"p1529edde","الملف")}</th><th></th></tr></thead>
-  <tbody>{rows.map((cert:any)=>{
+  <tbody>{(() => {
+  const __groups:any[]=[];
+  const __map=new Map();
+  for(const __c of rows){ if(!__map.has(__c.aircraftId)){__map.set(__c.aircraftId,[]);__groups.push(__c.aircraftId)} __map.get(__c.aircraftId).push(__c) }
+  return __groups.map((aid:string)=>{
+    const __aircraft=view.aircraft.find((pp:any)=>pp.id===aid);
+    const __items=__map.get(aid);
+    return (
+      <Fragment key={'g-'+aid}>
+        <tr className="cert-group-header">
+          <td colSpan={8} style={{background:'#f1f5f9',fontWeight:600,padding:'6px 10px'}}>
+            {__aircraft?.name||aid}{__aircraft?.model?' · '+__aircraft.model:''} <small style={{color:'#64748b',fontWeight:400}}>({__items.length})</small>
+          </td>
+        </tr>
+        {__items.map((cert:any)=>{
    const Icon=statusIcons[cert.status];
    const aircraft=view.aircraft.find((p:any)=>p.id===cert.aircraftId);
    const typeLabel=view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType;
@@ -279,7 +293,11 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
     <button type="button" className="iconbutton" disabled={busy} onClick={()=>openEdit(cert)} title={tr(lang,"pc21fb73a","تعديل بيانات الشهادة")} aria-label={tr(lang,"pa93f8360","تعديل شهادة {a} للطائرة {b}",{a:String(typeLabel),b:String(aircraft?.name||cert.aircraftId)})}><Pencil size={14}/></button>
     <button type="button" className="iconbutton" disabled={busy} onClick={()=>remove(cert)} title={tr(lang,"p05e376f2","حذف الشهادة")} aria-label={tr(lang,"pc6c01e3d","حذف شهادة {a} للطائرة {b}",{a:String(typeLabel),b:String(aircraft?.name||cert.aircraftId)})}><Trash2 size={14}/></button>
    </span>}</td>
-  </tr>})}</tbody></table></div>}
+  </tr>})}
+      </Fragment>
+    );
+  });
+})()}</tbody></table></div>}
  </>}
  {modal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)closeModal()}}><section className="modal certmodal" role="dialog" aria-modal="true" aria-label={modal.mode==='renew'?tr(lang,"p52121d51","تجديد شهادة طائرة"):modal.mode==='edit'?tr(lang,"p83527a92","تعديل شهادة طائرة"):tr(lang,"p4d039bed","شهادة طائرة جديدة")}><div className="sectionhead"><div><h2>{modal.mode==='renew'?tr(lang,"p5936840f","تجديد الشهادة"):modal.mode==='edit'?tr(lang,"p3c5bbb33","تعديل / تجديد الشهادة"):tr(lang,"p4d039bed","شهادة طائرة جديدة")}</h2><p>{modal.mode==='renew'?tr(lang,"p1f14e7bd","وثّق تجديد الشهادة: حدّث التواريخ وارفع نسخة الوثيقة الجديدة؛ الحفظ يستبدل بيانات السجل القائم وملفه إن اخترت ملفًا جديدًا."):modal.mode==='edit'?tr(lang,"p2088c115","حدّث بيانات الشهادة أو جدّدها؛ حفظ البيانات دون اختيار ملف جديد يُبقي الملف الحالي كما هو."):tr(lang,"paddmulticert","سجّل بيانات الشهادة وأرفق نسختها الموثقة؛ يمكنك إضافة أكثر من شهادة لنفس الطائرة والنوع. الوثائق القابلة للتجديد (التسجيل / التأمين / الرخصة) تتطلب تاريخ انتهاء وينبّهك النظام قبل 30 يومًا من انتهائها.")}</p></div><button type="button" className="iconbutton" aria-label={tr(lang,"p5bf826c5","إغلاق")} onClick={closeModal}><X/></button></div>
  <form onSubmit={save}><fieldset disabled={busy}>
