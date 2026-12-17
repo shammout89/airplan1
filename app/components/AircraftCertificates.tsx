@@ -107,7 +107,7 @@ const EMPTY_FORM={aircraftId:'',certificateType:'cofa',certificateNumber:'',issu
 const statusIcons:any={valid:Check,expiring_soon:Clock,expired:AlertTriangle};
 
 export default function AircraftCertificates({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){const {lang}=useLanguage();
- const [view,setView]=useState<any>(null),[modal,setModal]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFiles,setSelectedFiles]=useState<File[]>([]),[lastAircraftId,setLastAircraftId]=useState(''),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [view,setView]=useState<any>(null),[modal,setModal]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFiles,setSelectedFiles]=useState<File[]>([]),[pendingEntries,setPendingEntries]=useState<any[]>([]),[lastAircraftId,setLastAircraftId]=useState(''),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [dragOver,setDragOver]=useState(false);
  const [filters,setFilters]=useState<{query:string,type:string,status:string,sort:string}>(EMPTY_FILTERS);
  const [today]=useState(()=>new Date().toISOString().slice(0,10));
@@ -135,46 +135,69 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   }
   return next;
  }
- function openAdd(){setError('');clearSelectedFile();setModal(suggest({mode:'add',...EMPTY_FORM,aircraftId:lastAircraftId,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
+ function openAdd(){setError('');clearSelectedFile();setPendingEntries([]);setModal(suggest({mode:'add',...EMPTY_FORM,aircraftId:lastAircraftId,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
  function openEdit(cert:any){setError('');clearSelectedFile();setModal({mode:'edit',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:cert.issueDate||'',expiryDate:cert.expiryDate||'',issuingAuthority:cert.issuingAuthority||'',placeOfIssue:cert.placeOfIssue||'',regulationReference:cert.regulationReference||'',validityMonths:cert.validityMonths?String(cert.validityMonths):'',effectiveDate:cert.effectiveDate||'',notes:cert.notes||'',currentFile:cert.file||null,currentFiles:certFileList(cert),expiryAuto:false})}
  function openRenew(cert:any){setError('');clearSelectedFile();setModal(suggest({mode:'renew',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:today,expiryDate:'',issuingAuthority:cert.issuingAuthority||'',placeOfIssue:cert.placeOfIssue||'',regulationReference:cert.regulationReference||'',validityMonths:cert.validityMonths?String(cert.validityMonths):'',effectiveDate:'',notes:cert.notes||'',currentFile:cert.file||null,currentFiles:certFileList(cert),previousExpiry:cert.expiryDate||'',expiryAuto:false},{}))}
- function closeModal(){if(busy)return;setModal(null);setError('');clearSelectedFile()}
+ function closeModal(){if(busy)return;setModal(null);setError('');clearSelectedFile();setPendingEntries([])}
  useEffect(()=>{
   if(!modal)return;
   const onKey=(e:KeyboardEvent)=>{if(e.key==='Escape')closeModal()};
   window.addEventListener('keydown',onKey);
   return()=>window.removeEventListener('keydown',onKey);
  },[modal,busy]);
+ function entryFromModal(m:any,files:File[]):any{return{aircraftId:m.aircraftId,certificateType:m.certificateType,certificateNumber:m.certificateNumber||'',issueDate:m.issueDate||'',expiryDate:m.expiryDate||'',issuingAuthority:m.issuingAuthority||'',placeOfIssue:m.placeOfIssue||'',regulationReference:m.regulationReference||'',validityMonths:m.validityMonths||'',effectiveDate:m.effectiveDate||'',notes:m.notes||'',files:files||[],id:m.mode!=='add'?m.certId:undefined,mode:m.mode}}
+ function validateEntry(m:any,lang:Lang):string|null{
+  const issueErr=certificateIssueDateError(m.issueDate);if(issueErr)return tr(lang,issueErr);
+  const expiryDateErr=certificateExpiryDateError(m.expiryDate);if(expiryDateErr)return tr(lang,expiryDateErr);
+  if(m.issueDate&&m.expiryDate&&m.expiryDate<m.issueDate)return tr(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده");
+  if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(m.certificateType)&&!String(m.expiryDate||'').trim())return EXPIRY_REQUIRED_MESSAGE(lang);
+  const effectiveErr=certificateEffectiveDateError(m.effectiveDate);if(effectiveErr)return tr(lang,effectiveErr);
+  if(m.issueDate&&m.effectiveDate&&m.effectiveDate<m.issueDate)return tr(lang,"تاريخ السريان قبل الإصدار");
+  const validityErr=certificateValidityMonthsError(m.validityMonths);if(validityErr)return tr(lang,validityErr);
+  if(!String(m.placeOfIssue||'').trim())return tr(lang,"مكان الإصدار مطلوب. اختر مكان الإصدار من القائمة");
+  if(!String(m.regulationReference||'').trim())return tr(lang,"المرجع التنظيمي مطلوب");
+  if(!m.aircraftId)return tr(lang,'pbd1c8c01','الطائرة');
+  if(!m.certificateType)return tr(lang,'p18d69bcc','النوع');
+  return null;
+ }
+ async function submitEntry(entry:any,lang:Lang){
+  const form=new FormData();
+  form.set('aircraftId',entry.aircraftId);form.set('certificateType',entry.certificateType);form.set('certificateNumber',entry.certificateNumber||'');form.set('issueDate',entry.issueDate||'');form.set('expiryDate',entry.expiryDate||'');form.set('issuingAuthority',entry.issuingAuthority||'');form.set('notes',entry.notes||'');
+  form.set('placeOfIssue',entry.placeOfIssue||'');
+  form.set('regulationReference',entry.regulationReference||'');
+  form.set('validityMonths',entry.validityMonths||'');
+  form.set('effectiveDate',entry.effectiveDate||'');
+  if(entry.id)form.set('id',entry.id);
+  if(entry.files&&entry.files.length)entry.files.forEach((f:File)=>form.append('file',f));
+  const r=await apiFetch('/api/aircraft-certificates',{method:'POST',body:form}),j:any=await r.json();
+  if(!r.ok)throw Error(j.error);
+  return j;
+ }
+ function addToList(){const lang=currentLang();setError('');
+  const err=validateEntry(modal,lang);
+  if(err){setError(err);return}
+  setPendingEntries(prev=>[...prev,entryFromModal(modal,selectedFiles)]);
+  setLastAircraftId(modal.aircraftId||lastAircraftId);
+  // reset form keeping aircraft + type default
+  clearSelectedFile();
+  setModal(suggest({mode:'add',...EMPTY_FORM,aircraftId:modal.aircraftId,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}));
+ }
  async function save(e:any){const lang=currentLang();
   e.preventDefault();setError('');
-  const issueErr=certificateIssueDateError(modal.issueDate);
-  if(issueErr){setError(tr(lang,issueErr));return}
-  const expiryDateErr=certificateExpiryDateError(modal.expiryDate);
-  if(expiryDateErr){setError(tr(lang,expiryDateErr));return}
-  if(modal.issueDate&&modal.expiryDate&&modal.expiryDate<modal.issueDate){setError(tr(lang,"p3e477de1","تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده"));return}
-  if((view?.expiryRequiredTypes||EXPIRY_REQUIRED_FALLBACK).includes(modal.certificateType)&&!String(modal.expiryDate||'').trim()){setError(EXPIRY_REQUIRED_MESSAGE(lang));return}
-  const effectiveErr=certificateEffectiveDateError(modal.effectiveDate);
-  if(effectiveErr){setError(tr(lang,effectiveErr));return}
-  if(modal.issueDate&&modal.effectiveDate&&modal.effectiveDate<modal.issueDate){setError(tr(lang,"تاريخ السريان قبل الإصدار"));return}
-  const validityErr=certificateValidityMonthsError(modal.validityMonths);
-  if(validityErr){setError(tr(lang,validityErr));return}
-  if(!String(modal.placeOfIssue||'').trim()){setError(tr(lang,"مكان الإصدار مطلوب. اختر مكان الإصدار من القائمة"));return}
-  if(!String(modal.regulationReference||'').trim()){setError(tr(lang,"المرجع التنظيمي مطلوب"));return}
+  const currentEmpty=!modal.issueDate&&!modal.expiryDate&&!modal.effectiveDate&&!String(modal.validityMonths||'').trim()&&!String(modal.placeOfIssue||'').trim()&&!String(modal.regulationReference||'').trim()&&!selectedFiles.length&&!String(modal.certificateNumber||'').trim()&&!String(modal.notes||'').trim();
+  // Build the list of entries to submit: pending ones plus the current form if filled.
+  const toSubmit:any[]=[...pendingEntries];
+  if(!currentEmpty){
+   const err=validateEntry(modal,lang);if(err){setError(err);return}
+   toSubmit.push(entryFromModal(modal,selectedFiles));
+  }
+  if(!toSubmit.length){setError(tr(lang,"أكمل حقول شهادة واحدة على الأقل"));return}
   setBusy(true);
   try{
-   const form=new FormData();
-   form.set('aircraftId',modal.aircraftId);form.set('certificateType',modal.certificateType);form.set('certificateNumber',modal.certificateNumber||'');form.set('issueDate',modal.issueDate||'');form.set('expiryDate',modal.expiryDate||'');form.set('issuingAuthority',modal.issuingAuthority||'');   form.set('notes',modal.notes||'');
-   form.set('placeOfIssue',modal.placeOfIssue||'');
-   form.set('regulationReference',modal.regulationReference||'');
-   form.set('validityMonths',modal.validityMonths||'');
-   form.set('effectiveDate',modal.effectiveDate||'');
-   if(modal.mode!=='add'&&modal.certId)form.set('id',modal.certId);
-   if(selectedFiles.length)selectedFiles.forEach(f=>form.append('file',f));
-   const r=await apiFetch('/api/aircraft-certificates',{method:'POST',body:form}),j:any=await r.json();
-   if(!r.ok)throw Error(j.error);
-   setLastAircraftId(modal.aircraftId||lastAircraftId);
-   setModal(null);clearSelectedFile();await load();await onChanged();
-   showToast(modal.mode==='renew'?tr(lang,"p39edb1bd","تم تجديد الشهادة"):modal.mode==='edit'?tr(lang,"p906d864b","تم حفظ تعديلات الشهادة"):tr(lang,"p5bdd608b","تم حفظ الشهادة"));
+   for(const entry of toSubmit)await submitEntry(entry,lang);
+   setLastAircraftId(modal.aircraftId||pendingEntries[0]?.aircraftId||lastAircraftId);
+   setPendingEntries([]);setModal(null);clearSelectedFile();await load();await onChanged();
+   showToast(toSubmit.length>1?tr(lang,"تم حفظ الشهادات")+' ('+toSubmit.length+')': (modal?.mode==='renew'?tr(lang,"p39edb1bd","تم تجديد الشهادة"):modal?.mode==='edit'?tr(lang,"p906d864b","تم حفظ تعديلات الشهادة"):tr(lang,"p5bdd608b","تم حفظ الشهادة")));
   }catch(e:any){setError(e.message)}finally{setBusy(false)}
  }
  async function remove(cert:any){const lang=currentLang();
@@ -278,6 +301,6 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   {uploadFieldsIncomplete&&<small className="hint" role="status" style={{marginTop:4,display:'block',color:COLORS.hint}}>{tr(lang,"أكمل جميع الحقول الإلزامية بشكل صحيح أولًا لرفع الملف")}{missingUploadFields.length?': '+missingUploadFields.join('، '):''}</small>}
  </label>
  {selectedFiles.length>0&&<div style={{margin:'8px 25px 0',display:'flex',flexDirection:'column',gap:4}}>{selectedFiles.map((f:File,i:number)=><div key={f.name+'-'+f.size+'-'+i} style={{display:'flex',alignItems:'center',gap:8,fontSize:11,color:COLORS.body}}><FileText size={13} style={{flexShrink:0}}/><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap',maxWidth:340}} title={f.name}>{f.name}</span><small className="hint" style={{margin:0,flexShrink:0}}>{(f.size/1024).toFixed(1)} KB — {f.type}</small><button type="button" className="iconbutton" aria-label={tr(lang,"premfile","إزالة الملف {a}",{a:f.name})} onClick={()=>removeSelectedFile(i)}><X size={12}/></button></div>)}<button type="button" className="secondary" style={{alignSelf:'flex-start'}} aria-label={tr(lang,"p208fded7","إلغاء اختيار الملف")} onClick={clearSelectedFile}>{tr(lang,"p208fded7","إلغاء اختيار الملف")}</button></div>}
- </fieldset>{error&&<p className="error" role="alert" style={{margin:'0 25px 20px'}}>{error}</p>}<div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{busy?tr(lang,"p97f917e1","جارٍ الحفظ…"):modal.mode==='renew'?tr(lang,"p1d3bb298","حفظ التجديد"):modal.mode==='edit'?tr(lang,"p41097c7f","حفظ التعديلات"):tr(lang,"p18ae0760","حفظ الشهادة")}</button><button type="button" className="secondary" onClick={closeModal}>{tr(lang,"pe776b020","إلغاء")}</button></div></form></section></div>}
+ </fieldset>{modal.mode==='add'&&pendingEntries.length>0&&<div style={{margin:'0 25px 12px',padding:'10px 12px',border:`1px solid ${COLORS.divider}`,borderRadius:8,background:'#f8fafc'}}><div style={{fontSize:11,fontWeight:600,marginBottom:6,color:COLORS.body}}>{tr(lang,"pmultiqueue","الشهادات المضافة إلى قائمة الحفظ ({a}):",{a:String(pendingEntries.length)})}</div>{pendingEntries.map((pe:any,i:number)=><div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'4px 0',fontSize:11,color:COLORS.body}}><FileText size={13} style={{flexShrink:0}}/><span style={{flex:1,overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{view?.types?.find((t:any)=>t.id===pe.certificateType)?.label||pe.certificateType}{pe.certificateNumber?' · '+pe.certificateNumber:''}{pe.files&&pe.files.length?' · '+pe.files.length+' ملف':''}</span><button type="button" className="iconbutton" aria-label={tr(lang,"premoveentry","إزالة")} onClick={()=>setPendingEntries(prev=>prev.filter((_,idx)=>idx!==i))}><X size={12}/></button></div>)}</div>}{error&&<p className="error" role="alert" style={{margin:'0 25px 20px'}}>{error}</p>}<div className="modalfoot">{modal.mode==='add'&&<button type="button" className="secondary" disabled={busy||requiredFieldsIncomplete(modal,view,lang)} onClick={addToList}>{tr(lang,"paddtolist","إضافة إلى القائمة")}</button>}<button type="submit" className="primary" disabled={busy}>{busy?tr(lang,"p97f917e1","جارٍ الحفظ…"):modal.mode==='renew'?tr(lang,"p1d3bb298","حفظ التجديد"):modal.mode==='edit'?tr(lang,"p41097c7f","حفظ التعديلات"):tr(lang,"p18ae0760","حفظ الشهادة")}{modal.mode==='add'&&pendingEntries.length>0?` (${pendingEntries.length+(requiredFieldsIncomplete(modal,view,lang)?0:1)})`:''}</button><button type="button" className="secondary" onClick={closeModal}>{tr(lang,"pe776b020","إلغاء")}</button></div></form></section></div>}
  </div>;
 }
