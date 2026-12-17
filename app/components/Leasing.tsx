@@ -159,7 +159,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   setBusy(true);setError('');setMessage('');
 
 
-  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(tr(lang, "طھظ… ط­ظپط¸ ط§ظ„ط¥ط¬ط±ط§ط، ظˆطھط³ط¬ظٹظ„ظ‡ ظپظٹ ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚."));return j}
+  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang, "pcc1ceb87", "طھظ… ط­ظپط¸ ط§ظ„ط¥ط¬ط±ط§ط، ظˆطھط³ط¬ظٹظ„ظ‡ ظپظٹ ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚."));return j}
 
 
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
@@ -222,7 +222,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   e.preventDefault();
 
 
-  if(!form.reserves.length){setError(tr(lang, "ط£ط¶ظپ ط¨ظ†ط¯ظ‹ط§ ط§ط­طھظٹط§ط·ظٹظ‹ط§ ظˆط§ط­ط¯ظ‹ط§ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„"));return}
+  if(!form.reserves.length){setError(t(lang, "p7d56ecc3", "ط£ط¶ظپ ط¨ظ†ط¯ظ‹ط§ ط§ط­طھظٹط§ط·ظٹظ‹ط§ ظˆط§ط­ط¯ظ‹ط§ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„"));return}
 
 
   const keptAttachments=Array.isArray(form.attachments)?form.attachments:[];
@@ -327,13 +327,13 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const actions=(row:any)=><div className="programactions">
 
 
-  {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{tr(lang, "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{t(lang, "p792b8675", "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
 
 
-  {[['submit','draft',tr(lang, "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',tr(lang, "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',tr(lang, "ط§ط¹طھظ…ط§ط¯ ط§ظ„ط¹ظ‚ط¯")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang, "p5697d43a", "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',t(lang, "p608c8a2e", "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',t(lang, "pbf648e11", "ط§ط¹طھظ…ط§ط¯ ط§ظ„ط¹ظ‚ط¯")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
 
 
-  {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{tr(lang, "ط¥ط¹ط§ط¯ط© ظ„ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang, "pe25ffd52", "ط¥ط¹ط§ط¯ط© ظ„ظ„ظ…ط³ظˆط¯ط©")}</button>}
 
 
  </div>;
@@ -372,10 +372,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const settlementActions=(period:{settlement?:{id?:string}|null})=>{const record=settlementRows.find((r)=>r.id===period.settlement?.id);if(!record)return null;return <div className="programactions">
 
 
-  {record.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(record.data.contractId,record.data.periodIndex,record)}>{tr(lang, "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {record.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(record.data.contractId,record.data.periodIndex,record)}>{t(lang, "p792b8675", "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
 
 
-  {[['submit','draft',tr(lang, "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',tr(lang, "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',tr(lang, "ط§ط¹طھظ…ط§ط¯ ط§ظ„طھط³ظˆظٹط©")]].filter(([p,st])=>canAct(p,record.id)&&(record.state===st||(p==='approve'&&pending(record.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang, "p5697d43a", "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',t(lang, "p608c8a2e", "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',t(lang, "p8f59a3c8", "ط§ط¹طھظ…ط§ط¯ ط§ظ„طھط³ظˆظٹط©")]].filter(([p,st])=>canAct(p,record.id)&&(record.state===st||(p==='approve'&&pending(record.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
 
 
   {['submitted','reviewed'].includes(record.state||'')&&(can('manage_technical')||can('review')||can('approve'))&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'reject',id:record.id,etag:record.etag})}>{t(lang,'lease.reject','ط±ظپط¶')}</button>}
@@ -402,7 +402,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   if(!value)return null;
 
 
-  return <div className="lease-return"><small>{label}</small><strong>{value.limit===null?tr(lang, "ط؛ظٹط± ظ…ط³ط¬ظ„"):fmt(value.limit)+tr(lang, " ط¥ط¬ظ…ط§ظ„ظٹ")}</strong><span className={'badge '+(value.state==='exceeded'?'overdue':value.state==='due'?'soon':value.state==='ok'?'ok':'unknown')}>{leaseReturnLabels[value.state]||value.state}</span><small>{value.projected===null?tr(lang, "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):tr(lang, "ظ…طھظˆظ‚ط¹ ")+fmt(value.projected)+(value.remaining===null?'':tr(lang, " آ· ظ…طھط¨ظ‚ظچ ")+fmt(value.remaining))}</small></div>;
+  return <div className="lease-return"><small>{label}</small><strong>{value.limit===null?t(lang, "p269a3dce", "ط؛ظٹط± ظ…ط³ط¬ظ„"):fmt(value.limit)+t(lang, "pffe4b4ac", " ط¥ط¬ظ…ط§ظ„ظٹ")}</strong><span className={'badge '+(value.state==='exceeded'?'overdue':value.state==='due'?'soon':value.state==='ok'?'ok':'unknown')}>{leaseReturnLabels[value.state]||value.state}</span><small>{value.projected===null?t(lang, "p2f612c5c", "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):t(lang, "p853da139", "ظ…طھظˆظ‚ط¹ ")+fmt(value.projected)+(value.remaining===null?'':t(lang, "p9a9df754", " آ· ظ…طھط¨ظ‚ظچ ")+fmt(value.remaining))}</small></div>;
 
 
  };
@@ -441,10 +441,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <div className="sectionhead">
 
 
-   <div><h2>{tr(lang, "ط¹ظ‚ظˆط¯ ط§ظ„ط¥ظٹط¬ط§ط± ظˆط§ط­طھظٹط§ط·ظٹ ط§ظ„طµظٹط§ظ†ط© (MR)")}</h2><p>{tr(lang, "طھط±ط§ظƒظ… ط§ظ„ط§ط­طھظٹط§ط·ظٹ ظ…ظ† ط¯ظپطھط± ط§ظ„ط±ط­ظ„ط§طھطŒ طھظˆظ‚ط¹ ط´ط±ظˆط· ط¥ط¹ط§ط¯ط© ط§ظ„طھط³ظ„ظٹظ…طŒ ظˆطھط³ظˆظٹط© ظƒط´ظˆظپ ط§ظ„ظ…ط¤ط¬ط± ط¨ظپطھط±ط§طھ ظ…ط·ط§ط¨ظ‚ط© ظ„ظ…ط·ط§ظ„ط¨ط§طھظ‡.")}</p></div>
+   <div><h2>{t(lang, "p61fa8823", "ط¹ظ‚ظˆط¯ ط§ظ„ط¥ظٹط¬ط§ط± ظˆط§ط­طھظٹط§ط·ظٹ ط§ظ„طµظٹط§ظ†ط© (MR)")}</h2><p>{t(lang, "p784baf22", "طھط±ط§ظƒظ… ط§ظ„ط§ط­طھظٹط§ط·ظٹ ظ…ظ† ط¯ظپطھط± ط§ظ„ط±ط­ظ„ط§طھطŒ طھظˆظ‚ط¹ ط´ط±ظˆط· ط¥ط¹ط§ط¯ط© ط§ظ„طھط³ظ„ظٹظ…طŒ ظˆطھط³ظˆظٹط© ظƒط´ظˆظپ ط§ظ„ظ…ط¤ط¬ط± ط¨ظپطھط±ط§طھ ظ…ط·ط§ط¨ظ‚ط© ظ„ظ…ط·ط§ظ„ط¨ط§طھظ‡.")}</p></div>
 
 
-   <div className="programactions"><button type="button" className="secondary" onClick={exportCsv}><Download size={16}/> {t(lang,'lease.exportCsv','طھطµط¯ظٹط± CSV')}</button><select aria-label={tr(lang, "طھط±ظƒظٹط² ط§ظ„ط¹ظ‚ظˆط¯")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{tr(lang, "ظƒظ„ ط§ظ„ط¹ظ‚ظˆط¯")}</option><option value="notice">{tr(lang, "ط¥ط´ط¹ط§ط± ط¥ط±ط¬ط§ط¹ ظ…ظپطھظˆط­")}</option><option value="settlement">{tr(lang, "طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}</option><option value="claim">{tr(lang, "ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {tr(lang, "ط¹ظ‚ط¯ ط¥ظٹط¬ط§ط± ط¬ط¯ظٹط¯")}</button>}</div>
+   <div className="programactions"><button type="button" className="secondary" onClick={exportCsv}><Download size={16}/> {t(lang,'lease.exportCsv','طھطµط¯ظٹط± CSV')}</button><select aria-label={t(lang, "pa975d12d", "طھط±ظƒظٹط² ط§ظ„ط¹ظ‚ظˆط¯")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "ظƒظ„ ط§ظ„ط¹ظ‚ظˆط¯")}</option><option value="notice">{t(lang, "p380c1402", "ط¥ط´ط¹ط§ط± ط¥ط±ط¬ط§ط¹ ظ…ظپطھظˆط­")}</option><option value="settlement">{t(lang, "pe8781be9", "طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}</option><option value="claim">{t(lang, "p567e8a4e", "ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "ط¹ظ‚ط¯ ط¥ظٹط¬ط§ط± ط¬ط¯ظٹط¯")}</button>}</div>
 
 
   </div>
@@ -459,28 +459,28 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <div className="stats lease-stats">
 
 
-   <div className="stat"><div>{tr(lang, "ط¹ظ‚ظˆط¯ ظ…ط¹طھظ…ط¯ط©")}<span className="statdot blue"/></div><strong>{fmt(totals.contracts??0)}</strong><small>{tr(lang, "ط¶ظ…ظ† ظ†ط·ط§ظ‚ طµظ„ط§ط­ظٹط§طھظƒ")}</small></div>
+   <div className="stat"><div>{t(lang, "pec1b9732", "ط¹ظ‚ظˆط¯ ظ…ط¹طھظ…ط¯ط©")}<span className="statdot blue"/></div><strong>{fmt(totals.contracts??0)}</strong><small>{t(lang, "pdc31d83f", "ط¶ظ…ظ† ظ†ط·ط§ظ‚ طµظ„ط§ط­ظٹط§طھظƒ")}</small></div>
 
 
-   <div className="stat"><div>{tr(lang, "ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط§ط­طھظٹط§ط·ظٹ ط§ظ„ظ…ط³طھط­ظ‚")}<span className="statdot green"/></div><strong>{fmt(totals.accrued)}</strong><small>{tr(lang, "ط±طµظٹط¯ MR ط§ظ„ظ…طھط±ط§ظƒظ… ط­طھظ‰ ط§ظ„ظٹظˆظ…")}</small></div>
+   <div className="stat"><div>{t(lang, "pdf09a99e", "ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط§ط­طھظٹط§ط·ظٹ ط§ظ„ظ…ط³طھط­ظ‚")}<span className="statdot green"/></div><strong>{fmt(totals.accrued)}</strong><small>{t(lang, "p47ad9197", "ط±طµظٹط¯ MR ط§ظ„ظ…طھط±ط§ظƒظ… ط­طھظ‰ ط§ظ„ظٹظˆظ…")}</small></div>
 
 
-   <div className="stat"><div>{tr(lang, "طھط±ط§ظƒظ… ظ…طھظˆظ‚ط¹ ط­طھظ‰ ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot amber"/></div><strong>{fmt(totals.additionalToRedelivery)}</strong><small>{totals.projectedAtRedelivery===null?tr(lang, "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):tr(lang, "ط¥ط¬ظ…ط§ظ„ظٹ ظ…طھظˆظ‚ط¹ ")+fmt(totals.projectedAtRedelivery)}</small></div>
+   <div className="stat"><div>{t(lang, "pddaad492", "طھط±ط§ظƒظ… ظ…طھظˆظ‚ط¹ ط­طھظ‰ ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot amber"/></div><strong>{fmt(totals.additionalToRedelivery)}</strong><small>{totals.projectedAtRedelivery===null?t(lang, "p2f612c5c", "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):t(lang, "p90ce07eb", "ط¥ط¬ظ…ط§ظ„ظٹ ظ…طھظˆظ‚ط¹ ")+fmt(totals.projectedAtRedelivery)}</small></div>
 
 
-   <div className="stat"><div>{tr(lang, "طھظ†ط¨ظٹظ‡ط§طھ ط´ط±ظˆط· ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot red"/></div><strong>{fmt(totals.returnAlerts??0)}</strong><small>{totals.nextRedelivery?t(lang,"p4b35d732","ط£ظ‚ط±ط¨ طھط³ظ„ظٹظ…: {a} ط¨ط¹ط¯ {b} ظٹظˆظ…",{a:String(totals.nextRedelivery.aircraft),b:String(fmt(totals.nextRedelivery.days))}):tr(lang, "ظ„ط§ ط¹ظ‚ظˆط¯ ط³ط§ط±ظٹط©")}</small></div>
+   <div className="stat"><div>{t(lang, "p870fe6a3", "طھظ†ط¨ظٹظ‡ط§طھ ط´ط±ظˆط· ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot red"/></div><strong>{fmt(totals.returnAlerts??0)}</strong><small>{totals.nextRedelivery?t(lang,"p4b35d732","ط£ظ‚ط±ط¨ طھط³ظ„ظٹظ…: {a} ط¨ط¹ط¯ {b} ظٹظˆظ…",{a:String(totals.nextRedelivery.aircraft),b:String(fmt(totals.nextRedelivery.days))}):t(lang, "p42b13b53", "ظ„ط§ ط¹ظ‚ظˆط¯ ط³ط§ط±ظٹط©")}</small></div>
 
 
-   <div className="stat"><div>{tr(lang, "ظپطھط±ط§طھ طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}<span className="statdot red"/></div><strong>{String(settlement.overdue??0).padStart(2,'0')}</strong><small>{t(lang,"p87cc2d7b","ظ…ظ† ط£طµظ„ {a} ظپطھط±ط© آ· {b} ظ…ط³ط¬ظ„ط©{c}",{a:fmt(settlement.periods??0),b:fmt(settlement.recorded??0),c:settlement.pending?t(lang,"p0dcb1765"," آ· {a} ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ط§ط¹طھظ…ط§ط¯",{a:String(settlement.pending)}):''})}</small></div>
+   <div className="stat"><div>{t(lang, "p4f106436", "ظپطھط±ط§طھ طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}<span className="statdot red"/></div><strong>{String(settlement.overdue??0).padStart(2,'0')}</strong><small>{t(lang,"p87cc2d7b","ظ…ظ† ط£طµظ„ {a} ظپطھط±ط© آ· {b} ظ…ط³ط¬ظ„ط©{c}",{a:fmt(settlement.periods??0),b:fmt(settlement.recorded??0),c:settlement.pending?t(lang,"p0dcb1765"," آ· {a} ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ط§ط¹طھظ…ط§ط¯",{a:String(settlement.pending)}):''})}</small></div>
 
 
-   <div className="stat"><div>{tr(lang, "ط§ط¦طھظ…ط§ظ† ظ…ظپطھظˆط­")}<span className="statdot amber"/></div><strong>{fmt(settlement.outstanding)}</strong><small>{settlement.nextDue?t(lang,"peaac9f91","ط£ظ‚ط±ط¨ ط§ط³طھط­ظ‚ط§ظ‚: {a} آ· {b}",{a:String(settlement.nextDue.aircraft),b:String(settlement.nextDue.dueDate)}):tr(lang, "ظ„ط§ ظƒط´ظˆظپ ظ…ط¹ظ„ظ‚ط©")}{settlement.disputed?t(lang,"pbabad33b"," آ· {a} ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©",{a:String(settlement.disputed)}):''}</small></div>
+   <div className="stat"><div>{t(lang, "p15a2b3d9", "ط§ط¦طھظ…ط§ظ† ظ…ظپطھظˆط­")}<span className="statdot amber"/></div><strong>{fmt(settlement.outstanding)}</strong><small>{settlement.nextDue?t(lang,"peaac9f91","ط£ظ‚ط±ط¨ ط§ط³طھط­ظ‚ط§ظ‚: {a} آ· {b}",{a:String(settlement.nextDue.aircraft),b:String(settlement.nextDue.dueDate)}):t(lang, "p4159071b", "ظ„ط§ ظƒط´ظˆظپ ظ…ط¹ظ„ظ‚ط©")}{settlement.disputed?t(lang,"pbabad33b"," آ· {a} ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©",{a:String(settlement.disputed)}):''}</small></div>
 
 
   </div>
 
 
-  {report?.partial&&<div className="notice" role="status">{tr(lang, "ط¨ط¹ط¶ ط§ظ„ط¹ظ‚ظˆط¯ ط¨ظ„ط§ ط³ط¬ظ„ ط§ط³طھط®ط¯ط§ظ… ظƒط§ظپظچ ط£ظˆ ط¨ظ„ط§ ط§ظپطھط±ط§ط¶ ط§ط³طھط®ط¯ط§ظ…ط› ط­ظ‚ظˆظ„ ط§ظ„طھظˆظ‚ط¹ طھط¸ظ‡ط± آ«â€”آ» ط¨ط¯ظ„ طھظ‚ط¯ظٹط± ط؛ظٹط± ظ…ظˆط«ظˆظ‚.")}</div>}
+  {report?.partial&&<div className="notice" role="status">{t(lang, "p81354914", "ط¨ط¹ط¶ ط§ظ„ط¹ظ‚ظˆط¯ ط¨ظ„ط§ ط³ط¬ظ„ ط§ط³طھط®ط¯ط§ظ… ظƒط§ظپظچ ط£ظˆ ط¨ظ„ط§ ط§ظپطھط±ط§ط¶ ط§ط³طھط®ط¯ط§ظ…ط› ط­ظ‚ظˆظ„ ط§ظ„طھظˆظ‚ط¹ طھط¸ظ‡ط± آ«â€”آ» ط¨ط¯ظ„ طھظ‚ط¯ظٹط± ط؛ظٹط± ظ…ظˆط«ظˆظ‚.")}</div>}
 
 
   <LeasingContractList lang={lang} visibleContracts={visibleContracts} status={status} setSelected={setSelected} actions={actions} data={data} contracts={contracts}/>
