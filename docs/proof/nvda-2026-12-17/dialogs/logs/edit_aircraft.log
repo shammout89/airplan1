@@ -1,0 +1,20 @@
+CASE: edit_aircraft
+URL: http://127.0.0.1:5173/?section=fleet&tab=aircraft
+OPENER: View and update data
+DIALOG: Data form / Edit Aircraft
+FOCUSABLE: 26
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> View and update data
+FIELDS: ["Close", "Update lists", "Aircraft registration *", "Internal fleet number", "Manufacturer", "BUTTON", "INPUT", "Model family", "Exact model / Variant", "Airframe manufacturer serial number MSN *", "ICAO code (B738, A320, E190)", "Country of registration", "Regulatory oversight authority", "Engine model (CFM56-7B26)", "APU model (Honeywell 131-9B)", "Manufacture date", "First delivery date", "Operator entry date", "Entry-into-service date — first check reference", "FH counter at entry into service", "FC counter at entry into service", "Next airworthiness review (if needed)", "Total airframe hours FH — decimal hours *", "Total airframe cycles FC *", "Opening balance reference — date and time UTC", "Opening balance source reference *", "Published source document", "Document type", "Upload document", "Operator", "Owner", "Maintenance basis", "Maximum takeoff weight MTOW (kg)", "Aircraft state in fleet management", "NotesSYNTHETIC demo aircraft — not real. Do not use for operational decisions.", "* I confirm I reviewed the aircraft identity and counter reference against its r", "Save fleet status", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Data form', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'section', 'Update lists', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Aircraft registration Locked field: Identity field locked after verification — use a correction request to edit', 'edit', 'read only', 'required', CancellableSpeech (still valid), 'selected SYN-B737-800']
+Speaking [LangChangeCommand ('en_US'), 'Update lists', 'button']
+Speaking [LangChangeCommand ('en_US'), 'button', 'View and update data']
+Speaking [LangChangeCommand ('en_US'), 'View and update data', 'button']
+
+--- SPEECH TOKENS ---
+Data form | Close button | section Update lists button | Aircraft registration Locked field: Identity field locked after verification — use a correction request to edit edit read only required selected SYN-B737-800 | Update lists button | button View and update data | View and update data button

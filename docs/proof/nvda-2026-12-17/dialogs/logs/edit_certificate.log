@@ -1,0 +1,25 @@
+CASE: edit_certificate
+URL: http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates
+OPENER: tbody tr button[aria-label^="Edit certificate"]
+DIALOG: Edit aircraft certificate / Edit / renew certificate
+FOCUSABLE: 13
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200
+FIELDS: ["Close", "Aircraft", "Certificate type", "Certificate number", "Issuing authority", "Place of issue", "Regulation reference", "Issue date", "Validity (months)", "Expiry date", "Effective date", "Notes", "Certificate file", "Save changes", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Aircraft certificates table', 'table', 'with 5 rows and 8 columns', 'row 2', ' ', 'column 8', 'Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200', 'button', 'Edit certificate data']
+Speaking [LangChangeCommand ('en_US'), 'Edit aircraft certificate', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Edit aircraft certificate', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft and type are fixed when editing and renewing; to change them, delete the certificate and add it again.']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Certificate number', 'edit', CancellableSpeech (still valid), 'selected TEST-MULTI-B']
+Speaking [LangChangeCommand ('en_US'), 'Issuing authority', 'combo box', '— Select the issuing authority —', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Place of issue', 'edit', CancellableSpeech (still valid), 'e.g. Amman / EASA', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Issuing authority', 'combo box', '— Select the issuing authority —', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200']
+Speaking [LangChangeCommand ('en_US'), 'Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200', 'button', 'Edit certificate data']
+
+--- SPEECH TOKENS ---
+main landmark Aircraft certificates table table with 5 rows and 8 columns row 2   column 8 Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200 button Edit certificate data | Edit aircraft certificate dialog | Close button | Edit aircraft certificate | Aircraft and type are fixed when editing and renewing; to change them, delete the certificate and add it again. | form landmark | Certificate number edit selected TEST-MULTI-B | Issuing authority combo box — Select the issuing authority — collapsed | Place of issue edit e.g. Amman / EASA blank | button Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200 | Edit certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200 button Edit certificate data

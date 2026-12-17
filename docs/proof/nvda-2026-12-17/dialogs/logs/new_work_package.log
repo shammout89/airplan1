@@ -1,0 +1,23 @@
+CASE: new_work_package
+URL: http://127.0.0.1:5173/?section=plan&tab=packages
+OPENER: New work package
+DIALOG: Planning form / Work package
+FOCUSABLE: 13
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New work package
+FIELDS: ["Close", "Package code", "Package name", "AircraftSelect…SYN-B737-800SYN-A320-200", "Maintenance station", "Stop start — UTC", "Stop end — UTC", "Estimated man-hours", "Package reference", "Decision reference for handling due items before the window", "Notes", "Save data", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Planning form', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Planning form', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Package code', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Package name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', 'SYN-B737-800', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Package name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'New work package']
+Speaking [LangChangeCommand ('en_US'), 'New work package', 'button']
+
+--- SPEECH TOKENS ---
+Planning form dialog | Close button | Planning form | form landmark | Package code edit required blank | Package name edit required blank | Aircraft combo box SYN-B737-800 collapsed required | button New work package | New work package button

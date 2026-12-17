@@ -1,0 +1,998 @@
+[
+ {
+  "slug": "dashboard",
+  "path": "/",
+  "h1": "Overview",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 29,
+  "unlabeled": [],
+  "tables": [
+   "",
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Overview heading level 1",
+   "table with 4 rows and 8 columns row 1 column 1 Task column 2 Aircraft column 3 Due FH column 4",
+   "Pending actions inbox region Assigned to me (0) toggle button not pressed"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/aircraft",
+  "path": "/?section=fleet&tab=aircraft",
+  "h1": "Fleet",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 30,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Fleet heading level 1",
+   "Add aircraft button",
+   "Section tabs tab control",
+   "Fleet tab selected 1 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/usage",
+  "path": "/?section=fleet&tab=usage",
+  "h1": "Flights & Usage",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 31,
+  "unlabeled": [],
+  "tables": [
+   "",
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Flights & Usage heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab selected 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/ad_directives",
+  "path": "/?section=fleet&tab=ad_directives",
+  "h1": "Airworthiness Directives",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 29,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Airworthiness Directives heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/aircraft_certificates",
+  "path": "/?section=fleet&tab=aircraft_certificates",
+  "h1": "Aircraft Certificates",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 44,
+  "unlabeled": [],
+  "tables": [
+   "Aircraft certificates table"
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Aircraft Certificates heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/leasing",
+  "path": "/?section=fleet&tab=leasing",
+  "h1": "Leasing & Maintenance Reserve",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 22,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Leasing & Maintenance Reserve heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/return_package",
+  "path": "/?section=fleet&tab=return_package",
+  "h1": "Return-to-Lessor Package",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Return-to-Lessor Package heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/repairpools",
+  "path": "/?section=fleet&tab=repairpools",
+  "h1": "Repair Orders & Pools",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [
+   "",
+   "",
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Repair Orders & Pools heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/components",
+  "path": "/?section=fleet&tab=components",
+  "h1": "Components & Life",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 28,
+  "unlabeled": [],
+  "tables": [
+   "",
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Components & Life heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "fleet/powerunits",
+  "path": "/?section=fleet&tab=powerunits",
+  "h1": "Engines & APU",
+  "lang": "en",
+  "tabs": [
+   "Fleet",
+   "Flights & Usage",
+   "Airworthiness Directives",
+   "Aircraft Certificates",
+   "Leasing & Maintenance Reserve",
+   "Return-to-Lessor Package",
+   "Repair Orders & Pools",
+   "Components & Life",
+   "Engines & APU"
+  ],
+  "tabCount": 9,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Engines & APU heading level 1",
+   "Section tabs tab control",
+   "Fleet tab 1 of 9",
+   "Flights & Usage tab 2 of 9"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/program",
+  "path": "/?section=plan&tab=program",
+  "h1": "Maintenance Program",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 21,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Maintenance Program heading level 1",
+   "Section tabs tab control",
+   "Maintenance Program tab selected 1 of 6",
+   "Maintenance Plan 3 tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/task",
+  "path": "/?section=plan&tab=task",
+  "h1": "Maintenance Plan",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 33,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Maintenance Plan heading level 1",
+   "Export data button collapsed",
+   "Add task button"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/forecast",
+  "path": "/?section=plan&tab=forecast",
+  "h1": "Due Forecast",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 25,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Due Forecast heading level 1",
+   "Section tabs tab control",
+   "Maintenance Program tab 1 of 6",
+   "Maintenance Plan 3 tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/fleetplan",
+  "path": "/?section=plan&tab=fleetplan",
+  "h1": "Fleet Simulation & Health",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 21,
+  "unlabeled": [],
+  "tables": [
+   "",
+   "",
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Fleet Simulation & Health heading level 1",
+   "Section tabs tab control",
+   "Maintenance Program tab 1 of 6",
+   "Maintenance Plan 3 tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/packages",
+  "path": "/?section=plan&tab=packages",
+  "h1": "Work Packages",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 18,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Work Packages heading level 1",
+   "Section tabs tab control",
+   "Maintenance Program tab 1 of 6",
+   "Maintenance Plan 3 tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "plan/resources",
+  "path": "/?section=plan&tab=resources",
+  "h1": "Maintenance Resources",
+  "lang": "en",
+  "tabs": [
+   "Maintenance Program",
+   "Maintenance Plan3",
+   "Due Forecast",
+   "Fleet Simulation & Health",
+   "Work Packages",
+   "Maintenance Resources"
+  ],
+  "tabCount": 6,
+  "controlCount": 22,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Maintenance Resources heading level 1",
+   "Section tabs tab control",
+   "Maintenance Program tab 1 of 6",
+   "Maintenance Plan 3 tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/execution",
+  "path": "/?section=execution&tab=execution",
+  "h1": "Execution Log",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Execution Log heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab selected 1 of 6",
+   "Defects & Deferrals tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/defects",
+  "path": "/?section=execution&tab=defects",
+  "h1": "Defects & Deferrals",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 22,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Defects & Deferrals heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab 1 of 6",
+   "Defects & Deferrals tab selected 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/etl",
+  "path": "/?section=execution&tab=etl",
+  "h1": "etl",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 19,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark etl heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab 1 of 6",
+   "Defects & Deferrals tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/fieldwork",
+  "path": "/?section=execution&tab=fieldwork",
+  "h1": "Field Work & Damage",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 22,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Field Work & Damage heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab 1 of 6",
+   "Defects & Deferrals tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/corrections",
+  "path": "/?section=execution&tab=corrections",
+  "h1": "Approved Corrections",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 21,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Approved Corrections heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab 1 of 6",
+   "Defects & Deferrals tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "execution/acceptance",
+  "path": "/?section=execution&tab=acceptance",
+  "h1": "Acceptance Tests",
+  "lang": "en",
+  "tabs": [
+   "Execution Log",
+   "Defects & Deferrals",
+   "etl",
+   "Field Work & Damage",
+   "Approved Corrections",
+   "Acceptance Tests"
+  ],
+  "tabCount": 6,
+  "controlCount": 83,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Acceptance Tests heading level 1",
+   "Section tabs tab control",
+   "Execution Log tab 1 of 6",
+   "Defects & Deferrals tab 2 of 6"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "resources/inventory",
+  "path": "/?section=resources&tab=inventory",
+  "h1": "Inventory & Materials",
+  "lang": "en",
+  "tabs": [
+   "Inventory & Materials",
+   "Document Library",
+   "Technical Requirements"
+  ],
+  "tabCount": 3,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Inventory & Materials heading level 1",
+   "Section tabs tab control",
+   "Inventory & Materials tab selected 1 of 3",
+   "Document Library tab 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "resources/documents",
+  "path": "/?section=resources&tab=documents",
+  "h1": "Document Library",
+  "lang": "en",
+  "tabs": [
+   "Inventory & Materials",
+   "Document Library",
+   "Technical Requirements"
+  ],
+  "tabCount": 3,
+  "controlCount": 22,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Document Library heading level 1",
+   "Section tabs tab control",
+   "Inventory & Materials tab 1 of 3",
+   "Document Library tab selected 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "resources/technical",
+  "path": "/?section=resources&tab=technical",
+  "h1": "Technical Requirements",
+  "lang": "en",
+  "tabs": [
+   "Inventory & Materials",
+   "Document Library",
+   "Technical Requirements"
+  ],
+  "tabCount": 3,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Technical Requirements heading level 1",
+   "Section tabs tab control",
+   "Inventory & Materials tab 1 of 3",
+   "Document Library tab 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "reports/insights",
+  "path": "/?section=reports&tab=insights",
+  "h1": "Alerts & Reports",
+  "lang": "en",
+  "tabs": [
+   "Alerts & Reports",
+   "Reliability & Trends",
+   "Follow-up & Mail"
+  ],
+  "tabCount": 3,
+  "controlCount": 15,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Alerts & Reports heading level 1",
+   "Section tabs tab control",
+   "Alerts & Reports tab selected 1 of 3",
+   "Reliability & Trends tab 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "reports/reliability",
+  "path": "/?section=reports&tab=reliability",
+  "h1": "Reliability & Trends",
+  "lang": "en",
+  "tabs": [
+   "Alerts & Reports",
+   "Reliability & Trends",
+   "Follow-up & Mail"
+  ],
+  "tabCount": 3,
+  "controlCount": 27,
+  "unlabeled": [],
+  "tables": [
+   "",
+   "",
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Reliability & Trends heading level 1",
+   "Section tabs tab control",
+   "Alerts & Reports tab 1 of 3",
+   "Reliability & Trends tab selected 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "reports/notifications",
+  "path": "/?section=reports&tab=notifications",
+  "h1": "Follow-up & Mail",
+  "lang": "en",
+  "tabs": [
+   "Alerts & Reports",
+   "Reliability & Trends",
+   "Follow-up & Mail"
+  ],
+  "tabCount": 3,
+  "controlCount": 17,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Follow-up & Mail heading level 1",
+   "Section tabs tab control",
+   "Alerts & Reports tab 1 of 3",
+   "Reliability & Trends tab 2 of 3"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "integrations/services",
+  "path": "/?section=integrations&tab=services",
+  "h1": "Integrations & Operations",
+  "lang": "en",
+  "tabs": [
+   "Import & Exchange",
+   "Signed Webhooks"
+  ],
+  "tabCount": 2,
+  "controlCount": 13,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Integrations & Operations heading level 1",
+   "Section tabs tab control",
+   "Import & Exchange tab 1 of 2",
+   "Signed Webhooks tab 2 of 2"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "integrations/imports",
+  "path": "/?section=integrations&tab=imports",
+  "h1": "Import & Exchange",
+  "lang": "en",
+  "tabs": [
+   "Import & Exchange",
+   "Signed Webhooks"
+  ],
+  "tabCount": 2,
+  "controlCount": 18,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Import & Exchange heading level 1",
+   "Section tabs tab control",
+   "Import & Exchange tab selected 1 of 2",
+   "Signed Webhooks tab 2 of 2"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "integrations/webhooks",
+  "path": "/?section=integrations&tab=webhooks",
+  "h1": "Signed Webhooks",
+  "lang": "en",
+  "tabs": [
+   "Import & Exchange",
+   "Signed Webhooks"
+  ],
+  "tabCount": 2,
+  "controlCount": 17,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Signed Webhooks heading level 1",
+   "Section tabs tab control",
+   "Import & Exchange tab 1 of 2",
+   "Signed Webhooks tab selected 2 of 2"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/company",
+  "path": "/?section=settings&settings=company",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 27,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "form landmark",
+   "Company name edit required blank"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/policy",
+  "path": "/?section=settings&settings=policy",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 13,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "Module or procedure combo box — Choose the module or procedure — collapsed"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/catalog",
+  "path": "/?section=settings&settings=catalog",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 23,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "الشركات المصنّعة button"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/ingest",
+  "path": "/?section=settings&settings=ingest",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 27,
+  "unlabeled": [],
+  "tables": [
+   "",
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "Refresh button"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/field",
+  "path": "/?section=settings&settings=field",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 37,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "Field designer button"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/team",
+  "path": "/?section=settings&settings=team",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 20,
+  "unlabeled": [],
+  "tables": [
+   "",
+   ""
+  ],
+  "speech_line_count": 3,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "Record type combo box صلاحيات عملية مخصصة لعضو collapsed"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/audit",
+  "path": "/?section=settings&settings=audit",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 12,
+  "unlabeled": [],
+  "tables": [],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing region",
+   "Tab search button collapsed"
+  ],
+  "result": "PASS"
+ },
+ {
+  "slug": "settings/recovery",
+  "path": "/?section=settings&settings=recovery",
+  "h1": "Settings",
+  "lang": "en",
+  "tabs": [],
+  "tabCount": 0,
+  "controlCount": 13,
+  "unlabeled": [],
+  "tables": [
+   ""
+  ],
+  "speech_line_count": 4,
+  "speech_tokens": [
+   "AeroPlan | تخطيط الصيانة · Maintenance Planning",
+   "main landmark Settings heading level 1",
+   "Settings button",
+   "Create and verify a backup button"
+  ],
+  "result": "PASS"
+ }
+]

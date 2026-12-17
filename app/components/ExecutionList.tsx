@@ -79,7 +79,7 @@ export default function ExecutionList({entries,tasks,aircraft,onShowExecution}:a
   {/* Toolbar: search + aircraft filter */}
   <div className="toolbar">
    <Search size={17}/>
-   <input placeholder={t(lang,'el.search','بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…')} value={query} onChange={e=>setQuery(e.target.value)}/>
+   <input aria-label={t(lang,'el.search','بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…')} placeholder={t(lang,'el.search','بحث بالمهمة أو الطائرة أو المرجع أو المنفذ…')} value={query} onChange={e=>setQuery(e.target.value)}/>
    {aircraftWithExec.length>1&&<select value={aircraftFilter} onChange={e=>setAircraftFilter(e.target.value)}>
     <option value="all">{t(lang,'el.allAircraft','كل الطائرات')}</option>
     {aircraftWithExec.map((a:any)=><option key={a.id} value={a.id}>{a.data.name}</option>)}

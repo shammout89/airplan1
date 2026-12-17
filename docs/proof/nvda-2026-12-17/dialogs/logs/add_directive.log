@@ -1,0 +1,25 @@
+CASE: add_directive
+URL: http://127.0.0.1:5173/?section=fleet&tab=ad_directives
+OPENER: Add directive
+DIALOG: New airworthiness directive / New airworthiness directive
+FOCUSABLE: 52
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add directive
+FIELDS: ["Close", "Directive number *", "Type *Airworthiness Directive (AD)Mandatory Service Bulletin (SB)", "Issue date *", "Deadline", "Subject *", "Source authority", "Revision", "Compliance category—CheckEditRepairReplaceتحديث الدلائلOther", "Whole fleet", "Model 737-800", "Model A320-232", "MSN range — fromOptional — first applicable serial number", "MSN range — toEnter both limits together or leave both empty", "Recurring directive (Repetitive AD)", "Recurrence duration (day)", "Hours interval (flight hour)", "Cycles interval", "Replaces directive", "Directive source document", "Compliance method *", "Effective dateEffective date of the directive", "Unsafe condition description", "Affected aircraft or components", "Part Number (P/N)", "Serial Number (S/N)", "Service bulletin reference (SB)", "Detailed compliance requirements", "Initial compliance — days", "Initial compliance — hours", "Initial compliance — cycles", "Initial compliance — date", "Initial compliance basis—From effective dateFrom a fixed dateFrom a specific cou", "Alternative method of compliance (AMOC)", "Directive category—EmergencyNon-emergency", "Mandatory level—MandatoryRecommended", "Mandatory basis", "Applicability scopeAircraft onlyEngine onlyComponent onlyAll scopes", "Due evaluation method—Any limit (OR)All limits (AND)Calendar onlyCounter only", "Due evaluation method source", "Due evaluation method confirmed", "Applicability details", "Effectivity reference", "Terminating action", "Relationship type—RevisesSupersedesCancels", "Revised directive id", "Revision date", "Revision impact", "Applicable component types (comma-separated)", "Applicable part numbers (comma-separated)", "Applicable serial numbers (comma-separated)", "Grace period — days", "Grace period — hours", "Grace period — cycles", "Grace period source", "Save directive", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'New airworthiness directive', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'New airworthiness directive', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Directive number *', 'edit', 'required', CancellableSpeech (still valid), 'EASA AD 2026-0154R1', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Type *', 'combo box', 'Airworthiness Directive (AD)', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Issue date *', 'date edit', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Year Issue date *', 'spin button', '0', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Month Issue date *', 'spin button', '0', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Year Issue date *', 'spin button', '0', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add directive']
+Speaking [LangChangeCommand ('en_US'), 'Add directive', 'button']
+
+--- SPEECH TOKENS ---
+New airworthiness directive dialog | form landmark | Directive number * edit required EASA AD 2026-0154R1 blank | Type * combo box Airworthiness Directive (AD) collapsed | Issue date * date edit required invalid entry | Year Issue date * spin button 0 | Month Issue date * spin button 0 | button Add directive | Add directive button

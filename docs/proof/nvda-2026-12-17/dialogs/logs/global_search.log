@@ -1,0 +1,17 @@
+CASE: global_search
+URL: http://127.0.0.1:5173/
+OPENER: re.compile('Quick search')
+DIALOG: Global search / 
+FOCUSABLE: 18
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Quick search Ctrl+K
+FIELDS: ["Search aircraft, flights, tasks, work packages and screens", "Close search", "Acceptance Testsانتقال إلى الشاشةScreen", "Aircraft Certificatesانتقال إلى الشاشةScreen", "Airworthiness Directivesانتقال إلى الشاشةScreen", "Alerts & Reportsانتقال إلى الشاشةScreen", "Approved Correctionsانتقال إلى الشاشةScreen", "Components & Lifeانتقال إلى الشاشةScreen", "Defects & Deferralsانتقال إلى الشاشةScreen", "Document Libraryانتقال إلى الشاشةScreen", "Due Forecastانتقال إلى الشاشةScreen", "Engines & APUانتقال إلى الشاشةScreen", "etlانتقال إلى الشاشةScreen", "Execution Logانتقال إلى الشاشةScreen", "Field Work & Damageانتقال إلى الشاشةScreen", "Fleetانتقال إلى الشاشةScreen", "Fleet Simulation & Healthانتقال إلى الشاشةScreen", "Flights & Usageانتقال إلى الشاشةScreen"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [CharacterModeCommand(True), LangChangeCommand ('en_US'), 'h', EndUtteranceCommand(), CharacterModeCommand(False)]
+Speaking [CharacterModeCommand(True), LangChangeCommand ('en_US'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]
+Speaking [CharacterModeCommand(True), LangChangeCommand ('en_US'), 'o', EndUtteranceCommand(), CharacterModeCommand(False)]
+Speaking [CharacterModeCommand(True), LangChangeCommand ('en_US'), 'k', EndUtteranceCommand(), CharacterModeCommand(False)]
+
+--- SPEECH TOKENS ---
+h | o | k

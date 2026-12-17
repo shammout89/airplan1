@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     }
     if (b.kind === 'approval' && b.code === 'task') throw new AccessError('استخدم الإعدادات ← سياسة الاعتماد لإدارة مسار المهام');
 
-    const priorKind = String(b.kind) === 'attachment_categories' ? String(b.code || '') : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'lessors'].includes(String(b.kind)) ? 'list' : null);
+    const priorKind = String(b.kind) === 'attachment_categories' ? String(b.code || '') : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'places_of_issue', 'lessors'].includes(String(b.kind)) ? 'list' : null);
     const data = normalizeSetting(String(b.kind), String(b.code || ''), b.data, fields, priorKind ? await currentSetting(env.DB!, a.scope, String(b.kind), priorKind) : undefined);
     if (b.kind === 'approval' && b.code === 'program') {
       const prior = await currentSetting(env.DB!, a.scope, 'approval', 'program');

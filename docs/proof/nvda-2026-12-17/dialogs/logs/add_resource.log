@@ -1,0 +1,23 @@
+CASE: add_resource
+URL: http://127.0.0.1:5173/?section=plan&tab=resources
+OPENER: Add resource
+DIALOG: Planning form / Supplier data
+FOCUSABLE: 13
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add resource
+FIELDS: ["Close", "Supplier code", "Supplier name", "TypeSelect…أفرادأداةقطع غيار للتخطيطموقع / حظيرة", "Available capacity / number of people", "Available from — UTC", "Available until — UTC", "Speciality / description", "Supplier station code", "Availability acknowledgement reference", "Notes", "Save data", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Planning form', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Planning form', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Supplier code', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Supplier name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Type', 'combo box', 'أفراد', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Supplier name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add resource']
+Speaking [LangChangeCommand ('en_US'), 'Add resource', 'button']
+
+--- SPEECH TOKENS ---
+Planning form dialog | Close button | Planning form | form landmark | Supplier code edit required blank | Supplier name edit required blank | Type combo box أفراد collapsed required | button Add resource | Add resource button

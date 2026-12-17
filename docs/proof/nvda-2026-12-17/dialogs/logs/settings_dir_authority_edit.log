@@ -1,0 +1,24 @@
+CASE: settings_dir_authority_edit
+URL: http://127.0.0.1:5173/?section=settings&settings=field&topic=directive_authorities
+OPENER: button[aria-label^="Edit source authority"]
+DIALOG:  / Edit source authority
+FOCUSABLE: 4
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Edit source authority ANAC (البرازيل)
+FIELDS: ["Close", "Source authority name *", "Save", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Source authority name *', 'edit', 'required', CancellableSpeech (still valid), 'ANAC (البرازيل)']
+Speaking [LangChangeCommand ('en_US'), 'Save', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'section', 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Delete source authority ANAC (البرازيل)', 'button', 'Edit source authority ANAC (البرازيل)']
+Speaking [LangChangeCommand ('en_US'), 'Edit source authority ANAC (البرازيل)', 'button']
+
+--- SPEECH TOKENS ---
+dialog | form landmark | Source authority name * edit required ANAC (البرازيل) | Save button | Cancel button | Close button | section Cancel button | button Delete source authority ANAC (البرازيل) button Edit source authority ANAC (البرازيل) | Edit source authority ANAC (البرازيل) button

@@ -1,0 +1,23 @@
+CASE: add_task
+URL: http://127.0.0.1:5173/?section=plan&tab=task
+OPENER: Add task
+DIALOG: Data form / Add Maintenance task
+FOCUSABLE: 10
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add task
+FIELDS: ["Close", "1Identity", "2Limits", "3Details", "AircraftChoose the aircraftSYN-B737-800SYN-A320-200", "Maintenance program revisionStandalone task — with no program link", "Task name", "Task / MPD reference", "Next", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Data form', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Choose the aircraft first; the approved revisions applicable to it appear above. ']
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Form steps', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), '1 Identity', 'tab', 'selected', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), '2 Limits', 'tab', '2 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), '1 Identity', 'tab', 'selected', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add task']
+Speaking [LangChangeCommand ('en_US'), 'Add task', 'button']
+
+--- SPEECH TOKENS ---
+Data form | Choose the aircraft first; the approved revisions applicable to it appear above. | Close button | form landmark | Form steps tab control | 1 Identity tab selected 1 of 3 | 2 Limits tab 2 of 3 | button Add task | Add task button

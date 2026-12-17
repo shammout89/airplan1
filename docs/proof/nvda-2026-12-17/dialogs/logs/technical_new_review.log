@@ -1,0 +1,24 @@
+CASE: technical_new_review
+URL: http://127.0.0.1:5173/?section=resources&tab=technical
+OPENER: New record for review
+DIALOG: ضرر / إصلاح / تعديل / رقم قطعة / ضرر / إصلاح / تعديل / رقم قطعة
+FOCUSABLE: 16
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New record for review
+FIELDS: ["Close", "Asset type", "Origin", "Record type", "Action time UTC", "Position / damage zone", "Description and dimensions per the source", "Approved data reference and its revision", "Repair / alternate / modification approval paragraph", "Previous damage / action record", "Inspection and follow-up tasks", "Record / certificate reference", "Published guide revisions for review", "Notes", "Save record", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'ضرر / إصلاح / تعديل / رقم قطعة', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'ضرر / إصلاح / تعديل / رقم قطعة', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'menu button', 'subMenu', 'Show local date and time picker Action time UTC']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Asset type', 'combo box', 'Aircraft', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Origin', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Record type', 'combo box', 'Damage', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Origin', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'New record for review']
+Speaking [LangChangeCommand ('en_US'), 'New record for review', 'button']
+
+--- SPEECH TOKENS ---
+ضرر / إصلاح / تعديل / رقم قطعة dialog | Close button | ضرر / إصلاح / تعديل / رقم قطعة | menu button subMenu Show local date and time picker Action time UTC | form landmark | Asset type combo box Aircraft collapsed required | Origin combo box Select… collapsed required invalid entry | Record type combo box Damage collapsed required | button New record for review | New record for review button

@@ -1,0 +1,23 @@
+CASE: correction_request
+URL: http://127.0.0.1:5173/?section=execution&tab=corrections
+OPENER: Correction request
+DIALOG: Documented correction request / Documented correction request
+FOCUSABLE: 27
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Correction request
+FIELDS: ["Close", "Correction typeAircraft countersAircraft identityFlight usageApproved executionI", "Target recordChoose the record…SYN-B737-800SYN-A320-200", "Corrected total hours FH", "Corrected total cycles FC", "Correction reason *Choose the code from the approved list…خطأ إدخال بياناتخطأ قر", "Document type", "Upload document", "Effectivity point (effective as of)", "Root cause", "Prioritynormalhighcritical", "Categoryminormajorcritical", "Dispositionfullpartial", "Corrective action reference (CAPA)", "Target record revision", "Regulatory authority notification required", "Authority notification reference", "Notification date", "Airworthiness impact", "Airworthiness impact reference", "Cross-references (type:id:label, comma)", "partialFields (comma)", "Supersedes (correction id)", "Save as template", "Save correction request", "Save and send for review", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Documented correction request', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Documented correction request', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Correction type', 'combo box', 'Aircraft counters', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Target record', 'combo box', 'Choose the record…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Corrected total hours FH', 'spin button', 'required', 'editable', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Target record', 'combo box', 'Choose the record…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Correction request']
+Speaking [LangChangeCommand ('en_US'), 'Correction request', 'button']
+
+--- SPEECH TOKENS ---
+Documented correction request dialog | Close button | Documented correction request | form landmark | Correction type combo box Aircraft counters collapsed | Target record combo box Choose the record… collapsed required invalid entry | Corrected total hours FH spin button required editable blank | button Correction request | Correction request button

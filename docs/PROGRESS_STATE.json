@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-17T07:02:32+00:00",
+  "updatedAt": "2026-12-17T08:31:20+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "974a600d996494270a7875311a41e5087f224d4ed2f79642f193f219a7c1fcf6",
@@ -948,7 +948,7 @@
       "reason": "Docker container aeroplan:0.72.0 on localhost:8091 initialized with owner seedy@sites.test; configured official feed URL; clicked \"Import from official feed\"; EASA-AD-2026-0014 inserted and persisted after container restart. Second click showed no new publications.",
       "remaining": [
         "real-company/operational acceptance",
-        "remaining NVDA screens/dialogs"
+        "5 NVDA dialogs blocked by missing seeded row/precondition: release_signoff, settings_airport_delete, edit_directive, ad_compliance, ad_chain"
       ]
     },
     {
@@ -1136,7 +1136,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Windows/Docker acceptance for one-click official-feed import passed: aeroplan:0.72.0 container, owner seedy@sites.test, feed URL configured, button clicked, EASA-AD-2026-0014 inserted and persisted after restart. Real-company/operational acceptance and remaining NVDA screens remain pending. finalClosure remains false.",
+  "nextAction": "Place of issue dropdown with managed Settings tab (31 real seed places), mandatory Regulation reference, and issue-date validation (1900..2100, rejects 202666) implemented and verified with unit/integration tests, tsc, build and browser check. Remaining: real-company/operational acceptance, five NVDA dialogs blocked by missing rows/preconditions, and approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4725,6 +4725,22 @@
         "checks": "tsc 0; modal contract test 147 passed; AD integration test passed; a11y audit OK; design tokens OK; lint 2593/147 within baseline; run-framework build and selfhost/build.mjs passed",
         "limitations": "Driven by CDP keyboard/input events with real NVDA speech log (not human listening); file chosen by injecting a PDF via CDP, not the OS file picker; invalid-file rejection and save-failure paths not tested under NVDA; remaining app screens/dialogs not yet covered. finalClosure remains false"
       }
+    },
+    {
+      "id": "nvda-screens-dialogs-batch2-2026-12-17",
+      "status": "partial",
+      "at": "2026-12-17T07:57:14+00:00",
+      "command": "NVDA 2026.3.2 --debug-logging + Playwright headed Chrome on http://127.0.0.1:5173; temp scripts nvda_dialog_sweep.py / nvda_dialog_subset.py / nvda_dialog_extra.py / nvda_screen_sweep.py; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build",
+      "evidence": "docs/proof/nvda-2026-12-17/screens/results.json; docs/proof/nvda-2026-12-17/screens/screens.log; docs/proof/nvda-2026-12-17/dialogs/results.json; docs/proof/nvda-2026-12-17/dialogs/logs/; docs/NVDA_ACCEPTANCE_CHECKLIST.md section 0.5; docs/IMPLEMENTATION_PROGRESS_AR.md 2026-12-17 NVDA entry",
+      "results": "39/39 screens PASS; 30/42 dialog cases PASS, 7 NOT_MODAL, 5 BLOCKED; tsc 0; build complete"
+    },
+    {
+      "id": "places-of-issue-certificate-fields-2026-12-17",
+      "status": "software_verified",
+      "at": "2026-12-17T08:31:20+00:00",
+      "command": "node tests/places-of-issue.test.mjs; node tests/certificates.integration.mjs; node tests/settings-reference-tabs.test.mjs; node tests/certificate-authorities-validity.test.mjs; node tests/certificate-types-settings.test.mjs; node tests/i18n-english.test.mjs; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build; Playwright headed-less browser check on http://127.0.0.1:5173",
+      "evidence": "docs/proof/places-of-issue-2026-12-17/result.json; lib/places-of-issue.ts; lib/certificate-issue-date.ts; tests/places-of-issue.test.mjs; tests/certificates.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": "57+233+30+60+44 tests pass; i18n 3958/0; tsc 0; build complete; browser live check passed"
     }
   ],
   "lastRecovery": {
@@ -5170,6 +5186,31 @@
       "command": "\"$NODE\" node_modules/typescript/bin/tsc --noEmit; \"$NODE\" scripts/run-framework.mjs build",
       "result": "tsc exit 0; build complete.",
       "evidence": "app/components/AirworthinessDirectives.tsx; commit 866804f"
+    },
+    {
+      "id": "nvda-screens-dialogs-batch2-2026-12-17",
+      "status": "partial",
+      "at": "2026-12-17T07:57:14+00:00",
+      "command": "NVDA 2026.3.2 --debug-logging + Playwright headed Chrome on http://127.0.0.1:5173; temp scripts nvda_dialog_sweep.py / nvda_dialog_subset.py / nvda_dialog_extra.py / nvda_screen_sweep.py; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build",
+      "result": "Screens 39/39 PASS (dashboard + 30 tabs + 8 settings sections; 0 unlabeled controls; real NVDA speech lines). Dialogs 42 cases: 30 PASS (label, fields, Tab trap, Escape close, focus return), 7 NOT_MODAL inline forms/actions, 5 BLOCKED (release_signoff allApproved=false; settings_airport_delete, edit_directive, ad_compliance, ad_chain need seeded rows). tsc exit 0; build Build complete exit 0.",
+      "evidence": "docs/proof/nvda-2026-12-17/screens/results.json; docs/proof/nvda-2026-12-17/screens/screens.log; docs/proof/nvda-2026-12-17/dialogs/results.json; docs/proof/nvda-2026-12-17/dialogs/logs/; docs/NVDA_ACCEPTANCE_CHECKLIST.md section 0.5; docs/IMPLEMENTATION_PROGRESS_AR.md 2026-12-17 NVDA entry",
+      "fixes": [
+        "app/page.tsx lastOutside focus return + task search aria-label",
+        "app/components/AirportsManager.tsx dialog/close aria-label",
+        "app/components/ElectronicTechnicalLog.tsx and Webhooks.tsx dialog role/aria-modal/aria-label + close button",
+        "app/components/DamageMap.tsx focus restore to opener",
+        "aria-label on 7 search inputs: AircraftGrid, Operations, Assemblies, Programs, ExecutionList, page.tsx, PowerUnits"
+      ],
+      "limitations": "Synthetic dev data only; no human listener (NVDA debug log with desktop noise filtered); 5 dialogs blocked; direct action buttons clicked during sweep wrote synthetic dev DB records; source changes uncommitted. finalClosure remains false."
+    },
+    {
+      "id": "places-of-issue-certificate-fields-2026-12-17",
+      "status": "software_verified",
+      "at": "2026-12-17T08:31:20+00:00",
+      "command": "node tests/places-of-issue.test.mjs; node tests/certificates.integration.mjs; node tests/settings-reference-tabs.test.mjs; node tests/certificate-authorities-validity.test.mjs; node tests/certificate-types-settings.test.mjs; node tests/i18n-english.test.mjs; node node_modules/typescript/bin/tsc --noEmit; node scripts/run-framework.mjs build; Playwright headed-less browser check on http://127.0.0.1:5173",
+      "result": "places-of-issue 57 checks pass; certificates 233 pass; settings reference 30 pass; authorities 60 pass; certificate types 44 pass; i18n 3958 strings 0 failures; tsc 0; build complete. Browser: Place of issue settings tab shows 31 real seed places; custom QA place saved and synced into certificate dropdown (33 options incl. placeholder), then default list restored; Place of issue / Regulation reference / Issue date are required; invalid year 2101 shows English error; API rejects missing place (400), missing regulation reference (400), and year 202666 (400).",
+      "evidence": "docs/proof/places-of-issue-2026-12-17/result.json; lib/places-of-issue.ts; lib/certificate-issue-date.ts; tests/places-of-issue.test.mjs; tests/certificates.integration.mjs; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "limitations": "Synthetic development data and dev DB settings versions only; source changes uncommitted; real-company/operational acceptance still pending. finalClosure remains false."
     }
   ]
 }

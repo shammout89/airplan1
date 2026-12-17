@@ -1,0 +1,24 @@
+CASE: assembly_action
+URL: http://127.0.0.1:5173/?section=fleet&tab=components
+OPENER: Assembly action
+DIALOG: Assembly configuration / Configuration  assembly
+FOCUSABLE: 6
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Assembly action
+FIELDS: ["Close", "1Operation and component", "2Target and position", "3Reference and confirmation", "Action *Select…Install within an assemblyRemove from assembly", "Subcomponent *Select…", "Next"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Assembly configuration', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Assembly configuration', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'alert', 'Choose the action and component to continue.', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Choose the action and component to continue.']
+Speaking [LangChangeCommand ('en_US'), '1Operation and component', 'button']
+Speaking [LangChangeCommand ('en_US'), '2Target and position', 'button']
+Speaking [LangChangeCommand ('en_US'), '3Reference and confirmation', 'button']
+Speaking [LangChangeCommand ('en_US'), '2Target and position', 'button']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Assembly action']
+Speaking [LangChangeCommand ('en_US'), 'Assembly action', 'button']
+
+--- SPEECH TOKENS ---
+Assembly configuration dialog | Close button | Assembly configuration | alert Choose the action and component to continue. | Choose the action and component to continue. | 1Operation and component button | 2Target and position button | 3Reference and confirmation button | button Assembly action | Assembly action button

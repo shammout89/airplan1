@@ -1,0 +1,21 @@
+CASE: add_program
+URL: http://127.0.0.1:5173/?section=plan&tab=program
+OPENER: Add program
+DIALOG: Maintenance program revision / New maintenance program
+FOCUSABLE: 32
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add program
+FIELDS: ["Close", "Program code", "Program name", "Revision number", "Effective date", "Source document reference (AMP / MPD…)", "Source document revision", "Program approval reference — required for approval", "Program notes", "SYN-B737-800737-800", "SYN-A320-200A320-232", "INPUT", "Previous", "Next", "Add task definition", "Task code", "Task name", "ATA", "Task reference", "Task originAirframeEngineAPUComponent / assembly", "The source requires an approved work card before documenting completion", "Hours FH", "Cycles FC", "Calendar", "Unitmonthsdays", "Documented rule setup for this definition", "Application scopeAll program aircraftSpecific aircraft — select at least one air", "Task notes", "Save", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Maintenance program revision', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Maintenance program revision', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'unknown', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'unknown', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add program']
+
+--- SPEECH TOKENS ---
+Maintenance program revision dialog | Close button | Maintenance program revision | AeroPlan | تخطيط الصيانة · Maintenance Planning document | unknown | button Add program

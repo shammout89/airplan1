@@ -1,0 +1,24 @@
+CASE: settings_dir_authority_add
+URL: http://127.0.0.1:5173/?section=settings&settings=field&topic=directive_authorities
+OPENER: Add authority
+DIALOG:  / New source authority
+FOCUSABLE: 4
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add authority
+FIELDS: ["Close", "Source authority name *", "Save", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Source authority name *', 'edit', 'required', CancellableSpeech (still valid), 'FAA / GACA (Saudi Arabia) / EASA', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Save', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'section', 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add authority']
+Speaking [LangChangeCommand ('en_US'), 'Add authority', 'button']
+
+--- SPEECH TOKENS ---
+dialog | form landmark | Source authority name * edit required FAA / GACA (Saudi Arabia) / EASA blank | Save button | Cancel button | Close button | section Cancel button | button Add authority | Add authority button

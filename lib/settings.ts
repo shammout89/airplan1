@@ -5,6 +5,7 @@ import {normalizeReasonList,normalizeCorrectionKindList} from './correction-reas
 import {normalizeCorrectionDocList} from './correction-documents';
 import {normalizeCertificateTypeList} from './certificate-types';
 import {normalizeIssuingAuthorityList} from './issuing-authorities';
+import {normalizePlaceOfIssueList} from './places-of-issue';
 import {normalizeLessorList} from './lessors';
 import {normalizeAttachmentCategoryList,ATTACHMENT_MODELS} from './attachment-categories';
 export async function settings(db:any,scope:string){const r=await db.prepare('SELECT * FROM settings_versions WHERE workspace_id=? ORDER BY rowid DESC').bind(scope).all();const seen=new Set<string>();return r.results.filter((x:any)=>{const key=x.kind+':'+x.code;if(seen.has(key))return false;seen.add(key);return true}).map((x:any)=>({...x,data:JSON.parse(x.data)}))}
@@ -21,6 +22,7 @@ export function normalizeSetting(kind:string,code:string,raw:any,fields:any[],pr
  else if(kind==='correction_document_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCorrectionDocList(raw,prior);}
  else if(kind==='certificate_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeCertificateTypeList(raw,prior);}
  else if(kind==='issuing_authorities'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeIssuingAuthorityList(raw,prior);}
+ else if(kind==='places_of_issue'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizePlaceOfIssueList(raw,prior);}
  else if(kind==='lessors'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeLessorList(raw,prior);}
  else if(kind==='attachment_categories'){const allowedAttachmentCategoryCodes=new Set(['list',...ATTACHMENT_MODELS.map((m:any)=>m.key)]);if(!allowedAttachmentCategoryCodes.has(code))throw Error('رمز إعداد غير معروف');return normalizeAttachmentCategoryList(raw,prior);}
  else throw Error('نوع إعداد غير معروف');return d;

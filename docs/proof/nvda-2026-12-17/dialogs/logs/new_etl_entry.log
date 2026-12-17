@@ -1,0 +1,25 @@
+CASE: new_etl_entry
+URL: http://127.0.0.1:5173/?section=execution&tab=etl
+OPENER: New eTL entry
+DIALOG: New eTL entry / New eTL entry
+FOCUSABLE: 7
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New eTL entry
+FIELDS: ["Close", "Aircraft—SYN-B737-800SYN-A320-200", "Flight reference", "Flight date", "Notes", "Cancel", "Save"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'New eTL entry', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'New eTL entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Cancel', 'button', 'Save']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', '—', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flight reference', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Flight date', 'date edit', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Year Flight date', 'spin button', '2026', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flight reference', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'New eTL entry']
+Speaking [LangChangeCommand ('en_US'), 'New eTL entry', 'button']
+
+--- SPEECH TOKENS ---
+New eTL entry dialog | Close button | New eTL entry | button Cancel button Save | form landmark | Aircraft combo box — collapsed required invalid entry | Flight reference edit required blank | Flight date date edit required | Year Flight date spin button 2026 | button New eTL entry | New eTL entry button

@@ -1,0 +1,382 @@
+===== dashboard :: http://127.0.0.1:5173/ =====
+H1: Overview
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Overview', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'table', 'with 4 rows and 8 columns', 'row 1', 'column 1', 'Task', 'column 2', 'Aircraft', 'column 3', 'Due FH', 'column 4', 'Remaining FH', 'column 5', 'Est. flights', 'column 6', '95% range', 'column 7', 'Confidence', 'column 8', 'Explanation', 'row 2', 'Task', 'column 1', 'SYNTHETIC: 737 C-Check (demo)', 'Aircraft', 'column 2', 'SYN-B737-800', 'Due FH', 'column 3', '12000', 'Remaining FH', 'column 4', '-6420.0', 'Est. flights', 'column 5', '—', '95% range', 'column 6', '—', 'Confidence', 'column 7', 'none', '⚠', 'Explanation', 'column 8', '—', 'row 3', 'Task', 'column 1', 'SYNTHETIC: 737 engine borescope (demo)', 'Aircraft', 'column 2', 'SYN-B737-800', 'Due FH', 'column 3', '3000', 'Remaining FH', 'column 4', '-15420.0', 'Est. flights', 'column 5', '—', '95% range', 'column 6', '—', 'Confidence', 'column 7', 'none', '⚠', 'Explanation', 'column 8', '—', 'row 4', 'Task', 'column 1', 'SYNTHETIC: A320 12Y structural inspection (demo)', 'Aircraft', 'column 2', 'SYN-A320-200', 'Due FH', 'column 3', '12000', 'Remaining FH', 'column 4', '-340.0', 'Est. flights', 'column 5', '—', '95% range', 'column 6', '—', 'Confidence', 'column 7', 'none', '⚠', 'Explanation', 'column 8', '—']
+Speaking [LangChangeCommand ('en_US'), 'Pending actions inbox', 'region', 'Assigned to me (0)', 'toggle button', 'not pressed']
+
+===== fleet/aircraft :: http://127.0.0.1:5173/?section=fleet&tab=aircraft =====
+H1: Fleet
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Fleet', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Add aircraft', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', 'selected', '1 of 9', CancellableSpeech (still valid)]
+
+===== fleet/usage :: http://127.0.0.1:5173/?section=fleet&tab=usage =====
+H1: Flights & Usage
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Flights & Usage', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', 'selected', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/ad_directives :: http://127.0.0.1:5173/?section=fleet&tab=ad_directives =====
+H1: Airworthiness Directives
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Airworthiness Directives', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/aircraft_certificates :: http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates =====
+H1: Aircraft Certificates
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Aircraft Certificates', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/leasing :: http://127.0.0.1:5173/?section=fleet&tab=leasing =====
+H1: Leasing & Maintenance Reserve
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Leasing & Maintenance Reserve', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/return_package :: http://127.0.0.1:5173/?section=fleet&tab=return_package =====
+H1: Return-to-Lessor Package
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Return-to-Lessor Package', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/repairpools :: http://127.0.0.1:5173/?section=fleet&tab=repairpools =====
+H1: Repair Orders & Pools
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Repair Orders & Pools', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/components :: http://127.0.0.1:5173/?section=fleet&tab=components =====
+H1: Components & Life
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Components & Life', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== fleet/powerunits :: http://127.0.0.1:5173/?section=fleet&tab=powerunits =====
+H1: Engines & APU
+TABS: ["Fleet", "Flights & Usage", "Airworthiness Directives", "Aircraft Certificates", "Leasing & Maintenance Reserve", "Return-to-Lessor Package", "Repair Orders & Pools", "Components & Life", "Engines & APU"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Engines & APU', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Fleet', 'tab', '1 of 9', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Flights & Usage', 'tab', '2 of 9', CancellableSpeech (still valid)]
+
+===== plan/program :: http://127.0.0.1:5173/?section=plan&tab=program =====
+H1: Maintenance Program
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Maintenance Program', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Program', 'tab', 'selected', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Plan 3', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== plan/task :: http://127.0.0.1:5173/?section=plan&tab=task =====
+H1: Maintenance Plan
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Maintenance Plan', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Export data', 'button', 'collapsed']
+Speaking [LangChangeCommand ('en_US'), 'Add task', 'button']
+
+===== plan/forecast :: http://127.0.0.1:5173/?section=plan&tab=forecast =====
+H1: Due Forecast
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Due Forecast', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Program', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Plan 3', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== plan/fleetplan :: http://127.0.0.1:5173/?section=plan&tab=fleetplan =====
+H1: Fleet Simulation & Health
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Fleet Simulation & Health', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Program', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Plan 3', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== plan/packages :: http://127.0.0.1:5173/?section=plan&tab=packages =====
+H1: Work Packages
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Work Packages', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Program', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Plan 3', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== plan/resources :: http://127.0.0.1:5173/?section=plan&tab=resources =====
+H1: Maintenance Resources
+TABS: ["Maintenance Program", "Maintenance Plan3", "Due Forecast", "Fleet Simulation & Health", "Work Packages", "Maintenance Resources"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Maintenance Resources', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Program', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Maintenance Plan 3', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/execution :: http://127.0.0.1:5173/?section=execution&tab=execution =====
+H1: Execution Log
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Execution Log', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', 'selected', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/defects :: http://127.0.0.1:5173/?section=execution&tab=defects =====
+H1: Defects & Deferrals
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Defects & Deferrals', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', 'selected', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/etl :: http://127.0.0.1:5173/?section=execution&tab=etl =====
+H1: etl
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'etl', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/fieldwork :: http://127.0.0.1:5173/?section=execution&tab=fieldwork =====
+H1: Field Work & Damage
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Field Work & Damage', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/corrections :: http://127.0.0.1:5173/?section=execution&tab=corrections =====
+H1: Approved Corrections
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Approved Corrections', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== execution/acceptance :: http://127.0.0.1:5173/?section=execution&tab=acceptance =====
+H1: Acceptance Tests
+TABS: ["Execution Log", "Defects & Deferrals", "etl", "Field Work & Damage", "Approved Corrections", "Acceptance Tests"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Acceptance Tests', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Execution Log', 'tab', '1 of 6', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defects & Deferrals', 'tab', '2 of 6', CancellableSpeech (still valid)]
+
+===== resources/inventory :: http://127.0.0.1:5173/?section=resources&tab=inventory =====
+H1: Inventory & Materials
+TABS: ["Inventory & Materials", "Document Library", "Technical Requirements"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Inventory & Materials', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Inventory & Materials', 'tab', 'selected', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Document Library', 'tab', '2 of 3', CancellableSpeech (still valid)]
+
+===== resources/documents :: http://127.0.0.1:5173/?section=resources&tab=documents =====
+H1: Document Library
+TABS: ["Inventory & Materials", "Document Library", "Technical Requirements"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Document Library', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Inventory & Materials', 'tab', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Document Library', 'tab', 'selected', '2 of 3', CancellableSpeech (still valid)]
+
+===== resources/technical :: http://127.0.0.1:5173/?section=resources&tab=technical =====
+H1: Technical Requirements
+TABS: ["Inventory & Materials", "Document Library", "Technical Requirements"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Technical Requirements', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Inventory & Materials', 'tab', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Document Library', 'tab', '2 of 3', CancellableSpeech (still valid)]
+
+===== reports/insights :: http://127.0.0.1:5173/?section=reports&tab=insights =====
+H1: Alerts & Reports
+TABS: ["Alerts & Reports", "Reliability & Trends", "Follow-up & Mail"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Alerts & Reports', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Alerts & Reports', 'tab', 'selected', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Reliability & Trends', 'tab', '2 of 3', CancellableSpeech (still valid)]
+
+===== reports/reliability :: http://127.0.0.1:5173/?section=reports&tab=reliability =====
+H1: Reliability & Trends
+TABS: ["Alerts & Reports", "Reliability & Trends", "Follow-up & Mail"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Reliability & Trends', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Alerts & Reports', 'tab', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Reliability & Trends', 'tab', 'selected', '2 of 3', CancellableSpeech (still valid)]
+
+===== reports/notifications :: http://127.0.0.1:5173/?section=reports&tab=notifications =====
+H1: Follow-up & Mail
+TABS: ["Alerts & Reports", "Reliability & Trends", "Follow-up & Mail"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Follow-up & Mail', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Alerts & Reports', 'tab', '1 of 3', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Reliability & Trends', 'tab', '2 of 3', CancellableSpeech (still valid)]
+
+===== integrations/services :: http://127.0.0.1:5173/?section=integrations&tab=services =====
+H1: Integrations & Operations
+TABS: ["Import & Exchange", "Signed Webhooks"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Integrations & Operations', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Import & Exchange', 'tab', '1 of 2', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Signed Webhooks', 'tab', '2 of 2', CancellableSpeech (still valid)]
+
+===== integrations/imports :: http://127.0.0.1:5173/?section=integrations&tab=imports =====
+H1: Import & Exchange
+TABS: ["Import & Exchange", "Signed Webhooks"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Import & Exchange', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Import & Exchange', 'tab', 'selected', '1 of 2', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Signed Webhooks', 'tab', '2 of 2', CancellableSpeech (still valid)]
+
+===== integrations/webhooks :: http://127.0.0.1:5173/?section=integrations&tab=webhooks =====
+H1: Signed Webhooks
+TABS: ["Import & Exchange", "Signed Webhooks"]
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Signed Webhooks', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Section tabs', 'tab control', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Import & Exchange', 'tab', '1 of 2', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Signed Webhooks', 'tab', 'selected', '2 of 2', CancellableSpeech (still valid)]
+
+===== settings/company :: http://127.0.0.1:5173/?section=settings&settings=company =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Company name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+
+===== settings/policy :: http://127.0.0.1:5173/?section=settings&settings=policy =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Module or procedure', 'combo box', '— Choose the module or procedure —', 'collapsed', CancellableSpeech (still valid)]
+
+===== settings/catalog :: http://127.0.0.1:5173/?section=settings&settings=catalog =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'الشركات المصنّعة', 'button']
+
+===== settings/ingest :: http://127.0.0.1:5173/?section=settings&settings=ingest =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Refresh', 'button']
+
+===== settings/field :: http://127.0.0.1:5173/?section=settings&settings=field =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Field designer', 'button']
+
+===== settings/team :: http://127.0.0.1:5173/?section=settings&settings=team =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 3
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Record type', 'combo box', 'صلاحيات عملية مخصصة لعضو', 'collapsed', CancellableSpeech (still valid)]
+
+===== settings/audit :: http://127.0.0.1:5173/?section=settings&settings=audit =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'region', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Tab search', 'button', 'collapsed', CancellableSpeech (still valid)]
+
+===== settings/recovery :: http://127.0.0.1:5173/?section=settings&settings=recovery =====
+H1: Settings
+TABS: []
+UNLABELED: []
+SPEECH LINES: 4
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Settings', 'heading', 'level 1']
+Speaking [LangChangeCommand ('en_US'), 'Settings', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Create and verify a backup', 'button']

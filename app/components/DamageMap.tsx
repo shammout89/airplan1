@@ -1,7 +1,7 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
 import { t, currentLang } from '../../lib/i18n';
-import {useEffect, useState, type KeyboardEvent} from 'react';
+import {useEffect, useRef, useState, type KeyboardEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 import {Plus, X, MapPin, Crosshair} from 'lucide-react';
 import {damageAssessmentLabels, damageTypes, damageViews} from '../../lib/field-protocol';
@@ -77,7 +77,9 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       return json;
     } catch (e: unknown) { setError(e instanceof Error ? e.message : String(e)); return null; } finally { setBusy(false); }
   }
-  function openNew() { setError(''); setMessage(''); setKeyboardCursor({x: 0.5, y: 0.5}); setPlacing(true); setForm(null); }
+  const openerRef = useRef<HTMLElement | null>(null);
+  function closeForm() { setForm(null); setPlacing(false); requestAnimationFrame(() => openerRef.current?.focus()); }
+  function openNew() { openerRef.current = document.activeElement as HTMLElement | null; setError(''); setMessage(''); setKeyboardCursor({x: 0.5, y: 0.5}); setPlacing(true); setForm(null); }
   function placeAt(x: number, y: number) {
     setForm((previous: Record<string,unknown> | null) => ({...(previous || newDamageDraft(String(data.aircraft[0]?.id || ''))), view, x, y}));
     setPlacing(false);
@@ -160,7 +162,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       <EvidenceList rows={(active.data.evidenceSnapshot as Record<string,unknown>[]) || []}/>
     </section>}
     {form && <div className="overlay"><section className="modal programmodal" role="dialog" aria-modal="true" aria-label={t(lang,"pd1e4543c","بلاغ ضرر")}>
-      <div className="sectionhead"><h2>{form.id ? t(lang,"pc698560b","تعديل بلاغ الضرر") : t(lang,"p772c54e2","بلاغ ضرر جديد")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={() => setForm(null)} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
+      <div className="sectionhead"><h2>{form.id ? t(lang,"pc698560b","تعديل بلاغ الضرر") : t(lang,"p772c54e2","بلاغ ضرر جديد")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={closeForm} aria-label={t(lang,"p5bf826c5","إغلاق")}><X/></button></div>
       <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="formgrid">
@@ -171,7 +173,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
         </div>
         {!!form?.sourceReportId && <p className="hint">{t(lang,"p327d7990","مرتبط بتقرير ميداني موقّع:")} <span className="mono">{String(form.sourceReportId)}</span></p>}
       </fieldset>
-      <div className="modalfoot"><button type="submit" className="primary" disabled={busy || !can('manage_technical')}>{busy ? t(lang,"p97f917e1","جارٍ الحفظ…") : t(lang,"p76bbdf87","حفظ المسودة")}</button><button type="button" className="secondary" disabled={busy} onClick={() => setForm(null)}>{t(lang,"pe776b020","إلغاء")}</button></div>
+      <div className="modalfoot"><button type="submit" className="primary" disabled={busy || !can('manage_technical')}>{busy ? t(lang,"p97f917e1","جارٍ الحفظ…") : t(lang,"p76bbdf87","حفظ المسودة")}</button><button type="button" className="secondary" disabled={busy} onClick={closeForm}>{t(lang,"pe776b020","إلغاء")}</button></div>
       </form>
     </section></div>}
   </section>;

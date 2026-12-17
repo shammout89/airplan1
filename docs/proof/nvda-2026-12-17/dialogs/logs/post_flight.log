@@ -1,0 +1,24 @@
+CASE: post_flight
+URL: http://127.0.0.1:5173/?section=fleet&tab=usage
+OPENER: Post flight
+DIALOG: Post flight / Post actual flight
+FOCUSABLE: 23
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Post flight
+FIELDS: ["Close", "Aircraft*SYN-B737-800SYN-A320-200", "Flight number*", "Sector reference", "Departure airport*Choose the airport…", "Arrival airport*Choose the airport…", "Actual takeoff — UTC*", "Sector number (Flight Leg)", "Actual flight duration in minutes*", "Number of cycles*", "Number of landings", "Block time in minutes (OUT→IN)", "Landing time UTC", "Block-in time UTC", "Flight data sourceManual entryJourney LogACARS / telemetry", "Flight evidence reference", "Notes", "I confirm this records a usage that actually occurred with an open defect — the ", "Verified balance reference — UTC", "I confirm the opening balance does not include the flight to be posted.", "Save as template", "Post the flight and update counters", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'ook selected']
+Speaking [LangChangeCommand ('en_US'), 'webh selected']
+Speaking [LangChangeCommand ('en_US'), 'Favorites bar']
+Speaking [LangChangeCommand ('en_US'), 'Rytr - Best AI Writer, Content Generator & Writing Assistant https://rytr.me']
+Speaking [LangChangeCommand ('en_US'), 'Refresh Refresh (Ctrl+R)']
+Speaking [LangChangeCommand ('en_US'), 'Refreshing page']
+Speaking [LangChangeCommand ('en_US'), 'Loading page']
+Speaking [LangChangeCommand ('en_US'), 'Loading complete']
+Speaking [LangChangeCommand ('en_US'), 'Reverso | Free translation, dictionary', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'main landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Type to translate', 'edit', 'multi line', CancellableSpeech (still valid), 'webhook']
+
+--- SPEECH TOKENS ---
+ook selected | webh selected | Favorites bar | Rytr - Best AI Writer, Content Generator & Writing Assistant https://rytr.me | Refresh Refresh (Ctrl+R) | Refreshing page | Loading page | Loading complete | Reverso | Free translation, dictionary | main landmark | Type to translate edit multi line webhook

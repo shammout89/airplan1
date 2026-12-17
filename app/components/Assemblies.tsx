@@ -146,7 +146,7 @@ export default function Assemblies({permissions,onChanged}:any){
   </div>
   {error&&!modal&&<p className="error" role="alert">{error}</p>}
   {/* Search toolbar */}
-  <div className="toolbar"><Search size={16}/><input placeholder={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length}  {t(lang,"pc3adcb0d","مكوّن")}</span></div>
+  <div className="toolbar"><Search size={16}/><input aria-label={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} placeholder={t(lang,"p7e51e74c","بحث برقم القطعة أو التسلسل أو ATA أو الموضع…")} value={query} onChange={e=>setQuery(e.target.value)}/><span>{data.components.length}  {t(lang,"pc3adcb0d","مكوّن")}</span></div>
   {/* Hierarchical tree table */}
   <div className="tablewrap"><table className="assembly-tree-table">
    <thead><tr><th>{t(lang,"p3088db38","المكوّن / التكوين")}</th><th>{t(lang,"p47f22546","الموضع")}</th><th>{t(lang,"pbd1c8c01","الطائرة")}</th><th>{t(lang,"p075eafa4","العمر / المتبقي")}</th></tr></thead>

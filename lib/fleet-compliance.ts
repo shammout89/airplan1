@@ -8,6 +8,7 @@ import {AccessError} from './permissions';
 import { t } from './i18n';
 import type { Lang } from './i18n';
 import {BUILTIN_CERTIFICATE_TYPE_ITEMS,CUSTOM_CERTIFICATE_TYPE_PATTERN} from './certificate-types';
+import {certificateIssueDateError} from './certificate-issue-date';
 
 export const adDirectiveTypes:{id:string,label:string}[]=[
  {id:'ad',label:'توجيه إلزامي (AD)'},
@@ -721,7 +722,7 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  const certificateNumber=(typeof raw.certificateNumber==='string'?raw.certificateNumber.trim():'');
  if(certificateNumber&&!text(certificateNumber,3,100))throw Error('رقم الشهادة غير صالح');
  const issueDate=raw.issueDate||'';
- if(issueDate&&!text(issueDate,10,10))throw Error('تاريخ الإصدار غير صالح');
+ if(issueDate){const issueErr=certificateIssueDateError(issueDate);if(issueErr)throw Error(issueErr);}
  const expiryDate=raw.expiryDate||'';
  if(expiryDate&&!text(expiryDate,10,10))throw Error('تاريخ الانتهاء غير صالح');
  if(issueDate&&expiryDate&&expiryDate<issueDate)throw Error('تاريخ الانتهاء قبل الإصدار');

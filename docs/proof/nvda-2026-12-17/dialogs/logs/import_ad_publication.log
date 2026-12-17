@@ -1,0 +1,23 @@
+CASE: import_ad_publication
+URL: http://127.0.0.1:5173/?section=fleet&tab=ad_directives
+OPENER: Import AD publication
+DIALOG: Import AD publication / Import AD publication
+FOCUSABLE: 7
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Import AD publication
+FIELDS: ["Close", "Publication URL (JSON)", "Fetch publication", "Publication data (JSON)", "Review effectivity", "Insert publication", "Cancel", "Publication feed URL (JSON)", "Pull interval (hours)", "Pull on the server schedule", "Save schedule", "Pull and preview", "Insert new publications"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Import AD publication', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Import AD publication', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Import AD publication', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Publication URL (JSON)', 'edit', CancellableSpeech (still valid), 'https://authority.example/ad-2026-014.json', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Publication data (JSON)', 'edit', 'multi line', CancellableSpeech (still valid), '{"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…"}', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Publication feed URL (JSON)', 'edit', CancellableSpeech (still valid), 'https://authority.example/ad-feed.json', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Cancel', 'button']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Import AD publication']
+Speaking [LangChangeCommand ('en_US'), 'Import AD publication', 'button']
+
+--- SPEECH TOKENS ---
+main landmark Import AD publication button | Import AD publication dialog | Publication URL (JSON) edit https://authority.example/ad-2026-014.json blank | Publication data (JSON) edit multi line {"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…"} blank | Cancel button | Publication feed URL (JSON) edit https://authority.example/ad-feed.json blank | button Import AD publication | Import AD publication button

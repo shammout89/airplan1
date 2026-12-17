@@ -1,0 +1,24 @@
+CASE: damage_report
+URL: http://127.0.0.1:5173/?section=execution&tab=fieldwork
+OPENER: Damage report
+DIALOG: Damage report / New damage report
+FOCUSABLE: 20
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Damage report
+FIELDS: ["Close", "AircraftSelect…SYN-B737-800SYN-A320-200", "Zone code / ATA", "Zone description", "Map viewالجانب الأيسرالجانب الأيمنمن الأعلىداخلي", "Damage typeانبعاجتشققتآكلانفصال ربطتقشر طبقاتاحتراقضرر آخر", "Horizontal position on diagram X0 = far left, 1 = far right.", "Vertical position on diagram Y0 = top of diagram, 1 = bottom.", "Damage length (mm)", "Damage width (mm)", "Damage depth (mm)Leave blank if not measured.", "SRM reference", "SRM revision", "SRM allowable (mm)Without it the assessment stays “undefined” and is not auto-ac", "Discovery time (UTC)Recorded in UTC.", "Damage description", "Published report documents — required for approvalcert-file-two.pdf / 1cert-file", "Notes", "Save draft", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Damage report', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Damage report', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Damage type']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', 'SYN-B737-800', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Zone code / ATA', 'edit', 'required', CancellableSpeech (still valid), '53-10', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Zone description', 'edit', CancellableSpeech (still valid), 'Aircraft fuselage bottom', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Zone code / ATA', 'edit', 'required', CancellableSpeech (still valid), '53-10', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Damage report']
+Speaking [LangChangeCommand ('en_US'), 'Damage report', 'button']
+
+--- SPEECH TOKENS ---
+Damage report dialog | Close button | Damage report | Damage type | form landmark | Aircraft combo box SYN-B737-800 collapsed required | Zone code / ATA edit required 53-10 blank | Zone description edit Aircraft fuselage bottom blank | button Damage report | Damage report button

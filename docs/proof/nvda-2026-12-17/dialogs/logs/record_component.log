@@ -1,0 +1,23 @@
+CASE: record_component
+URL: http://127.0.0.1:5173/?section=fleet&tab=components
+OPENER: Record component
+DIALOG: Planning form / Component record
+FOCUSABLE: 32
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Record component
+FIELDS: ["Close", "Component name *", "Part number PN *", "Serial number SN *", "ATA — chapter/section", "CategorySelect…Life-limited part LLPRotable component ROTABLE", "Total consumed life TSN — FH *", "Total consumed life CSN — FC *Whole number of cycles", "The Back-to-Birth tracking record is continuous from birth — the chain is fully ", "Total life limit in hours — FH", "Total life limit in cycles — FC", "Final calendar life limit", "Release document typeNo release documentEASA Form 1FAA 8130-3وثيقة إصدار معتمدة ", "Ownership categorySelect…OwnedLessorOn loanExchange", "Owner / lessor", "Acquisition supplier — distributor / shop", "Acquisition date", "Financial / contractual acquisition reference", "Circular / letter typeSelect…توجيه إلزامي (AD)لائحة خدمة إلزامية (SB)", "Circular or service letter number", "Add reference", "Date of last shop visit", "Visit facility — the approved shop", "Performed work scope", "Visit report reference", "Number of shop visits since newWhole number — documents the depth of the shop-vi", "State per the documentSelect…Serviceable per the documentReserved for inspection", "Storage location", "Part life record / certificate reference *", "Notes", "Save data", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Planning form', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Planning form', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Component name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Part number PN', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Serial number SN', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Part number PN', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Record component']
+Speaking [LangChangeCommand ('en_US'), 'Record component', 'button']
+
+--- SPEECH TOKENS ---
+Planning form dialog | Close button | Planning form | form landmark | Component name edit required blank | Part number PN edit required blank | Serial number SN edit required blank | button Record component | Record component button

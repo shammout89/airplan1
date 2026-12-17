@@ -1,0 +1,24 @@
+CASE: new_webhook
+URL: http://127.0.0.1:5173/?section=integrations&tab=webhooks
+OPENER: New webhook subscription
+DIALOG: New webhook subscription / New webhook subscription
+FOCUSABLE: 10
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New webhook subscription
+FIELDS: ["Close", "Name", "Endpoint URL (https)", "eTL approved", "Return package signed", "Subscription reference", "Notes", "Enabled", "Cancel", "Save"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'New webhook subscription', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'New webhook subscription', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Cancel', 'button', 'Save']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Name', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Endpoint URL (https)', 'edit', 'required', CancellableSpeech (still valid), 'https://company.example/hooks/aeroplan', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Events', 'grouping', 'eTL approved', 'check box', 'not checked']
+Speaking [LangChangeCommand ('en_US'), 'Endpoint URL (https)', 'edit', 'required', CancellableSpeech (still valid), 'https://company.example/hooks/aeroplan', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'New webhook subscription']
+Speaking [LangChangeCommand ('en_US'), 'New webhook subscription', 'button']
+
+--- SPEECH TOKENS ---
+New webhook subscription dialog | Close button | New webhook subscription | button Cancel button Save | form landmark | Name edit required blank | Endpoint URL (https) edit required https://company.example/hooks/aeroplan blank | Events grouping eTL approved check box not checked | button New webhook subscription | New webhook subscription button

@@ -1,0 +1,24 @@
+CASE: settings_team_new
+URL: http://127.0.0.1:5173/?section=settings&settings=team
+OPENER: New record for review
+DIALOG: صلاحيات عملية مخصصة لعضو / صلاحيات عملية مخصصة لعضو
+FOCUSABLE: 11
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New record for review
+FIELDS: ["Close", "Member", "Permitted operation permissions", "Aircraft scope", "Permissions end", "Justification for the permissions decision", "Record / certificate reference", "Published guide revisions for review", "Notes", "Save record", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'صلاحيات عملية مخصصة لعضو', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'صلاحيات عملية مخصصة لعضو', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'menu button', 'subMenu', 'Show date picker Permissions end']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Member', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Permitted operation permissions', 'list', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft scope', 'combo box', 'All fleet aircraft', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Permitted operation permissions', 'list', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'New record for review']
+Speaking [LangChangeCommand ('en_US'), 'New record for review', 'button']
+
+--- SPEECH TOKENS ---
+صلاحيات عملية مخصصة لعضو dialog | Close button | صلاحيات عملية مخصصة لعضو | menu button subMenu Show date picker Permissions end | form landmark | Member combo box Select… collapsed required invalid entry | Permitted operation permissions list required invalid entry | Aircraft scope combo box All fleet aircraft collapsed required | button New record for review | New record for review button

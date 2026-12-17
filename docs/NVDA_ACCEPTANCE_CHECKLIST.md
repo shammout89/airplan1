@@ -1,6 +1,6 @@
 # قائمة قبول NVDA (يدوية) — AeroPlan
 
-**الحالة:** Incomplete — نُفِّذ قبول NVDA لجميع الأقسام (1–8) و30 تبويبًا (القسم 0.5)، وجميع 26 حوارًا مغطّاة بمعالج إتاحة عام (Escape/focus trap/focus return) مع فحوص تمثيلية. `finalClosure` يبقى false (لم تُسجَّل كل حوارات NVDA فرديًا).
+**الحالة:** Incomplete — أحدث سجل (القسم 0.5، 2026-12-17): 39/39 شاشة Pass، و30 حوارًا Pass فرديًا (إعلان الاسم والحقول + مصيدة Tab + Escape + عودة التركيز)، و7 عناصر ليست حوارات، و5 حوارات Blocked لغياب صف بيانات أو شرط مسبق. `finalClosure` يبقى false (قبول الشركة الحقيقية/التشغيلي لم يُنفَّذ).
 **لا تُسجَّل كـ "نجح" إلا بعد تنفيذها على الجهاز الهدف وتسجيل النتائج.**
 
 ## 0. سجل محاولة التنفيذ — 2026-12-16
@@ -241,3 +241,23 @@ Dialogs (aria-labels من الكود):
 - **الأدلة:** `docs/proof/nvda-2026-12-17/nvda-full-sweep.log` (all sections/tabs), `docs/proof/nvda-2026-12-17/nvda-certificates.log` (certificate dialog), `docs/proof/nvda-2026-12-17/nvda-dialog-add-aircraft.log` (add aircraft dialog).
 - **القيود:** تم اختبار dialog-by-dialog لـ 2 dialogs فقط (certificate add, aircraft add)؛ بقية الـ 26 dialogs (AD form, defects, damage, etc.) لم تُختبر فرديًا. بيانات seeded تجريبية (synthetic) لا تغلق real-company-inputs. `finalClosure` يبقى false.
 - **التالي:** اختبار NVDA فرديًا لبقية dialogs (AD form, defects, damage map, planning, operations, settings)؛ real-company/operational acceptance مع بيانات حقيقية + توقيع موافق.
+
+## 0.5 سجل إكمال NVDA — 2026-12-17 (الدفعة الثانية: 39 شاشة و42 حالة حوار)
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`) على Windows host، Chrome for Testing headed عبر Playwright (Python)، خادم التطوير `http://127.0.0.1:5173`، المستخدم `seedy@sites.test`، واجهة إنجليزية (`aeroplan.lang=en`)، بيانات اصطناعية seeded في قاعدة التطوير (طائرتان، 3 مهام، شهادات، مستندات).
+- **الطريقة:** لكل شاشة: فتحها، انتظار اكتمال التحميل، فحص h1 وعدد عناصر التحكم الظاهرة بلا اسم، ثم تركيز h1 وTab مرتين وتسجيل نطق NVDA من `%TEMP%
+vda.log`. لكل حوار: تركيز الزر الفاتح، Enter، التحقق من `role=dialog aria-modal=true` واسم الحوار، قراءة الحقول، Tab×3 وShift+Tab للتحقق من المصيدة، Escape للإغلاق، والتحقق من عودة التركيز إلى الزر الفاتح، وتسجيل نطق NVDA.
+- **إصلاحات اكتُشفت وأُنجزت أثناء الفحص:**
+  - `app/page.tsx`: إصلاح عام لعودة التركيز إلى الفاتح (متتبع `lastOutside` عبر `focusin`) حتى لا يخطفه `autoFocus` داخل الحوار؛ وأُضيف `aria-label` لحقل بحث المهام.
+  - `app/components/AirportsManager.tsx`: `aria-label` لحوار المطار وزر الإغلاق (كان Escape لا يغلق الحوار).
+  - `app/components/ElectronicTechnicalLog.tsx` و`app/components/Webhooks.tsx`: تحويل نافذتي eTL وWebhooks إلى `role="dialog" aria-modal="true"` مع `aria-label` وزر إغلاق مسمّى (كان NVDA لا يعلنهما كحوار).
+  - `app/components/DamageMap.tsx`: إعادة التركيز إلى زر «Damage report» عند إغلاق النموذج (كان يعود إلى body).
+  - `aria-label` لحقول البحث السبعة التي كانت تعتمد على placeholder فقط: `AircraftGrid.tsx`، `Operations.tsx` (الاستخدام)، `Assemblies.tsx`، `Programs.tsx`، `ExecutionList.tsx`، حقل مهام `app/page.tsx`، و`PowerUnits.tsx`.
+- **نتيجة الشاشات:** **39/39 Pass**: لوحة القيادة + 30 تبويبًا + 8 أقسام إعدادات (`company, policy, catalog, ingest, field, team, audit, recovery`). كل شاشة فيها h1 و0 عناصر تحكم بلا اسم ونطق NVDA فعلي (3–6 أسطر لكل شاشة). الدليل: `docs/proof/nvda-2026-12-17/screens/results.json` و`screens.log`.
+- **نتيجة الحوارات (42 حالة):**
+  - **30 Pass:** `add_aircraft, edit_aircraft, add_certificate, edit_certificate, renew_certificate, add_directive, import_ad_publication, new_lease_contract, record_component, assembly_action, add_program, add_task, new_work_package, add_resource, record_defect, new_etl_entry, damage_report, correction_request, acceptance_result, new_webhook, global_search, post_flight, usage_correction_request, technical_new_review, resources_new_review, reliability_new_review, settings_airport_add, settings_dir_authority_add, settings_dir_authority_edit, settings_team_new`. كلها: اسم حوار معلن، حقول معلنة، مصيدة Tab سليمة، Escape يغلق، التركيز يعود إلى الفاتح. الأدلة: `docs/proof/nvda-2026-12-17/dialogs/results.json` و`logs/<slug>.log` (30 سجل نطق).
+  - **5 Blocked (لم تُختبر، لا تُسجَّل Pass):** `release_signoff` (زر إقرار المالك معطّل حتى اعتماد جميع حالات القبول؛ `allApproved=false`)، `settings_airport_delete` (لا يوجد صف مطار seeded لفتح حوار تأكيد الحذف)، `edit_directive` و`ad_compliance` و`ad_chain` (لا يوجد صف توجيه إلزامي seeded لفتح هذه الحوارات؛ حوارا الإضافة والاستيراد اجتازا).
+  - **7 ليست حوارات:** `new_sector_plan` (محرر مضمّن في التبويب)، `backfill_counters` و`reconcile_counters` (أزرار إجراء مباشر تعرض إشعار حالة)، `settings_ingest_token` و`settings_ingest_map` و`settings_catalog_add` (نماذج مضمّنة في الإعدادات)، `settings_airport_edit` (لا يوجد زر تعديل مطار في الواجهة؛ الإضافة والحذف فقط).
+- **القيود:** بيانات اصطناعية فقط؛ لا مستمع بشري (الإعلانات من سجل NVDA مع ترشيح ضوضاء نوافذ سطح المكتب)؛ النقر على أزرار الإجراء المباشر أثناء المسح (مثل backfill/reconcile) أنشأ إشعارًا/إجراءً في قاعدة التطوير الاصطناعية فقط؛ الحوارات الخمسة Blocked أعلاه تحتاج بيانات/شرطًا مسبقًا لإكمالها؛ التغييرات البرمجية غير مُودَعة (uncommitted)؛ `finalClosure` يبقى false.
+- **الفحوص البرمجية:** `node node_modules/typescript/bin/tsc --noEmit` = 0؛ `node scripts/run-framework.mjs build` = 0 (Build complete).
+- **التالي:** إنشاء صفوف اصطناعية مؤقتة (مطار، توجيه إلزامي، نتائج قبول معتمدة) أو استخدام بيئة شركة حقيقية لاختبار الحوارات الخمسة Blocked، ثم قبول الشركة الحقيقية/التشغيلي مع توقيع موافق.

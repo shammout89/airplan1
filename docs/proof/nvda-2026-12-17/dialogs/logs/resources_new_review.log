@@ -1,0 +1,30 @@
+CASE: resources_new_review
+URL: http://127.0.0.1:5173/?section=plan&tab=resources
+OPENER: New record for review
+DIALOG: تراخيص وتفويضات العاملين / تراخيص وتفويضات العاملين
+FOCUSABLE: 18
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New record for review
+FIELDS: ["Close", "Employee", "Delegating authority", "Licence number", "Delegation start", "Delegation end", "Licence expiry", "Training expiry", "Professional authorities per the source", "The delegation covers all models per the source", "Models — comma-separated", "Specific aircraft (optional — leave empty to cover all aircraft of the model)", "Delegation state", "Record / certificate reference", "Published guide revisions for review", "Notes", "Save record", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Google Chrome for Testing - 1 running window']
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'window', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'main landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'تراخيص وتفويضات العاملين', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing', 'window', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'main landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'تراخيص وتفويضات العاملين', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Licence number', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Delegating authority', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'New record for review', 'button']
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'New record for review', 'button']
+Speaking [LangChangeCommand ('en_US'), 'New record for review']
+
+--- SPEECH TOKENS ---
+Google Chrome for Testing - 1 running window | AeroPlan | تخطيط الصيانة · Maintenance Planning - Google Chrome for Testing window | AeroPlan | تخطيط الصيانة · Maintenance Planning document | main landmark | تراخيص وتفويضات العاملين dialog | form landmark | Licence number edit required blank | Delegating authority edit required blank | main landmark New record for review button | AeroPlan | تخطيط الصيانة · Maintenance Planning | New record for review button | New record for review

@@ -1,0 +1,24 @@
+CASE: acceptance_result
+URL: http://127.0.0.1:5173/?section=execution&tab=acceptance
+OPENER: Document a new result
+DIALOG: Document an acceptance test / تهيئة الشركة وحدود التصدير
+FOCUSABLE: 10
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Document a new result
+FIELDS: ["Close", "ResultPassed per evidenceFailedBlocked", "Evidence sourceSynthetic data / testActual company case", "What did you actually observe?", "Evidence reference / test record", "The engineer actually reviewed the case and result.", "cert-file-one-v2.pdf / 1", "cert-file-two.pdf / 1", "Save", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Document an acceptance test', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Document an acceptance test', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'What did you actually observe?']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Result', 'combo box', 'Blocked', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Evidence source', 'combo box', 'Synthetic data / test', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'What did you actually observe?', 'edit', 'required', 'multi line', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Evidence source', 'combo box', 'Synthetic data / test', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Document a new result']
+Speaking [LangChangeCommand ('en_US'), 'Document a new result', 'button']
+
+--- SPEECH TOKENS ---
+Document an acceptance test dialog | Close button | Document an acceptance test | What did you actually observe? | form landmark | Result combo box Blocked collapsed | Evidence source combo box Synthetic data / test collapsed | What did you actually observe? edit required multi line blank | button Document a new result | Document a new result button

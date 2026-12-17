@@ -1,0 +1,24 @@
+CASE: settings_airport_add
+URL: http://127.0.0.1:5173/?section=settings&settings=field&topic=airports
+OPENER: Add airport
+DIALOG: New airport / New airport
+FOCUSABLE: 8
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add airport
+FIELDS: ["Close", "IATA code (3 letters) *", "ICAO code (4 letters) *", "Name *", "City *", "Country *", "Save", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'New airport', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'New airport', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Country *', 'edit', 'required', 'Jordan', ' ']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'IATA code (3 letters) *', 'edit', 'required', CancellableSpeech (still valid), 'AMM', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'ICAO code (4 letters) *', 'edit', 'required', CancellableSpeech (still valid), 'OJAI', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Name *', 'edit', 'required', CancellableSpeech (still valid), 'Queen Alia International', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'ICAO code (4 letters) *', 'edit', 'required', CancellableSpeech (still valid), 'OJAI', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add airport']
+Speaking [LangChangeCommand ('en_US'), 'Add airport', 'button']
+
+--- SPEECH TOKENS ---
+New airport dialog | Close button | New airport | Country * edit required Jordan | form landmark | IATA code (3 letters) * edit required AMM blank | ICAO code (4 letters) * edit required OJAI blank | Name * edit required Queen Alia International blank | button Add airport | Add airport button

@@ -1,0 +1,26 @@
+CASE: add_certificate
+URL: http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates
+OPENER: Add aircraft certificate
+DIALOG: New aircraft certificate / New aircraft certificate
+FOCUSABLE: 15
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Add aircraft certificate
+FIELDS: ["Close", "Aircraft", "Certificate type", "Certificate number", "Issuing authority", "Place of issue", "Regulation reference", "Issue date", "Validity (months)", "Expiry date", "Effective date", "Notes", "Certificate file", "Save certificate", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Add aircraft certificate', 'button']
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'New aircraft certificate', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'New aircraft certificate', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', 'Choose the aircraft', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Certificate type', 'combo box', 'شهادة الصلاحية للطيران (CofA)', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Certificate number', 'edit', CancellableSpeech (still valid), 'e.g. CofA JY-2026-0041', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Issuing authority', 'combo box', '— Select the issuing authority —', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Certificate number', 'edit', CancellableSpeech (still valid), 'e.g. CofA JY-2026-0041', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'button', 'Add aircraft certificate']
+Speaking [LangChangeCommand ('en_US'), 'Add aircraft certificate', 'button']
+
+--- SPEECH TOKENS ---
+main landmark Add aircraft certificate button | AeroPlan | تخطيط الصيانة · Maintenance Planning | New aircraft certificate dialog | form landmark | Aircraft combo box Choose the aircraft collapsed required invalid entry | Certificate type combo box شهادة الصلاحية للطيران (CofA) collapsed | Certificate number edit e.g. CofA JY-2026-0041 blank | Issuing authority combo box — Select the issuing authority — collapsed | button Add aircraft certificate | Add aircraft certificate button

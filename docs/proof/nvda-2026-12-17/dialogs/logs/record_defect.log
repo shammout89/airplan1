@@ -1,0 +1,24 @@
+CASE: record_defect
+URL: http://127.0.0.1:5173/?section=execution&tab=defects
+OPENER: Record a defect report
+DIALOG: Defect report / Defect report
+FOCUSABLE: 20
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Record a defect report
+FIELDS: ["Close", "Aircraft", "Linked component — optional", "Defect detection time UTC", "Report / technical log reference", "Defect title", "ATA", "Device / display code for recurrence tracking", "Report details", "Classify the report", "Actual operational impact", "FH at the record's starting reference", "FC at the record's starting reference", "Unit hours at the reference if used", "Unit cycles at the reference if used", "I confirmed the reference readings match the report / deferral source", "Published guide revisions — required before submitting the action", "Notes", "Save record", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Defect report', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Defect report', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Linked component — optional', 'combo box', 'Select…', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Defect detection time UTC', 'date edit', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Year Defect detection time UTC', 'spin button', '2026', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Linked component — optional', 'combo box', 'Select…', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Record a defect report']
+Speaking [LangChangeCommand ('en_US'), 'Record a defect report', 'button']
+
+--- SPEECH TOKENS ---
+Defect report dialog | Close button | Defect report | form landmark | Aircraft combo box Select… collapsed required invalid entry | Linked component — optional combo box Select… collapsed | Defect detection time UTC date edit required | Year Defect detection time UTC spin button 2026 | button Record a defect report | Record a defect report button

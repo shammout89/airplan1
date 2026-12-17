@@ -4525,3 +4525,31 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Evidence:** `docs/proof/browser-2026-12-17/multi-certificate-files/certificates-files-two-rows.png`, `docs/proof/browser-2026-12-17/multi-certificate-files/result.json`.
 - **Limitations:** Synthetic test PDF content and test certificate numbers on the dev database; not real-company acceptance. `finalClosure` remains false.
 - **Next exact step:** Continue remaining NVDA dialog-by-dialog evidence for the remaining dialogs/screens, then real-company/operational acceptance with real data and approver sign-off.
+
+## 2026-12-17 — NVDA: 39 شاشة و30 حوارًا فرديًا + إصلاحات وصولية
+
+- **الطلب:** إكمال أدلة NVDA المتبقية لكل النوافذ والشاشات المتبقية وتسجيل النتائج والأدلة في ملفات التقدم وقائمة NVDA.
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome for Testing headed عبر Playwright، خادم التطوير `http://127.0.0.1:5173`، المستخدم `seedy@sites.test`، واجهة إنجليزية، بيانات اصطناعية seeded.
+- **ما نُفِّذ:**
+  - مسح 39 شاشة (لوحة القيادة + 30 تبويبًا + 8 أقسام إعدادات): فحص h1، عناصر التحكم بلا اسم، والتقاط نطق NVDA بعد Tab. النتيجة: **39/39 Pass**.
+  - مسح 42 حالة حوار: التحقق من اسم الحوار، الحقول المعلنة، مصيدة Tab (Tab×3 + Shift+Tab)، إغلاق Escape، وعودة التركيز إلى الزر الفاتح. النتيجة: **30 Pass**، 7 حالات ليست حوارات (نماذج/أزرار مضمّنة)، 5 حالات Blocked (زر إقرار القبول معطّل؛ لا توجد صفوف مطار/توجيه seeded: `release_signoff, settings_airport_delete, edit_directive, ad_compliance, ad_chain`).
+  - **إصلاحات وصولية اكتشفها المسح:** `app/page.tsx` (متتبع `lastOutside` لعودة التركيز + `aria-label` لحقل المهام)؛ `app/components/AirportsManager.tsx` (`aria-label` للحوار وزر الإغلاق)؛ `app/components/ElectronicTechnicalLog.tsx` و`app/components/Webhooks.tsx` (إضافة `role=dialog aria-modal aria-label` وزر إغلاق)؛ `app/components/DamageMap.tsx` (إعادة التركيز عند الإغلاق)؛ `aria-label` لحقول البحث في `AircraftGrid, Operations, Assemblies, Programs, ExecutionList, PowerUnits`.
+- **الأوامر والنتائج:** `node node_modules/typescript/bin/tsc --noEmit` = 0؛ `node scripts/run-framework.mjs build` = 0 (Build complete)؛ سكربتات Playwright في `%TEMP%` (`nvda_dialog_sweep.py, nvda_dialog_subset.py, nvda_dialog_extra.py, nvda_screen_sweep.py`) مع NVDA.
+- **الأدلة:** `docs/proof/nvda-2026-12-17/screens/results.json` و`screens.log`؛ `docs/proof/nvda-2026-12-17/dialogs/results.json` و`dialogs/logs/*.log` (30 سجل)؛ إضافة إلى سجلات الجلسة السابقة في المجلد نفسه. حُدِّث `docs/NVDA_ACCEPTANCE_CHECKLIST.md` (القسم 0.5).
+- **الحدود:** بيانات اصطناعية؛ لا مستمع بشري (النطق من سجل NVDA بعد ترشيح ضوضاء سطح المكتب)؛ 5 حوارات Blocked تحتاج صفوفًا/شروطًا مسبقة؛ النقر على أزرار إجراء مباشر أثناء المسح أنشأ إجراءً في قاعدة التطوير الاصطناعية فقط؛ التغييرات غير مُودَعة؛ `finalClosure` يبقى false.
+- **التالي:** اختبار الحوارات الخمسة Blocked ببيانات اصطناعية مؤقتة أو بيانات شركة حقيقية، ثم القبول التشغيلي/الشركة الحقيقية مع توقيع الموافق.
+
+## 2026-12-17 — شهادة الطائرة: قائمة Place of issue + المرجع التنظيمي الإلزامي + تحقق تاريخ الإصدار
+
+- **الطلب:** تحويل حقل Place of issue في شاشة New aircraft certificate إلى قائمة منسدلة مع تبويب Place of issue في الإعدادات معبّأ ببيانات حقيقية لأهم الجهات، ومتزامن وإلزامي؛ وجعل Regulation reference إلزاميًا؛ وإصلاح Issue date الذي يقبل سنة غير صحيحة مثل 202666 وجعله إلزاميًا.
+- **ما نُفِّذ:**
+  - `lib/places-of-issue.ts`: قائمة مدمجة من 31 مكان إصدار حقيقي لأهم سلطات الطيران (CARC عمّان، GCAA أبوظبي، EASA كولونيا، FAA، GACA، QCAA، BCAA، UK CAA، TCCA، CASA، CAAC، JCAB، ANAC وغيرها)، مع قائمة مُدارة من الإعدادات (`places_of_issue` / code `list`) بنمط جهات الإصدار: إضافة/تعديل تسمية/تعطيل فقط بلا حذف، وقراءة متسامحة، وقاعدة كتابة تُلزم الاختيار وتقبل القيمة القديمة غير المتغيرة عند التعديل.
+  - `lib/certificate-issue-date.ts`: تحقق مشترك من تاريخ الإصدار (إلزامي، تاريخ ميلادي حقيقي YYYY-MM-DD، السنة بين 1900 و2100) يرفض السنة `202666` والـ 2101 وما بعدها والأيام غير الموجودة مثل 30 فبراير.
+  - `app/components/Configuration.tsx` + `lib/settings.ts` + `app/api/settings/route.ts`: تبويب **Place of issue** في تهيئة النظام مع وصف وحقول تسمية وفعّال وزر إضافة مكان جديد، وحفظ إصدار إعداد موثق.
+  - `app/api/aircraft-certificates/route.ts` + `lib/fleet-compliance.ts`: GET يعيد `placesOfIssue` للقائمة المنسدلة؛ POST يفرض Place of Issue (من القائمة النشطة، مع استثناء السجل القديم غير المتغير) والمرجع التنظيمي وتاريخ الإصدار الصحيح؛ `normalizeCertificate` يرفض سنة تاريخ الإصدار غير الصحيحة.
+  - `app/components/AircraftCertificates.tsx`: Place of issue قائمة منسدلة إلزامية متزامنة مع التبويب وتُعرض القيمة القديمة المحفوظة عند التعديل؛ Regulation reference إلزامي بعلامة * و`aria-required`؛ Issue date إلزامي بحد أدنى 1900-01-01 وحد أقصى 2100-12-31 مع رسالة خطأ فورية للسنة غير الصحيحة؛ منع الحفظ قبل اكتمال الحقول.
+  - `lib/i18n-phrases.ts`: إضافة 11 ترجمة إنجليزية للنصوص الجديدة عبر `tools/add_phrase.py`.
+- **الاختبارات والفحوص (نُفِّذت فعلًا):** `node tests/places-of-issue.test.mjs` = 57 ناجحًا؛ `node tests/certificates.integration.mjs` = 233 ناجحًا؛ `node tests/settings-reference-tabs.test.mjs` = 30؛ `node tests/certificate-authorities-validity.test.mjs` = 60؛ `node tests/certificate-types-settings.test.mjs` = 44؛ `node tests/i18n-english.test.mjs` = 3958 نصًا و0 فشل؛ `tsc --noEmit` = 0؛ `node scripts/run-framework.mjs build` = Build complete.
+- **فحص المتصفح:** تبويب Place of issue ظاهر في الإعدادات ويعرض 31 مكانًا حقيقيًا؛ إضافة مكان QA مؤقت وحفظه ثم ظهوره فورًا ضمن 33 خيارًا في القائمة المنسدلة (31 + Placeholder + المضاف)؛ Place of Issue وRegulation reference وIssue date إلزامية؛ إدخال سنة 2101 أظهر رسالة الخطأ؛ الخادم رفض غياب Place of Issue (400)، غياب Regulation reference (400)، وسنة 202666 (400)؛ ثم أُعيدت القائمة الافتراضية (31 عنصرًا) عبر API. الدليل: `docs/proof/places-of-issue-2026-12-17/result.json`.
+- **الحدود:** بيانات تطوير اصطناعية؛ الإضافة المؤقتة والاستعادة تركت إصدارات إعداد في قاعدة التطوير فقط؛ التغييرات غير مُودَعة؛ `finalClosure` يبقى false (قبول الشركة الحقيقية/التشغيلي لم يُنفَّذ).
+- **التالي:** مراجعة المستخدم للقائمة والبيانات، ثم إكمال الحوارات الخمسة Blocked في NVDA وقبول الشركة الحقيقية/التشغيلي مع توقيع الموافق.

@@ -14,6 +14,7 @@ await build({
    export {default as AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,certFileList} from './app/components/AircraftCertificates';
    export {normalizeCertificate,validateCertFile,certificateStatus,certificateTypes,MAX_CERT_FILE_SIZE,ALLOWED_CERT_FILE_TYPES,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY} from './lib/fleet-compliance';
    export {certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds} from './lib/certificate-types';
+   export {certificateIssueDateError} from './lib/certificate-issue-date';
   `,
   resolveDir:process.cwd(),
   loader:'ts'
@@ -26,7 +27,7 @@ await build({
  external:['react','react-dom','lucide-react']
 });
 
-const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,certFileList,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY,certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds}=await import('../.sites-runtime/cert-test.mjs');
+const {AircraftCertificates,certDaysRemaining,certDaysPhrase,certSummary,filterCerts,certStatusClass,certFormStatus,certDuplicateWarning,certTypeHints,certFileList,normalizeCertificate,validateCertFile,certificateStatus,MAX_CERT_FILE_SIZE,certificateExpiryError,CERTIFICATES_REQUIRING_EXPIRY,certificateItemsFromSetting,normalizeCertificateTypeList,defaultCertificateTypeItems,certificateExpiryRequiredIds,certificateIssueDateError}=await import('../.sites-runtime/cert-test.mjs');
 
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++};
 
@@ -55,6 +56,14 @@ const rejections=[
  ['ملاحظات طويلة',{...base,notes:'x'.repeat(2001)},/الملاحظات طويلة جداً/],
 ];
 for(const [name,bad,rx] of rejections){assert.throws(()=>normalizeCertificate(bad,null,{id:'plane-1',data:{name:'JY-AAA'}}),rx,name);checks++}
+// Issue date validation: mandatory and a sane calendar year (rejects 202666)
+ok(certificateIssueDateError('').includes('مطلوب'),'empty issue date is rejected');
+ok(certificateIssueDateError('202666-12-31').includes('1900'),'six-digit issue year 202666 is rejected');
+ok(certificateIssueDateError('2101-01-01').includes('1900'),'issue year above 2100 is rejected');
+ok(certificateIssueDateError('2025-02-30').includes('غير صالح'),'impossible calendar issue date is rejected');
+eq(certificateIssueDateError('2025-06-01'),'','valid issue date accepted');
+eq(certificateIssueDateError('2100-12-31'),'','upper year boundary accepted');
+assert.throws(()=>normalizeCertificate({...base,issueDate:'202666-12-31'},null,{id:'plane-1',data:{name:'JY-AAA'}}),/1900/,'normalizeCertificate rejects six-digit issue year');checks++;
 // Edit preserves the old file when no replacement is given (server-side rule)
 const edited=normalizeCertificate({...base,fileVersionId:''},{data:{...base,fileVersionId:'ver-keep'}},{id:'plane-1',data:{name:'JY-AAA'}});
 eq(edited.fileVersionId,'ver-keep');
@@ -157,15 +166,15 @@ const certTypes=[
  {id:'custom_camo_mandate',label:'جدارية الصلاحية المؤقتة',active:true,requiresExpiry:true,builtin:false}];
 const aircraft=[{id:'p1',name:'JY-AAA',model:'A320',profileStatus:'verified'},{id:'p2',name:'JY-BBB',model:'737-800',profileStatus:'verified'}];
 const fixtureCerts=[
- {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},files:[{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},{name:'cofa-attachment.pdf',size:2048,type:'application/pdf',versionId:'v2'}]},
- {id:'c2',aircraftId:'p1',certificateType:'insurance',certificateNumber:'INS-2026-7',issueDate:relDay(-100),expiryDate:relDay(15),issuingAuthority:'مجمع تأمين',notes:'',status:'expiring_soon',statusLabel:'قريب الانتهاء',file:null},
- {id:'c3',aircraftId:'p2',certificateType:'cofr',certificateNumber:'REG-88',issueDate:relDay(-500),expiryDate:relDay(-10),issuingAuthority:'GCAA',notes:'',status:'expired',statusLabel:'منتهي',file:null},
+ {id:'c1',aircraftId:'p1',certificateType:'cofa',certificateNumber:'GCAA-CofA-041',issueDate:relDay(-400),expiryDate:relDay(200),issuingAuthority:'GCAA',placeOfIssue:'amman-carc',regulationReference:'CAR 21',notes:'',status:'valid',statusLabel:'ساري',file:{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},files:[{name:'cofa.pdf',size:10240,type:'application/pdf',versionId:'v1'},{name:'cofa-attachment.pdf',size:2048,type:'application/pdf',versionId:'v2'}]},
+ {id:'c2',aircraftId:'p1',certificateType:'insurance',certificateNumber:'INS-2026-7',issueDate:relDay(-100),expiryDate:relDay(15),issuingAuthority:'مجمع تأمين',placeOfIssue:'amman-carc',regulationReference:'CAR 21',notes:'',status:'expiring_soon',statusLabel:'قريب الانتهاء',file:null},
+ {id:'c3',aircraftId:'p2',certificateType:'cofr',certificateNumber:'REG-88',issueDate:relDay(-500),expiryDate:relDay(-10),issuingAuthority:'GCAA',placeOfIssue:'amman-carc',regulationReference:'CAR 21',notes:'',status:'expired',statusLabel:'منتهي',file:null},
  {id:'c4',aircraftId:'p2',certificateType:'radio_license',certificateNumber:'',issueDate:'',expiryDate:'',issuingAuthority:'',notes:'',status:'valid',statusLabel:'ساري',file:null}
 ];
 let calls=[];
 globalThis.fetch=async(url,init)=>{
  calls.push({url:String(url),method:init?.method||'GET',body:init?.body});
- if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,expiryRequiredTypes:['cofr','insurance','radio_license','custom_camo_mandate'],allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
+ if(String(url).includes('/api/aircraft-certificates'))return Response.json({certificates:fixtureCerts,aircraft,types:certTypes,placesOfIssue:[{id:'amman-carc',label:'Amman, Jordan (CARC)',active:true,builtin:true},{id:'cologne-easa',label:'Cologne, Germany (EASA)',active:true,builtin:true},{id:'custom_disabled_place',label:'Disabled place',active:false,builtin:false}],expiryRequiredTypes:['cofr','insurance','radio_license','custom_camo_mandate'],allowedFileTypes:['application/pdf','image/jpeg','image/png'],maxFileSize:10485760});
  return Response.json({});
 };
 let confirmAnswer=true;globalThis.confirm=()=>confirmAnswer;
@@ -239,7 +248,14 @@ try{
  eq(win.document.querySelector('[role=dialog] h2').textContent,'شهادة طائرة جديدة','add modal title');
  const aircraftSelect=getByLabelText(dialog,'الطائرة'),typeSelect2=getByLabelText(dialog,'نوع الشهادة');
  const issueInput=getByLabelText(dialog,'تاريخ الإصدار'),expiryInput=getByLabelText(dialog,'تاريخ الانتهاء');
+ const placeSelect=getByLabelText(dialog,'مكان الإصدار'),regInput=getByLabelText(dialog,'المرجع التنظيمي');
  ok(!aircraftSelect.disabled,'aircraft enabled in add mode');
+ eq(placeSelect.tagName,'SELECT','place of issue is a dropdown');
+ ok([...placeSelect.options].some(o=>o.value==='amman-carc'),'managed place of issue appears in dropdown');
+ ok(![...placeSelect.options].some(o=>o.value==='custom_disabled_place'),'inactive place of issue hidden in add mode');
+ ok(placeSelect.required,'place of issue is required');
+ ok(regInput.required,'regulation reference is required');
+ ok(issueInput.required,'issue date is required');
  await act(async()=>{fireEvent.change(aircraftSelect,{target:{value:'p1'}})});
  await act(async()=>{fireEvent.change(typeSelect2,{target:{value:'cofa'}})});
  await act(async()=>{fireEvent.change(issueInput,{target:{value:relDay(0)}})});
@@ -247,8 +263,17 @@ try{
  await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
  ok(win.document.body.textContent.includes('تاريخ الانتهاء يجب أن يكون في تاريخ الإصدار أو بعده'),'client-side expiry/issue validation message');
  eq(calls.filter(c=>c.method==='POST').length,0,'invalid form never reaches the server');
- // 5i. Valid submit → POST FormData + reload + toast + close
+ // 5h-2: new mandatory place of issue / regulation reference block save until filled
  await act(async()=>{fireEvent.change(expiryInput,{target:{value:relDay(365)}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ ok(win.document.body.textContent.includes('مكان الإصدار مطلوب'),'missing place of issue blocked client-side');
+ eq(calls.filter(c=>c.method==='POST').length,0,'missing place of issue never reaches the server');
+ await act(async()=>{fireEvent.change(placeSelect,{target:{value:'amman-carc'}})});
+ await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
+ ok(win.document.body.textContent.includes('المرجع التنظيمي مطلوب'),'missing regulation reference blocked client-side');
+ eq(calls.filter(c=>c.method==='POST').length,0,'missing regulation reference never reaches the server');
+ // 5i. Valid submit → POST FormData + reload + toast + close
+ await act(async()=>{fireEvent.change(regInput,{target:{value:'CAR 21'}})});
  await act(async()=>{fireEvent.submit(dialog.querySelector('form'))});
  await waitFor(()=>win.document.body.textContent.includes('تم حفظ الشهادة'));
  const post=calls.find(c=>c.method==='POST');
@@ -256,6 +281,9 @@ try{
  ok(post.body instanceof FormData,'save uses multipart FormData');
  eq(post.body.get('aircraftId'),'p1');eq(post.body.get('certificateType'),'cofa');
  eq(post.body.get('expiryDate'),relDay(365));
+ eq(post.body.get('placeOfIssue'),'amman-carc','place of issue sent to the server');
+ eq(post.body.get('regulationReference'),'CAR 21','regulation reference sent to the server');
+ eq(post.body.get('issueDate'),relDay(0),'issue date sent to the server');
  eq(post.body.has('file'),false,'no file entry when none selected');
  eq(post.body.has('id'),false,'add sends no id so a new independent record is created');
  eq(onChangedCalls,1,'onChanged called after save');
@@ -271,6 +299,9 @@ try{
  ok(getByLabelText(editDialog,'نوع الشهادة').disabled,'type locked in edit mode');
  eq(editAircraft.value,'p1','aircraft prefilled');
  eq(getByLabelText(editDialog,'رقم الشهادة').value,'GCAA-CofA-041','number prefilled');
+ eq(getByLabelText(editDialog,'مكان الإصدار').tagName,'SELECT','edit place of issue is a dropdown');
+ eq(getByLabelText(editDialog,'مكان الإصدار').value,'amman-carc','place of issue prefilled');
+ eq(getByLabelText(editDialog,'المرجع التنظيمي').value,'CAR 21','regulation reference prefilled');
  ok(editDialog.textContent.includes('cofa.pdf'),'current file shown');
  ok(editDialog.textContent.includes('cofa-attachment.pdf'),'all current files shown in edit modal');
  ok(editDialog.textContent.includes('الملفات الحالية (2)'),'current files count shown when more than one');
@@ -329,7 +360,8 @@ try{
  await act(async()=>{root2.unmount()});
  // Certificate saved with a now-deactivated type ('other') — its label must still
  // resolve in the table and the type must stay selectable when editing that row.
- fixtureCerts.push({id:'c5',aircraftId:'p1',certificateType:'other',certificateNumber:'NC-9',issueDate:'',expiryDate:'',issuingAuthority:'',notes:'',status:'valid',statusLabel:'ساري',file:null});
+ fixtureCerts.push({id:'c5',aircraftId:'p1',certificateType:'other',certificateNumber:'NC-9',issueDate:'',expiryDate:'',issuingAuthority:'',placeOfIssue:'',regulationReference:'',notes:'',status:'valid',statusLabel:'ساري',file:null});
+ const expiryRequiredMark=(d)=>[...d.querySelectorAll('label')].find(l=>l.textContent.includes('تاريخ الانتهاء'))?.querySelector('.required-mark')||null;
  // ─── 5o. New-certificate form: type-aware expiry + duplicate warning + live badge ──
  const root3=createRoot(win.document.getElementById('root'));
  await act(async()=>{root3.render(React.createElement(AircraftCertificates,{permissions:['read','manage_technical'],onChanged:async()=>{onChangedCalls++}}))});
@@ -338,6 +370,8 @@ try{
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة شهادة طائرة'}))});
  const fDialog=win.document.querySelector('[role=dialog]');
  const fAircraft=getByLabelText(fDialog,'الطائرة'),fType=getByLabelText(fDialog,'نوع الشهادة'),fExpiry=getByLabelText(fDialog,'تاريخ الانتهاء');
+ const fIssue=getByLabelText(fDialog,'تاريخ الإصدار'),fPlace=getByLabelText(fDialog,'مكان الإصدار'),fReg=getByLabelText(fDialog,'المرجع التنظيمي');
+ await act(async()=>{fireEvent.change(fIssue,{target:{value:relDay(-100)}})});
  // 5o-1: duplicate warning appears for aircraft+type with an existing certificate
  await act(async()=>{fireEvent.change(fAircraft,{target:{value:'p1'}})});
  await act(async()=>{fireEvent.change(fType,{target:{value:'insurance'}})});
@@ -349,7 +383,7 @@ try{
  ok(fDialog.textContent.includes('شهادة الضوضاء صادرة عادةً بلا تاريخ انتهاء'),'noise type hint shown');
  // 5o-3: renewable type → required marker + hint, empty expiry blocked client-side with Arabic message
  await act(async()=>{fireEvent.change(fType,{target:{value:'cofr'}})});
- ok(fDialog.querySelector('.required-mark'),'required marker shown for renewable type');
+ ok(expiryRequiredMark(fDialog),'required marker shown for renewable type');
  ok(fDialog.textContent.includes('وثيقة قابلة للتجديد'),'renewable hint shown');
  await act(async()=>{fireEvent.submit(fDialog.querySelector('form'))});
  ok(win.document.body.textContent.includes('تاريخ الانتهاء مطلوب لهذا النوع من الشهادات'),'empty expiry blocked with Arabic message');
@@ -360,11 +394,14 @@ try{
  await act(async()=>{fireEvent.change(fExpiry,{target:{value:relDay(400)}})});
  ok(fDialog.textContent.includes('ساري'),'live badge shows valid inside the form');
  // 5o-5: valid renewable save passes client gate and issues POST
+ await act(async()=>{fireEvent.change(fPlace,{target:{value:'cologne-easa'}})});
+ await act(async()=>{fireEvent.change(fReg,{target:{value:'EASA Part-21'}})});
  await act(async()=>{fireEvent.submit(fDialog.querySelector('form'))});
  await waitFor(()=>calls.some(c=>c.method==='POST'),{timeout:3000});
  const cofrPost=calls.find(c=>c.method==='POST');
  ok(cofrPost,'renewable certificate POST issued after filling mandatory expiry');
  eq(cofrPost.body.get('certificateType'),'cofr');eq(cofrPost.body.get('expiryDate'),relDay(400));
+ eq(cofrPost.body.get('placeOfIssue'),'cologne-easa');eq(cofrPost.body.get('regulationReference'),'EASA Part-21');
  // 5o-6: no-expiry table row shows a neutral badge (not green ساري)
  const noneRow=[...win.document.querySelectorAll('tbody tr')].find(r=>r.textContent.includes('بلا تاريخ انتهاء'));
  ok(noneRow,'no-expiry row exists');
@@ -390,11 +427,12 @@ try{
  // 5p-4: optional custom type → custom hint, no required marker
  await act(async()=>{fireEvent.change(sType,{target:{value:'custom_learning_pool'}})});
  ok(sDialog.textContent.includes('نوع مخصص'),'optional custom type shows the custom hint');
- ok(!sDialog.querySelector('.required-mark'),'optional custom type does not force expiry');
+ ok(!expiryRequiredMark(sDialog),'optional custom type does not force expiry');
  // 5p-5: renewable custom type → required marker + client-side empty-expiry block
  await act(async()=>{fireEvent.change(sType,{target:{value:'custom_camo_mandate'}})});
- ok(sDialog.querySelector('.required-mark'),'renewable custom type shows the required marker');
+ ok(expiryRequiredMark(sDialog),'renewable custom type shows the required marker');
  ok(sDialog.textContent.includes('وثيقة قابلة للتجديد'),'renewable custom type shows the renewable hint');
+ await act(async()=>{fireEvent.change(getByLabelText(sDialog,'تاريخ الإصدار'),{target:{value:relDay(-10)}})});
  calls=[];
  await act(async()=>{fireEvent.submit(sDialog.querySelector('form'))});
  ok(win.document.body.textContent.includes('تاريخ الانتهاء مطلوب لهذا النوع من الشهادات'),'renewable custom type blocks empty expiry client-side');
@@ -434,6 +472,8 @@ await act(async()=>{fireEvent.change(mfAircraft,{target:{value:'p1'}})});
 await act(async()=>{fireEvent.change(mfType,{target:{value:'cofa'}})});
 await act(async()=>{fireEvent.change(mfIssue,{target:{value:relDay(0)}})});
 await act(async()=>{fireEvent.change(mfExpiry,{target:{value:relDay(365)}})});
+await act(async()=>{fireEvent.change(getByLabelText(mfDialog,'مكان الإصدار'),{target:{value:'amman-carc'}})});
+await act(async()=>{fireEvent.change(getByLabelText(mfDialog,'المرجع التنظيمي'),{target:{value:'CAR 21'}})});
 const mfInput=getByLabelText(mfDialog,'ملف الشهادة');
 const mf1=new win.File(['%PDF-1.4'],'a.pdf',{type:'application/pdf'});
 const mf2=new win.File(['%PDF-1.4'],'b.pdf',{type:'application/pdf'});
@@ -460,6 +500,8 @@ await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'الطائرة'),
 await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'نوع الشهادة'),{target:{value:'cofa'}})});
 await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'تاريخ الإصدار'),{target:{value:relDay(0)}})});
 await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'تاريخ الانتهاء'),{target:{value:relDay(365)}})});
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'مكان الإصدار'),{target:{value:'amman-carc'}})});
+await act(async()=>{fireEvent.change(getByLabelText(mf2Dialog,'المرجع التنظيمي'),{target:{value:'CAR 21'}})});
 const stepInput=getByLabelText(mf2Dialog,'ملف الشهادة');
 const sf1=new win.File(['%PDF-1.4'],'page-1.pdf',{type:'application/pdf'});
 const sf2=new win.File(['%PDF-1.4'],'page-2.pdf',{type:'application/pdf'});

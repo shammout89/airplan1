@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {X} from 'lucide-react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
@@ -82,7 +83,7 @@ export default function Webhooks({permissions}:{permissions:string[]}){
         {data.deliveries.length?<table><thead><tr><th>{t(lang,'webhooks.type','الحدث')}</th><th>{t(lang,'webhooks.state','الحالة')}</th><th>{t(lang,'webhooks.attempts','المحاولات')}</th><th>{t(lang,'webhooks.http','HTTP')}</th><th>{t(lang,'webhooks.at','الوقت')}</th><th>{t(lang,'webhooks.nextAttempt','المحاولة التالية')}</th></tr></thead><tbody>{data.deliveries.map((d:any)=><tr key={d.id}><td>{eventLabel(d.type)}</td><td><span className={'badge '+(d.state==='delivered'?'ok':d.state==='failed'?'overdue':'soon')}>{d.state==='failed'&&d.nextAttemptAt?t(lang,'webhooks.retrying','سيُعاد تلقائيًا'):d.exhausted?t(lang,'webhooks.exhausted','استُنفدت المحاولات'):d.state}</span></td><td>{d.attempts}</td><td>{d.lastStatus??'—'}{d.lastError?<small> {d.lastError}</small>:null}</td><td>{new Date(d.occurredAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'})}</td><td>{d.nextAttemptAt?new Date(d.nextAttemptAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'}):'—'}</td></tr>)}</tbody></table>:<p>{t(lang,'webhooks.empty','لا توجد محاولات إرسال بعد.')}</p>}
       </section>
     </>}
-    {modal&&<div className="overlay"><div className="modal"><h3>{modal.row?t(lang,'webhooks.edit','تعديل اشتراك Webhook'):t(lang,'webhooks.new','اشتراك Webhook جديد')}</h3><form onSubmit={save}>
+    {modal&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-label={modal.row?t(lang,'webhooks.edit','تعديل اشتراك Webhook'):t(lang,'webhooks.new','اشتراك Webhook جديد')}><div className="sectionhead"><h3>{modal.row?t(lang,'webhooks.edit','تعديل اشتراك Webhook'):t(lang,'webhooks.new','اشتراك Webhook جديد')}</h3><button type="button" className="iconbutton" aria-label={t(lang,'common.close','إغلاق')} onClick={()=>setModal(null)}><X/></button></div><form onSubmit={save}>
       <label>{t(lang,'webhooks.name','الاسم')}<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required/></label>
       <label>{t(lang,'webhooks.url','عنوان الاستقبال (https)')}<input value={form.url} onChange={e=>setForm({...form,url:e.target.value})} placeholder="https://company.example/hooks/aeroplan" required/></label>
       <fieldset><legend>{t(lang,'webhooks.events','الأحداث')}</legend>{data.events.map((ev:string)=><label key={ev} style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={form.events.includes(ev)} onChange={e=>setForm({...form,events:e.target.checked?[...form.events,ev]:form.events.filter((x:string)=>x!==ev)})}/>{eventLabel(ev)}</label>)}</fieldset>
@@ -91,6 +92,6 @@ export default function Webhooks({permissions}:{permissions:string[]}){
       <label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={form.enabled} onChange={e=>setForm({...form,enabled:e.target.checked})}/>{t(lang,'webhooks.enabled','مفعّل')}</label>
       {error&&<div className="error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal(null)}>{t(lang,'common.cancel','إلغاء')}</button><button type="submit" className="primary" disabled={busy}>{t(lang,'common.save','حفظ')}</button></div>
-    </form></div></div>}
+    </form></section></div>}
   </div>;
 }

@@ -11,7 +11,7 @@ has(hub,'تهيئة النظام');
 not(hub,'>المطارات</strong>');
 not(hub,'>الجهات المصدرة للتوجيهات</strong>');
 const fieldsTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:null}));
-for(const label of ['مصمم الحقول','الجهات المؤجرة','المطارات','الجهات المصدرة للتوجيهات','التكاملات'])has(fieldsTab,label);
+for(const label of ['مصمم الحقول','الجهات المؤجرة','المطارات','الجهات المصدرة للتوجيهات','مكان الإصدار','التكاملات'])has(fieldsTab,label);
 not(fieldsTab,'إضافة مطار');
 not(fieldsTab,'إضافة جهة');
 const airportsTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:'airports'}));

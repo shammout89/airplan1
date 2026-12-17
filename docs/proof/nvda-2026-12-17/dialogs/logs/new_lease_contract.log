@@ -1,0 +1,24 @@
+CASE: new_lease_contract
+URL: http://127.0.0.1:5173/?section=fleet&tab=leasing
+OPENER: New lease contract
+DIALOG: Aircraft lease contract / New lease contract
+FOCUSABLE: 32
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> New lease contract
+FIELDS: ["Close", "AircraftSelect…SYN-B737-800SYN-A320-200", "LessorSelect…The list is managed in Settings → System setup → Lessors.", "Contract reference", "Lease typeإيجار جاف — الصيانة على المستأجرإيجار رطب — التشغيل والصيانة على المؤج", "Contract signature dateOptional — original contract signature date for documenta", "Approved maintenance program reference (AMP)The program in force on the aircraft", "Reserve accrual start", "Redelivery date", "Expected daily usage hours FHUsed for forecasting when there is no sufficient fl", "Expected daily usage cycles FC", "Reserve statement settlement periodشهريربع سنوينصف سنويسنويHow often the reserve", "Redelivery limit — aircraft hours", "Redelivery limit — aircraft cycles", "Return notice lead time before deliveryIn days — used to alert before the redeli", "Redelivery location", "فحص C-Check ساري المفعول", "سجلات الصيانة كاملة ومحدثة", "التوجيهات الإلزامية منفذة", "حدود عمر المكونات موثقة", "الأعطال المؤجلة موثقة ومعتمدة", "التعديلات وSTC موثقة", "دليل الصيانة المعتمد على المتن", "INPUT", "Item basis 1", "Item rate 1", "Item cap 1", "Item opening balance 1", "Add item", "Notes", "Save draft", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Aircraft lease contract', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Aircraft lease contract', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'section', 'No active lessors in the settings; enable one from Settings → System setup → Lessors before creating a new contract.']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft', 'combo box', 'SYN-B737-800', 'collapsed', 'required', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Lessor The list is managed in Settings → System setup → Lessors.', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Contract reference', 'edit', 'required', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Lessor The list is managed in Settings → System setup → Lessors.', 'combo box', 'Select…', 'collapsed', 'required', 'invalid entry', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'New lease contract']
+Speaking [LangChangeCommand ('en_US'), 'New lease contract', 'button']
+
+--- SPEECH TOKENS ---
+Aircraft lease contract dialog | Close button | Aircraft lease contract | section No active lessors in the settings; enable one from Settings → System setup → Lessors before creating a new contract. | form landmark | Aircraft combo box SYN-B737-800 collapsed required | Lessor The list is managed in Settings → System setup → Lessors. combo box Select… collapsed required invalid entry | Contract reference edit required blank | button New lease contract | New lease contract button

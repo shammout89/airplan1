@@ -1,0 +1,47 @@
+{
+ "settings_tab_present": true,
+ "settings_item_count": 31,
+ "settings_has_amman": true,
+ "settings_has_easa": true,
+ "settings_has_faa": true,
+ "settings_description_present": true,
+ "save_button_text": "Save Settings revision",
+ "settings_saved_message": true,
+ "stored_setting": {
+  "id": "16c0c21e-bf1c-45d3-ab84-f658fb4d5608",
+  "count": 32,
+  "hasQA": true
+ },
+ "place_is_select": true,
+ "place_required": true,
+ "place_option_count": 33,
+ "place_has_amman": true,
+ "place_has_synced_custom": true,
+ "reg_required": true,
+ "issue_required": true,
+ "issue_minmax": [
+  "1900-01-01",
+  "2100-12-31"
+ ],
+ "issue_invalid_msg": [
+  "Issue date year must be between 1900 and 2100"
+ ],
+ "api_missing_place": {
+  "status": 400,
+  "error": "مكان الإصدار مطلوب. اختر مكان الإصدار من القائمة"
+ },
+ "api_missing_reg": {
+  "status": 400,
+  "error": "المرجع التنظيمي مطلوب"
+ },
+ "api_bad_year": {
+  "status": 400,
+  "error": "سنة تاريخ الإصدار يجب أن تكون بين 1900 و2100"
+ },
+ "restore_default": {
+  "ok": true,
+  "status": 200,
+  "error": "",
+  "count": 31
+ }
+}

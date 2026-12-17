@@ -15,7 +15,7 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
  // Airworthiness review status
  const arcStatus=(d:string):{label:string;color:string}|null=>{if(!d)return null;const now=new Date().toISOString().slice(0,10);const days=(Date.parse(d)-Date.parse(now))/86400000;if(days<0)return{label:t(lang,'ag.reviewOverdue','مراجعة الصلاحية متأخرة'),color:COLORS.danger};if(days<=30)return{label:`${t(lang,'ag.reviewWithin','مراجعة الصلاحية خلال')} ${Math.ceil(days)} ${t(lang,'ag.day','يوم')}`,color:COLORS.warning};return null};
  return <>
-  <div className="toolbar"><Search size={17}/><input placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><span>{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
+  <div className="toolbar"><Search size={17}/><input aria-label={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><span>{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
   <div className="airgrid">
    {filtered.map(a=>{
     const d=a.data as Record<string,unknown>;

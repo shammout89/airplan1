@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {X} from 'lucide-react';
 import {useApprovalAccess} from './ApprovalAccess';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
@@ -125,13 +126,13 @@ export default function ElectronicTechnicalLog({permissions,onChanged}:{permissi
     {message&&!modal&&<div className="notice" role="status">{message}</div>}
     {error&&!modal&&<div className="error" role="alert">{error}</div>}
     {loading?<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>:<div className="airgrid">{items.map((r:any)=><section className="panel aircard" key={r.id}><span className={'badge '+(r.state==='approved'?'ok':r.state==='reviewed'?'soon':'')}>{r.state}</span><h2>{r.data.flightReference}</h2><p>{aircraft.find(a=>a.id===r.data.aircraftId)?.data?.name||r.data.aircraftId} · {r.data.flightDate}</p><p>{t(lang,'etl.defects','أعطال')}: {r.data.defects?.length||0} · {t(lang,'etl.deferrals','تأجيلات')}: {r.data.deferrals?.length||0}</p>{r.data.rts&&<small>{t(lang,'etl.rts','إفراج')}: {r.data.rts.signer} @ {r.data.rts.signedAt}</small>}{(can||canAct('review',r.id)||canAct('approve',r.id))&&r.state!=='approved'&&<div className="opactions"><button type="button" className="secondary" onClick={()=>act(r,'submit')}>{t(lang,'common.submit','إرسال')}</button><button type="button" className="secondary" onClick={()=>act(r,'review')}>{t(lang,'common.review','مراجعة')}</button><button type="button" className="primary" onClick={()=>act(r,'approve')}>{t(lang,'common.approve','اعتماد')}</button></div>}</section>)}</div>}
-    {modal&&<div className="overlay"><div className="modal"><h3>{modal.row?t(lang,'etl.edit','تعديل eTL'):t(lang,'etl.new','إدخال eTL جديد')}</h3><form onSubmit={save}>
+    {modal&&<div className="overlay"><section className="modal" role="dialog" aria-modal="true" aria-label={modal.row?t(lang,'etl.edit','تعديل eTL'):t(lang,'etl.new','إدخال eTL جديد')}><div className="sectionhead"><h3>{modal.row?t(lang,'etl.edit','تعديل eTL'):t(lang,'etl.new','إدخال eTL جديد')}</h3><button type="button" className="iconbutton" aria-label={t(lang,'common.close','إغلاق')} onClick={()=>setModal(null)}><X/></button></div><form onSubmit={save}>
       <label>{t(lang,'etl.aircraft','الطائرة')}<select value={form.aircraftId} onChange={e=>setForm({...form,aircraftId:e.target.value})} required><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{a.data.name}</option>)}</select></label>
       <label>{t(lang,'etl.flightRef','مرجع الرحلة')}<input value={form.flightReference} onChange={e=>setForm({...form,flightReference:e.target.value})} required/></label>
       <label>{t(lang,'etl.flightDate','تاريخ الرحلة')}<input type="date" value={form.flightDate} onChange={e=>setForm({...form,flightDate:e.target.value})} required/></label>
       <label>{t(lang,'etl.notes','ملاحظات')}<textarea value={form.notes} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
       {error&&<div className="error" role="alert">{error}</div>}
       <div className="modal-actions"><button type="button" className="secondary" onClick={()=>setModal(null)}>{t(lang,'common.cancel','إلغاء')}</button><button type="submit" className="primary" disabled={busy}>{t(lang,'common.save','حفظ')}</button></div>
-    </form></div></div>}
+    </form></section></div>}
   </div>;
 }

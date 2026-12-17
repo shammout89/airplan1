@@ -7,6 +7,8 @@ import {normalizeCertificate,validateCertFile,ALLOWED_CERT_FILE_TYPES,MAX_CERT_F
 import {currentSetting} from '../../../lib/settings';
 import {certificateItemsFromSetting,certificateExpiryRequiredIds} from '../../../lib/certificate-types';
 import {issuingAuthorityItemsFromSetting,issuingAuthorityWriteError} from '../../../lib/issuing-authorities';
+import {placeOfIssueItemsFromSetting,placeOfIssueWriteError} from '../../../lib/places-of-issue';
+import {certificateIssueDateError} from '../../../lib/certificate-issue-date';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{
@@ -22,7 +24,8 @@ export async function GET(req:Request){try{
  // Synchronized managed authority list drives the form dropdown; legacy free-text
  // values of old records still display (the tolerant reader covers old rows).
  const authorityItems=issuingAuthorityItemsFromSetting(await currentSetting(env.DB!,a.scope,'issuing_authorities','list'));
- return Response.json({certificates:result,aircraft,types:certItems,authorities:authorityItems,expiryRequiredTypes:certificateExpiryRequiredIds(certItems),allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
+ const placeItems=placeOfIssueItemsFromSetting(await currentSetting(env.DB!,a.scope,'places_of_issue','list'));
+ return Response.json({certificates:result,aircraft,types:certItems,authorities:authorityItems,placesOfIssue:placeItems,expiryRequiredTypes:certificateExpiryRequiredIds(certItems),allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
@@ -79,6 +82,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
  // file/bucket write so a rejected save leaves no orphan object.
  const authorityErr=issuingAuthorityWriteError(issuingAuthority,issuingAuthorityItemsFromSetting(await currentSetting(db,a.scope,'issuing_authorities','list')),old?.data?.issuingAuthority||'');
  if(authorityErr)throw Error(authorityErr);
+ const placeErr=placeOfIssueWriteError(placeOfIssue,placeOfIssueItemsFromSetting(await currentSetting(db,a.scope,'places_of_issue','list')),old?.data?.placeOfIssue||'');
+ if(placeErr)throw Error(placeErr);
+ const issueErr=certificateIssueDateError(issueDate);
+ if(issueErr)throw Error(issueErr);
+ if(!String(regulationReference||'').trim())throw Error('المرجع التنظيمي مطلوب');
  // Validate and store files if provided (supports multiple files per certificate).
  // The record id scopes the document id and storage path so two certificates of the
  // same aircraft+type never collide in document_versions or the bucket.

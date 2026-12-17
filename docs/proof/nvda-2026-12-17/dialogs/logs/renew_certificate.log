@@ -1,0 +1,24 @@
+CASE: renew_certificate
+URL: http://127.0.0.1:5173/?section=fleet&tab=aircraft_certificates
+OPENER: tbody tr button[aria-label^="Renew certificate"]
+DIALOG: Renew aircraft certificate / Renew certificate
+FOCUSABLE: 13
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Renew certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200
+FIELDS: ["Close", "Aircraft", "Certificate type", "Certificate number", "Issuing authority", "Place of issue", "Regulation reference", "Issue date", "Validity (months)", "Expiry date", "Effective date", "Notes", "Certificate file", "Save the renewal", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Renew aircraft certificate', 'dialog', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+Speaking [LangChangeCommand ('en_US'), 'Renew aircraft certificate', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Aircraft and type are fixed when editing and renewing; to change them, delete the certificate and add it again.']
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Certificate number', 'edit', CancellableSpeech (still valid), 'selected TEST-MULTI-B']
+Speaking [LangChangeCommand ('en_US'), 'Issuing authority', 'combo box', '— Select the issuing authority —', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Place of issue', 'edit', CancellableSpeech (still valid), 'e.g. Amman / EASA', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Issuing authority', 'combo box', '— Select the issuing authority —', 'collapsed', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'button', 'Renew certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200']
+Speaking [LangChangeCommand ('en_US'), 'Renew certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200', 'button', "Renew certificate — today's issue date and the new document upload"]
+
+--- SPEECH TOKENS ---
+Renew aircraft certificate dialog | Close button | Renew aircraft certificate | Aircraft and type are fixed when editing and renewing; to change them, delete the certificate and add it again. | form landmark | Certificate number edit selected TEST-MULTI-B | Issuing authority combo box — Select the issuing authority — collapsed | Place of issue edit e.g. Amman / EASA blank | button Renew certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200 | Renew certificate شهادة الصلاحية للطيران (CofA) for aircraft SYN-A320-200 button

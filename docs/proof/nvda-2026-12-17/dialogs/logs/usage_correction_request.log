@@ -1,0 +1,25 @@
+CASE: usage_correction_request
+URL: http://127.0.0.1:5173/?section=fleet&tab=usage
+OPENER: Correction request
+DIALOG: Documented correction request / Documented correction request
+FOCUSABLE: 27
+TRAP_OK: True
+CLOSED_ON_ESCAPE: True
+FOCUS_RETURNED: True -> Correction request
+FIELDS: ["Close", "Correction typeAircraft countersAircraft identityFlight usageApproved executionI", "Target recordChoose the record…SYN-B737-800SYN-A320-200", "Corrected total hours FH", "Corrected total cycles FC", "Correction reason *Choose the code from the approved list…خطأ إدخال بياناتخطأ قر", "Document type", "Upload document", "Effectivity point (effective as of)", "Root cause", "Prioritynormalhighcritical", "Categoryminormajorcritical", "Dispositionfullpartial", "Corrective action reference (CAPA)", "Target record revision", "Regulatory authority notification required", "Authority notification reference", "Notification date", "Airworthiness impact", "Airworthiness impact reference", "Cross-references (type:id:label, comma)", "partialFields (comma)", "Supersedes (correction id)", "Save as template", "Save correction request", "Save and send for review", "Cancel"]
+--- NVDA SPEECH (excerpt) ---
+Speaking [LangChangeCommand ('en_US'), 'Reverso | Free translation, dictionary - Memory usage - 519 MB reverso.net']
+Speaking [LangChangeCommand ('en_US'), 'Close tab Close tab (Ctrl+W)']
+Speaking [LangChangeCommand ('en_US'), 'Closing tab']
+Speaking [LangChangeCommand ('en_US'), 'إيقاف الراوي', 'document', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'main landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Conversation', 'region', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+Speaking [LangChangeCommand ('en_US'), 'Ask ChatGPT', 'edit', 'multi line', CancellableSpeech (still valid), 'blank']
+Speaking [LangChangeCommand ('en_US'), 'Close tab Close tab (Ctrl+W)']
+Speaking [LangChangeCommand ('en_US'), 'Closing tab']
+Speaking [LangChangeCommand ('en_US'), 'Loading page']
+Speaking [LangChangeCommand ('en_US'), 'Gmail', CancellableSpeech (still valid)]
+
+--- SPEECH TOKENS ---
+Reverso | Free translation, dictionary - Memory usage - 519 MB reverso.net | Close tab Close tab (Ctrl+W) | Closing tab | إيقاف الراوي document | main landmark | Conversation region | form landmark | Ask ChatGPT edit multi line blank | Loading page | Gmail
