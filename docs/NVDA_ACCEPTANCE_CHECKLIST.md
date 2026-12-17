@@ -228,3 +228,16 @@ Dialogs (aria-labels من الكود):
 ## 13. ملاحظة
 
 هذا المستند لا يُعتبر NVDA passed. NVDA لم يُشغَّل فعليًا في هذه البيئة. finalClosure يبقى false حتى تنفيذ هذا الإجراء على Windows host.
+
+## 0.4 سجل قبول NVDA — 2026-12-17 (بيانات تجريبية seeded)
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome 159 (headed، CDP 9333)، dev server `selfhost/server.mjs` على `http://localhost:5173` (v24.21.0)، data dir `data` (seeded via `seed-sample-data --confirm`: 2 aircraft, 3 tasks, 2 certificates). مستخدم `seedy@sites.test` (local sites auth). الواجهة بالإنجليزية (NVDA announced English).
+- **الطريقة:** NVDA حقيقي مع متصفح ظاهر، قيادة لوحة المفاتيح (Tab/Shift+Tab/Escape) عبر CDP (Playwright)، إعلانات النطق من `%TEMP%\nvda.log`. تمت زيارة جميع 6 أقسام (Fleet, Maintenance Plan, Execution & Quality, Resources & Documents, Reports & Follow-up, Integrations, Settings) وجميع تبويباتها (Fleet 9، Maintenance Plan 6، Execution 6، Resources 3، Reports 3، Integrations 2) مع Tab×15 لكل شاشة. تم فتح dialog «Add aircraft» وdialog «Add certificate» وTab×20/30 ثم Escape.
+- **النتائج (Pass):**
+  - NVDA announced section buttons (Fleet, Maintenance Plan, Execution & Quality, …) and tablists with positions (e.g. "Aircraft Certificates, tab, 4 of 9"; "Defects & Deferrals, tab, 2 of 6").
+  - NVDA announced dialog fields: Aircraft Certificates dialog (Aircraft combo, Certificate type combo, Certificate number edit, Issuing authority combo, Issue/Expiry/Effective date edits, Certificate file button, Cancel/Close buttons); Add Aircraft dialog (Aircraft registration edit required, MSN edit required, Manufacturer/Country combo, dates, APU model edit, Close button).
+  - Escape closed both dialogs (no crash; focus returned to triggering button observed in log: "button current page Fleet").
+  - No unlabeled interactive controls encountered in the exercised paths (all buttons/tabs/fields announced with names/roles).
+- **الأدلة:** `docs/proof/nvda-2026-12-17/nvda-full-sweep.log` (all sections/tabs), `docs/proof/nvda-2026-12-17/nvda-certificates.log` (certificate dialog), `docs/proof/nvda-2026-12-17/nvda-dialog-add-aircraft.log` (add aircraft dialog).
+- **القيود:** تم اختبار dialog-by-dialog لـ 2 dialogs فقط (certificate add, aircraft add)؛ بقية الـ 26 dialogs (AD form, defects, damage, etc.) لم تُختبر فرديًا. بيانات seeded تجريبية (synthetic) لا تغلق real-company-inputs. `finalClosure` يبقى false.
+- **التالي:** اختبار NVDA فرديًا لبقية dialogs (AD form, defects, damage map, planning, operations, settings)؛ real-company/operational acceptance مع بيانات حقيقية + توقيع موافق.

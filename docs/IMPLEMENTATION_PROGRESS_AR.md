@@ -4458,3 +4458,20 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Evidence:** Browser accessibility snapshot showing the button and the `EASA-AD-2026-0014` row; container healthz reported `status: ok`, `version: 0.72.0`.
 - **Limitations:** Tested only the supplied sample feed and the no-new-publications path under Docker; no real company data or sign-off. `finalClosure` remains false.
 - **Next exact step:** Real-company/operational acceptance with production data and approver sign-off; remaining NVDA screens/dialogs.
+
+## 2026-12-17 — Certificates, i18n, verified-aircraft, NVDA status update
+
+- **Aircraft Certificates (multi-file):** normalize/backup/GET/DELETE support `fileVersionIds` (array) with legacy `fileVersionId` kept; tests 181→186.
+- **Verified aircraft only:** GET filters `profileStatus === 'verified'`; POST rejects non-verified aircraft.
+- **Certificate fields added (DB-stored):** `placeOfIssue`, `regulationReference`, `validityMonths`, `effectiveDate`.
+- **i18n settings screens:** hardcoded Arabic options fixed in `Configuration.tsx`; missing English phrases added to `lib/i18n-phrases.ts`; i18n test 3953 strings, 0 failures.
+- **Audit (DamageMap/Defects/Planning/Operations):** no unlinked input fields; damage 56, planning 89, operations 43 pass; i18n 0 failures; certificates 186; build success; git clean.
+- **NVDA acceptance status:** NVDA 2026.3.2 + Chrome CDP + localhost:5173. Passed: AD list/form/edit/upload/save; 8 sections + 30 tabs; 0 unlabeled controls; RepairPools focus trap/Escape/focus return; global dialog a11y handler (26 dialogs); one-click AD import; Windows/Docker acceptance; certificate multi-file + verified-only + new fields; i18n settings; DamageMap/Defects/Planning/Operations audit; a11y audit 148 files OK. Remaining: dialog-by-dialog NVDA evidence for all 26 dialogs and remaining screens; real-company/operational acceptance pending real data + approver sign-off. `finalClosure` remains false.
+- **Next exact manual step:** Seed sample data (`seed-sample-data --confirm`) on a temp DB, run NVDA `--debug-logging` + Chrome CDP, exercise remaining screens/dialogs, capture `nvda.log` speech lines, record per-item Pass/Fail in `docs/NVDA_ACCEPTANCE_CHECKLIST.md`.
+
+## 2026-12-17 — NVDA acceptance run with seeded data
+
+- **Environment:** NVDA 2026.3.2 + Chrome 159 (CDP 9333) + dev server localhost:5173; DB seeded (2 aircraft, 3 tasks, 2 certificates); user seedy@sites.test.
+- **Evidence files:** `docs/proof/nvda-2026-12-17/nvda-full-sweep.log`, `nvda-certificates.log`, `nvda-dialog-add-aircraft.log`.
+- **Result:** Pass for navigation (all 6 sections + 29 tabs announced with names/positions); Pass for 2 dialogs (Aircraft Certificates add, Add Aircraft) with field announcements and Escape close. Remaining 24 dialogs not individually tested. `finalClosure` remains false.
+- **Next exact step:** NVDA dialog-by-dialog for remaining dialogs (AD form, defects, damage map, planning, operations, settings); then real-company/operational acceptance.
