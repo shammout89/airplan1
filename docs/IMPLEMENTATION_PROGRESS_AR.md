@@ -4575,3 +4575,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الاختبارات:** `tests/certificates.integration.mjs` = 282 ناجحًا و0 فشل؛ `tsc --noEmit` = 0؛ بناء Docker ناجح (بصمة 5c0aa31f).
 - **الحدود:** بيانات تطوير اصطناعية؛ `finalClosure` يبقى false.
 - **التالي:** إكمال 5 حوارات NVDA Blocked + قبول شركة/تشغيلي.
+
+## 2026-12-17 — شهادة الطائرة: تجميع قائمة الشهادات حسب الطائرة
+
+- **الطلب:** تجميع شهادات نفس الطائرة معًا في قائمة الشهادات.
+- **ما نُفِّذ:** في `app/components/AircraftCertificates.tsx` تجميع صفوف الجدول حسب `aircraftId` مع صف عنوان لكل طائرة (الاسم + الطراز + عدد الشهادات). التصفية والبحث والفرز ضمن كل مجموعة محفوظة.
+- **الاختبارات:** `tests/certificates.integration.mjs` = 281 فحصًا ناجحًا، 0 فشل؛ `tsc --noEmit` = 0.
+- **الحدود:** بيانات تطوير اصطناعية؛ `finalClosure` يبقى false (NVDA/قبول company/operational غير منفَّذ).
+- **التالي:** إكمال 5 حوارات NVDA Blocked + قبول شركة/تشغيلي.
