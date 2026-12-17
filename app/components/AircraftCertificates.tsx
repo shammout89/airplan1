@@ -107,7 +107,7 @@ const EMPTY_FORM={aircraftId:'',certificateType:'cofa',certificateNumber:'',issu
 const statusIcons:any={valid:Check,expiring_soon:Clock,expired:AlertTriangle};
 
 export default function AircraftCertificates({permissions,onChanged}:{permissions:string[];onChanged:()=>Promise<void>}){const {lang}=useLanguage();
- const [view,setView]=useState<any>(null),[modal,setModal]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFiles,setSelectedFiles]=useState<File[]>([]),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const [view,setView]=useState<any>(null),[modal,setModal]=useState<any>(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[toast,setToast]=useState(''),[selectedFiles,setSelectedFiles]=useState<File[]>([]),[lastAircraftId,setLastAircraftId]=useState(''),fileInputRef=useRef<HTMLInputElement|null>(null),toastTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const [dragOver,setDragOver]=useState(false);
  const [filters,setFilters]=useState<{query:string,type:string,status:string,sort:string}>(EMPTY_FILTERS);
  const [today]=useState(()=>new Date().toISOString().slice(0,10));
@@ -135,7 +135,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   }
   return next;
  }
- function openAdd(){setError('');clearSelectedFile();setModal(suggest({mode:'add',...EMPTY_FORM,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
+ function openAdd(){setError('');clearSelectedFile();setModal(suggest({mode:'add',...EMPTY_FORM,aircraftId:lastAircraftId,expiryAuto:false},{certificateType:(view?.types||[]).find((t:any)=>t.active!==false)?.id||EMPTY_FORM.certificateType}))}
  function openEdit(cert:any){setError('');clearSelectedFile();setModal({mode:'edit',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:cert.issueDate||'',expiryDate:cert.expiryDate||'',issuingAuthority:cert.issuingAuthority||'',placeOfIssue:cert.placeOfIssue||'',regulationReference:cert.regulationReference||'',validityMonths:cert.validityMonths?String(cert.validityMonths):'',effectiveDate:cert.effectiveDate||'',notes:cert.notes||'',currentFile:cert.file||null,currentFiles:certFileList(cert),expiryAuto:false})}
  function openRenew(cert:any){setError('');clearSelectedFile();setModal(suggest({mode:'renew',certId:cert.id,aircraftId:cert.aircraftId,certificateType:cert.certificateType,certificateNumber:cert.certificateNumber||'',issueDate:today,expiryDate:'',issuingAuthority:cert.issuingAuthority||'',placeOfIssue:cert.placeOfIssue||'',regulationReference:cert.regulationReference||'',validityMonths:cert.validityMonths?String(cert.validityMonths):'',effectiveDate:'',notes:cert.notes||'',currentFile:cert.file||null,currentFiles:certFileList(cert),previousExpiry:cert.expiryDate||'',expiryAuto:false},{}))}
  function closeModal(){if(busy)return;setModal(null);setError('');clearSelectedFile()}
@@ -172,6 +172,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    if(selectedFiles.length)selectedFiles.forEach(f=>form.append('file',f));
    const r=await apiFetch('/api/aircraft-certificates',{method:'POST',body:form}),j:any=await r.json();
    if(!r.ok)throw Error(j.error);
+   setLastAircraftId(modal.aircraftId||lastAircraftId);
    setModal(null);clearSelectedFile();await load();await onChanged();
    showToast(modal.mode==='renew'?tr(lang,"p39edb1bd","تم تجديد الشهادة"):modal.mode==='edit'?tr(lang,"p906d864b","تم حفظ تعديلات الشهادة"):tr(lang,"p5bdd608b","تم حفظ الشهادة"));
   }catch(e:any){setError(e.message)}finally{setBusy(false)}
