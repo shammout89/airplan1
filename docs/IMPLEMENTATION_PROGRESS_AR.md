@@ -4585,10 +4585,159 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التالي:** إكمال 5 حوارات NVDA Blocked + قبول شركة/تشغيلي.
 
 
-## 2026-12-17 � ����� �������: ����� ����� ��� ������� ���� ������ �������
+## 2026-12-17 � ����� �������: ����� ����� ��� ������� ���� ������ �������
 
-- **�����:** ��� ������� ��� ������� ������ (��� ������� ��� ����� �� �� ������� ���� ������ �� �� �� �����).
-- **�� ������:** �� `app/components/AircraftCertificates.tsx` ����� �� ����� �������� (����� + ������ + �����) ������� ���� "�������" �� ���� ��������. `tests/certificates.integration.mjs` ������ ��� ������� ��� ������� ������ �� �� ��������.
-- **����������:** `tests/certificates.integration.mjs` = 281 ������ �0 ��� `tsc --noEmit` = 0. ���� Docker ���ͺ ���� `aeroplan:0.72.1`� ����� `aeroplan-app-1` healthy.
-- **������:** ������ ����� �������ɺ `finalClosure` ���� false (NVDA/���� company/operational ��� ������).
-- **������:** ����� 5 ������ NVDA Blocked + ���� ����/������.
+- **�����:** ��� ������� ��� ������� ������ (��� ������� ��� ����� �� �� ������� ���� ������ �� �� �� �����).
+- **�� ������:** �� `app/components/AircraftCertificates.tsx` ����� �� ����� �������� (����� + ������ + �����) ������� ���� "�������" �� ���� ��������. `tests/certificates.integration.mjs` ������ ��� ������� ��� ������� ������ �� �� ��������.
+- **����������:** `tests/certificates.integration.mjs` = 281 ������ �0 ��� `tsc --noEmit` = 0. ���� Docker ���ͺ ���� `aeroplan:0.72.1`� ����� `aeroplan-app-1` healthy.
+- **������:** ������ ����� �������ɺ `finalClosure` ���� false (NVDA/���� company/operational ��� ������).
+- **������:** ����� 5 ������ NVDA Blocked + ���� ����/������.
+
+## جلسة 2026-12-17 — تسوية إرجاع طائرة (تعويض/خصومات/اعتمادات) + حاسبة
+
+**ما نُفِّذ:**
+- `lib/redelivery-settlement.ts` (جديد): تحقق/تسوية/اشتقاق تعويض من عقد الإيجار في تاريخ الإرجاع (leaseAccrual)، خصومات واعتمادات، صافي مبلغ، portfolio.
+- kind متحكم `redelivery_settlement` مسجل (control-types, controlled, control route scoping, backup-format validation).
+- `app/api/redelivery-settlements/route.ts` (جديد): endpoint portfolio.
+- `app/components/Leasing.tsx`: قسم تسويات الإرجاع + نموذج (خصومات/اعتمادات) + حاسبة.
+- `app/components/LeasingReserveModal.tsx`, `app/components/LeasingRedeliveryModal.tsx`: تقسيم النماذج.
+- دعم مكونات (component picker) في احتياطي صيانة المكون.
+- تعويض يُحسب تلقائيًا من العقد (server-side)، UI للقراءة فقط.
+- إضافة اختبارات: `tests/redelivery-settlement.test.mjs` (15)، `tests/redelivery-settlement.integration.mjs` (25).
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+- `bun tests/lease-settlement.test.mjs` = 88 checks passed.
+- `bun tests/lease-settlement.integration.mjs` = 68 checks passed.
+
+**الأدلة:**
+- lib/redelivery-settlement.ts, app/api/redelivery-settlements/route.ts, app/components/Leasing.tsx, app/components/LeasingReserveModal.tsx, app/components/LeasingRedeliveryModal.tsx, tests/redelivery-settlement.test.mjs, tests/redelivery-settlement.integration.mjs
+
+**القيود:**
+- بيانات تطوير اصطناعية فقط؛ لا تحقق متصفح/UI بصري؛ قبول شركة/تشغيلي غير منجز. finalClosure يبقى false.
+
+**الخطوة التالية:**
+- تنفيذ فحص متصفح/UI (Playwright) لشاشات Leasing (component reserves, redelivery settlement, claims workflow) وإثبات NVDA/5 حوارات.
+
+## جلسة 2026-12-17 — تقسيم Leasing.tsx إلى مكونات فرعية
+
+**ما نُفِّذ:**
+- `app/components/LeasingContractList.tsx` (جديد): جدول قائمة العقود.
+- `app/components/LeasingContractDetail.tsx` (جديد): لوحة تفاصيل العقد.
+- `app/components/LeasingSettlementModal.tsx` (جديد): نموذج تسوية كشف المؤجر.
+- `app/components/Leasing.tsx`: خُفِّض إلى 687 سطرًا؛ استُعيدت الوظائف المفقودة (لوحة التفاصيل، نموذج العقد، نموذج التسوية).
+- إزالة استيراد غير مستخدم `redeliveryDeductionCodes` من `LeasingReserveModal.tsx`.
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+
+**الأدلة:**
+- app/components/Leasing.tsx, app/components/LeasingContractList.tsx, app/components/LeasingContractDetail.tsx, app/components/LeasingSettlementModal.tsx, app/components/LeasingReserveModal.tsx, app/components/LeasingRedeliveryModal.tsx
+
+**القيود:**
+- بيانات تطوير اصطناعية فقط؛ لا تحقق متصفح/UI بصري. finalClosure يبقى false.
+
+**الخطوة التالية:**
+- فحص متصفح/UI (Playwright) لشاشات Leasing (component reserves, redelivery settlement, claims workflow) وإثبات NVDA/5 حوارات.
+
+## جلسة 2026-12-17 — إصلاح a11y وتدقيق المكونات
+
+**ما نُفِّذ:**
+- إضافة `aria-label` لأزرار الإغلاق (icon-only) في `LeasingReserveModal.tsx` و `LeasingRedeliveryModal.tsx`.
+- `tests/a11y-audit.test.mjs` = 13 checks passed (153 ملف TSX).
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `node tests/a11y-audit.test.mjs` = 13 checks passed.
+
+**القيود:**
+- تدقيق static source فقط. لا متصفح live، لا قارئ شاشة (NVDA)، لا فحص dialogs ببيانات مُدخلة. finalClosure يبقى false.
+
+**الخطوة التالية:**
+- تهيئة بيانات Leasing (طائرة/عقد) وتشغيل فحص NVDA لنوافذ Leasing (component reserves, redelivery settlement, claims workflow, contract list/detail) في بيئة تدعم متصفح + screen reader.
+
+## جلسة 2026-12-17 — استخراج نموذج عقد الإيجار
+
+**ما نُفِّذ:**
+- `app/components/LeasingContractFormModal.tsx` (جديد): نموذج عقد الإيجار (111 سطرًا) مستخرج من Leasing.tsx.
+- `app/components/Leasing.tsx`: خُفِّض إلى 578 سطرًا. اكتمل التقسيم (قائمة عقود، تفاصيل، نموذج عقد، نموذج تسوية، احتياطي مكون، تسوية إرجاع).
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+
+**الأدلة:**
+- app/components/Leasing.tsx, app/components/LeasingContractFormModal.tsx
+
+**القيود:**
+- فحوصات static فقط. لا متصفح live أو screen reader. finalClosure يبقى false.
+
+**الخطوة التالية:**
+- فحص متصفح/UI + NVDA لنوافذ Leasing في بيئة تدعم screen reader وبيانات مُدخلة.
+
+## جلسة 2026-12-17 — إزالة حقول غير مستخدمة (hours/cycles at redelivery)
+
+**ما نُفِّذ:**
+- إزالة `hoursAtRedelivery` و `cyclesAtRedelivery` من `lib/redelivery-settlement.ts` (validation + return)، `lib/backup-format.ts` (canonical list)، `app/components/LeasingRedeliveryModal.tsx` (النموذج)، والاختبارات.
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+
+**القيود:**
+- فحوصات static فقط. finalClosure يبقى false.
+
+## جلسة 2026-12-17 — مراجعة بعيون جديدة وتبسيط
+
+**ما نُفِّذ:**
+- استخراج نموذج الدفع (LeasingPaymentModal.tsx). Leasing.tsx = 549 سطرًا.
+- إزالة hoursAtRedelivery/cyclesAtRedelivery/conditionsMet (حقول غير مستخدمة).
+- إضافة aria-label لزر الإغلاق في نموذج الدفع.
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `node tests/a11y-audit.test.mjs` = 13 checks passed.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+
+**القيود:**
+- فحوصات static فقط. finalClosure يبقى false.
+
+## جلسة 2026-12-17 — تدقيق أنواع props للنوافذ المستخرجة
+
+**ما نُفِّذ:**
+- استبدال `any` في props للنوافذ السبعة (LeasingContractFormModal, LeasingPaymentModal, LeasingReserveModal, LeasingRedeliveryModal, LeasingSettlementModal, LeasingContractDetail, LeasingContractList) بواجهات TypeScript، مع استيراد Lang وLessorItem وAttachmentCategoryItem.
+
+**الأوامر والنتائج:**
+- `bun x tsc --noEmit` = 0.
+- `bun run build` = Build complete.
+- `node tests/a11y-audit.test.mjs` = 13 checks passed.
+- `bun tests/redelivery-settlement.test.mjs` = 15 checks passed.
+- `bun tests/redelivery-settlement.integration.mjs` = 25 checks passed.
+
+**القيود:**
+- فحوصات static فقط. finalClosure يبقى false.
+
+## جلسة 2026-12-17 — محاولة NVDA sweep
+
+**ما نُفِّذ:**
+- تشغيل خادم التطوير: `node scripts/run-framework.mjs dev` → Vite جاهز على 127.0.0.1:5173.
+- NVDA مثبت على النظام (C:/Program Files/NVDA/nvda.exe).
+
+**القيود:**
+- لم يُجرَ NVDA sweep: إخراج NVDA не يُلتقط عبر terminal؛ إدخال بيانات Leasing يتطلب جلسة مصادَقة. فحص a11y static (13 checks) هو الفحص الآلي الوحيد. finalClosure يبقى false.
+
+**الخطوة التالية:**
+- إجراء NVDA sweep يدويًا مع بيانات Leasing مُدخلة في بيئة متصفح + screen reader.

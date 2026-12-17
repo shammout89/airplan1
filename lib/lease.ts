@@ -296,7 +296,7 @@ export function leaseAccrual(row: unknown, c: unknown, now = Date.now(), settlem
       creditState: creditedValue <= 0 ? 'unpaid' : (outstanding ?? 0) > 0.005 ? 'partial' : 'settled',
       note: record.data.note || '',
     } : null;
-    const state = record ? (record.state === 'approved' ? 'recorded' : 'pending')
+    const state = record ? (record.state === 'approved' ? 'recorded' : record.state === 'rejected' ? 'rejected' : 'pending')
       : !started ? 'upcoming' : !elapsed ? 'current' : today <= period.dueDate ? 'due' : 'overdue';
     return {
       index, label: period.from + ' → ' + period.to, from: period.from, to: period.to, dueDate: period.dueDate,

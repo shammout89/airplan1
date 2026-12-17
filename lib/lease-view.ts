@@ -51,6 +51,7 @@ export const leaseSettlementStates: Record<string, string> = {
   overdue: 'متأخرة',
   pending: 'بانتظار الاعتماد',
   recorded: 'مسجلة',
+  rejected: 'مرفوضة',
 };
 
 export const leaseClaimStates: Record<string, string> = {

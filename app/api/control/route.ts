@@ -5,6 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {controlledKinds,controlPermission,normalizeControlled,controlledEffects} from '../../../lib/controlled';
+import {normalizeLeaseSettlement} from '../../../lib/lease-settlement';
 import {unitTaskView} from '../../../lib/unit-tasks';
 import {componentAircraftId} from '../../../lib/component-tree';
 import {readWriteBody} from '../../../lib/payload';
@@ -14,7 +15,7 @@ import {attachmentCategoriesFromSetting,attachmentCategoryFileError} from '../..
 export const dynamic='force-dynamic';
 function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(!d)return null;
- if(kind==='lease_contract'||kind==='lease_settlement'||kind==='damage_finding')return d.aircraftId?[d.aircraftId]:[];
+ if(kind==='lease_contract'||kind==='lease_settlement'||kind==='damage_finding'||kind==='component_reserve'||kind==='redelivery_settlement')return d.aircraftId?[d.aircraftId]:[];
  if(['repair_order','repair_receipt','pool_loan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
  if(kind==='component_pool')return [];
  if(['storage_plan','return_to_service','sector_plan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
@@ -127,6 +128,8 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // القيمة المحفوظة في السجل نفسه (تحرير عقد قديم أو جهة عُطّلت) فلا تنكسر العقود السابقة.
   if(kind==='lease_contract'){const lessorError=lessorWriteError(String(valid.data?.lessor||''),lessorItemsFromSetting(await currentSetting(db,a.scope,'lessors','list')||undefined),old?.data?.lessor);if(lessorError)throw new AccessError(lessorError,400);}}
  else if(b.action==='return'){requirePermission(a,controlPermission(kind));if(!old||!['submitted','reviewed'].includes(state))throw Error('لا يمكن إعادة السجل');state='draft';valid={data:old.data,checks:[]};}
+ else if(b.action==='reject'){requirePermission(a,controlPermission(kind));if(!old||!['submitted','reviewed','draft'].includes(state))throw Error('لا يمكن رفض السجل في حالته الحالية');state='rejected';valid={data:old.data,checks:[]};actors={modified:old.modified_by,reviewed:a.userId,approved:old.approved_by};}
+ else if(b.action==='pay'){requirePermission(a,controlPermission(kind));if(!old||old.state!=='approved')throw Error('الدفع يُسجل على تسوية معتمدة فقط');const merged={...old.data,credited:b.data?.credited??old.data.credited};valid=await normalizeLeaseSettlement(merged,old,c);state='approved';actors={modified:old.modified_by,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by};}
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,undefined,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}
  const targetIds=controlAircraftIds(kind,valid.data,c);
  if(targetIds)for(const aid of targetIds)await requireAircraftIdInScope(a,aid);
