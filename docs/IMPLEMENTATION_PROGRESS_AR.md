@@ -4583,3 +4583,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Ø§Ù„Ø§Ø®ØªØ¨Ø§Ø±Ø§Øª:** `tests/certificates.integration.mjs` = 281 ÙØ­ØµÙ‹Ø§ Ù†Ø§Ø¬Ø­Ù‹Ø§ØŒ 0 ÙØ´Ù„Ø› `tsc --noEmit` = 0.
 - **Ø§Ù„Ø­Ø¯ÙˆØ¯:** Ø¨ÙŠØ§Ù†Ø§Øª ØªØ·ÙˆÙŠØ± Ø§ØµØ·Ù†Ø§Ø¹ÙŠØ©Ø› `finalClosure` ÙŠØ¨Ù‚Ù‰ false (NVDA/Ù‚Ø¨ÙˆÙ„ company/operational ØºÙŠØ± Ù…Ù†ÙÙÙ‘Ø°).
 - **Ø§Ù„ØªØ§Ù„ÙŠ:** Ø¥ÙƒÙ…Ø§Ù„ 5 Ø­ÙˆØ§Ø±Ø§Øª NVDA Blocked + Ù‚Ø¨ÙˆÙ„ Ø´Ø±ÙƒØ©/ØªØ´ØºÙŠÙ„ÙŠ.
+
+
+## 2026-12-17 — ÔåÇÏÉ ÇáØÇÆÑÉ: ÅÒÇáÉ ÊßÑÇÑ ÇÓã ÇáØÇÆÑÉ ÏÇÎá ãÌãæÚÉ ÇáÊÌãíÚ
+
+- **ÇáØáÈ:** ÌÚá ÇáÊÌãíÚ ÍÓÈ ÇáØÇÆÑÉ ÙÇåÑğÇ (ÇÓã ÇáØÇÆÑÉ ãÑÉ æÇÍÏÉ İí Õİ ÇáÚäæÇä¡ ÈÏæä ÊßÑÇÑå İí ßá Õİ ÔåÇÏÉ).
+- **ãÇ äõİöøĞ:** İí `app/components/AircraftCertificates.tsx` ÃõÈŞí Õİ ÚäæÇä ÇáãÌãæÚÉ (ÇáÇÓã + ÇáØÑÇÒ + ÇáÚÏÏ) æÃõÒíáÊ ÎáíÉ "ÇáØÇÆÑÉ" ãä Õİæİ ÇáÔåÇÏÇÊ. `tests/certificates.integration.mjs` ÚõÏöøá İÍÕ ÇáÊÑÊíÈ ÍÓÈ ÇáØÇÆÑÉ ááÊÍŞŞ ãä Õİ ÇáãÌãæÚÉ.
+- **ÇáÇÎÊÈÇÑÇÊ:** `tests/certificates.integration.mjs` = 281 äÇÌÍğÇ æ0 İÔáº `tsc --noEmit` = 0. ÈäÇÁ Docker äÇÌÍº ÕæÑÉ `aeroplan:0.72.1`º ÍÇæíÉ `aeroplan-app-1` healthy.
+- **ÇáÍÏæÏ:** ÈíÇäÇÊ ÊØæíÑ ÇÕØäÇÚíÉº `finalClosure` íÈŞì false (NVDA/ŞÈæá company/operational ÛíÑ ãäİóøĞ).
+- **ÇáÊÇáí:** ÅßãÇá 5 ÍæÇÑÇÊ NVDA Blocked + ŞÈæá ÔÑßÉ/ÊÔÛíáí.

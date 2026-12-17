@@ -258,7 +258,7 @@ try{
  const sortSelect=getByLabelText(win.document,'ترتيب الشهادات');
  await act(async()=>{fireEvent.change(sortSelect,{target:{value:'aircraft'}})});
  const afterSort=[...win.document.querySelectorAll('tbody tr:not(.cert-group-header)')];
- ok(afterSort[0].textContent.includes('JY-AAA'),'aircraft sort puts JY-AAA first');
+ ok(win.document.querySelector('tbody tr.cert-group-header')?.textContent.includes('JY-AAA'),'aircraft sort puts JY-AAA group first');
  await act(async()=>{fireEvent.change(sortSelect,{target:{value:'expiry'}})});
  // 5h. Add modal + client validation without hitting the server
  calls=[];

@@ -263,7 +263,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
   </div>}
   {!view.certificates.length?<div className="empty"><FileText size={36}/><h3>{tr(lang,"p69d357f6","لا توجد شهادات بعد")}</h3><p>{tr(lang,"pb725b0a4","أضف أول شهادة طائرة لبدء التتبّع وتنبيهات الانتهاء.")}</p>{can&&<button type="button" className="secondary" onClick={openAdd}><Plus size={14}/> {tr(lang,"pd3d9ddbf","إضافة شهادة")}</button>}</div>:
   !filteredCount?<div className="empty"><FileText size={30}/><h3>{tr(lang,"p2d6c0412","لا نتائج مطابقة")}</h3><p>{tr(lang,"p2c0dfb57","لا توجد شهادات تطابق عوامل التصفية الحالية؛ عدّل البحث أو الفلاتر.")}</p></div>:
-  <div className="tablewrap"><table aria-label={tr(lang,"p913a731e","جدول شهادات الطائرات")}><thead><tr><th>{tr(lang,"pbd1c8c01","الطائرة")}</th><th>{tr(lang,"p03362615","النوع")}</th><th>{tr(lang,"p3a4ffd08","الرقم")}</th><th>{tr(lang,"pf9cfac51","الإصدار")}</th><th>{tr(lang,"p653f67ab","الانتهاء")}</th><th>{tr(lang,"p04e4b462","الحالة والمتبقي")}</th><th>{tr(lang,"p1529edde","الملف")}</th><th></th></tr></thead>
+  <div className="tablewrap"><table aria-label={tr(lang,"p913a731e","جدول شهادات الطائرات")}><thead><tr><th>{tr(lang,"p03362615","النوع")}</th><th>{tr(lang,"p3a4ffd08","الرقم")}</th><th>{tr(lang,"pf9cfac51","الإصدار")}</th><th>{tr(lang,"p653f67ab","الانتهاء")}</th><th>{tr(lang,"p04e4b462","الحالة والمتبقي")}</th><th>{tr(lang,"p1529edde","الملف")}</th><th></th></tr></thead>
   <tbody>{(() => {
   const __groups:any[]=[];
   const __map=new Map();
@@ -274,7 +274,7 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
     return (
       <Fragment key={'g-'+aid}>
         <tr className="cert-group-header">
-          <td colSpan={8} style={{background:'#f1f5f9',fontWeight:600,padding:'6px 10px'}}>
+          <td colSpan={7} style={{background:'#f1f5f9',fontWeight:600,padding:'6px 10px'}}>
             {__aircraft?.name||aid}{__aircraft?.model?' · '+__aircraft.model:''} <small style={{color:'#64748b',fontWeight:400}}>({__items.length})</small>
           </td>
         </tr>
@@ -284,7 +284,6 @@ export default function AircraftCertificates({permissions,onChanged}:{permission
    const typeLabel=view.types.find((t:any)=>t.id===cert.certificateType)?.label||cert.certificateType;
    const days=certDaysRemaining(cert.expiryDate||'',today);
    return <tr key={cert.id}>
-   <td><strong className="mono">{aircraft?.name||cert.aircraftId}</strong>{aircraft?.model&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{aircraft.model}</small>}</td>
    <td>{typeLabel}</td><td className="mono">{cert.certificateNumber||'—'}</td><td className="mono">{cert.issueDate||'—'}</td><td className="mono">{cert.expiryDate||'—'}</td>
    <td><span className={`badge ${days===null?'closed':(certStatusClass[cert.status]||'ok')}`}>{days!==null&&Icon&&<Icon size={12} style={{verticalAlign:'-2px',marginInlineEnd:4}}/>}{days===null?tr(lang,"p5cb1b29d","بلا تاريخ انتهاء"):cert.statusLabel}</span>{days!==null&&<small style={{display:'block',marginTop:5,color:days<0?COLORS.danger:days<=30?COLORS.warning:COLORS.muted}}>{certDaysPhrase(days)}</small>}{days===null&&<small style={{display:'block',marginTop:5,color:COLORS.muted}}>{tr(lang,"p981d3836","أكمل تاريخ الانتهاء لتشغيل تنبيهات الاستحقاق")}</small>}</td>
    <td>{(()=>{const fl=certFileList(cert);return fl.length?<span style={{display:'inline-flex',flexDirection:'column',alignItems:'flex-start',gap:4}}>{fl.map((f:any,i:number)=><a key={f.versionId||i} style={{display:'inline-flex',alignItems:'center',gap:4,maxWidth:190}} href={'/api/documents?version='+encodeURIComponent(f.versionId)} target="_blank" rel="noreferrer" title={f.name} aria-label={tr(lang,"p86a4bdd2","عرض ملف {a} للطائرة {b}",{a:String(f.name||typeLabel),b:String(aircraft?.name||cert.aircraftId)})}><Eye size={14} style={{flexShrink:0}}/><span style={{overflow:'hidden',textOverflow:'ellipsis',whiteSpace:'nowrap'}}>{f.name||tr(lang,"p3c77984f","عرض")}</span></a>)}</span>:<span className="hint">—</span>})()}</td>
