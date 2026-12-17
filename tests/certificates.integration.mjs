@@ -450,6 +450,7 @@ try{
  await act(async()=>{fireEvent.change(fType,{target:{value:'cofr'}})});
  ok(expiryRequiredMark(fDialog),'required marker shown for renewable type');
  ok(fDialog.textContent.includes('وثيقة قابلة للتجديد'),'renewable hint shown');
+ await act(async()=>{fireEvent.change(fIssue,{target:{value:relDay(-100)}})});
  await act(async()=>{fireEvent.submit(fDialog.querySelector('form'))});
  ok(win.document.body.textContent.includes('تاريخ الانتهاء مطلوب لهذا النوع من الشهادات'),'empty expiry blocked with Arabic message');
  eq(calls.filter(c=>c.method==='POST').length,0,'blocked save never reaches the server');
