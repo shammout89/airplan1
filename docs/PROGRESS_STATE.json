@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T08:30:00+00:00",
+  "updatedAt": "2026-12-18T15:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -948,7 +948,7 @@
       "reason": "Docker container aeroplan:0.72.0 on localhost:8091 initialized with owner seedy@sites.test; configured official feed URL; clicked \"Import from official feed\"; EASA-AD-2026-0014 inserted and persisted after container restart. Second click showed no new publications.",
       "remaining": [
         "real-company/operational acceptance",
-        "5 NVDA dialogs blocked by missing seeded row/precondition: release_signoff, settings_airport_delete, edit_directive, ad_compliance, ad_chain"
+        "NVDA dialogs: all 5 previously blocked dialogs now tested (release_signoff, settings_airport_delete, edit_directive, ad_compliance, ad_chain) - see nvda-blocked-dialogs-2026-12-18 and nvda-release-signoff-2026-12-18."
       ]
     },
     {
@@ -1136,7 +1136,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Certificate Validity (months) and Effective date are mandatory with strict 1900..2100 date validation for expiry/effective (rejects 202333/202600) and file upload is locked until required fields are valid; verified by 282 certificate integration checks, helper tests, tsc, build and live browser/API check. Remaining: user review, real-company/operational acceptance, five NVDA dialogs blocked, approver sign-off. finalClosure remains false.",
+  "nextAction": "Release acceptance sign-off dialog now tested under NVDA (speech captured) on temp synthetic data with independent reviewer + published evidence. Remaining: real-company/operational acceptance, target-host checks, external IdP, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5324,6 +5324,17 @@
       "at": "2026-12-18T08:30:00+00:00",
       "command": "NVDA 2026.3.2 headed Chrome via agent-browser on temp synthetic data; seeded airport rows (existing seeded airports) and AD SYN-AD-001 via API; tested settings_airport_delete, edit_directive, ad_chain, ad_compliance dialogs with NVDA speech log. release_signoff remains blocked (requires independent reviewer + published evidence).",
       "result": "4 of 5 previously blocked dialogs now pass NVDA announcement: Confirm airport deletion ACC dialog; Edit the airworthiness directive dialog; revision chain table; Compliance of SYN-AD-001 dialog. release_signoff still blocked because all acceptance cases must be approved and reviewed by an independent user with published evidence."
+    },
+    {
+      "id": "nvda-release-signoff-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T15:00:00+00:00",
+      "command": "NVDA 2026.3.2 headed Chrome via agent-browser on temp synthetic data (C:/Users/Administrator/AppData/Local/Temp/aeroplan-nvda3/data); server http://127.0.0.1:5179; owner@nvda3.test/reviewer@nvda3.test/approver@nvda3.test; published evidence version f600738b-b8be-41d2-8841-3eb9dfac72b0; 62 acceptance cases + 62 independent reviews (accepted); sign-off modal opened and NVDA speech captured.",
+      "result": "Release acceptance sign-off dialog tested under NVDA: opening the modal announces 'Document an acceptance test, dialog', 'Close, button', 'Document an acceptance test', 'Release acceptance record reference, edit, required', and the confirmation checkbox label. Modal title shows 'Release acceptance sign-off 0.72.0'. Backend acceptance workflow (62 cases passed/company_case/engineeringReviewed, 62 independent reviews accepted, published evidence, matching environment) verified; sign-off row intentionally removed from temp DB to re-enable the button for NVDA capture.",
+      "evidence": "docs/proof/nvda-release-signoff-2026-12-18.log; docs/NVDA_ACCEPTANCE_CHECKLIST.md section 0.7; temp DB C:/Users/Administrator/AppData/Local/Temp/aeroplan-nvda3/data/aeroplan.sqlite",
+      "limitations": "Synthetic company data only; NVDA run is automated log reading, not human listening; release sign-off not actually submitted in this NVDA run (button re-enabled for capture only). finalClosure remains false.",
+      "fixes": [],
+      "next": "Continue remaining operational/external/target-host acceptance items; cleanup temp environment."
     }
   ]
 }

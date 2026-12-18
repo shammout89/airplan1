@@ -1,0 +1,32 @@
+IO - speech.speech.speak (14:52:17.019) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan | تخطيط الصيانة · Maintenance Planning', 'document', CancellableSpeech (still valid)]
+IO - speech.speech.speak (14:52:17.021) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'AeroPlan']
+IO - speech.speech.speak (14:52:17.023) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'main landmark', 'Record release acceptance sign-off', 'button']
+IO - speech.speech.speak (14:52:17.298) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'يحفظ المالك اسم الشركة والقسم ومرجع البيانات وسبب التغيير. تظهر الهوية الجديدة دون تغيير ملكية الحساب أو سجلات الطائرات، ويُرفض حفظ إصدار قديم وتبقى مدخلاته للمقارنة. يميز المستخدم ملف بيانات العرض المحمل عن النسخة الكاملة مع المرفقات؛ لا يحل ملف العرض محل نسخة الاستعادة. تتطلب خطوات البدء مطابقة المصادر والأرصدة والتفويضات وتجربة استعادة وقبولًا فعليًا من مختص الشركة.']
+IO - speech.speech.speak (14:52:17.389) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'يحفظ المالك اسم الشركة والقسم ومرجع البيانات وسبب التغيير. تظهر الهوية الجديدة دون تغيير ملكية الحساب أو سجلات الطائرات، ويُرفض حفظ إصدار قديم وتبقى مدخلاته للمقارنة. يميز المستخدم ملف بيانات العرض المحمل عن النسخة الكاملة مع المرفقات؛ لا يحل ملف العرض محل نسخة الاستعادة. تتطلب خطوات البدء مطابقة المصادر والأرصدة والتفويضات وتجربة استعادة وقبولًا فعليًا من مختص الشركة.']
+IO - speech.speech.speak (14:52:19.770) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'Document an acceptance test', 'dialog', CancellableSpeech (still valid)]
+IO - speech.speech.speak (14:52:19.799) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'Close', 'button']
+IO - speech.speech.speak (14:52:19.801) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'Document an acceptance test', CancellableSpeech (still valid)]
+IO - speech.speech.speak (14:52:19.805) - MainThread (912):
+Speaking [CallbackCommand(name=say-all:lineReached), LangChangeCommand ('en_US'), 'button', 'Close', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (14:52:19.826) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'section', 'Release acceptance record reference', CallbackCommand(name=say-all:lineReached), 'edit', 'required', CallbackCommand(name=say-all:lineReached)]
+IO - speech.speech.speak (14:52:19.827) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'check box', 'not checked', 'required', 'invalid entry', 'I reviewed the release results, evidence and independent reviews, and confirm the acceptance of this environment is documented.']
+IO - speech.speech.speak (14:52:20.493) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'button', 'Record release acceptance sign-off']
+IO - speech.speech.speak (14:52:22.070) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'Document an acceptance test', 'dialog', CancellableSpeech (still valid)]
+IO - speech.speech.speak (14:52:22.072) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'button', 'Close']
+IO - speech.speech.speak (14:52:23.300) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'form landmark', CancellableSpeech (still valid)]
+IO - speech.speech.speak (14:52:23.308) - MainThread (912):
+Speaking [LangChangeCommand ('en_US'), 'Release acceptance record reference', 'edit', 'required', CancellableSpeech (still valid), 'blank']

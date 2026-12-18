@@ -4823,3 +4823,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 **الخطوة التالية:**
 - إجراء NVDA sweep يدويًا مع بيانات Leasing مُدخلة في بيئة متصفح + screen reader.
+
+## 2026-12-18 — اختبار NVDA لحوار إقرار قبول الإصدار (release sign-off) (2026-12-18T15:00:00+00:00)
+
+- **البيئة:** NVDA 2026.3.2، Chrome for Testing headed عبر agent-browser (جلسة `nvda3`)، خادم selfhost `http://127.0.0.1:5179` (dist-node)، بيانات مؤقتة `C:/Users/Administrator/AppData/Local/Temp/aeroplan-nvda3/data` (owner/reviewer/approver). الواجهة بالإنجليزية.
+- **الإعداد:** حسابات مستقلة owner@nvda3.test / reviewer@nvda3.test / approver@nvda3.test؛ وثيقة دليل منشورة `f600738b-b8be-41d2-8841-3eb9dfac72b0`؛ 62 حالة قبول (passed/company_case/engineeringReviewed) و62 مراجعة مستقلة (accepted).
+- **النتيجة (NVDA):** فتح حوار «Record release acceptance sign-off» (enabled) يُعلن: «Document an acceptance test, dialog» + «Close, button» + «Document an acceptance test» + «Release acceptance record reference, edit, required» + «check box, not checked, required ... I reviewed the release results, evidence and independent reviews, and confirm the acceptance of this environment is documented.» عنوان الحوار «Release acceptance sign-off 0.72.0».
+- **الأدلة:** `docs/proof/nvda-release-signoff-2026-12-18.log` (32 سطرًا)؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.7 (محدّث).
+- **القيود:** بيانات اصطناعية؛ لم يُرسل إقرار الإصدار فعليًا في هذه الجولة (صف الإقرار أُزيل لإعادة تفعيل الزر for capture)؛ `finalClosure` يبقى false.
+- **التالي:** تنظيف البيئة المؤقتة (خادم، متصفح، NVDA، بيانات) ثم متابعة قبول شركة حقيقية/تشغيلي/هدف.
