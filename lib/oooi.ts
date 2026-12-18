@@ -12,7 +12,7 @@
 const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
 const MESSAGE_FIELDS = new Set([
   'externalId', 'registration', 'flightNumber', 'from', 'to', 'out', 'off', 'on', 'in',
-  'cycles', 'reference', 'notes', 'confirmOpening', 'openingAsOf', 'sectorKey',
+  'cycles', 'reference', 'notes', 'confirmOpening', 'openingAsOf', 'sectorKey', 'tah', 'tac',
 ]);
 const PHASES = ['out', 'off', 'on', 'in'] as const;
 type Phase = typeof PHASES[number];
@@ -33,6 +33,8 @@ export type OooiEvent = {
   notes: string;
   confirmOpening: boolean;
   openingAsOf: string;
+  tah: number | null;
+  tac: number | null;
 };
 
 function instant(value: unknown, label: string) {
@@ -47,6 +49,12 @@ function airport(value: unknown, label: string) {
   const code = value.trim().toUpperCase();
   if (!/^[A-Z0-9]{3,4}$/.test(code)) throw Error('رمز ' + label + ' يجب أن يتكون من 3 أو 4 أحرف/أرقام');
   return code;
+}
+
+function totalCounter(value: unknown, label: string) {
+  if (value == null || value === '') return null;
+  if (typeof value !== 'number' || !Number.isFinite(value) || value < 0 || value > 1e9) throw Error('تحقق من ' + label);
+  return Math.round(value * 1e6) / 1e6;
 }
 
 function text(value: unknown, label: string, max: number, required = true) {
@@ -104,6 +112,8 @@ export function normalizeOooiEvent(raw: unknown): OooiEvent {
   const openingAsOf = r.openingAsOf == null || r.openingAsOf === '' ? '' : instant(r.openingAsOf, 'تاريخ الرصيد الافتتاحي');
   if (confirmOpening && !openingAsOf) throw Error('تأكيد الافتتاح يتطلب تاريخ openingAsOf');
   if (openingAsOf && !confirmOpening) throw Error('openingAsOf بلا تأكيد افتتاح صريح');
+  const tah = totalCounter(r.tah, 'إجمالي ساعات الطائرة TAH');
+  const tac = totalCounter(r.tac, 'إجمالي دورات الطائرة TAC');
   const first = times.out || times.off || times.on || times.in;
   if (confirmOpening && first && Date.parse(openingAsOf) > Date.parse(first)) throw Error('تاريخ الافتتاح بعد أول وقت OOOI');
   const sectorKey = text(r.sectorKey, 'مفتاح القطاع', 200, false)
@@ -123,6 +133,8 @@ export function normalizeOooiEvent(raw: unknown): OooiEvent {
     notes: text(r.notes, 'ملاحظات', 2000, false),
     confirmOpening,
     openingAsOf,
+    tah,
+    tac,
   };
 }
 
@@ -137,6 +149,7 @@ export function oooiMessageFromEvent(event: OooiEvent) {
   const externalId = event.externalId || event.registration + '-' + event.flightNumber + '-' + out;
   const reference = (event.reference || externalId).toUpperCase();
   const notes = event.notes || 'OOOI ' + event.from + '→' + event.to + ' · حجب ' + blockMinutes + ' دقيقة · ' + out + ' / ' + arrival;
+  const reported = {...(event.tah != null ? {tah: event.tah} : {}), ...(event.tac != null ? {tac: event.tac} : {})};
   return {
     externalId,
     oooi: {out, off, on, in: arrival, airborneMinutes, blockMinutes},
@@ -144,7 +157,7 @@ export function oooiMessageFromEvent(event: OooiEvent) {
       registration: event.registration,
       confirmOpening: event.confirmOpening,
       openingAsOf: event.openingAsOf,
-      flight: {reference, flightNumber: event.flightNumber, from: event.from, to: event.to, departure: out, durationMinutes: airborneMinutes, cycles: event.cycles, notes},
+      flight: {reference, flightNumber: event.flightNumber, from: event.from, to: event.to, departure: out, durationMinutes: airborneMinutes, cycles: event.cycles, notes, source: 'ACARS', evidenceRef: externalId, ...reported},
     },
   };
 }

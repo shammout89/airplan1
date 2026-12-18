@@ -44,6 +44,9 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
    landings=counter(lndRaw,'عدد الهبوطات',true);
    if(landings<1)throw Error('عدد الهبوطات غير صالح');
  }
+ // Reported totals (TAH/TAC) from an OOOI source: optional, verified against the derived counters in postActualFlight.
+ const reportedTotal=(k:string)=>{const v=raw[k];if(v===''||v==null||v===undefined)return undefined;const n=Number(v);if(!Number.isFinite(n)||n<0||n>1e9)throw Error('تحقق من حقل الرحلة: '+k);return Math.round(n*1e6)/1e6};
+ const tah=reportedTotal('tah'),tac=reportedTotal('tac');
  // approvalStatus: Phase C — tracking only, no posting gate (immediate-post preserved)
  // Default: ACARS -> 'auto', others -> 'approved'. Explicit value overrides if valid.
  const rawStatus=String(raw.approvalStatus||'').trim().toLowerCase();
@@ -52,6 +55,8 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  const status=rawStatus&&validStatuses.includes(rawStatus)?rawStatus:defaultStatus;
  const result: Record<string,unknown>={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
  if(evidenceRef)result.evidenceRef=evidenceRef;
+ if(tah!==undefined)result.tah=tah;
+ if(tac!==undefined)result.tac=tac;
  if(blockMinutes!==undefined)result.blockMinutes=blockMinutes;
  if(landingTime)result.landingTime=landingTime;
  if(blockInTime)result.blockInTime=blockInTime;

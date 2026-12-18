@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {AccessError} from '../../../../lib/permissions';
 import {authenticateIngest,verifyIngestSignature} from '../../../../lib/ingest-auth';
 import {normalizeOooiEvents,oooiMessageFromEvent,type OooiEvent} from '../../../../lib/oooi';
+import {parseOooiCsv} from '../../../../lib/oooi-file';
 import {ACARS_ENVELOPE_FORMAT,normalizeAcarsBatch} from '../../../../lib/acars-ingest';
 import {stageIntegration,commitIntegration,integrationScope} from '../../../../lib/integrations';
 import {loadAliases,mapOooiBody} from '../../../../lib/oooi-aliases';
@@ -70,6 +71,8 @@ function eventFromData(data: Record<string, unknown>): OooiEvent {
     notes: String(data.notes || ''),
     confirmOpening: data.confirmOpening === true,
     openingAsOf: String(data.openingAsOf || ''),
+    tah: data.tah == null ? null : Number(data.tah),
+    tac: data.tac == null ? null : Number(data.tac),
   };
 }
 
@@ -82,18 +85,7 @@ async function mergePartial(db: Db, event: OooiEvent, meta: Record<string, unkno
   if (!row) {
     const data = {
       ...meta,
-      sectorKey: event.sectorKey,
-      registration: event.registration,
-      flightNumber: event.flightNumber,
-      from: event.from,
-      to: event.to,
-      times: {...event.times},
-      externalId: event.externalId,
-      reference: event.reference,
-      cycles: event.cycles,
-      notes: event.notes,
-      confirmOpening: event.confirmOpening,
-      openingAsOf: event.openingAsOf,
+      ...event,
       createdAt: now,
       updatedAt: now,
       arrivals: [{at: now, tokenId: meta.tokenId || '', times: {...event.times}}],
@@ -122,6 +114,9 @@ async function mergePartial(db: Db, event: OooiEvent, meta: Record<string, unkno
   for (const key of ['externalId', 'reference'] as const) {
     if (event[key] && stored[key] && event[key] !== stored[key]) return {code, state: 'conflict', error: 'هوية القطاع تختلف عن الرسالة السابقة'};
   }
+  for (const key of ['tah', 'tac'] as const) {
+    if (event[key] != null && stored[key] != null && event[key] !== stored[key]) return {code, state: 'conflict', error: 'قيمة ' + key.toUpperCase() + ' تختلف عن الرسالة السابقة'};
+  }
   if (event.confirmOpening && stored.confirmOpening && event.openingAsOf !== stored.openingAsOf) {
     return {code, state: 'conflict', error: 'تاريخ الرصيد الافتتاحي يختلف عن الرسالة السابقة'};
   }
@@ -133,6 +128,8 @@ async function mergePartial(db: Db, event: OooiEvent, meta: Record<string, unkno
     notes: stored.notes || event.notes,
     confirmOpening: data.confirmOpening === true || event.confirmOpening,
     openingAsOf: stored.openingAsOf || event.openingAsOf,
+    tah: stored.tah ?? event.tah,
+    tac: stored.tac ?? event.tac,
   });
   let message: Message | null = null;
   if (merged.complete) {
@@ -141,13 +138,7 @@ async function mergePartial(db: Db, event: OooiEvent, meta: Record<string, unkno
   }
   const next = {
     ...data,
-    times,
-    externalId: merged.externalId,
-    reference: merged.reference,
-    notes: merged.notes,
-    confirmOpening: merged.confirmOpening,
-    openingAsOf: merged.openingAsOf,
-    missing: merged.missing,
+    ...merged,
     updatedAt: now,
     arrivals: [...(Array.isArray(data.arrivals) ? data.arrivals as unknown[] : []), {at: now, tokenId: meta.tokenId || '', times: {...event.times}}].slice(-8),
   };
@@ -185,8 +176,15 @@ export async function POST(req: Request) {
       await verifyIngestSignature({ token: token.token, body: raw, timestamp: req.headers.get('x-aeroplan-timestamp'), signature: req.headers.get('x-aeroplan-signature') });
       signed = true;
     }
+    const contentType = String(req.headers.get('content-type') || '').toLowerCase();
     let body: Record<string,unknown>;
-    try { body = JSON.parse(raw) as Record<string,unknown>; } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
+    if (contentType.includes('text/csv') || contentType.includes('application/csv')) {
+      // P0-1 — a periodic CSV export from the flight-ops system enters through the same
+      // token, signature, journal and counter rules; the CSV body is the signed document.
+      try { body = {messages: parseOooiCsv(raw)}; } catch (error) { throw new AccessError(error instanceof Error ? error.message : 'ملف CSV غير صالح', 400); }
+    } else {
+      try { body = JSON.parse(raw) as Record<string,unknown>; } catch { throw new AccessError('جسم الطلب ليس JSON صالحًا', 400); }
+    }
     // Two documented sources share one journal: the canonical OOOI contract, and the
     // external ACARS envelope (raw ARINC 620/SITA telegrams or provider JSON) adapted
     // by lib/acars-ingest before the same validation.

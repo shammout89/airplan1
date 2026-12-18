@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T18:00:00+00:00",
+  "updatedAt": "2026-12-18T21:46:08.093Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "type-debt-phase-b-2026-12-13",
+  "currentPhase": "amos-gap-p0-1-oooi-integration",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -928,6 +928,33 @@
       "issues": "Chrome 'Save password?' infobar and 'Chrome for Testing ... only for automated testing' infobar produced extra announcements; Arabic voice not fully supported on host ('Arabic (not supported)' noted). These are environment/Chrome items, not application defects.",
       "limitations": "NVDA verified the 'no new publications' path only because all feed publications were already imported. The successful-insert path (toast 'أُدرج …') was not exercised under NVDA. Windows/Docker and real-company acceptance remain pending. finalClosure remains false.",
       "nextStep": "Re-run NVDA after resetting data or providing a feed with a new publication to verify the insert toast; then complete NVDA for remaining screens/dialogs."
+    },
+    {
+      "id": "erp-accounting-export-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:34:17.306Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 checks passed; bun x tsc --noEmit = 0 errors; bun tests/i18n-english.test.mjs = 4125 strings, 0 failures; bun run build = complete",
+      "evidence": "lib/erp-export.ts; app/api/erp-export/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; tests/erp-export.integration.mjs; tests/controlled-fixture.mjs; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-5 accounting export (CSV/JSON): lease invoices, component reserves, lessor settlements and redelivery settlements with bilingual headers (en/ar), type and aircraft filters, scoped read access, totals matching internal billing; UI export links in Leasing. finalClosure remains false.",
+      "limitations": "Synthetic test data only; no live ERP import and no real-company acceptance yet; UI export links not visually checked in a browser; selfhost/Docker target not re-run this round; finalClosure remains false."
+    },
+    {
+      "id": "oooi-file-tah-tac-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:42:02.818Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39 checks; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun tests/acars.integration.mjs = 15; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/operations.ts; lib/flight-post.ts; tests/oooi-file-import.integration.mjs; tests/oooi.test.mjs; docs/OOOI_FILE_IMPORT_AR.md; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-1 automatic OOOI support: CSV file import on the existing ingest token endpoint (complete sectors, header validation, duplicate-row rejection, 200-row limit), optional TAH/TAC reported totals verified against derived counters in postActualFlight (mismatch marks the event failed with no counter drift), and flight provenance source=ACARS + evidenceRef=externalId. finalClosure remains false.",
+      "limitations": "Synthetic test data only; no live ACARS provider or SFTP/cron run; SFTP files must POST to the ingest endpoint; explicit engine/APU counter overrides are not accepted (derived automatically from the sector); target Windows/Docker not re-run this round; finalClosure remains false."
+    },
+    {
+      "id": "p0-1-review-simplification-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:46:08.093Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
+      "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false.",
+      "limitations": "Refactor only; synthetic tests; finalClosure remains false."
     }
   ],
   "pending": [
@@ -1136,7 +1163,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Dynamic approval workflow connection complete (63da57b). Remaining: real-company/operational acceptance, NVDA target-host checks, external IdP, final approver sign-off. finalClosure remains false.",
+  "nextAction": "P0-1 reviewed and simplified, ready to push. Next in docs/AMOS_GAP_PLAN_AR.md: P0-2 aircraft configuration tree. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4789,6 +4816,30 @@
       "command": "tsc --noEmit 0 errors; node scripts/run-framework.mjs build complete; git commit 63da57b pushed",
       "evidence": "app/api/control/route.ts; app/api/planning/route.ts; app/api/execution/route.ts; lib/compliance-workflow.ts; app/api/operations/route.ts; lib/settings.ts; lib/approval-policy.ts; app/components/Configuration.tsx",
       "results": "Removed hardcoded three_person mode from 5 approval workflow paths. All modules now read mode from approval settings (dynamic). Added 10 control entities to approval settings UI. finalClosure remains false."
+    },
+    {
+      "id": "erp-accounting-export-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:34:17.306Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 checks passed; bun x tsc --noEmit = 0 errors; bun tests/i18n-english.test.mjs = 4125 strings, 0 failures; bun run build = complete",
+      "evidence": "lib/erp-export.ts; app/api/erp-export/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; tests/erp-export.integration.mjs; tests/controlled-fixture.mjs; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-5 accounting export (CSV/JSON): lease invoices, component reserves, lessor settlements and redelivery settlements with bilingual headers (en/ar), type and aircraft filters, scoped read access, totals matching internal billing; UI export links in Leasing. finalClosure remains false."
+    },
+    {
+      "id": "oooi-file-tah-tac-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:42:02.818Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39 checks; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun tests/acars.integration.mjs = 15; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/operations.ts; lib/flight-post.ts; tests/oooi-file-import.integration.mjs; tests/oooi.test.mjs; docs/OOOI_FILE_IMPORT_AR.md; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-1 automatic OOOI support: CSV file import on the existing ingest token endpoint (complete sectors, header validation, duplicate-row rejection, 200-row limit), optional TAH/TAC reported totals verified against derived counters in postActualFlight (mismatch marks the event failed with no counter drift), and flight provenance source=ACARS + evidenceRef=externalId. finalClosure remains false."
+    },
+    {
+      "id": "p0-1-review-simplification-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:46:08.093Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
+      "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false."
     }
   ],
   "lastRecovery": {
@@ -5383,6 +5434,30 @@
       "command": "tsc 0 errors; build complete; push 63da57b",
       "evidence": "app/api/control/route.ts; app/api/planning/route.ts; app/api/execution/route.ts; lib/compliance-workflow.ts; app/api/operations/route.ts",
       "results": "All approval workflows connected to dynamic approval module. finalClosure remains false."
+    },
+    {
+      "id": "erp-accounting-export-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:34:17.306Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 checks passed; bun x tsc --noEmit = 0 errors; bun tests/i18n-english.test.mjs = 4125 strings, 0 failures; bun run build = complete",
+      "evidence": "lib/erp-export.ts; app/api/erp-export/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; tests/erp-export.integration.mjs; tests/controlled-fixture.mjs; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-5 accounting export (CSV/JSON): lease invoices, component reserves, lessor settlements and redelivery settlements with bilingual headers (en/ar), type and aircraft filters, scoped read access, totals matching internal billing; UI export links in Leasing. finalClosure remains false."
+    },
+    {
+      "id": "oooi-file-tah-tac-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:42:02.818Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39 checks; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun tests/acars.integration.mjs = 15; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/operations.ts; lib/flight-post.ts; tests/oooi-file-import.integration.mjs; tests/oooi.test.mjs; docs/OOOI_FILE_IMPORT_AR.md; docs/AMOS_GAP_PLAN_AR.md",
+      "results": "P0-1 automatic OOOI support: CSV file import on the existing ingest token endpoint (complete sectors, header validation, duplicate-row rejection, 200-row limit), optional TAH/TAC reported totals verified against derived counters in postActualFlight (mismatch marks the event failed with no counter drift), and flight provenance source=ACARS + evidenceRef=externalId. finalClosure remains false."
+    },
+    {
+      "id": "p0-1-review-simplification-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T21:46:08.093Z",
+      "command": "bun tests/oooi-file-import.integration.mjs = 39; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
+      "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
+      "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false."
     }
   ]
 }

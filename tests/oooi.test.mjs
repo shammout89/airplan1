@@ -43,4 +43,11 @@ reject(()=>normalizeOooiBatch({messages:[]}),'empty batch');
 reject(()=>normalizeOooiBatch({messages:Array.from({length:201},()=>base)}),'batch over 200');
 reject(()=>normalizeOooiBatch({rows:[base]}),'unsupported envelope');
 reject(()=>normalizeOooiBatch(null),'null batch');
+// P0-1 — reported TAH/TAC and source provenance travel in the flight payload.
+const withTotals=normalizeOooiMessage({...base,tah:1001.5,tac:501});
+eq(withTotals.payload.flight.tah,1001.5);eq(withTotals.payload.flight.tac,501);
+eq(withTotals.payload.flight.source,'ACARS');eq(withTotals.payload.flight.evidenceRef,withTotals.externalId);
+reject(()=>normalizeOooiMessage({...base,tah:-1}),'negative TAH');
+reject(()=>normalizeOooiMessage({...base,tah:'1001.5'}),'text TAH');
+reject(()=>normalizeOooiMessage({...base,tac:'NaN'}),'bad TAC');
 console.log(`${checks} OOOI contract checks passed: OOOI ordering, airborne vs block time, stable identity, opening evidence, cycles and envelope bounds.`);

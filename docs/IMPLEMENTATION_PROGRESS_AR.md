@@ -1,3 +1,52 @@
+# 2026-12-18 — مراجعة P0-1 وتبسيطها
+
+- **الطلب:** مراجعة تغيير P0-1 بعين جديدة وتبسيط محلل CSV وربط TAH/TAC وحذف غير الضروري وإصلاح أي مشكلة قبل الرفع.
+- **ما نُفِّذ:**
+  - `lib/oooi-file.ts`: استُبدل محلل CSV المحلي بإعادة استخدام `parseCSV` الموجود في `lib/excel-reader.ts`؛ خريطة الأعمدة اختُصرت إلى الأعمدة الكانونية + مرادفات قليلة، والتحقق من الحقول المطلوبة أصبح موحّدًا مع رقم الصف.
+  - `app/api/ingest/oooi/route.ts`: تبسيط تخزين القطاع الجزئي ودمجه (نشر `event`/`merged` بدل تعداد الحقول)، وإزالة شرط `=== ''` غير اللازم في قراءة `tah`/`tac`.
+  - `lib/oooi.ts` و`lib/flight-post.ts`: تجميع حقلي `tah`/`tac` في متغير واحد وإزالة تحويلات `Number` الزائدة.
+- **الأوامر والنتائج:** `bun tests/oooi-file-import.integration.mjs` 39؛ `bun tests/oooi.test.mjs` 54؛ `bun tests/oooi-ingest.integration.mjs` 56؛ `bun tests/acars-oooi-connection.integration.mjs` 27؛ `bun tests/oooi-partial.integration.mjs` 49؛ `bun tests/operations.test.mjs` 43 (كلها exit 0)؛ `bun x tsc --noEmit` 0؛ `bun tests/i18n-english.test.mjs` 4125/0؛ `bun run build` Build complete.
+- **القيود:** لا تغيير سلوك؛ `finalClosure` يبقى false.
+
+
+# 2026-12-18 — P0-1 استيراد OOOI من CSV و TAH/TAC ومصدر الرحلة
+
+- **الطلب:** بدء تنفيذ البند P0-1 من خطة سد فجوات AMOS: تكامل OOOI تلقائي عبر رمز الاستقبال مع TAH/TAC ومصدر الرحلة ورفض الملف المكرر/المنقوص.
+- **ما نُفِّذ:**
+  - `lib/oooi-file.ts`: محلّل CSV لقطاعات OOOI المكتملة (ترويسة + أعمدة مطلوبة/اختيارية + مرادفات أعمدة، دعم الاقتباس وBOM، حد 200 صف، رفض الصف الناقص والعمود الناقص والصفوف المكررة و`externalId` المكرر، تحويل `tah`/`tac` الرقمي).
+  - `app/api/ingest/oooi/route.ts`: يقبل `Content-Type: text/csv` على نفس المسار والرمز والتوقيع ودفتر الاستقبال؛ ويمرّر `tah`/`tac` عبر تجميع التقارير الجزئية مع كشف التعارض.
+  - `lib/oooi.ts`: العقد الكنسي يقبل `tah` و`tac` اختياريين (أرقام غير سالبة)، ويضيف للرحلة `source: ACARS` و`evidenceRef: externalId`.
+  - `lib/operations.ts` و`lib/flight-post.ts`: حفظ `tah`/`tac` في سجل الرحلة والتحقق منهما مقابل الرصيد المحسوب بعد الرحلة (فرق TAH > 0.01h أو اختلاف TAC → `failed` بلا حركة عدادات).
+  - `tests/oooi-file-import.integration.mjs` (39 فحصًا) وتوسيع `tests/oooi.test.mjs` (54 فحصًا) وتوثيق `docs/OOOI_FILE_IMPORT_AR.md`.
+- **الأوامر والنتائج:**
+  - `bun tests/oooi-file-import.integration.mjs` = 39 فحصًا (exit 0).
+  - `bun tests/oooi.test.mjs` = 54؛ `bun tests/oooi-ingest.integration.mjs` = 56؛ `bun tests/acars-oooi-connection.integration.mjs` = 27؛ `bun tests/oooi-partial.integration.mjs` = 49؛ `bun tests/operations.test.mjs` = 43؛ `bun tests/acars.integration.mjs` = 15؛ الكل exit 0.
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4125 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية؛ لا اتصال فعلي ببوابة ACARS/SFTP؛ لا قراءة مباشرة من SFTP (الملف يُرسل بـPOST من cron/وسيط)؛ قيم عدادات المحركات/APU الصريحة غير مدعومة بعد وتُشتق تلقائيًا من القطاع؛ `finalClosure` يبقى false.
+- **التالي:** P0-2 تكوين المكوّنات وشجرة التركيب، ثم P0-3 MEL والأعطال المؤجّلة، ثم P0-4 لوحة التحكم؛ ويبقى قبول الشركة الحقيقية/التشغيلي معلقًا.
+
+
+# 2026-12-18 — P0-5 تصدير محاسبي (CSV/JSON) لفواتير الإيجار والاحتياطي والتسويات
+
+- **الطلب:** بدء تنفيذ البند P0-5 من خطة سد فجوات AMOS: تصدير فواتير الإيجار والاحتياطي والتسوية بصيغة CSV/JSON قابلة للاستيراد في ERP، مع اختبار تكامل وفحوص tsc/build/i18n وتحديث ملفي التقدم.
+- **ما نُفِّذ:**
+  - `lib/erp-export.ts`: بناء صفوف تصدير موحّدة (`erpColumns`) لأنواع `lease_invoice` و`component_reserve` و`lease_settlement` و`redelivery_settlement` مع أعمدة محاسبية (الحساب، مدين، دائن، العملة، سعر الصرف، الفترة، المستحق، الغرامة، التعويض/الخصومات/الاعتمادات)، وترويسات ثنائية اللغة en/ar، ومجاميع للمعتمد فقط تطابق حساب الفوترة الداخلي. يستخدم `leaseInvoiceView` و`componentReservePortfolio` و`redeliverySettlementPortfolio` دون إعادة اشتقاق.
+  - `app/api/erp-export/route.ts`: مسار قراءة `GET /api/erp-export` يدعم `format=csv|json` و`type=all|invoices|reserves|settlements|redelivery` و`lang=en|ar` و`aircraftId` مع نفس تقييد نطاق الطائرات وقراءة المستخدم.
+  - `app/components/Leasing.tsx`: رابطان لتصدير CSV وJSON في شريط أدوات الإيجار.
+  - `lib/i18n-phrases.ts`: مفتاحا `lease.erpExport.csv` و`lease.erpExport.json` بالإنجليزية.
+  - `tests/erp-export.integration.mjs`: اختبار تكامل (99 فحصًا) يغطي JSON/CSV، الترويسة الإنجليزية والعربية مع BOM UTF-8، فلتر النوع والطائرة، قراءة viewer، مطابقة قيم الفاتورة والاحتياطي والتسوية والإرجاع مع السجلات الداخلية، والمجاميع، ورفض النوع غير الصالح.
+  - `tests/controlled-fixture.mjs`: إضافة تصدير مسار `erpExport` للحزمة الاختبارية.
+- **الأوامر والنتائج:**
+  - `bun tests/erp-export.integration.mjs` = 99 فحصًا ناجحًا (exit 0).
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4125 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم يُجرَّب استيراد ERP حي؛ لم تُفحص روابط التصدير بصريًا في المتصفح؛ لم يُعَد فحص هدف Windows/Docker في هذه الجولة؛ النظام يُصدِّر فقط ولا يمسك دفتر أستاذ؛ `finalClosure` يبقى false.
+- **التالي:** P0-1 تكامل OOOI التلقائي ثم P0-2 تكوين المكوّنات ثم P0-3 MEL والأعطال المؤجّلة ثم P0-4 لوحة التحكم؛ ويبقى قبول الشركة الحقيقية/التشغيلي معلقًا.
+
+
 # 2026-12-18 - dynamic approval workflow connection
 
 - Dynamic approval workflow connection milestone recorded.
