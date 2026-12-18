@@ -1,0 +1,360 @@
+DEBUG - __main__ (16:16:34.358) - MainThread (20912):
+Provided arguments: ['--debug-logging', '--log-file=C:\\Users\\Administrator\\AppData\\Local\\Temp\\nvda-blocked\\nvda.log']
+INFO - __main__ (16:16:34.359) - MainThread (20912):
+Starting NVDA version 2026.3.2 AMD64
+DEBUG - __main__ (16:16:34.359) - MainThread (20912):
+Debug level logging enabled
+DEBUG - core.main (16:16:34.970) - MainThread (20912):
+Core starting
+DEBUG - NVDAState._configInLocalAppDataEnabled (16:16:34.971) - MainThread (20912):
+Installed user config is not in local app data
+INFO - core.main (16:16:34.974) - MainThread (20912):
+Config dir: C:\Users\Administrator\AppData\Roaming\nvda
+DEBUG - core.main (16:16:34.975) - MainThread (20912):
+loading config
+INFO - config.ConfigManager._loadConfig (16:16:34.985) - MainThread (20912):
+Loading config: C:\Users\Administrator\AppData\Roaming\nvda\nvda.ini
+DEBUG - config.profileUpgrader.upgrade (16:16:34.988) - MainThread (20912):
+Current config schema version: 25, latest: 25
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: SayAllReadingUnitFlag, behaviorOfDefault: SENTENCE
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.991) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: SayAllReadingUnitFlag, behaviorOfDefault: SENTENCE
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.992) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: ReviewRoutingMovesSystemCaretFlag, behaviorOfDefault: NEVER
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.992) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: ReviewRoutingMovesSystemCaretFlag, behaviorOfDefault: NEVER
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.992) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BrailleTextWrapFlag, behaviorOfDefault: AT_WORD_BOUNDARIES
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.992) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BrailleTextWrapFlag, behaviorOfDefault: AT_WORD_BOUNDARIES
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.992) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.993) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.994) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.994) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: FontFormattingBrailleModeFlag, behaviorOfDefault: LIBLOUIS
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.994) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: FontFormattingBrailleModeFlag, behaviorOfDefault: LIBLOUIS
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.997) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.997) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.997) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.997) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.997) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.998) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.999) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: WordNavigationUnitFlag, behaviorOfDefault: AUTO
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.999) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: WordNavigationUnitFlag, behaviorOfDefault: AUTO
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.999) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: ParagraphNavigationFlag, behaviorOfDefault: APPLICATION
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.999) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: ParagraphNavigationFlag, behaviorOfDefault: APPLICATION
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:34.999) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:35.000) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:35.000) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: WindowsTerminalStrategyFlag, behaviorOfDefault: DIFFING
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:35.000) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: WindowsTerminalStrategyFlag, behaviorOfDefault: DIFFING
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:35.001) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:35.001) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - fileUtils.FaultTolerantFile (16:16:35.002) - MainThread (20912):
+C:\Users\Administrator\AppData\Roaming\nvda\nvda.iniqko1uv89.tmp
+INFO - config.ConfigManager._loadConfig (16:16:35.333) - MainThread (20912):
+Config loaded (after upgrade, and in the state it will be used by NVDA):
+{'schemaVersion': '25', 'development': {}, 'screenCurtain': {}, 'general': {'showWelcomeDialogAtStartup': 'True'}, 'addonStore': {}, 'update': {'allowUsageStats': 'True', 'askedAllowUsageStats': 'True'}, 'remote': {'connections': {}, 'controlServer': {}, 'seenMOTDs': {}, 'trustedCertificates': {}, 'ui': {}}, 'math': {'speech': {'en': {'speechStyle': 'ClearSpeak'}}, 'speech.speechOverrides': {}, 'speech.ClearSpeak': {}, 'navigation': {}, 'braille': {}, 'braille.nemeth': {}, 'braille.UEB': {}, 'braille.vietnam': {}, 'braille.LaTeX': {}, 'other': {}}, 'speech': {'synth': 'oneCore', 'oneCore': {'voice': '****', 'volume': '100'}}, 'braille': {'noBraille': {}}, 'vision': {'NVDAHighlighter': {'highlightFocus': 'False', 'highlightNavigator': 'False', 'highlightBrowseMode': 'False'}}}
+DEBUG - core.main (16:16:35.335) - MainThread (20912):
+setting language to Windows
+DEBUGWARNING - languageHandler._createGettextTranslation (16:16:35.336) - MainThread (20912):
+couldn't set the translation service locale to en_US
+DEBUG - languageHandler.setLocale (16:16:35.337) - MainThread (20912):
+Win32 locale string from locale code is English_United States.1252
+DEBUG - languageHandler._setPythonLocale (16:16:35.342) - MainThread (20912):
+set python locale to English_United States.1252
+WARNING - logging._showwarning (16:16:37.937) - MainThread (20912):
+hwIo\ble\_io.pyc:21: DeprecationWarning: importing WinRTClientArgs from bleak.backends.winrt.client is deprecated, use bleak.args.winrt instead
+
+DEBUG - core.main (16:16:39.348) - MainThread (20912):
+Initializing NVDAHelper
+DEBUG - NVDAHelper._RemoteLoader.__init__ (16:16:39.387) - MainThread (20912):
+Starting C:\Program Files\NVDA\lib\2026.3.2\x86\nvdaHelperRemoteLoader.exe
+DEBUG - core.main (16:16:39.408) - MainThread (20912):
+initializing nvwave
+INFO - core.main (16:16:40.490) - MainThread (20912):
+Windows version: Windows 10 22H2 (10.0.19045.6456) workstation AMD64
+INFO - core.main (16:16:40.490) - MainThread (20912):
+Using Python version 3.13.17 (tags/v3.13.17:64e080d, Oct 21 2026, 14:08:53) [MSC v.1944 64 bit (AMD64)]
+INFO - core.main (16:16:40.490) - MainThread (20912):
+Using comtypes version 1.4.16
+INFO - core.main (16:16:40.497) - MainThread (20912):
+Using configobj version 5.1.0 with validate version 1.0.1
+DEBUG - core.main (16:16:40.498) - MainThread (20912):
+Initializing add-ons system
+DEBUG - addonStore.dataManager.initialize (16:16:40.518) - MainThread (20912):
+initializing addonStore data manager
+DEBUG - addonStore.dataManager._DataManager._getCacheHash (16:16:40.777) - initialiseAvailableAddons (17584):
+Fetching add-on data from https://addonStore.nvaccess.org/cacheHash.json
+DEBUG - addonHandler.AddonsState.load (16:16:40.779) - MainThread (20912):
+BACK_COMPAT_TO API version for manual compatibility overrides has changed. NVDA API has been upgraded: from 2023.1.0 to (2026, 1, 0)
+DEBUG - addonHandler._getAvailableAddonsFromPath (16:16:40.780) - MainThread (20912):
+Listing add-ons from C:\Users\Administrator\AppData\Roaming\nvda\addons
+DEBUG - core.main (16:16:40.877) - MainThread (20912):
+Initializing appModule Handler
+DEBUG - core.main (16:16:40.877) - MainThread (20912):
+Initializing asyncio event loop
+INFO - _asyncioEventLoop.initialize (16:16:40.878) - MainThread (20912):
+Initializing asyncio event loop
+DEBUG - core.main (16:16:40.880) - MainThread (20912):
+initializing background i/o
+DEBUG - hwIo.ble.initialize (16:16:40.881) - MainThread (20912):
+Initializing BLE I/O
+DEBUG - core.main (16:16:40.882) - MainThread (20912):
+Initializing background braille display detection
+DEBUG - brailleDisplayDrivers.papenmeier (16:16:41.274) - MainThread (20912):
+Failed to import ftdi2.
+Traceback (most recent call last):
+  File "ctypes\__init__.pyc", line 472, in __getattr__
+  File "ctypes\__init__.pyc", line 361, in __init__
+  File "ctypes\__init__.pyc", line 379, in _load_library
+FileNotFoundError: Could not find module 'ftd2xx' (or one of its dependencies). Try using the full path with constructor syntax.
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "brailleDisplayDrivers\papenmeier.pyc", line 20, in <module>
+  File "ftdi2\__init__.pyc", line 21, in <module>
+  File "ftdi2\ftd2xx.pyc", line 24, in <module>
+  File "ctypes\__init__.pyc", line 474, in __getattr__
+AttributeError: ftd2xx
+DEBUG - core.main (16:16:41.286) - MainThread (20912):
+Initializing tones
+DEBUG - core.main (16:16:41.351) - MainThread (20912):
+Initializing sound split
+DEBUG - core.main (16:16:41.393) - MainThread (20912):
+Speech Dictionary processing
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.393) - MainThread (20912):
+Loading speech dictionary 'C:\\Users\\Administrator\\AppData\\Roaming\\nvda\\speechDicts\\default.dic'...
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.394) - MainThread (20912):
+file 'C:\\Users\\Administrator\\AppData\\Roaming\\nvda\\speechDicts\\default.dic' not found.
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.394) - MainThread (20912):
+Loading speech dictionary 'C:\\Program Files\\NVDA\\builtin.dic'...
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:41.396) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: DISABLED
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.397) - MainThread (20912):
+3 loaded records.
+DEBUG - core.main (16:16:41.397) - MainThread (20912):
+Character processing
+DEBUG - core.main (16:16:41.398) - MainThread (20912):
+Initializing speech
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._registerConfigSaveAction (16:16:41.404) - MainThread (20912):
+registering pre_configSave action: <class 'synthDrivers.oneCore.OneCoreSynthDriver'>
+INFO - NVDAHelperLocal (16:16:41.412) - MainThread (20912):
+Thread 20912, build\x86_64\localWin10\oneCoreSpeech.cpp, ocSpeech_initialize, 215:
+ocSpeech_initialize
+
+INFO - NVDAHelperLocal (16:16:41.413) - MainThread (20912):
+Thread 20912, build\x86_64\localWin10\oneCoreSpeech.cpp, OcSpeechState::activate, 89:
+Activating
+
+INFO - NVDAHelperLocal (16:16:41.600) - MainThread (20912):
+Thread 20912, build\x86_64\localWin10\oneCoreSpeech.cpp, preventEndUtteranceSilence_, 447:
+AppendedSilence supported
+
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.613) - MainThread (20912):
+Loading speech dictionary 'C:\\Users\\Administrator\\AppData\\Roaming\\nvda\\speechDicts\\voiceDicts.v1\\oneCore\\oneCore-Microsoft David.dic'...
+DEBUG - speechDictHandler.types.SpeechDict.load (16:16:41.614) - MainThread (20912):
+file 'C:\\Users\\Administrator\\AppData\\Roaming\\nvda\\speechDicts\\voiceDicts.v1\\oneCore\\oneCore-Microsoft David.dic' not found.
+DEBUG - synthDriverHandler.SynthDriver.loadSettings (16:16:41.614) - MainThread (20912):
+Loaded settings for SynthDriver oneCore
+INFO - synthDriverHandler.setSynth (16:16:41.614) - MainThread (20912):
+Loaded synthDriver oneCore
+DEBUG - speech.sayAll.initialize (16:16:41.614) - MainThread (20912):
+Initializing sayAllHandler
+DEBUG - core.main (16:16:41.619) - MainThread (20912):
+Initializing math presentation
+INFO - mathPres.MathCAT.MathCAT.MathCAT.__init__ (16:16:41.639) - MainThread (20912):
+MathCAT 0.7.2 installed. Using rules dir: C:\Program Files\NVDA\include\nvda-mathcat\assets\Rules
+DEBUGWARNING - core.main (16:16:41.669) - MainThread (20912):
+Slow starting core (7.48 sec)
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:41.670) - MainThread (20912):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+IO - speech.speech.speak (16:16:41.670) - MainThread (20912):
+Speaking [LangChangeCommand ('en_US'), 'Loading NVDA. Please wait...']
+DEBUGWARNING - characterProcessing._getSpeechSymbolsForLocale (16:16:41.703) - MainThread (20912):
+Error loading 'cldr' symbols for locale 'en_US'
+Traceback (most recent call last):
+  File "characterProcessing.pyc", line 419, in _getSpeechSymbolsForLocale
+  File "characterProcessing.pyc", line 817, in getSymbols
+  File "characterProcessing.pyc", line 66, in fetchLocaleData
+  File "characterProcessing.pyc", line 825, in _initSymbols
+FileNotFoundError: No 'cldr' data for locale 'en_US'
+DEBUGWARNING - characterProcessing._getSpeechSymbolsForLocale (16:16:41.717) - MainThread (20912):
+Error loading 'builtin' symbols for locale 'en_US'
+Traceback (most recent call last):
+  File "characterProcessing.pyc", line 419, in _getSpeechSymbolsForLocale
+  File "characterProcessing.pyc", line 817, in getSymbols
+  File "characterProcessing.pyc", line 66, in fetchLocaleData
+  File "characterProcessing.pyc", line 825, in _initSymbols
+FileNotFoundError: No 'builtin' data for locale 'en_US'
+DEBUG - characterProcessing.SymbolDictionaryDefinition._initSymbols (16:16:41.719) - MainThread (20912):
+No 'user' data for locale 'en_US'
+DEBUG - characterProcessing.SymbolDictionaryDefinition._initSymbols (16:16:41.756) - MainThread (20912):
+No 'user' data for locale 'en'
+INFO - core._setUpWxApp (16:16:41.809) - MainThread (20912):
+Using wx version 4.2.4 msw (phoenix) wxWidgets 3.2.8
+DEBUG - core.main (16:16:41.835) - MainThread (20912):
+Initializing brailleTables
+DEBUG - core.main (16:16:41.835) - MainThread (20912):
+Initializing braille input
+INFO - braille.input.initialize (16:16:41.836) - MainThread (20912):
+Braille input initialized
+DEBUG - core.main (16:16:41.836) - MainThread (20912):
+Initializing braille
+INFO - braille.initialize (16:16:41.836) - MainThread (20912):
+Using liblouis version 3.39.0
+INFO - braille.initialize (16:16:41.836) - MainThread (20912):
+Using pySerial version 3.5
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._registerConfigSaveAction (16:16:41.837) - MainThread (20912):
+registering pre_configSave action: <class 'brailleDisplayDrivers.noBraille.BrailleDisplayDriver'>
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._loadSpecificSettings (16:16:41.841) - MainThread (20912):
+loading braille noBraille
+INFO - braille.brailleHandler.BrailleHandler._setDisplay (16:16:41.841) - MainThread (20912):
+Loaded braille display driver 'noBraille', current display has 0 cells.
+DEBUG - core.main (16:16:41.846) - MainThread (20912):
+Initializing Screen Curtain
+DEBUG - core.main (16:16:41.846) - MainThread (20912):
+Initializing vision
+DEBUG - core.main (16:16:41.846) - MainThread (20912):
+Initializing displayModel
+DEBUG - core.main (16:16:41.847) - MainThread (20912):
+Initializing GUI
+DEBUG - windowUtils._rawWindowProc (16:16:41.923) - MainThread (20912):
+CustomWindow rawWindowProc called for unknown window 657788
+DEBUG - windowUtils._rawWindowProc (16:16:41.924) - MainThread (20912):
+CustomWindow rawWindowProc called for unknown window 657788
+DEBUG - windowUtils._rawWindowProc (16:16:41.924) - MainThread (20912):
+CustomWindow rawWindowProc called for unknown window 657788
+DEBUG - windowUtils._rawWindowProc (16:16:41.924) - MainThread (20912):
+CustomWindow rawWindowProc called for unknown window 657788
+DEBUG - languageHandler.setLocale (16:16:41.990) - MainThread (20912):
+Win32 locale string from locale code is English_United States.1252
+DEBUG - languageHandler._setPythonLocale (16:16:41.990) - MainThread (20912):
+set python locale to English_United States.1252
+DEBUG - core.main (16:16:41.991) - MainThread (20912):
+Initializing garbageHandler
+DEBUGWARNING - appModuleHandler.getProcessHandleFromProcessId (16:16:42.002) - MainThread (20912):
+Unable to open process for processId 940
+Traceback (most recent call last):
+  File "appModuleHandler.pyc", line 201, in getProcessHandleFromProcessId
+PermissionError: [WinError 5] Access is denied.
+DEBUGWARNING - appModuleHandler.getProcessHandleFromProcessId (16:16:42.004) - MainThread (20912):
+Unable to get process handle for process 940 using window enumeration and subsequently getting process handle from that window
+Traceback (most recent call last):
+  File "appModuleHandler.pyc", line 214, in getProcessHandleFromProcessId
+RuntimeError: No window handle found for process 940 to create process handle
+DEBUG - core.main (16:16:42.014) - MainThread (20912):
+initializing Java Access Bridge support
+INFO - core.main (16:16:42.285) - MainThread (20912):
+Java Access Bridge support initialized
+DEBUG - core.main (16:16:42.438) - MainThread (20912):
+Initializing legacy winConsole support
+DEBUG - core.main (16:16:42.602) - MainThread (20912):
+Initializing UIA support
+INFO - UIAHandler.UIAHandler.MTAThreadFunc (16:16:42.618) - UIAHandler.UIAHandler.MTAThread (9832):
+UIAutomation: IUIAutomation6
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:42.689) - UIAHandler.UIAHandler.MTAThread (9832):
+Validating feature flag: DEFAULT, optionsEnum: BoolFlag, behaviorOfDefault: ENABLED
+DEBUG - core.main (16:16:43.047) - MainThread (20912):
+Initializing IAccessible support
+DEBUG - core.main (16:16:43.048) - MainThread (20912):
+Initializing input core
+DEBUGWARNING - inputCore.InputManager.loadLocaleGestureMap (16:16:43.049) - MainThread (20912):
+No locale gesture map for language en
+DEBUGWARNING - inputCore.InputManager.loadUserGestureMap (16:16:43.049) - MainThread (20912):
+No user gesture map
+DEBUG - core.main (16:16:43.049) - MainThread (20912):
+Initializing keyboard handler
+DEBUG - core.main (16:16:43.050) - MainThread (20912):
+initializing mouse handler
+DEBUG - core.main (16:16:43.105) - MainThread (20912):
+Initializing touchHandler
+DEBUGWARNING - touchHandler.touchSupported (16:16:43.106) - MainThread (20912):
+No touch devices found
+DEBUG - core.main (16:16:43.107) - MainThread (20912):
+Initializing global plugin handler
+DEBUG - _remoteClient.initialize (16:16:43.109) - MainThread (20912):
+Remote Access disabled. Not initializing.
+DEBUG - textUtils._wordSeg.initialize (16:16:43.109) - MainThread (20912):
+Initializing word segmentation module
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:43.110) - wordSeg initializer textUtils._wordSeg.wordSegStrategy.ChineseWordSegmentationStrategy._initCppJieba (12300):
+Validating feature flag: DEFAULT, optionsEnum: WordNavigationUnitFlag, behaviorOfDefault: AUTO
+DEBUG - core.main (16:16:43.112) - MainThread (20912):
+Initializing core pump
+DEBUG - core.main (16:16:43.114) - MainThread (20912):
+Initializing watchdog
+DEBUG - core.main (16:16:43.116) - MainThread (20912):
+initializing updateCheck
+DEBUG - core.main (16:16:43.117) - MainThread (20912):
+NVDA user ID bb1cca8760154e42aea2c104042396d6
+DEBUG - _magnifier.initialize (16:16:43.118) - MainThread (20912):
+Initializing magnifier
+INFO - core.main (16:16:43.119) - MainThread (20912):
+NVDA initialized
+DEBUG - core.main (16:16:43.119) - MainThread (20912):
+entering wx application main loop
+DEBUG - gui.contextHelp.bindHelpEvent (16:16:43.153) - MainThread (20912):
+Did context help binding for WelcomeDialog
+DEBUG - config.featureFlag._validateConfig_featureFlag (16:16:43.502) - Dummy-8 (20272):
+Validating feature flag: DEFAULT, optionsEnum: WindowsTerminalStrategyFlag, behaviorOfDefault: DIFFING
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._registerConfigSaveAction (16:16:43.612) - MainThread (20912):
+registering pre_configSave action: <class 'visionEnhancementProviders.NVDAHighlighter.NVDAHighlighterSettings'>
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._loadSpecificSettings (16:16:43.626) - MainThread (20912):
+loading vision NVDAHighlighter
+DEBUG - autoSettingsUtils.autoSettings.AutoSettings._loadSpecificSettings (16:16:43.627) - MainThread (20912):
+Loaded settings for NVDAHighlighterSettings
+DEBUG - core._doPostNvdaStartupAction (16:16:43.628) - MainThread (20912):
+Notify of postNvdaStartup action
+IO - speech.speech.speak (16:16:43.729) - MainThread (20912):
+Speaking [LangChangeCommand ('en_US'), 'Welcome to NVDA', 'dialog', 'Welcome to NVDA!\nMost commands for controlling NVDA require you to hold down the NVDA key while pressing other keys.\nBy default, the Insert and numpad Insert keys may both be used as the NVDA key.\nYou can also configure NVDA to use the CapsLock as the NVDA key.\nPress NVDA+n at any time to activate the NVDA menu.\nFrom this menu, you can configure NVDA, get help, and access other NVDA functions.', CancellableSpeech (still valid)]
+IO - speech.speech.speak (16:16:43.751) - MainThread (20912):
+Speaking [LangChangeCommand ('en_US'), 'Options', 'grouping', CancellableSpeech (still valid)]
+IO - speech.speech.speak (16:16:43.754) - MainThread (20912):
+Speaking [LangChangeCommand ('en_US'), 'Keyboard layout:', 'combo box', 'desktop', 'collapsed', 'Alt+', CharacterModeCommand(True), 'k', CharacterModeCommand(False), CancellableSpeech (still valid)]
+DEBUG - utils.schedule.callJobOnThread (16:17:00.014) - ScheduleThread (9524):
+Starting thread for job: _checkForUpdatableAddons on thread None
+DEBUG - gui.addonStoreGui.controls.messageDialogs.UpdatableAddonsDialog._checkForUpdatableAddons (16:17:00.112) - _checkForUpdatableAddons (18168):
+checking for updatable add-ons
+DEBUG - addonStore.dataManager._DataManager._getCacheHash (16:17:00.112) - _checkForUpdatableAddons (18168):
+Fetching add-on data from https://addonStore.nvaccess.org/cacheHash.json
+DEBUG - gui.addonStoreGui.controls.messageDialogs.UpdatableAddonsDialog._checkForUpdatableAddons (16:17:00.383) - _checkForUpdatableAddons (18168):
+no updatable add-ons found

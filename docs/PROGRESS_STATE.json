@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T12:55:28+00:00",
+  "updatedAt": "2026-12-18T16:20:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -4765,6 +4765,14 @@
       "command": "bun x tsc --noEmit; node tests/etl.integration.mjs; node tests/field.integration.mjs; node tests/etl-offline-dom.integration.mjs; npm run build; git commit; git push origin main",
       "evidence": "app/api/etl/route.ts; app/api/field/sync/route.ts; tests/etl.integration.mjs; commit 18795ba",
       "results": "tsc 0 errors; ETL 16 checks passed; field 74 checks passed; ETL offline DOM 11 checks passed; build success; pushed to main as 18795ba. finalClosure remains false."
+    },
+    {
+      "id": "nvda-blocked-dialogs-synthetic-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T16:20:00+00:00",
+      "command": "NVDA 2026.3.2 debug logging; agent-browser; temp seeded DB; opened/closed 4 blocked dialogs; evidence docs/proof/nvda-blocked-dialogs-2026-12-18/nvda.log",
+      "evidence": "docs/proof/nvda-blocked-dialogs-2026-12-18/nvda.log; docs/NVDA_ACCEPTANCE_CHECKLIST.md section 0.7",
+      "results": "4 of 5 blocked dialogs opened/closed (airport delete, AD edit, AD chain, AD compliance); release_signoff remains blocked (allApproved=false). NVDA log captured 10 speak/7 dialog entries. Synthetic data only; finalClosure remains false."
     }
   ],
   "lastRecovery": {

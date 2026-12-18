@@ -1,5 +1,14 @@
 # سجل تقدم AeroPlan 0.72.0 — مطالبات الكتالوج في مراجعة الانطباق
 
+## 2026-12-18 — محاولة NVDA للحوارات الخمسة المحجوبة (بيانات تجريبية) (2026-12-18T16:20:00+03:00)
+
+- **الطلب:** اختبار الحوارات الخمسة المحجوبة (`release_signoff`, `settings_airport_delete`, `edit_directive`, `ad_compliance`, `ad_chain`) ببيانات تجريبية، وتسجيل الأدلة.
+- **ما نُفِّذ:** فُتحت وأُغلقت 4 حوارات (`Confirm airport deletion ACC`, `Edit the airworthiness directive`, `Directive revision chain`, `Compliance of EASA-AD-2026-0014...`) عبر agent-browser مع NVDA 2026.3.2; `release_signoff` بقي محجوبًا (allApproved=false).
+- **الدليل:** `docs/proof/nvda-blocked-dialogs-2026-12-18/nvda.log` (25,485 bytes; 10 speak / 7 dialog).
+- **القيود:** بيانات تجريبية فقط؛ NVDA log محدود; `finalClosure` يبقى false.
+- **التالي:** قبول شركة حقيقية/تشغيلي مع بيانات حقيقية وتوقيع موافق; إكمال 62 حالة قبول للـ release sign-off.
+
+
 ## 2026-12-18 — فلترة قوائم طائرات ETL وField Sync للطائرات المُعتمدة (verified) (2026-12-18T15:55:28+03:00)
 
 - **الطلب:** تطبيق نمط الطائرات المُعتمدة (`profileStatus === 'verified'`) على قوائم الطائرات في `/api/etl` و`/api/field/sync`، ثم تشغيل اختبارات ETL/Field وتأكيد النجاح، ورفع التغييرات.

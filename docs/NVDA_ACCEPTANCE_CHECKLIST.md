@@ -294,3 +294,16 @@ vda.log`. لكل حوار: تركيز الزر الفاتح، Enter، التحق
 - **release_signoff (مُختبر الآن — Pass):** أُنشئت حسابات مراجع/معتمد مستقلة (reviewer@nvda3.test / approver@nvda3.test) ووثيقة دليل منشورة (version `f600738b-b8be-41d2-8841-3eb9dfac72b0`)؛ سُجّلت 62 حالة قبول (passed / company_case / engineeringReviewed) و62 مراجعة مستقلة (accepted) من حساب المراجع. زر «Record release acceptance sign-off» صار مُفعَّلاً. فتح الحوار (DOM click) يُعلن في NVDA: «Document an acceptance test, dialog» + «Close, button» + «Document an acceptance test» + «Release acceptance record reference, edit, required» + «check box, not checked, required ... I reviewed the release results, evidence and independent reviews, and confirm the acceptance of this environment is documented.» عنوان الحوار: «Release acceptance sign-off 0.72.0». الدليل: `docs/proof/nvda-release-signoff-2026-12-18.log`. (لم يُرسَل إقرار الإصدار فعليًا في هذه الجولة؛ صف الإقرار أُزيل من قاعدة الاختبار المؤقتة لإعادة تفعيل الزر for capture.)
 - **القيود:** بيانات اصطناعية؛ 5 حوارات (بما فيها release_signoff) مُختبرة بـ NVDA حقيقي (قراءة سجل النطق)؛ release sign-off not actually submitted in this run. `finalClosure` يبقى false.
 - **finalClosure:** false.
+
+## 0.7 سجل محاولة NVDA للحوارات الخمسة المحجوبة — 2026-12-18 (بيانات تجريبية)
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`, log: `docs/proof/nvda-blocked-dialogs-2026-12-18/nvda.log`), agent-browser 0.45.0, server `http://127.0.0.1:5176`, temp DB seeded (aircraft, AD EASA-AD-2026-0014, airports incl. ACC), user `seedy@sites.test`, UI English.
+- **الحوارات المفتوحة/المغلقة (4/5):**
+  - `Confirm airport deletion ACC` — opened via "Delete airport ACC", closed with Escape.
+  - `Edit the airworthiness directive` — opened via "Edit directive EASA-AD-2026-0014", closed with Escape.
+  - `Directive revision chain` — opened via "View the revision chain...", closed with Escape.
+  - `Compliance of EASA-AD-2026-0014 for aircraft SYN-A320-200` — opened via "Compliance details...", closed with Escape.
+- **Blocked (1/5):** `release_signoff` — button stays disabled because `allApproved=false` (62 acceptance cases with independent reviews and published evidence are required); not synthesized.
+- **الدليل:** `docs/proof/nvda-blocked-dialogs-2026-12-18/nvda.log` (25,485 bytes, 10 speak / 7 dialog entries).
+- **القيود:** NVDA log captured limited speech; dialog titles were verified via DOM (`aria-label`), not via confirmed NVDA speech. This is synthetic-data validation only, not real-company acceptance. `finalClosure` remains false.
+- **التالي:** real-company data and approver sign-off; complete 62 acceptance cases for release sign-off if that dialog must be tested.
