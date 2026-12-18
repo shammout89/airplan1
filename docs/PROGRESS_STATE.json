@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T08:00:00+00:00",
+  "updatedAt": "2026-12-18T08:30:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5317,6 +5317,13 @@
       "result": "NVDA announced Leasing screen headings/tabs/tables; Edit lease invoice dialog and focus trap; Escape returned focus to Contract details; component reserve dialog name; success live region announced 'The action has been saved and recorded in the audit log.' after fix. Accessibility fixes: Leasing.tsx persistent aria-live status region; aria-label added to reserve/redelivery/payment dialogs.",
       "evidence": "docs/NVDA_ACCEPTANCE_CHECKLIST.md section 0.6; docs/proof/nvda-leasing-billing-2026-12-18.log",
       "limitations": "Automated keyboard/pointer driving with real NVDA and log reading (not human listening); synthetic data in temporary install; submit/review/approve not re-tested this round; no 200% zoom/mobile check for this screen; finalClosure false."
+    },
+    {
+      "id": "nvda-blocked-dialogs-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T08:30:00+00:00",
+      "command": "NVDA 2026.3.2 headed Chrome via agent-browser on temp synthetic data; seeded airport rows (existing seeded airports) and AD SYN-AD-001 via API; tested settings_airport_delete, edit_directive, ad_chain, ad_compliance dialogs with NVDA speech log. release_signoff remains blocked (requires independent reviewer + published evidence).",
+      "result": "4 of 5 previously blocked dialogs now pass NVDA announcement: Confirm airport deletion ACC dialog; Edit the airworthiness directive dialog; revision chain table; Compliance of SYN-AD-001 dialog. release_signoff still blocked because all acceptance cases must be approved and reviewed by an independent user with published evidence."
     }
   ]
 }

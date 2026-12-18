@@ -282,3 +282,15 @@ vda.log`. لكل حوار: تركيز الزر الفاتح، Enter، التحق
 - **الدليل:** `docs/proof/nvda-leasing-billing-2026-12-18.log` (80 سطرًا مقتطعًا من `%TEMP%\nvda.log`، إعلانات AeroPlan فقط).
 - **القيود:** قيادة آلية للوحة المفاتيح/الإدخال مع NVDA حقيقي وقراءة سجل النطق (ليست استماعًا بشريًا)؛ بيانات اصطناعية (synthetic) في قاعدة مؤقتة؛ لم يُختبر تحت NVDA إرسال/مراجعة/اعتماد (submit/review/approve) للسجلات (تم اختبارها ранее via pointer cycle في 2026-12-17)؛ لم يُختبر تكبير 200% أو جوال لهذه الشاشة في هذه الجولة؛ `finalClosure` يبقى false.
 - **التالي:** إكمال قبول NVDA لبقية الشاشات (إن لزم) وقبول الشركة الحقيقية/التشغيلي مع توقيع موافق.
+
+## 0.7 سجل قبول NVDA — 2026-12-18 (حوارات مسبقاً محجوبة: release_signoff، settings_airport_delete، edit_directive، ad_compliance، ad_chain)
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome for Testing headed عبر agent-browser (جلسة `nvda2`)، خادم `selfhost/server.mjs` على `http://127.0.0.1:5178` (`dist-node` rebuilt not needed; source run)، بيانات مؤقتة في `C:/Users/Administrator/AppData/Local/Temp/aeroplan-nvda2/data` (حساب owner + seed-sample-data + توجيه SYN-AD-001 ومطارات seeded). الواجهة بالإنجليزية.
+- **النتائج (Pass) لـ 4 من 5 حوارات:**
+  - **settings_airport_delete:** فتح «Delete airport ACC, button» يُعلن «Confirm airport deletion ACC, dialog» + «The airport will be removed from the list used for flight operations.» + «Close, button».
+  - **edit_directive:** فتح «Edit directive SYN-AD-001, button» يُعلن «Edit the airworthiness directive, dialog» + «form landmark» + «Directive number *, edit, required, SYN-AD-001».
+  - **ad_chain:** فتح «View the revision chain of directive SYN-AD-001, button» يُعلن جدول «with 2 rows and 6 columns» مع «SYN-AD-001, Current» و«EASA».
+  - **ad_compliance:** فتح «Compliance details SYN-AD-001 for aircraft SYN-B737-800, button» يُعلن «Compliance of SYN-AD-001 for aircraft SYN-B737-800» (aria-label للحوار) + «Applicability decision, combo box, Applicable (Applicable), collapsed».
+- **release_signoff (لا يزال محجوباً):** زر «Record release acceptance sign-off» يبقى disabled (`disabled`) لأن إكمال جميع حالات قبول الإصدار يتطلب نتائج قبول (passed/company_case/engineeringReviewed) + مراجعة مستقلة (reviewer ≠ tester) + دليل منشور (published document version) + مطابقة بيئة الاختبار. لم يُنشئ صف قبول because owner seul; لا يمكن مراجعة نتيجة owner بحساب owner (API يرفض `actorId === a.userId`). يتطلب مستخدم مراجع مستقل + دليل منشور، خارج نطاق this synthetic single-owner run.
+- **القيود:** بيانات اصطناعية؛ 4 حوارات مُختبرة بـ NVDA حقيقي (قراءة سجل النطق)؛ release_signoff remain blocked pending independent reviewer + published evidence.
+- **finalClosure:** false.
