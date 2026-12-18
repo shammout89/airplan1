@@ -13,7 +13,7 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 
 
-import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip,Download} from 'lucide-react';
+import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
 
 
 import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct,leaseBillingDefaults,leaseInvoiceDefaults} from '../../lib/lease-view';
@@ -448,32 +448,6 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  };
 
 
- function exportCsv(){
-
-
-  const esc=(v:unknown)=>`"${String(v??'').replace(/"/g,'""')}"`;
-
-
-  const rows=[[t(lang,'lease.csv.contract','العقد'),t(lang,'lease.csv.aircraft','الطائرة'),t(lang,'lease.csv.lessor','المؤجر'),t(lang,'lease.csv.type','النوع'),t(lang,'lease.csv.accrualStart','بداية التراكم'),t(lang,'lease.csv.redelivery','إعادة التسليم'),t(lang,'lease.csv.accrued','المستحق'),t(lang,'lease.csv.projected','المتوقع عند الإرجاع'),t(lang,'lease.csv.state','الحالة')]];
-
-
-  for(const r of contracts){const s=status(r);rows.push([r.code,s?.aircraft||'',r.data.lessor,t(lang,'lease.type.'+r.data.leaseType,leaseTypes[r.data.leaseType]||r.data.leaseType),r.data.accrualStart,r.data.redeliveryDate,s?String(s.totals.accrued):'',s&&s.totals.projectedAtRedelivery!==null?String(s.totals.projectedAtRedelivery):'',r.state]);}
-
-
-  const csv='\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n');
-
-
-  const blob=new Blob([csv],{type:'text/csv;charset=utf-8'});
-
-
-  const url=URL.createObjectURL(blob);
-
-
-  try{const a=document.createElement('a');a.href=url;a.download='leasing-mr.csv';a.click();}finally{URL.revokeObjectURL(url);}
-
-
- }
-
 
  return <section className="panel modulepanel leasepanel">
 
@@ -484,7 +458,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    <div><h2>{t(lang, "p61fa8823", "عقود الإيجار واحتياطي الصيانة (MR)")}</h2><p>{t(lang, "p784baf22", "تراكم الاحتياطي من دفتر الرحلات، توقع شروط إعادة التسليم، وتسوية كشوف المؤجر بفترات مطابقة لمطالباته.")}</p></div>
 
 
-   <div className="programactions"><button type="button" className="secondary" onClick={exportCsv}><Download size={16}/> {t(lang,'lease.exportCsv','تصدير CSV')}</button><select aria-label={t(lang, "pa975d12d", "تركيز العقود")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "كل العقود")}</option><option value="notice">{t(lang, "p380c1402", "إشعار إرجاع مفتوح")}</option><option value="settlement">{t(lang, "pe8781be9", "تسوية متأخرة")}</option><option value="claim">{t(lang, "p567e8a4e", "مطالبة غير مطابقة")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "عقد إيجار جديد")}</button>}</div>
+   <div className="programactions"><select aria-label={t(lang, "pa975d12d", "تركيز العقود")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "كل العقود")}</option><option value="notice">{t(lang, "p380c1402", "إشعار إرجاع مفتوح")}</option><option value="settlement">{t(lang, "pe8781be9", "تسوية متأخرة")}</option><option value="claim">{t(lang, "p567e8a4e", "مطالبة غير مطابقة")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "عقد إيجار جديد")}</button>}</div>
 
 
   </div>
