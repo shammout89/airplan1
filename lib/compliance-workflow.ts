@@ -50,7 +50,7 @@ export async function runComplianceWorkflow(opts:{db:D1Database;a:AccessContext;
  } else {
   pending=await policyGate(db,a,kind,old,action);
   if(action==='submit')requirePermission(a,managePerm);
-  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,undefined,((((pending as Record<string,unknown>)?.policy as {approvers?:unknown})?.approvers) as string[] | undefined));
+  const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,((((pending as Record<string,unknown>)?.policy as {mode?:unknown})?.mode) as 'two_person'|'three_person'),((((pending as Record<string,unknown>)?.policy as {approvers?:unknown})?.approvers) as string[] | undefined));
   state=String(next.reviewState ?? '');
   actors={modified:old.modified_by,submitted:next.submittedBy as string,reviewed:next.reviewedBy as string,approved:next.approvedBy as string};
  }

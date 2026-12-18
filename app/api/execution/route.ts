@@ -137,7 +137,7 @@ export async function POST(req: Request) {
                 throw Error('إجراء غير صالح');
             if (t.reviewState !== 'approved')
                 throw new AccessError('يجب اعتماد تخطيط المهمة قبل إرسال تنفيذها', 409);
-            const next = workflowTransition({ reviewState: String(existing.state), modifiedBy: String(existing.modified_by), submittedBy: existing.submitted_by as string | null, reviewedBy: existing.reviewed_by as string | null }, String(body.action), a.userId, a.role, undefined, pendingPolicy?.policy?.approvers as string[] | undefined);
+            const next = workflowTransition({ reviewState: String(existing.state), modifiedBy: String(existing.modified_by), submittedBy: existing.submitted_by as string | null, reviewedBy: existing.reviewed_by as string | null }, String(body.action), a.userId, a.role, pendingPolicy?.policy?.mode, pendingPolicy?.policy?.approvers as string[] | undefined);
             state = String(next.reviewState ?? '');
             submitted = (next.submittedBy as string) ?? submitted;
             reviewed = (next.reviewedBy as string) ?? reviewed;
