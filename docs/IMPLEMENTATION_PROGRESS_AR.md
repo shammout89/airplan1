@@ -1,3 +1,9 @@
+# 2026-12-18 - dynamic approval workflow connection
+
+- Dynamic approval workflow connection milestone recorded.
+- Files: control, planning, execution, compliance-workflow, operations.
+- finalClosure remains false.
+
 # 2026-12-18 — فصل مستندات عقود الإيجار إلى kind مستقل (lease_document_types) (2026-12-18T17:00:00+00:00)
 
 - **الطلب:** decouple lease contract attachments from the shared attachment_categories settings tab by creating a dedicated lease_document_types settings kind with its own tab, and add integration tests.

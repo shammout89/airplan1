@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T17:00:00+00:00",
+  "updatedAt": "2026-12-18T18:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1136,7 +1136,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Lease document types decoupling complete and pushed (1873c0a). Remaining: real-company/operational acceptance, NVDA target-host checks, external IdP, final approver sign-off. finalClosure remains false.",
+  "nextAction": "Dynamic approval workflow connection complete (63da57b). Remaining: real-company/operational acceptance, NVDA target-host checks, external IdP, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4781,6 +4781,14 @@
       "command": "tsc --noEmit 0 errors; node tests/i18n-english.test.mjs 4123/0; node tests/lease-document-types-settings.test.mjs 37 checks; node scripts/run-framework.mjs build complete; git commit 1873c0a pushed",
       "evidence": "tests/lease-document-types-settings.test.mjs; app/components/Configuration.tsx; app/components/Leasing.tsx; app/api/control/route.ts; app/api/settings/route.ts; lib/settings.ts; lib/i18n-phrases.ts",
       "results": "Decoupled lease contract attachments into dedicated lease_document_types settings kind (code list, tab \"مستندات عقود الإيجار\"). New integration test 37 checks pass. Simplified Configuration.tsx item rendering via attachmentCategoryEditor() helper. Removed dead lease_contract fallback in AttachmentCategoriesField. finalClosure remains false (real-company/operational acceptance still pending)."
+    },
+    {
+      "id": "dynamic-approval-workflow-connection-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T18:00:00+00:00",
+      "command": "tsc --noEmit 0 errors; node scripts/run-framework.mjs build complete; git commit 63da57b pushed",
+      "evidence": "app/api/control/route.ts; app/api/planning/route.ts; app/api/execution/route.ts; lib/compliance-workflow.ts; app/api/operations/route.ts; lib/settings.ts; lib/approval-policy.ts; app/components/Configuration.tsx",
+      "results": "Removed hardcoded three_person mode from 5 approval workflow paths. All modules now read mode from approval settings (dynamic). Added 10 control entities to approval settings UI. finalClosure remains false."
     }
   ],
   "lastRecovery": {
@@ -5367,6 +5375,14 @@
       "command": "tsc 0 errors; i18n 4123/0; lease-doc-types test 37/37; build complete; push 1873c0a",
       "evidence": "tests/lease-document-types-settings.test.mjs",
       "results": "lease_document_types kind added and decoupled from attachment_categories. Empty-state fallback verified. finalClosure remains false."
+    },
+    {
+      "id": "dynamic-approval-workflow-connection-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T18:00:00+00:00",
+      "command": "tsc 0 errors; build complete; push 63da57b",
+      "evidence": "app/api/control/route.ts; app/api/planning/route.ts; app/api/execution/route.ts; lib/compliance-workflow.ts; app/api/operations/route.ts",
+      "results": "All approval workflows connected to dynamic approval module. finalClosure remains false."
     }
   ]
 }
