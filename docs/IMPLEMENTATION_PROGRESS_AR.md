@@ -1,3 +1,24 @@
+# 2026-12-18 — P0-2 تكوين الطائرات وشجرة التركيب
+
+- **الطلب:** رفع تغييرات P0-5 بعد التأكد من الفحوص، ثم بدء تنفيذ البند P0-2 من خطة سد فجوات AMOS.
+- **رفع P0-5:** فُحصت التغييرات (`bun tests/erp-export.integration.mjs` = 99، `tsc --noEmit` = 0، `i18n-english` = 4125/0، `build` = Build complete) ثم رُفعت في commit `a8ed41b` إلى `main` (6 ملفات).
+- **ما نُفِّذ في P0-2:**
+  - `lib/aircraft-configuration.ts`: بناء شجرة التركيب لكل طائرة من المكوّنات المعتمدة (`resolvedComponentLife` و`componentBtbStatus` دون إعادة اشتقاق)، مع الموضع/ATA وحالة التركيب وتاريخ التركيب والإزالة وحدود LLP وBTB وقائمة غير المركّبة، وتوليد صفوف وتصدير CSV بترويسة ثابتة `CONFIGURATION_COLUMNS` وBOM.
+  - `app/api/aircraft-configuration/route.ts`: `GET` يعيد الشجرة JSON أو CSV مع فلترة `aircraftId` ونطاق الطائرات؛ `POST` ينشئ طلب حركة مكوّن (مسودة) عبر `validatePlanning(c,'movement',…)` وصلاحيات `edit_planning` و`manage_components`، والاعتماد يبقى في `/api/planning` فلا مسار كتابة موازٍ.
+  - `app/components/AircraftConfiguration.tsx`: شاشة الشجرة مع اختيار الطائرة، أعمدة الموضع/ATA والتاريخ والعمر والحدود وBTB، وقسم غير المركّبة، وأزرار تحديث وتصدير CSV/JSON.
+  - `app/page.tsx`: تركيب الشاشة داخل تبويب الأسطول (`aircraft`).
+  - `lib/i18n-phrases.ts`: مفاتيح `config.*` الإنجليزية (31 مفتاحًا).
+  - `tests/aircraft-configuration.integration.mjs` و`docs/AIRCRAFT_CONFIGURATION_AR.md`.
+- **الأوامر والنتائج:**
+  - `bun tests/aircraft-configuration.integration.mjs` = 80 فحصًا (exit 0): تركيب عبر POST ثم اعتماد، شجرة وCSV، منع التركيب على طائرة أخرى وهو مركّب دون إضافة حركة، الإزالة وتواريخ التركيب/الإزالة، إعادة التركيب على طائرة ثانية، الفلترة، رفض viewer، 404 لطائرة غير موجودة.
+  - `bun tests/components-registry.integration.mjs` = 78 فحصًا ناجحًا لكن العملية انتهت بـ exit 1 عند تنظيف مجلد مؤقت على Windows (`EBUSY: resource busy or locked, rm` في `finally`)؛ لم يتغير ملف الاختبار في P0-2.
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4156 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية؛ لم تُفحص شاشة `AircraftConfiguration` بصريًا في المتصفح ولا عبر NVDA؛ لم يُعَد فحص Windows/Docker؛ خطأ `EBUSY` في تنظيف اختبار المكوّنات قائم على بيئة Windows؛ `finalClosure` يبقى false.
+- **التالي:** مراجعة/رفع P0-2 ثم P0-3 (MEL والأعطال المؤجّلة)، يليها P0-4 (لوحة التحكم)؛ ويبقى قبول الشركة الحقيقية/التشغيلي معلقًا.
+
+
 # 2026-12-18 — مراجعة P0-1 وتبسيطها
 
 - **الطلب:** مراجعة تغيير P0-1 بعين جديدة وتبسيط محلل CSV وربط TAH/TAC وحذف غير الضروري وإصلاح أي مشكلة قبل الرفع.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T21:46:08.093Z",
+  "updatedAt": "2026-12-18T22:03:25.911Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p0-1-oooi-integration",
+  "currentPhase": "amos-gap-p0-2-aircraft-configuration",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -955,6 +955,15 @@
       "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
       "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false.",
       "limitations": "Refactor only; synthetic tests; finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-2-aircraft-configuration-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T22:03:25.911Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 (P0-5); bun tests/aircraft-configuration.integration.mjs = 80; bun tests/components-registry.integration.mjs = 78 checks passed but exit 1 on Windows temp-dir cleanup EBUSY; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4156 strings 0 failures; bun run build = complete; git push P0-5 commit a8ed41b",
+      "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
+      "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false.",
+      "limitations": "Synthetic test data only; AircraftConfiguration UI not yet viewed in a browser or checked with NVDA; Windows/Docker target not re-run; components-registry test reports EBUSY during temp-directory cleanup on Windows after 78 passing checks (test file unchanged in P0-2); P0-2 changes are not committed/pushed yet; finalClosure remains false."
     }
   ],
   "pending": [
@@ -1163,7 +1172,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-1 reviewed and simplified, ready to push. Next in docs/AMOS_GAP_PLAN_AR.md: P0-2 aircraft configuration tree. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
+  "nextAction": "P0-2 aircraft configuration tree implemented and software-verified (pending review/push). Next in docs/AMOS_GAP_PLAN_AR.md: P0-3 MEL/deferred defects, then P0-4 dashboard control centre. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4840,6 +4849,14 @@
       "command": "bun tests/oooi-file-import.integration.mjs = 39; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
       "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
       "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-2-aircraft-configuration-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T22:03:25.911Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 (P0-5); bun tests/aircraft-configuration.integration.mjs = 80; bun tests/components-registry.integration.mjs = 78 checks passed but exit 1 on Windows temp-dir cleanup EBUSY; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4156 strings 0 failures; bun run build = complete; git push P0-5 commit a8ed41b",
+      "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
+      "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false."
     }
   ],
   "lastRecovery": {
@@ -5458,6 +5475,14 @@
       "command": "bun tests/oooi-file-import.integration.mjs = 39; bun tests/oooi.test.mjs = 54; bun tests/oooi-ingest.integration.mjs = 56; bun tests/acars-oooi-connection.integration.mjs = 27; bun tests/oooi-partial.integration.mjs = 49; bun tests/operations.test.mjs = 43; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4125 strings 0 failures; bun run build = complete",
       "evidence": "lib/oooi-file.ts; lib/oooi.ts; app/api/ingest/oooi/route.ts; lib/flight-post.ts; lib/excel-reader.ts",
       "results": "P0-1 review: CSV parser now reuses parseCSV from lib/excel-reader.ts; alias map and required-field checks simplified; partial-sector storage/merge uses spread of event/merged; tah/tac passed via one reported object; redundant conditions removed. No behavior change. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-2-aircraft-configuration-2026-12-18",
+      "status": "software_verified",
+      "at": "2026-12-18T22:03:25.911Z",
+      "command": "bun tests/erp-export.integration.mjs = 99 (P0-5); bun tests/aircraft-configuration.integration.mjs = 80; bun tests/components-registry.integration.mjs = 78 checks passed but exit 1 on Windows temp-dir cleanup EBUSY; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4156 strings 0 failures; bun run build = complete; git push P0-5 commit a8ed41b",
+      "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
+      "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false."
     }
   ]
 }
