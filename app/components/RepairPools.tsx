@@ -53,7 +53,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
  </div>;
  function openOrder(row?:any){
   setError('');setMessage('');
-  if(!row){setForm({type:'order',data:emptyOrder(data.aircraft[0]?.id||'')});return}
+  if(!row){setForm({type:'order',data:emptyOrder((data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id||'')});return}
   const d=structuredClone(row.data);
   setForm({type:'order',id:row.id,etag:row.etag,data:{...d,costEstimate:{amount:String(d.costEstimate?.amount??''),currency:d.costEstimate?.currency||'USD'},warrantyMonths:String(d.warrantyMonths??0)}});
  }
@@ -65,7 +65,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
  }
  function openLoan(poolId?:string,row?:any){
   setError('');setMessage('');
-  if(!row){setForm({type:'loan',data:emptyLoan(poolId||report?.poolOptions?.[0]?.id||'',data.aircraft[0]?.id||'')});return}
+  if(!row){setForm({type:'loan',data:emptyLoan(poolId||report?.poolOptions?.[0]?.id||'',(data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id||'')});return}
   const d=structuredClone(row.data);
   setForm({type:'loan',id:row.id,etag:row.etag,data:{...d,returnDate:d.returnDate||''}});
  }
@@ -168,7 +168,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
    <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
     {error&&<div className="error" role="alert">{error}</div>}
     {form.type==='order'&&<div className="formgrid">
-     <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.data.aircraftId} disabled={!!form.id} onChange={e=>set('aircraftId',e.target.value)}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
+     <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={form.data.aircraftId} disabled={!!form.id} onChange={e=>set('aircraftId',e.target.value)}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{(data.aircraft||[]).filter((a:any)=>a?.data?.profileStatus==='verified').map((a:any)=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
      <label>{t(lang,"pa232f19b","أو المكون (بدل الطائرة)")}<select value={form.data.componentId} disabled={!!form.id} onChange={e=>set('componentId',e.target.value)}><option value="">{t(lang,"pde3382ed","بدون مكون")}</option>{data.components.map((c:any)=><option key={c.id} value={c.id}>{c.data?.name||c.code}</option>)}</select><small className="hint">{t(lang,"pd2f28379","اختيار مكون يلغي تحديد الطائرة.")}</small></label>
      <label>{t(lang,"pf94dd6bf","ورشة الإصلاح")}<input required maxLength={150} value={form.data.vendor} onChange={e=>set('vendor',e.target.value)}/></label>
      <label>{t(lang,"p53db4688","رقم أمر الإصلاح")}<input required maxLength={80} readOnly={!!form.id} value={form.data.orderNumber} onChange={e=>set('orderNumber',e.target.value)}/></label>
@@ -200,7 +200,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     {form.type==='loan'&&<div className="formgrid">
      <label>{t(lang,"pa9f12412","المجمع")}<select required disabled={!!form.id} value={form.data.poolId} onChange={e=>set('poolId',e.target.value)}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{(report?.poolOptions||[]).map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
      <label>{t(lang,"p63db0822","الاتجاه")}<select disabled={!!form.id} value={form.data.direction} onChange={e=>set('direction',e.target.value)}>{Object.entries(loanDirections).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>{t(lang,"pbd1c8c01","الطائرة")}<select required={form.data.direction==='borrowed'} value={form.data.aircraftId} onChange={e=>set('aircraftId',e.target.value)}><option value="">{t(lang,"p4a46afc8","بدون")}</option>{data.aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
+     <label>{t(lang,"pbd1c8c01","الطائرة")}<select required={form.data.direction==='borrowed'} value={form.data.aircraftId} onChange={e=>set('aircraftId',e.target.value)}><option value="">{t(lang,"p4a46afc8","بدون")}</option>{(data.aircraft||[]).filter((a:any)=>a?.data?.profileStatus==='verified').map((a:any)=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
      <label>{t(lang,"p72a26280","المكون المرتبط")}<select value={form.data.componentId} onChange={e=>set('componentId',e.target.value)}><option value="">{t(lang,"p4a46afc8","بدون")}</option>{data.components.map((c:any)=><option key={c.id} value={c.id}>{c.data?.name||c.code}</option>)}</select></label>
      <label>{t(lang,"pfa1f4593","رقم القطعة")}<input required maxLength={80} value={form.data.partNumber} onChange={e=>set('partNumber',e.target.value)}/></label>
      <label>{t(lang,"p44918b75","الرقم التسلسلي")}<input required maxLength={80} readOnly={!!form.id} value={form.data.serialNumber} onChange={e=>set('serialNumber',e.target.value)}/></label>

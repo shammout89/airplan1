@@ -81,7 +81,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
   function closeForm() { setForm(null); setPlacing(false); requestAnimationFrame(() => openerRef.current?.focus()); }
   function openNew() { openerRef.current = document.activeElement as HTMLElement | null; setError(''); setMessage(''); setKeyboardCursor({x: 0.5, y: 0.5}); setPlacing(true); setForm(null); }
   function placeAt(x: number, y: number) {
-    setForm((previous: Record<string,unknown> | null) => ({...(previous || newDamageDraft(String(data.aircraft[0]?.id || ''))), view, x, y}));
+    setForm((previous: Record<string,unknown> | null) => ({...(previous || newDamageDraft(String((data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id || ''))), view, x, y}));
     setPlacing(false);
   }
   function place(event: {preventDefault:()=>void;currentTarget:{getBoundingClientRect:()=>{left:number;top:number;width:number;height:number}};clientX:number;clientY:number}) {
@@ -166,7 +166,7 @@ export default function DamageMap({permissions, onChanged, prefill, onPrefillUse
       <form onSubmit={save}><fieldset className="formfieldset" disabled={busy}>
         {error && <div className="error" role="alert">{error}</div>}
         <div className="formgrid">
-          <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={String(form?.aircraftId ?? '')} disabled={!!form?.id} onChange={(e) => setForm({... (form ?? {}), aircraftId: e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{data.aircraft.map((a: Record<string,unknown>) => <option key={String(a.id)} value={String(a.id)}>{String((a.data as Record<string,unknown>)?.name ?? '')}</option>)}</select></label>
+          <label>{t(lang,"pbd1c8c01","الطائرة")}<select required value={String(form?.aircraftId ?? '')} disabled={!!form?.id} onChange={(e) => setForm({... (form ?? {}), aircraftId: e.target.value})}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{(data.aircraft||[]).filter((a:any)=>a?.data?.profileStatus==='verified').map((a: Record<string,unknown>) => <option key={String(a.id)} value={String(a.id)}>{String((a.data as Record<string,unknown>)?.name ?? '')}</option>)}</select></label>
           <DamageFormFields value={form} onChange={setForm}/>
           <label>{t(lang,"p799514be","مستندات البلاغ المنشورة — مطلوبة للاعتماد")}<select multiple value={(form?.evidenceVersionIds as string[]) || []} onChange={(e) => setForm({...form, evidenceVersionIds: Array.from(e.target.selectedOptions).map((o) => o.value)})}>{(data.evidence || []).map((v: Record<string,unknown>) => <option key={String(v.id)} value={String(v.id)}>{String(v.file_name)} / {String(v.revision)}</option>)}</select></label>
           <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={2} maxLength={2000} value={String(form?.notes || '')} onChange={(e) => setForm({...form, notes: e.target.value})}/></label>

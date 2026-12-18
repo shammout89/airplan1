@@ -16,7 +16,7 @@ export async function GET(req: Request) {
     const settlements = c.items.filter((r: {kind: string; data: {aircraftId: string}}) => r.kind === 'lease_settlement' && (!aircraftId || r.data.aircraftId === aircraftId) && (!allowed || allowed.has(r.data.aircraftId)));
     return Response.json({
       ...leasePortfolio(rows, c, Date.now(), settlements),
-      aircraft: c.records.filter((r: Record<string, unknown>) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id)))).map((r: Record<string, unknown>) => ({id: r.id, name: (r.data as Record<string, unknown>)?.name, hours: (r.data as Record<string, unknown>)?.hours, cycles: (r.data as Record<string, unknown>)?.cycles})),
+      aircraft: c.records.filter((r: Record<string, unknown>) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id))) && (r.data as Record<string, unknown>)?.profileStatus === 'verified').map((r: Record<string, unknown>) => ({id: r.id, name: (r.data as Record<string, unknown>)?.name, hours: (r.data as Record<string, unknown>)?.hours, cycles: (r.data as Record<string, unknown>)?.cycles, profileStatus: (r.data as Record<string, unknown>)?.profileStatus})),
     });
   } catch (e) {
     return failure(e);
