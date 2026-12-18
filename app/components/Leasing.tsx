@@ -183,7 +183,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   const loaded:any=await load().catch(()=>null);
 
 
-  if(!row){setForm(leaseFormDefaults(loaded?.aircraft?.[0]?.id||data.aircraft[0]?.id||''));return}
+  if(!row){const firstVerified=(loaded?.aircraft||data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id||'';setForm(leaseFormDefaults(firstVerified));return}
 
 
   const d=structuredClone(row.data);
@@ -325,12 +325,12 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
  function openReserve(row?:any){
   setError('');setMessage('');
-  if(!row){setCrForm({aircraftId:data.aircraft?.[0]?.id||'',componentId:'',contractId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],evidenceVersionIds:[],notes:''});return;}
+  if(!row){const firstVerified=(data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id||'';setCrForm({aircraftId:firstVerified,componentId:'',contractId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],evidenceVersionIds:[],notes:''});return;}
   setCrForm({id:row.reserveId,etag:row.etag,aircraftId:row.aircraftId||'',componentId:row.componentId||'',contractId:row.contractId||'',componentType:row.componentType||'engine',name:row.name||'',reference:row.reference||'',accrualStart:row.accrualStart||'',limits:{hours:row.rawLimits?.hours??'',cycles:row.rawLimits?.cycles??'',expiryDate:row.rawLimits?.expiryDate??''},consumedHours:String(row.consumedHours??''),consumedCycles:String(row.consumedCycles??''),reserves:(row.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate??''),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),evidenceVersionIds:[...(row.evidenceVersionIds||[])],notes:row.notes||''});
  }
  function openRedelivery(row?:any){
   setError('');setMessage('');
-  if(!row){setRdForm({aircraftId:data.aircraft?.[0]?.id||'',contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],evidenceVersionIds:[],notes:''});return;}
+  if(!row){const firstVerified=(data.aircraft||[]).find((a:any)=>a?.data?.profileStatus==='verified')?.id||'';setRdForm({aircraftId:firstVerified,contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],evidenceVersionIds:[],notes:''});return;}
   const d=row;
   setRdForm({id:d.id,etag:d.etag,state:d.state,aircraftId:d.aircraftId,contractId:d.contractId,redeliveryDate:d.redeliveryDate||'',openingBalance:d.openingBalance??'',compensation:d.compensation,deductionsTotal:d.deductionsTotal,creditsTotal:d.creditsTotal,net:d.net,deductions:(d.deductions||[]).map((x:any)=>({code:x.code,description:x.description||'',amount:String(x.amount??'')})),credits:(d.credits||[]).map((x:any)=>({code:x.code,description:x.description||'',amount:String(x.amount??'')})),conditionsMet:d.conditionsMet||[],notes:d.notes||'',evidenceVersionIds:[...(d.evidenceVersionIds||[])]});
  }
