@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T07:40:00+00:00",
+  "updatedAt": "2026-12-18T08:00:00+00:00",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1101,15 +1101,15 @@
     },
     {
       "id": "leasing-ui-visual",
-      "status": "not_executed",
-      "reason": "The new Leasing tab has not been opened in a browser with a live session and company data.",
-      "checksExecuted": false
+      "status": "executed_locally_2026_12_18",
+      "reason": "Executed locally 2026-12-18 with synthetic seeded data and a live browser session: opened Fleet -> Leasing & Maintenance Reserve at 1280x800 and 390x844; no horizontal overflow (scrollWidth 1265/375).",
+      "checksExecuted": true
     },
     {
       "id": "fieldwork-ui-visual",
-      "status": "not_executed",
-      "reason": "The Field Work tab, device enrolment, IndexedDB outbox and damage map have not been exercised in a browser with a live session.",
-      "checksExecuted": false
+      "status": "executed_locally_2026_12_18",
+      "reason": "Executed locally 2026-12-18 with synthetic seeded data and a live browser session: opened Execution & Quality -> Field Work at 1280x800 and 390x844; no horizontal overflow (scrollWidth 1265/375).",
+      "checksExecuted": true
     },
     {
       "id": "fleetplan-endpoints",
@@ -1119,9 +1119,9 @@
     },
     {
       "id": "fleetplan-visual",
-      "status": "not_executed",
-      "reason": "The Fleet Simulation and Health tab has not been opened in a browser.",
-      "checksExecuted": false
+      "status": "executed_locally_2026_12_18",
+      "reason": "Executed locally 2026-12-18 with synthetic seeded data and a live browser session: opened Maintenance Plan -> Fleet Simulation at 1280x800 and 390x844; no horizontal overflow (scrollWidth 1265/375).",
+      "checksExecuted": true
     },
     {
       "id": "sso-scim-real-idp",
