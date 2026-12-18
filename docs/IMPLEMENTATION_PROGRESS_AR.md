@@ -15,6 +15,21 @@
 - **التالي:** متابعة قبول الشركة الحقيقية/التشغيلي والتحقق المتبقي في NVDA؛ لا تغييرات شيفرة إضافية لهذا الفلتر ما لم يُطلب.
 
 
+## 2026-12-18 — فلترة قوائم طائرات ETL وField Sync للطائرات المُعتمدة (verified) (2026-12-18T15:55:28+03:00)
+
+- **الطلب:** تطبيق نمط الطائرات المُعتمدة (`profileStatus === 'verified'`) على قوائم الطائرات في `/api/etl` و`/api/field/sync`، ثم تشغيل اختبارات ETL/Field وتأكيد النجاح، ورفع التغييرات.
+- **ما نُفِّذ:** في `app/api/etl/route.ts` أبقت GET فلتر `scopedAircraftSet` وأضيف `r.data?.profileStatus === 'verified'`. في `app/api/field/sync/route.ts` أضيف `json_extract(data,'$.profileStatus')='verified'` إلى SQL الخاص بقائمة الطائرات. حُدِّث seed اختبار ETL ليشمل `profileStatus: 'verified'`.
+- **الأوامر والنتائج:**
+  - `bun x tsc --noEmit` = 0 errors.
+  - `node tests/etl.integration.mjs` = 16 checks passed.
+  - `node tests/field.integration.mjs` = 74 checks passed.
+  - `node tests/etl-offline-dom.integration.mjs` = 11 checks passed.
+  - `npm run build` = success.
+  - `git commit` / `git push origin main` = `18795ba` (3 files, pushed to `main`).
+- **القيود:** بيانات اصطناعية في الاختبارات؛ `finalClosure` يبقى false.
+- **التالي:** متابعة قبول الشركة الحقيقية/التشغيلي والتحقق المتبقي في NVDA؛ لا تغييرات شيفرة إضافية لهذا الفلتر ما لم يُطلب.
+
+
 ## 2026-12-18 — اختبار NVDA لـ Leasing & Maintenance Reserve (الفوترة، الاحتياطي، الإرجاع) وإصلاح live region (2026-12-18T07:40:00+00:00)
 
 - **الطلب:** «شغل NVDA واختبر عملك واذا واجهت مشاكل او اخطاء اعمل على اصلاحها ومن ثم ارفع التحديث».
