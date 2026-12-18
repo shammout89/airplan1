@@ -1,5 +1,17 @@
 # سجل تقدم AeroPlan 0.72.0 — مطالبات الكتالوج في مراجعة الانطباق
 
+## 2026-12-18 — بيانات إيجار تجريبية والتحقق من تفاصيل العقد ونوافذ التسوية والدفع بالإنجليزية
+
+- **الطلب:** «Add seeded lease contract test data and verify the contract detail, settlement, and payment modals show English text in English mode».
+- **ما نُفِّذ:**
+  - توسيع `selfhost/seed-sample-data.mjs` ليضيف بشكل متكرر غير مكرر (INSERT OR IGNORE): إعداد جهة مؤجرة تجريبية `SYNTHETIC LESSOR AERO`، وعقد إيجار معتمد `syn-lease-001` لطائرة `syn-ac-001` بفترة 2025-01-01 → 2026-12-31 ودورة شهرية، وتسويتين: `syn-lease-settle-001` معتمدة بمطالبة 1040 وبلا ائتمان (تفتح نافذة الدفع)، و`syn-lease-settle-002` مسودة بمطالبة 250 (تفتح نافذة التسوية).
+  - تشغيل المُهيّئ على قاعدة التطوير المحلية `.wrangler/state/v3/d1/miniflare-D1DatabaseObject/*.sqlite` (أُنشئت نسخة احتياطية قبل الكتابة): أُضيف إعداد الجهة والعقد والتسويتان.
+  - إصلاح تسريب عربي في تفاصيل العقد: الأسطر الثلاثة `assumptions` الواردة من `lib/lease.ts` أصبحت تُترجم في `app/components/LeasingContractDetail.tsx` عبر `t(lang, 'lease.assumption.*', ...)` مع ست مفاتيح إنجليزية في `phraseEn`.
+- **الأدلة (أوامر نُفِّذت فعلًا):** `bun tests/i18n-english.test.mjs` → 4046 نصًا و0 فشل؛ `bun x tsc --noEmit` = 0؛ `bun run build` ناجح. فحص المتصفح على `127.0.0.1:5173` بالإنجليزية بعد تسجيل الدخول المحلي: قائمة العقود تعرض العقد التجريبي بالإنجليزية؛ تفاصيل العقد `LEASE-SYN-001` بلا أي نص عربي وتشمل «Dry lease — maintenance on lessee» و«Recorded after the period ends...» و«Maintenance reserve settlements — cycle Monthly» ونصوص الافتراضات الإنجليزية؛ نافذة تسوية كشف المؤجر (`Lessor statement — LEASE-SYN-001`) كلها إنجليزية بلا نص عربي؛ نافذة الدفع (`Record payment`) تعرض «Claimed amount 1040» و«Credit (paid) 0» و«Save draft» و«Cancel» بلا نص عربي. اللقطات: `docs/proof/leasing-i18n-2026-12-18/leasing-en-contract-detail.png` و`leasing-en-settlement-modal.png` و`leasing-en-payment-modal.png`.
+- **الحدود:** البيانات تجريبية (synthetic) في قاعدة التطوير المحلية فقط ولا تمثل قبول شركة حقيقية؛ لم يُشغَّل NVDA؛ لم تُختبر عمليات الحفظ/الدفع الفعلية من النوافذ؛ التغييرات غير مرفوعة إلى المستودع؛ `finalClosure` يبقى false.
+- **التالي:** رفع التغييرات إلى المستودع، ثم تشغيل جولة NVDA على النوافذ بعقود ممتلئة، ثم قبول شركة حقيقية.
+
+
 ## 2026-12-18 — التحقق من ظهور النص الإنجليزي في وحدة الإيجار بعد تبديل اللغة
 
 - **الطلب:** «Verify English users see English text from phraseEn after language switch in Leasing module».

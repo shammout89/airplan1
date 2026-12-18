@@ -438,6 +438,12 @@ export const phraseEn: Record<string,string> = {
   "rd.credit.overpaid_reserve": "Overpaid reserve",
   "rd.credit.unused_reserve": "Unused reserve",
   "rd.credit.other": "Other",
+  "lease.assumption.observed": "Usage rate from average flights recorded in the lease window ({a} flights over {b} days).",
+  "lease.assumption.noLog": "No sufficient usage log; the contract daily utilization assumption was used.",
+  "lease.assumption.noForecast": "No recorded movements and no utilization assumption; the return balance cannot be forecast.",
+  "lease.assumption.planned": "Return limits are a planning estimate based on daily assumption, not a binding operating schedule.",
+  "lease.assumption.counters": "Aircraft counters are unreadable; return limits could not be compared.",
+  "lease.assumption.reserve": "Reserve accrues from the recorded flight log only, and the opening balance is a previous accrual entered manually.",
 };;
 
 // Source-text table filled by tools/merge_phrases.py: Arabic fallback -> English.

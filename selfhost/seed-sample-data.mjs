@@ -200,6 +200,98 @@ for (const c of certs) {
 }
 console.log('Certificates inserted:', nCerts);
 
+// --- Synthetic lessor setting + approved lease contract + settlements ---
+// Used to check Leasing contract detail, settlement modal and payment modal in English/Arabic.
+const lessorSetting = db.prepare("SELECT id FROM settings_versions WHERE workspace_id=? AND kind='lessors' AND code='list' LIMIT 1").get(SCOPE);
+if (!lessorSetting) {
+  db.prepare('INSERT INTO settings_versions(id,workspace_id,kind,code,data,previous_id,created_by,created) VALUES(?,?,?,?,?,?,?,?)')
+    .run('syn-lessors-setting', SCOPE, 'lessors', 'list', JSON.stringify({ items: [{ id: 'custom_synthetic_lessor', label: 'SYNTHETIC LESSOR AERO', active: true, builtin: false }] }), null, 'seed-sample-data', now);
+  console.log('Lessors setting inserted');
+}
+
+const addDays = (date, days) => {
+  const d = new Date(date + 'T00:00:00.000Z');
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+};
+const insExtension = db.prepare(
+  'INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,submitted_by,reviewed_by,approved_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)'
+);
+const leaseContract = {
+  id: 'syn-lease-001',
+  code: 'LEASE-SYN-001',
+  state: 'approved',
+  data: {
+    aircraftId: 'syn-ac-001',
+    lessor: 'SYNTHETIC LESSOR AERO',
+    reference: 'LEASE-SYN-001',
+    contractDate: '2025-01-01',
+    ampReference: 'AMP-SYN-2025',
+    leaseType: 'dry',
+    accrualStart: '2025-01-01',
+    redeliveryDate: '2026-12-31',
+    settlementCycle: 'monthly',
+    returnNoticeDays: 90,
+    redeliveryLocation: 'SYN HUB',
+    returnConditions: ['c_check', 'records'],
+    plannedUtilization: { hoursPerDay: 4, cyclesPerDay: 2 },
+    returnLimits: { hours: '12000', cycles: '6000' },
+    reserves: [
+      { code: 'AIRFRAME', basis: 'flight_hour', rate: 100, cap: 0, openingBalance: 0 },
+      { code: 'ENGINE', basis: 'flight_cycle', rate: 20, cap: 100, openingBalance: 0 }
+    ],
+    notes: 'SYNTHETIC lease contract seed — not real data.',
+    attachments: []
+  }
+};
+const leaseInserted = insExtension.run(leaseContract.id, SCOPE, 'lease_contract', leaseContract.code, leaseContract.state, JSON.stringify(leaseContract.data), 'syn-lease-etag-1', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', now, now).changes > 0;
+console.log('Lease contract inserted:', leaseInserted ? 1 : 0);
+
+const settlements = [
+  {
+    id: 'syn-lease-settle-001',
+    code: 'LEASE-SYN-SET-001',
+    state: 'approved',
+    data: {
+      contractId: leaseContract.id,
+      periodIndex: 0,
+      statementReference: 'MR-SYN-2025-01',
+      statementDate: '2025-02-10',
+      claimed: 1040,
+      credited: 0,
+      note: 'SYNTHETIC settlement seed for payment modal.',
+      aircraftId: leaseContract.data.aircraftId,
+      periodFrom: '2025-01-01',
+      periodTo: '2025-01-31',
+      periodDue: addDays('2025-01-31', 30)
+    }
+  },
+  {
+    id: 'syn-lease-settle-002',
+    code: 'LEASE-SYN-SET-002',
+    state: 'draft',
+    data: {
+      contractId: leaseContract.id,
+      periodIndex: 1,
+      statementReference: 'MR-SYN-2025-02',
+      statementDate: '2025-03-10',
+      claimed: 250,
+      credited: 0,
+      note: 'SYNTHETIC draft settlement seed for settlement modal.',
+      aircraftId: leaseContract.data.aircraftId,
+      periodFrom: '2025-02-01',
+      periodTo: '2025-02-28',
+      periodDue: addDays('2025-02-28', 30)
+    }
+  }
+];
+let nSettlements = 0;
+for (const s of settlements) {
+  const res = insExtension.run(s.id, SCOPE, 'lease_settlement', s.code, s.state, JSON.stringify(s.data), 'syn-lease-settle-etag-' + s.data.periodIndex, 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', now, now);
+  if (res.changes > 0) nSettlements++;
+}
+console.log('Lease settlements inserted:', nSettlements);
+
 console.log('');
 console.log('Done. All rows are tagged _synthetic: true.');
 console.log('This dataset does NOT close real-company-inputs acceptance.');

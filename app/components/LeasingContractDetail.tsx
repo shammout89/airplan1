@@ -30,6 +30,15 @@ export interface LeasingContractDetailProps {
   fmt: (n: any) => string;
   basisLabel: (b: string) => string;
 }
+const leaseAssumption = (lang: Lang, line: string, detail: any) => {
+ if (line.startsWith('معدل الاستخدام')) return t(lang,'lease.assumption.observed','معدل الاستخدام من متوسط الرحلات المسجلة داخل نافذة الإيجار ({a} رحلة خلال {b} يومًا).',{a:String(detail?.accrual?.flights ?? 0),b:String(detail?.accrual?.windowDays ?? 0)});
+ if (line.startsWith('لا يوجد سجل استخدام')) return t(lang,'lease.assumption.noLog','لا يوجد سجل استخدام كافٍ؛ استُخدم افتراض الاستخدام اليومي في العقد.');
+ if (line.startsWith('لا حركات مسجلة')) return t(lang,'lease.assumption.noForecast','لا حركات مسجلة ولا افتراض استخدام؛ لا يمكن توقع رصيد الإرجاع.');
+ if (line.startsWith('حدود الإرجاع تقدير')) return t(lang,'lease.assumption.planned','حدود الإرجاع تقدير تخطيطي يعتمد على الافتراض اليومي لا على جدول تشغيل ملزم.');
+ if (line.startsWith('عدادات الطائرة')) return t(lang,'lease.assumption.counters','عدادات الطائرة غير قابلة للقراءة؛ تعذر مقارنة حدود الإرجاع.');
+ if (line.startsWith('الاحتياطي يتراكم')) return t(lang,'lease.assumption.reserve','الاحتياطي يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.');
+ return line;
+};
 export function LeasingContractDetail({lang, busy, canSave, can, active, detail, actions, returnCard, settlementActions, openSettlement, setPayForm, setSettleForm, setSelected, data, status, contracts, settlementRows, fmt, basisLabel}: LeasingContractDetailProps) {
   if (!active) return null;
   return (
@@ -67,7 +76,7 @@ export function LeasingContractDetail({lang, busy, canSave, can, active, detail,
       </tr>)}
      </tbody></table></div>
     </div>
-    <ul className="hint lease-assumptions">{detail.assumptions.map((line:string,i:number)=><li key={i}>{line}</li>)}</ul>
+    <ul className="hint lease-assumptions">{detail.assumptions.map((line:string,i:number)=><li key={i}>{leaseAssumption(lang,line,detail)}</li>)}</ul>
     <EvidenceList rows={active.data.evidenceSnapshot||[]}/>
     {!!(active.data.attachments||[]).length&&<div className="lease-attachments-saved"><h4>{t(lang, "pb6cbdc87", "مرفقات العقد")}</h4><ul className="lease-attachment-list">{(active.data.attachments||[]).map((a: {versionId:string;name:string;size:number;categoryName?:string},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/>{a.categoryName&&<strong className="lease-attachment-cat">{a.categoryName} — </strong>}<a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)}  {t(lang, "p2b0b09b4", "كيلوبايت")}</span></li>)}</ul></div>}
    </>:<div className="notice">{t(lang, "pe6361274", "يبدأ حساب الاحتياطي وتوقع الإرجاع بعد اعتماد العقد.")}</div>}
