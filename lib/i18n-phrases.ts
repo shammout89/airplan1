@@ -376,6 +376,8 @@ export const phraseEn: Record<string,string> = {
   "rd.empty": "No redelivery settlements recorded.",
   "rd.net": "Net",
   "cr.new": "New component reserve",
+  "lease.erpExport.csv": "Export to ERP (CSV)",
+  "lease.erpExport.json": "Export to ERP (JSON)",
   "cr.empty": "No component reserves recorded.",
   "cr.title": "Component maintenance reserve (engine / APU / landing gear)",
   "pe7ae50c8": "Add them from Settings → System setup → Attachment categories (optional). Contract can be saved without attachments.",
