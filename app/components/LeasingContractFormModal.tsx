@@ -1,6 +1,7 @@
 'use client';
+import {useState, useEffect, useRef} from 'react';
 import {t, tr, type Lang} from '../../lib/i18n';
-import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
+import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Eye} from 'lucide-react';
 import {leaseTypes,leaseReserveBases,leaseReturnConditions,maxLeaseReserves,leaseSettlementCycles,leaseFormDefaults,leaseBillingMethods,leaseBillingDefaults} from '../../lib/lease-view';
 import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 import {type LessorItem} from '../../lib/lessors';
@@ -11,6 +12,19 @@ const basisLabel=(b:string)=>leaseReserveBases[b]||b;
 
 export function LeasingContractFormModal({lang, busy, canSave, form, setForm, data, activeLessors, lessorChoices, attachmentCategories, leaseFiles, setLeaseFiles, leaseFileCategories, setLeaseFileCategories, leaseCategoryErrors, setLeaseCategoryErrors, error, reserve, condition, onSave, onClose}: {lang:Lang;busy:boolean;canSave:boolean;form:any;setForm:(f:any)=>void;data:any;activeLessors:LessorItem[];lessorChoices:string[];attachmentCategories:AttachmentCategoryItem[];leaseFiles:File[];setLeaseFiles:(f:File[]|((prev:File[])=>File[]))=>void;leaseFileCategories:string[];setLeaseFileCategories:(f:string[]|((prev:string[])=>string[]))=>void;leaseCategoryErrors:Record<string,string>;setLeaseCategoryErrors:(f:Record<string,string>|((prev:Record<string,string>)=>Record<string,string>))=>void;error:any;reserve:(index:number,key:string,value:any)=>void;condition:(code:string,on:boolean)=>void;onSave:(e:any)=>void;onClose:()=>void}) {
   if (!form) return null;
+  const [selectedCatId, setSelectedCatId] = useState<string>('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+   const activeCats = attachmentCategories.filter((c: AttachmentCategoryItem) => c.active !== false);
+   const savedIds = new Set((form.attachments || []).filter((a: any) => a.categoryId).map((a: any) => a.categoryId));
+   const pendingIds = new Set(leaseFileCategories);
+   const available = activeCats.filter((c: AttachmentCategoryItem) => !savedIds.has(c.id) && !pendingIds.has(c.id));
+   if (available.length > 0 && !available.some((c: AttachmentCategoryItem) => c.id === selectedCatId)) {
+    setSelectedCatId(available[0].id);
+   } else if (available.length === 0) {
+    setSelectedCatId('');
+   }
+  }, [attachmentCategories, form.attachments, leaseFileCategories, selectedCatId]);
   return (
 <div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label={t(lang, "p9a82737e", "عقد إيجار طائرة")}>
    <div className="sectionhead"><h2>{form.id?t(lang, "p1459c274", "تعديل عقد الإيجار"):t(lang, "pae147fb8", "عقد إيجار جديد")}</h2><button type="button" className="iconbutton" disabled={busy} onClick={onClose} aria-label={t(lang, "p2862158d", "إغلاق")}><X/></button></div>
@@ -86,52 +100,115 @@ export function LeasingContractFormModal({lang, busy, canSave, form, setForm, da
               <div className="formgrid">
         <label className="cert-notes">{t(lang, "p5de6acf1", "ملاحظات")}<textarea rows={3} maxLength={2000} value={form.notes??''} onChange={e=>setForm({...form,notes:e.target.value})}/></label>
        </div>
-              <div className="lease-attachments">
-        <div className="lease-attachments-head"><h4>{t(lang, "p3bab4f39", "مرفقات عقد الإيجار — تصنيفات مُعرّفة")}</h4><small className="hint">{t(lang, "pb1bd296b", "لكل تصنيف مرفق واحد (اختياري). القيود (امتداد/حجم) لكل تصنيف تُعرّف من الإعدادات ← تهيئة النظام ← تصنيفات المرفقات.")}</small></div>
-        {attachmentCategories.filter(c=>c.active!==false).length===0&&(
-         <div className="lease-attachments-empty" role="status">
-          <Paperclip size={18}/>
-          <div><strong>{t(lang, "p99c5ec4d", "لا توجد تصنيفات مرفقات مفعّلة لهذا النموذج.")}</strong><small className="hint">{t(lang, "pe7ae50c8", "أضفها من «الإعدادات ← تهيئة النظام ← تصنيفات المرفقات» (اختياري). يمكن حفظ العقد بدون مرفقات.")}</small></div>
-         </div>
-        )}
-        <div className="lease-category-grid" role="list">
-         {attachmentCategories.filter(c=>c.active!==false).map((cat:AttachmentCategoryItem)=>{
-          const existing=(form.attachments||[]).find((a:any)=>a.categoryId===cat.id);
-          const pendingIndex=leaseFileCategories.findIndex((cid:string)=>cid===cat.id);
-          const pendingFile=pendingIndex>=0?leaseFiles[pendingIndex]:null;
-          const rowError=leaseCategoryErrors[cat.id];
-          const state=existing&&!pendingFile?'saved':pendingFile?'pending':'empty';
-          const handleFile=(f:File|null,replace:boolean)=>{
-           if(!f)return;
-           const err=attachmentCategoryFileError(cat,f.name,f.size);
-           if(err){setLeaseCategoryErrors((prev:any)=>({...prev,[cat.id]:err}));return;}
-           setLeaseCategoryErrors((prev:any)=>{const next={...prev};delete next[cat.id];return next;});
-           if(existing&&replace)setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)});
-           setLeaseFiles((prev:any)=>[...prev,f]);
-           setLeaseFileCategories((prev:any)=>[...prev,cat.id]);
-          };
-          return <div key={cat.id} className={'lease-cat-card lease-cat-'+state} role="listitem">
-           <div className="lease-cat-head">
-            <strong className="lease-cat-label">{cat.label}</strong>
-            <span className={'lease-cat-badge lease-cat-badge-'+state}>{state==='saved'?t(lang, "p52ae431d", "محفوظ"):state==='pending'?t(lang, "p93e89f0c", "معلّق"):t(lang, "pf13e2541", "فارغ")}</span>
-           </div>
-           <small className="lease-cat-constraints">{cat.extensions.join(', ')}  {t(lang,"pce46c05a","· حد {a} م.ب.",{a:cat.maxSizeMB})}</small>
-           {rowError&&<small className="lease-cat-error" role="alert">{rowError}</small>}
-           {(existing&&!pendingFile)&&<div className="lease-cat-saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(existing.versionId)} target="_blank" rel="noreferrer">{existing.name}</a><span className="lease-attachment-size">{(Number(existing.size)/1024).toFixed(1)}  {t(lang, "p69c53e10", "ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang, "p2ed7b0b9", "إزالة المرفق")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((a:any)=>a.versionId!==existing.versionId)})}><X size={13}/></button></div>}
-           {pendingFile&&<div className="lease-cat-pending"><FileText size={13}/><span className="lease-attachment-name">{pendingFile.name}</span><span className="lease-attachment-size">{(pendingFile.size/1024).toFixed(1)}  {t(lang, "p69c53e10", "ك.ب.")}</span><button type="button" className="iconbutton" aria-label={t(lang, "p8b9e92bb", "إزالة الملف")} onClick={()=>{const idx=pendingIndex;setLeaseFiles((prev:any)=>prev.filter((_:any,j:any)=>j!==idx));setLeaseFileCategories((prev:any)=>prev.filter((_:any,j:any)=>j!==idx))}}><X size={13}/></button></div>}
-           <div className="lease-cat-actions">
-            {state==='empty'&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{handleFile(e.target.files?.[0]??null,false);e.currentTarget.value=''}} aria-label={t(lang, "p868cf70f", "رفع ")+cat.label}/><Upload size={14}/> {t(lang, "p48d27f9f", "رفع")}</label>}
-            {state!=='empty'&&<label className="secondary lease-upload-btn"><input type="file" accept={attachmentAcceptString(cat)} onChange={e=>{handleFile(e.target.files?.[0]??null,true);e.currentTarget.value=''}} aria-label={t(lang, "p18642e7c", "استبدال ")+cat.label}/><Upload size={14}/> {t(lang, "pea5be902", "استبدال")}</label>}
-           </div>
-          </div>;
-         })}
+              <div className="lease-attachments aircraft-evidence-documents">
+        <div className="lease-attachments-head aircraft-evidence-head">
+         <span className="lease-attachments-title aircraft-evidence-title">{t(lang, "p3bab4f39", "مرفقات عقد الإيجار — تصنيفات مُعرّفة")}</span>
+         <span className="lease-attachments-hint aircraft-evidence-hint">{t(lang, "pb1bd296b", "لكل تصنيف مرفق واحد (اختياري). القيود (امتداد/حجم) لكل تصنيف تُعرّف من الإعدادات ← تهيئة النظام ← تصنيفات المرفقات.")}</span>
         </div>
-        {!!(form.attachments||[]).filter((a:any)=>!a.categoryId).length&&(
-         <div className="lease-attachments-legacy">
-          <small className="hint">{t(lang, "pd80ccc87", "مرفقات بدون تصنيف (قديمة):")}</small>
-          <ul className="lease-attachment-list">{(form.attachments||[]).filter((a:any)=>!a.categoryId).map((a: {versionId:string;name:string;size:number},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/><a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)}  {t(lang, "pb54e9e96", "كيلوبايت")}</span><button type="button" className="iconbutton" aria-label={t(lang, "p84b717bd", "إزالة المرفق المحفوظ")} onClick={()=>setForm({...form,attachments:(form.attachments||[]).filter((x:any)=>x.versionId!==a.versionId)})}><X size={13}/></button></li>)}</ul>
-         </div>
-        )}
+        {(() => {
+         const activeCats = attachmentCategories.filter((c: AttachmentCategoryItem) => c.active !== false);
+         const savedAttachments = (form.attachments || []).filter((a: any) => a.categoryId);
+         const legacyAttachments = (form.attachments || []).filter((a: any) => !a.categoryId);
+         const pendingCount = leaseFiles.length;
+         const allFilesCount = savedAttachments.length + pendingCount;
+         const availableCats = activeCats.filter((cat: AttachmentCategoryItem) => {
+          const hasSaved = savedAttachments.some((a: any) => a.categoryId === cat.id);
+          const hasPending = leaseFileCategories.includes(cat.id);
+          return !hasSaved && !hasPending;
+         });
+         const firstError = Object.values(leaseCategoryErrors || {})[0] as string | undefined;
+         const catLabel = (catId: string) => activeCats.find((c: AttachmentCategoryItem) => c.id === catId)?.label || catId;
+         const handleFile = (f: File | null) => {
+          if (!f || !selectedCatId) return;
+          const cat = activeCats.find((c: AttachmentCategoryItem) => c.id === selectedCatId);
+          if (!cat) return;
+          const err = attachmentCategoryFileError(cat, f.name, f.size);
+          if (err) { setLeaseCategoryErrors((prev: any) => ({...prev, [cat.id]: err})); return; }
+          setLeaseCategoryErrors((prev: any) => { const next = {...prev}; delete next[cat.id]; return next; });
+          setLeaseFiles((prev: any) => [...prev, f]);
+          setLeaseFileCategories((prev: any) => [...prev, cat.id]);
+         };
+         const removeSaved = (versionId: string) => {
+          setForm({...form, attachments: (form.attachments || []).filter((a: any) => a.versionId !== versionId)});
+         };
+         const removePending = (idx: number) => {
+          setLeaseFiles((prev: any) => prev.filter((_: any, j: any) => j !== idx));
+          setLeaseFileCategories((prev: any) => prev.filter((_: any, j: any) => j !== idx));
+         };
+         return (
+          <>
+           {firstError && <p className="lease-attachments-error aircraft-evidence-error" role="alert">{firstError}</p>}
+           {activeCats.length === 0 && (
+            <p className="lease-attachments-empty aircraft-evidence-empty" role="status">
+             {t(lang, "p99c5ec4d", "لا توجد تصنيفات مرفقات مفعّلة لهذا النموذج.")} {t(lang, "pe7ae50c8", "أضفها من «الإعدادات ← تهيئة النظام ← تصنيفات المرفقات» (اختياري). يمكن حفظ العقد بدون مرفقات.")}
+            </p>
+           )}
+           {activeCats.length > 0 && (
+            <>
+             <div className="lease-attachments-actions aircraft-evidence-actions">
+              <input ref={fileInputRef} type="file" accept={availableCats.length > 0 ? attachmentAcceptString(availableCats.find((c: AttachmentCategoryItem) => c.id === selectedCatId) || activeCats[0]) : ''} style={{display:'none'}} onChange={e => { const f = e.target.files?.[0]; if (f) handleFile(f); e.currentTarget.value = ''; }}/>
+              <label className="lease-attachments-type-pick aircraft-evidence-type-pick">
+               {t(lang, "p42e27271", "تصنيف")}
+               <select aria-label={t(lang, "p42e27271", "تصنيف")} value={selectedCatId} disabled={busy || availableCats.length === 0} onChange={e => setSelectedCatId(e.target.value)}>
+                {availableCats.length === 0 && <option value="">{t(lang, "pf13e2541", "فارغ")}</option>}
+                {availableCats.map((cat: AttachmentCategoryItem) => <option key={cat.id} value={cat.id}>{cat.label} · {cat.extensions.join(', ')} · {t(lang, "pce46c05a", "· حد {a} م.ب.", {a: cat.maxSizeMB})}</option>)}
+               </select>
+              </label>
+              <button type="button" className="lease-attachments-upload-btn aircraft-evidence-upload-btn" disabled={busy || availableCats.length === 0 || !selectedCatId} onClick={() => fileInputRef.current?.click()}>
+               <Upload size={14}/> {t(lang, "p48d27f9f", "رفع")}
+              </button>
+              {pendingCount > 0 && <span className="lease-attachments-count aircraft-evidence-count">{pendingCount} {t(lang, "pae56c3a5", "ملف")}</span>}
+             </div>
+             {allFilesCount === 0 && (
+              <p className="lease-attachments-empty aircraft-evidence-empty">{t(lang, "p481cd907", "لا توجد مستندات مرفوعة بعد. ارفع نسخة من السجل الفني أو تقرير الحالة أو بطاقة العمل الذي يثبت قيم العدادات عند تاريخ المرجع.")}</p>
+             )}
+             {allFilesCount > 0 && (
+              <ul className="lease-attachments-list aircraft-evidence-list">
+               {savedAttachments.map((a: any) => (
+                <li key={a.versionId} className="lease-attachments-item aircraft-evidence-item">
+                 <span className="lease-attachments-icon aircraft-evidence-icon"><FileText size={16}/></span>
+                 <span className="lease-attachments-meta aircraft-evidence-meta">
+                  <a className="lease-attachments-name aircraft-evidence-name" href={'/api/documents?version=' + encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer" dir="ltr">{a.name}</a>
+                  <span className="lease-attachments-sub aircraft-evidence-sub">{(Number(a.size) / 1024).toFixed(1)} {t(lang, "p69c53e10", "ك.ب.")} · {catLabel(a.categoryId)}</span>
+                 </span>
+                 <a className="lease-attachments-view aircraft-evidence-view" href={'/api/documents?version=' + encodeURIComponent(a.versionId) + '&disp=inline'} target="_blank" rel="noopener noreferrer" title={t(lang, "pcfa70b3d", "المستند يُفتح في تبويب جديد")} aria-label={t(lang, "paccd4706", "استعراض المستند ") + a.name}><Eye size={13}/> {t(lang, "p40222b56", "استعراض")}</a>
+                 <button type="button" className="lease-attachments-del aircraft-evidence-del" onClick={() => removeSaved(a.versionId)} title={t(lang, "p4d755c10", "حذف المستند")} aria-label={t(lang, "p9d80c5fb", "حذف المستند ") + a.name}><Trash2 size={14}/></button>
+                </li>
+               ))}
+               {leaseFiles.map((f: File, idx: number) => (
+                <li key={'pending-' + idx} className="lease-attachments-item aircraft-evidence-item">
+                 <span className="lease-attachments-icon aircraft-evidence-icon"><FileText size={16}/></span>
+                 <span className="lease-attachments-meta aircraft-evidence-meta">
+                  <span className="lease-attachments-name aircraft-evidence-name">{f.name}</span>
+                  <span className="lease-attachments-sub aircraft-evidence-sub">{(f.size / 1024).toFixed(1)} {t(lang, "p69c53e10", "ك.ب.")} · {catLabel(leaseFileCategories[idx])} · {t(lang, "p93e89f0c", "معلّق")}</span>
+                 </span>
+                 <button type="button" className="lease-attachments-del aircraft-evidence-del" onClick={() => removePending(idx)} title={t(lang, "p8b9e92bb", "إزالة الملف")} aria-label={t(lang, "p8b9e92bb", "إزالة الملف")}><Trash2 size={14}/></button>
+                </li>
+               ))}
+              </ul>
+             )}
+             {legacyAttachments.length > 0 && (
+              <div className="lease-attachments-legacy">
+               <small className="hint">{t(lang, "pd80ccc87", "مرفقات بدون تصنيف (قديمة):")}</small>
+               <ul className="lease-attachments-list aircraft-evidence-list">
+                {legacyAttachments.map((a: any, i: number) => (
+                 <li key={a.versionId || i} className="lease-attachments-item aircraft-evidence-item">
+                  <span className="lease-attachments-icon aircraft-evidence-icon"><FileText size={13}/></span>
+                  <span className="lease-attachments-meta aircraft-evidence-meta">
+                   <a className="lease-attachments-name aircraft-evidence-name" href={'/api/documents?version=' + encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a>
+                   <span className="lease-attachments-sub aircraft-evidence-sub">{(Number(a.size) / 1024).toFixed(1)} {t(lang, "pb54e9e96", "كيلوبايت")}</span>
+                  </span>
+                  <button type="button" className="lease-attachments-del aircraft-evidence-del" onClick={() => setForm({...form, attachments: (form.attachments || []).filter((x: any) => x.versionId !== a.versionId)})} title={t(lang, "p84b717bd", "إزالة المرفق المحفوظ")} aria-label={t(lang, "p84b717bd", "إزالة المرفق المحفوظ")}><X size={13}/></button>
+                 </li>
+                ))}
+               </ul>
+              </div>
+             )}
+            </>
+           )}
+          </>
+         );
+        })()}
        </div>
        <div className="hint" style={{display:'flex',gap:16,flexWrap:'wrap',marginTop:12}}><span><Wallet size={13}/> {t(lang, "p44d446db", "الرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.")}</span><span><Gauge size={13}/> {t(lang, "pdfb6aa4a", "التراكم اللاحق من دفتر الرحلات المسجل.")}</span><span><CalendarClock size={13}/> {t(lang, "p263dbff9", "التوقع حتى تاريخ إعادة التسليم.")}</span></div>
       </div>
