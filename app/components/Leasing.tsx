@@ -141,10 +141,9 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   setData(c);setReport(l);setSettlementRows(st.items||[]);setInvoiceRows(iv.items||[]);setComponentReserves(crd||{items:[],totals:{}});setRedeliverySettlements(rdd||{items:[],totals:{}});setPlanningComponents(Array.isArray(pl.components)?pl.components:[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
 
 
-  const acSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='attachment_categories'&&(x.code==='lease_contract'||x.code==='list'));
+    const ldSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lease_document_types'&&x.code==='list');
 
-
-  setAttachmentCategories(attachmentCategoriesFromSetting(acSetting));
+  setAttachmentCategories(attachmentCategoriesFromSetting(ldSetting));
 
 
   return l;

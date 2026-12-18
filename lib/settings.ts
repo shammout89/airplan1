@@ -24,6 +24,7 @@ export function normalizeSetting(kind:string,code:string,raw:any,fields:any[],pr
  else if(kind==='issuing_authorities'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeIssuingAuthorityList(raw,prior);}
  else if(kind==='places_of_issue'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizePlaceOfIssueList(raw,prior);}
  else if(kind==='lessors'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeLessorList(raw,prior);}
+ else if(kind==='lease_document_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeAttachmentCategoryList(raw,prior);}
  else if(kind==='attachment_categories'){const allowedAttachmentCategoryCodes=new Set(['list',...ATTACHMENT_MODELS.map((m:any)=>m.key)]);if(!allowedAttachmentCategoryCodes.has(code))throw Error('رمز إعداد غير معروف');return normalizeAttachmentCategoryList(raw,prior);}
  else throw Error('نوع إعداد غير معروف');return d;
 }

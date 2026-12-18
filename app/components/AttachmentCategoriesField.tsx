@@ -11,7 +11,7 @@ export default function AttachmentCategoriesField({modelKey,recordId,value,onCha
  const [busy,setBusy]=useState(false);
  const [error,setError]=useState('');
  const [rowErrors,setRowErrors]=useState<Record<string,string>>({});
- useEffect(()=>{let live=true;(async()=>{try{const r=await apiFetch('/api/settings');const j:any=await r.json();if(!r.ok)throw new Error(j.error);const s=(j.settings||[]).find((x:any)=>x.kind==='attachment_categories'&&(x.code===modelKey||x.code==='list'&&modelKey==='lease_contract'));setCategories(attachmentCategoriesFromSetting(s));}catch(e:any){if(live)setError(e.message)}})();return()=>{live=false}},[modelKey]);
+ useEffect(()=>{let live=true;(async()=>{try{const r=await apiFetch('/api/settings');const j:any=await r.json();if(!r.ok)throw new Error(j.error);const s=(j.settings||[]).find((x:any)=>x.kind==='attachment_categories'&&x.code===modelKey);setCategories(attachmentCategoriesFromSetting(s));}catch(e:any){if(live)setError(e.message)}})();return()=>{live=false}},[modelKey]);
  if(!recordId) return <small className="hint">{t(lang,'attach.saveFirst','احفظ السجل أولًا لتمكين رفع المرفقات.')}</small>;
  const activeCats=categories.filter(c=>c.active!==false);
  const existing=(catId:string)=>(value||[]).find((a:any)=>a.categoryId===catId);

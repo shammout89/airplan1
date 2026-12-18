@@ -21,7 +21,7 @@ export async function GET() {
     const history = a.permissions.includes('configure')
       ? (await env.DB!.prepare('SELECT id,kind,code,previous_id,created_by,created FROM settings_versions WHERE workspace_id=? ORDER BY rowid DESC LIMIT 100').bind(a.scope).all()).results
       : [];
-    return Response.json({ settings: all.filter((s: Record<string,unknown>) => ['layout','correction_reasons','correction_kinds','correction_document_types'].includes(String(s.kind)) || a.permissions.includes('configure') || ['report','alert','lessors'].includes(String(s.kind))), history, baseFields, reportBase, canEdit: a.isOwner === true });
+    return Response.json({ settings: all.filter((s: Record<string,unknown>) => ['layout','correction_reasons','correction_kinds','correction_document_types','lease_document_types'].includes(String(s.kind)) || a.permissions.includes('configure') || ['report','alert','lessors'].includes(String(s.kind))), history, baseFields, reportBase, canEdit: a.isOwner === true });
   } catch (e) {
     return failure(e);
   }
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     }
     if (b.kind === 'approval' && b.code === 'task') throw new AccessError('استخدم الإعدادات ← سياسة الاعتماد لإدارة مسار المهام');
 
-    const priorKind = String(b.kind) === 'attachment_categories' ? String(b.code || '') : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'places_of_issue', 'lessors'].includes(String(b.kind)) ? 'list' : null);
+    const priorKind = String(b.kind) === 'attachment_categories' ? String(b.code || '') : (['correction_reasons', 'correction_kinds', 'certificate_types', 'issuing_authorities', 'places_of_issue', 'lessors', 'lease_document_types'].includes(String(b.kind)) ? 'list' : null);
     const data = normalizeSetting(String(b.kind), String(b.code || ''), b.data, fields, priorKind ? await currentSetting(env.DB!, a.scope, String(b.kind), priorKind) : undefined);
     if (b.kind === 'approval' && b.code === 'program') {
       const prior = await currentSetting(env.DB!, a.scope, 'approval', 'program');
