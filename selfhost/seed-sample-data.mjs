@@ -236,6 +236,7 @@ const leaseContract = {
     returnConditions: ['c_check', 'records'],
     plannedUtilization: { hoursPerDay: 4, cyclesPerDay: 2 },
     returnLimits: { hours: '12000', cycles: '6000' },
+    billing: { currency: 'USD', method: 'fixed', monthlyRent: 50000, hourlyRate: 0, cycleRate: 0, overrunHours: 0, overrunCycles: 0, escalationPct: 2, paymentTermsDays: 30, graceDays: 0, lateFeePct: 2, fxRate: 1 },
     reserves: [
       { code: 'AIRFRAME', basis: 'flight_hour', rate: 100, cap: 0, openingBalance: 0 },
       { code: 'ENGINE', basis: 'flight_cycle', rate: 20, cap: 100, openingBalance: 0 }
@@ -246,6 +247,81 @@ const leaseContract = {
 };
 const leaseInserted = insExtension.run(leaseContract.id, SCOPE, 'lease_contract', leaseContract.code, leaseContract.state, JSON.stringify(leaseContract.data), 'syn-lease-etag-1', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', now, now).changes > 0;
 console.log('Lease contract inserted:', leaseInserted ? 1 : 0);
+// Keep the synthetic contract ready for billing on databases seeded before 0.73.0.
+const seededLease = db.prepare("SELECT data FROM extension_items WHERE id=? AND kind='lease_contract'").get(leaseContract.id);
+if (seededLease) {
+  const seededData = JSON.parse(seededLease.data);
+  if (!seededData.billing) {
+    seededData.billing = leaseContract.data.billing;
+    db.prepare("UPDATE extension_items SET data=?, updated=? WHERE id=? AND kind='lease_contract'").run(JSON.stringify(seededData), now, leaseContract.id);
+    console.log('Lease contract billing terms added');
+  }
+}
+const invoiceBase = {
+  contractId: leaseContract.id,
+  aircraftId: leaseContract.data.aircraftId,
+  periodIndex: 0,
+  periodFrom: '2025-01-01',
+  periodTo: '2025-01-31',
+  invoiceDate: '2025-01-01',
+  dueDate: addDays('2025-01-01', 30),
+  currency: 'USD',
+  fxRate: 1,
+  method: 'fixed',
+  monthlyRent: 50000,
+  escalationPct: 0,
+  hours: 0,
+  cycles: 0,
+  overrunHours: 0,
+  overrunCycles: 0,
+  baseRent: 50000,
+  usageCharge: 0,
+  overrunCharge: 0,
+  adjustment: 0,
+  adjustmentNote: '',
+  subtotal: 50000,
+  total: 50000,
+  paymentTermsDays: 30,
+  graceDays: 0,
+  lateFeePct: 2,
+  note: 'SYNTHETIC lease invoice seed — not real data.',
+  evidenceVersionIds: [],
+};
+const invoices = [
+  {
+    id: 'syn-lease-invoice-001',
+    code: 'LEASE-SYN-INV-001',
+    state: 'approved',
+    data: {
+      ...invoiceBase,
+      payments: [{ id: 'syn-lease-pay-001', date: '2025-01-15', amount: 20000, method: 'bank_transfer', reference: 'PAY-SYN-2025-01', note: 'SYNTHETIC partial invoice payment.' }],
+      paid: 20000,
+      balance: 30000,
+    },
+  },
+  {
+    id: 'syn-lease-invoice-002',
+    code: 'LEASE-SYN-INV-002',
+    state: 'draft',
+    data: {
+      ...invoiceBase,
+      periodIndex: 1,
+      periodFrom: '2025-02-01',
+      periodTo: '2025-02-28',
+      invoiceDate: '2025-02-01',
+      dueDate: addDays('2025-02-01', 30),
+      payments: [],
+      paid: 0,
+      balance: 50000,
+    },
+  },
+];
+let nInvoices = 0;
+for (const inv of invoices) {
+  const res = insExtension.run(inv.id, SCOPE, 'lease_invoice', inv.code, inv.state, JSON.stringify(inv.data), 'syn-lease-invoice-etag-' + inv.data.periodIndex, 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', 'seed-sample-data', now, now);
+  if (res.changes > 0) nInvoices++;
+}
+console.log('Lease invoices inserted:', nInvoices);
 
 const settlements = [
   {

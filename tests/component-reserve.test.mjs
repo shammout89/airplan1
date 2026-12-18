@@ -25,6 +25,15 @@ eq(n.data.aircraftId,'p1');eq(n.data.componentId,'c1');
 reject(()=>normalizeComponentReserve({aircraftId:'p2',componentType:'engine',name:'x',accrualStart:'2026-01-01',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,c),'unverified aircraft');
 reject(()=>normalizeComponentReserve({aircraftId:'p1',componentId:'c1',componentType:'engine',name:'x',accrualStart:'2026-01-01',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,{...c,planning:[]}),'missing component');
 
+// Optional lease-contract link: approved contract on the same aircraft only, fixed once linked.
+const linkedContract={id:'lc1',kind:'lease_contract',code:'LC-1',state:'approved',data:{aircraftId:'p1'}};
+const linked=normalizeComponentReserve({aircraftId:'p1',componentType:'engine',name:'Linked MR',accrualStart:'2026-01-01',contractId:'lc1',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,{...c,items:[linkedContract]});
+eq(linked.data.contractId,'lc1');
+reject(()=>normalizeComponentReserve({aircraftId:'p1',componentType:'engine',name:'x',accrualStart:'2026-01-01',contractId:'missing',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,c),'missing contract');
+reject(()=>normalizeComponentReserve({aircraftId:'p1',componentType:'engine',name:'x',accrualStart:'2026-01-01',contractId:'lc1',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,{...c,items:[{...linkedContract,state:'submitted'}]}),'unapproved contract');
+reject(()=>normalizeComponentReserve({aircraftId:'p1',componentType:'engine',name:'x',accrualStart:'2026-01-01',contractId:'lc1',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},null,{...c,items:[{...linkedContract,data:{aircraftId:'p2'}}]}),'contract on other aircraft');
+reject(()=>normalizeComponentReserve({aircraftId:'p1',componentType:'engine',name:'x',accrualStart:'2026-01-01',contractId:'',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:0,consumedCycles:0,reserves:[{code:'A',basis:'flight_hour',rate:1}]},{id:'cr-old',data:{...linked.data}},{...c,items:[linkedContract]}),'contract link immutable');
+
 // Accrual from component counters
 const row={id:'r1',code:'CR-1',kind:'component_reserve',state:'approved',data:n.data};
 const status=componentReserveAccrual(row,c,Date.parse('2026-02-01T00:00:00.000Z'));
@@ -32,6 +41,9 @@ eq(status.consumed.hours,1200);
 eq(status.componentType,'engine');
 const port=componentReservePortfolio([row],c,Date.parse('2026-02-01T00:00:00.000Z'));
 eq(port.totals.records,1);
+const draftRow={id:'rd1',code:'CR-D',etag:'cr-etag-d',kind:'component_reserve',state:'draft',data:n.data};
+const mixed=componentReservePortfolio([draftRow,row],c,Date.parse('2026-02-01T00:00:00.000Z'));
+eq([mixed.items.length,mixed.totals.records,mixed.items[0].etag,mixed.items[0].state],[2,1,'cr-etag-d','draft']);
 
 // Manual consumed hours path
 const manual=validateComponentReserveData({aircraftId:'p1',componentType:'apu',name:'APU MR',accrualStart:'2026-01-01',limits:{hours:'',cycles:'',expiryDate:''},consumedHours:50,consumedCycles:10,reserves:[{code:'APU',basis:'flight_hour',rate:5}]});

@@ -16,7 +16,8 @@ import {apiFetch} from '../client-fetch';
 import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip,Download} from 'lucide-react';
 
 
-import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct} from '../../lib/lease-view';
+import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct,leaseBillingDefaults,leaseInvoiceDefaults} from '../../lib/lease-view';
+import {leaseBillingPeriods,leaseInvoiceView} from '../../lib/lease-billing';
 
 
 import {planningStateLabels} from '../../lib/planning';
@@ -37,6 +38,8 @@ import {LeasingContractDetail} from './LeasingContractDetail';
 import {LeasingContractList} from './LeasingContractList';
 import {LeasingContractFormModal} from './LeasingContractFormModal';
 import {LeasingPaymentModal} from './LeasingPaymentModal';
+import {LeasingInvoiceModal} from './LeasingInvoiceModal';
+import {LeasingInvoicePaymentModal} from './LeasingInvoicePaymentModal';
 
 
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
@@ -94,6 +97,9 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
 
 
  const [settlementRows,setSettlementRows]=useState<SettlementUiRow[]>([]);
+ const [invoiceRows,setInvoiceRows]=useState<any[]>([]);
+ const [invoiceForm,setInvoiceForm]=useState<any>(null);
+ const [invoicePayForm,setInvoicePayForm]=useState<any>(null);
 
 
  const [leaseFiles,setLeaseFiles]=useState<File[]>([]);
@@ -120,19 +126,19 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  async function load(){
 
 
-  const [control,statements,leasing,settings,cr,rd,planning]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/control?kind=lease_settlement'),apiFetch('/api/leasing'),apiFetch('/api/settings'),apiFetch('/api/component-reserves'),apiFetch('/api/redelivery-settlements'),apiFetch('/api/planning')]);
+  const [control,statements,invoices,leasing,settings,cr,rd,planning]=await Promise.all([apiFetch('/api/control?kind=lease_contract'),apiFetch('/api/control?kind=lease_settlement'),apiFetch('/api/control?kind=lease_invoice'),apiFetch('/api/leasing'),apiFetch('/api/settings'),apiFetch('/api/component-reserves'),apiFetch('/api/redelivery-settlements'),apiFetch('/api/planning')]);
 
 
-  const loaded=await Promise.all([control.json(),statements.json(),leasing.json(),settings.json(),cr.json(),rd.json(),planning.json()]);
+  const loaded=await Promise.all([control.json(),statements.json(),invoices.json(),leasing.json(),settings.json(),cr.json(),rd.json(),planning.json()]);
 
 
-  const [c,st,l,s,crd,rdd,pl]=loaded as [ControlPayload,ControlPayload,LeasingPayload,SettingsPayload,any,any,any];
+  const [c,st,iv,l,s,crd,rdd,pl]=loaded as [ControlPayload,ControlPayload,ControlPayload,LeasingPayload,SettingsPayload,any,any,any];
 
 
-  if(!control.ok)throw Error(c.error);if(!statements.ok)throw Error(st.error);if(!leasing.ok)throw Error(l.error);if(!settings.ok)throw Error(s.error);if(!cr.ok)throw Error(crd.error);if(!rd.ok)throw Error(rdd.error);if(!planning.ok)throw Error(pl.error||'planning');
+  if(!control.ok)throw Error(c.error);if(!statements.ok)throw Error(st.error);if(!invoices.ok)throw Error(iv.error);if(!leasing.ok)throw Error(l.error);if(!settings.ok)throw Error(s.error);if(!cr.ok)throw Error(crd.error);if(!rd.ok)throw Error(rdd.error);if(!planning.ok)throw Error(pl.error||'planning');
 
 
-  setData(c);setReport(l);setSettlementRows(st.items||[]);setComponentReserves(crd||{items:[],totals:{}});setRedeliverySettlements(rdd||{items:[],totals:{}});setPlanningComponents(Array.isArray(pl.components)?pl.components:[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
+  setData(c);setReport(l);setSettlementRows(st.items||[]);setInvoiceRows(iv.items||[]);setComponentReserves(crd||{items:[],totals:{}});setRedeliverySettlements(rdd||{items:[],totals:{}});setPlanningComponents(Array.isArray(pl.components)?pl.components:[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
 
 
   const acSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='attachment_categories'&&(x.code==='lease_contract'||x.code==='list'));
@@ -204,7 +210,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    reserves:(d.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),
 
 
-   attachments:[...(d.attachments||[])]});
+    attachments:[...(d.attachments||[])],billing:(()=>{const b={...leaseBillingDefaults(),...(d.billing||{})};return {currency:String(b.currency||'USD'),method:String(b.method||'fixed'),monthlyRent:String(b.monthlyRent??''),hourlyRate:String(b.hourlyRate??''),cycleRate:String(b.cycleRate??''),overrunHours:String(b.overrunHours??''),overrunCycles:String(b.overrunCycles??''),escalationPct:String(b.escalationPct??0),paymentTermsDays:String(b.paymentTermsDays??30),graceDays:String(b.graceDays??0),lateFeePct:String(b.lateFeePct??0),fxRate:String(b.fxRate??1)};})()});
 
 
  }
@@ -294,6 +300,40 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
 
 
+ function openInvoice(contractId:string, existing?:any){
+  setError('');setMessage('');
+  if(existing){const d=existing.data||{};setInvoiceForm({...d,id:existing.id,etag:existing.etag,periodIndex:String(d.periodIndex),invoiceDate:d.invoiceDate||new Date().toISOString().slice(0,10),adjustment:d.adjustment?String(d.adjustment):'',adjustmentNote:d.adjustmentNote||'',evidenceVersionIds:[...(d.evidenceVersionIds||[])],note:d.note||''});return;}
+  const contract=data.items.find((r:any)=>r.id===contractId);
+  const periods=contract?leaseBillingPeriods(contract.data||{}):[];
+  const used=new Set((invoiceRows||[]).filter((r:any)=>r.data?.contractId===contractId&&r.state!=='rejected').map((r:any)=>Number(r.data?.periodIndex)));
+  const first=periods.find((p:any)=>!used.has(p.index));
+  if(!first){setError(t(currentLang(),'lease.billing.allInvoiced','كل فترات الفوترة لهذا العقد أصدرت بالفعل.'));return;}
+  setInvoiceForm({...leaseInvoiceDefaults(contractId,String(first.index)),contractId,periodIndex:String(first.index)});
+ }
+ async function saveInvoice(f:any){
+  const j=await request({action:'save',kind:'lease_invoice',id:f.id,etag:f.etag,data:f});
+  if(j){setSelected(f.contractId);setInvoiceForm(null)}
+ }
+ function openInvoicePayment(row:any){
+  const v=leaseInvoiceView(row,Date.now());
+  setError('');setMessage('');
+  setInvoicePayForm({id:row.id,etag:row.etag,invoiceCode:row.code,total:v.total,paid:v.paid,balance:v.balance,currency:v.currency,date:new Date().toISOString().slice(0,10),amount:'',method:'bank_transfer',reference:'',note:''});
+ }
+ async function saveInvoicePayment(f:any){
+  const j=await request({action:'pay',kind:'lease_invoice',id:f.id,etag:f.etag,data:{amount:f.amount,date:f.date,method:f.method,reference:f.reference,note:f.note}});
+  if(j)setInvoicePayForm(null);
+ }
+ function openReserve(row?:any){
+  setError('');setMessage('');
+  if(!row){setCrForm({aircraftId:data.aircraft?.[0]?.id||'',componentId:'',contractId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],evidenceVersionIds:[],notes:''});return;}
+  setCrForm({id:row.reserveId,etag:row.etag,aircraftId:row.aircraftId||'',componentId:row.componentId||'',contractId:row.contractId||'',componentType:row.componentType||'engine',name:row.name||'',reference:row.reference||'',accrualStart:row.accrualStart||'',limits:{hours:row.rawLimits?.hours??'',cycles:row.rawLimits?.cycles??'',expiryDate:row.rawLimits?.expiryDate??''},consumedHours:String(row.consumedHours??''),consumedCycles:String(row.consumedCycles??''),reserves:(row.reserves||[]).map((r:any)=>({code:r.code,basis:r.basis,rate:String(r.rate??''),cap:r.cap?String(r.cap):'',openingBalance:r.openingBalance?String(r.openingBalance):''})),evidenceVersionIds:[...(row.evidenceVersionIds||[])],notes:row.notes||''});
+ }
+ function openRedelivery(row?:any){
+  setError('');setMessage('');
+  if(!row){setRdForm({aircraftId:data.aircraft?.[0]?.id||'',contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],evidenceVersionIds:[],notes:''});return;}
+  const d=row;
+  setRdForm({id:d.id,etag:d.etag,state:d.state,aircraftId:d.aircraftId,contractId:d.contractId,redeliveryDate:d.redeliveryDate||'',openingBalance:d.openingBalance??'',compensation:d.compensation,deductionsTotal:d.deductionsTotal,creditsTotal:d.creditsTotal,net:d.net,deductions:(d.deductions||[]).map((x:any)=>({code:x.code,description:x.description||'',amount:String(x.amount??'')})),credits:(d.credits||[]).map((x:any)=>({code:x.code,description:x.description||'',amount:String(x.amount??'')})),conditionsMet:d.conditionsMet||[],notes:d.notes||'',evidenceVersionIds:[...(d.evidenceVersionIds||[])]});
+ }
  const contracts:any[]=data.items||[];
 
 
@@ -450,7 +490,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   </div>
 
 
-  {message&&<div className="notice" role="status">{message}</div>}
+  <div className={message?'notice':'sr-live'} role="status" aria-live="polite" aria-atomic="true">{message}</div>
 
 
   {error&&!form&&<div className="error" role="alert">{error}</div>}
@@ -485,17 +525,17 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
 
   <LeasingContractList lang={lang} visibleContracts={visibleContracts} status={status} setSelected={setSelected} actions={actions} data={data} contracts={contracts}/>
 
-  <LeasingContractDetail lang={lang} busy={busy} canSave={canSave} can={can} active={active} detail={detail} actions={actions} returnCard={returnCard} settlementActions={settlementActions} openSettlement={openSettlement} setPayForm={setPayForm} setSettleForm={setSettleForm} setSelected={setSelected} data={data} status={status} contracts={contracts} settlementRows={settlementRows} fmt={fmt} basisLabel={basisLabel}/>
+  <LeasingContractDetail lang={lang} busy={busy} canSave={canSave} can={can} active={active} detail={detail} actions={actions} returnCard={returnCard} settlementActions={settlementActions} openSettlement={openSettlement} setPayForm={setPayForm} setSettleForm={setSettleForm} setSelected={setSelected} data={data} status={status} contracts={contracts} settlementRows={settlementRows} fmt={fmt} basisLabel={basisLabel} invoiceRows={invoiceRows} onNewInvoice={()=>active&&openInvoice(active.id)} onEditInvoice={(row:any)=>openInvoice(row.data?.contractId||row.contractId,row)} onPayInvoice={openInvoicePayment} invoiceAction={request} canAct={canAct} pending={pending}/>
   <section className="panel modulepanel" style={{marginTop:16}}>
 
 
-   <div className="sectionhead"><div><h2>{t(lang,'cr.title','احتياطي صيانة المكونات (محرك / APU / معدات الهبوط)')}</h2><p>{t(lang,'cr.hint','تتبع حدود وتراكم احتياطي الصيانة لكل مكون، محسوب من عدادات المكون.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setCrForm({aircraftId:data.aircraft?.[0]?.id||'',componentId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],notes:''})}><Plus size={16}/> {t(lang,'cr.new','احتياطي مكون جديد')}</button>}</div></div>
+   <div className="sectionhead"><div><h2>{t(lang,'cr.title','احتياطي صيانة المكونات (محرك / APU / معدات الهبوط)')}</h2><p>{t(lang,'cr.hint','تتبع حدود وتراكم احتياطي الصيانة لكل مكون، محسوب من عدادات المكون.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>openReserve()}><Plus size={16}/> {t(lang,'cr.new','احتياطي مكون جديد')}</button>}</div></div>
 
 
-   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.type','النوع')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'cr.accrued','المتراكم')}</th><th>{t(lang,'cr.limits','الحدود')}</th><th>{t(lang,'cr.state','الحالة')}</th></tr></thead><tbody>
+   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.type','النوع')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'cr.contract','عقد الإيجار')}</th><th>{t(lang,'cr.accrued','المتراكم')}</th><th>{t(lang,'cr.limits','الحدود')}</th><th>{t(lang,'cr.state','الحالة')}</th><th>{t(lang,'cr.actions','إجراء')}</th></tr></thead><tbody>
 
 
-    {(componentReserves.items||[]).map((r:any)=><tr key={r.reserveId}><td><strong className="mono">{r.code}</strong><small>{r.name}</small></td><td>{t(lang,'cr.type.'+r.componentType,r.componentType)}</td><td>{r.aircraft||'—'}</td><td><strong>{fmt(r.totals?.accrued)}</strong></td><td><small>{r.limits?.hours?.state||'—'} FH · {r.limits?.cycles?.state||'—'} FC</small></td><td><span className={'badge '+badgeFor(r.state)}>{r.state}</span></td></tr>)}
+    {(componentReserves.items||[]).map((r:any)=><tr key={r.reserveId}><td><strong className="mono">{r.code}</strong><small>{r.name}</small></td><td>{t(lang,'cr.type.'+r.componentType,r.componentType)}</td><td>{r.aircraft||'—'}</td><td>{contracts.find((c:any)=>c.id===r.contractId)?.code||'—'}</td><td><strong>{fmt(r.totals?.accrued)}</strong></td><td><small>{r.limits?.hours?.state||'—'} FH · {r.limits?.cycles?.state||'—'} FC</small></td><td><span className={'badge '+badgeFor(r.state)}>{r.state}</span></td><td><div className="programactions">{r.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openReserve(r)}>{t(lang,'cr.editAction','تعديل')}</button>}{r.state==='draft'&&canAct('submit',r.reserveId)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'submit',id:r.reserveId,etag:r.etag})}>{t(lang,'rd.submit','إرسال للمراجعة')}</button>}{r.state==='submitted'&&canAct('review',r.reserveId)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'review',id:r.reserveId,etag:r.etag})}>{t(lang,'rd.review','تأكيد المراجعة')}</button>}{r.state==='reviewed'&&canAct('approve',r.reserveId)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'approve',id:r.reserveId,etag:r.etag})}>{t(lang,'cr.approve','اعتماد')}</button>}{['submitted','reviewed'].includes(r.state)&&(canSave||can('review')||can('approve'))&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:r.reserveId,etag:r.etag})}>{t(lang,'lease.billing.return','إعادة للمسودة')}</button>}{['submitted','reviewed'].includes(r.state)&&(canSave||can('review')||can('approve'))&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'reject',id:r.reserveId,etag:r.etag})}>{t(lang,'lease.billing.reject','رفض')}</button>}</div></td></tr>)}
 
 
    </tbody></table>
@@ -510,7 +550,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   </section>
 
 
-  <LeasingReserveModal lang={lang} busy={busy} canSave={canSave} form={crForm} setForm={setCrForm} data={data} planningComponents={planningComponents} onSave={async (f:any)=>{const j=await request({action:'save',kind:'component_reserve',data:f});if(j){setCrForm(null);await load()}}} onClose={()=>setCrForm(null)}/>
+  <LeasingReserveModal lang={lang} busy={busy} canSave={canSave} form={crForm} setForm={setCrForm} data={data} planningComponents={planningComponents} contracts={contracts} onSave={async (f:any)=>{const j=await request({action:'save',kind:'component_reserve',id:f.id,etag:f.etag,data:f});if(j){setCrForm(null);await load()}}} onClose={()=>setCrForm(null)}/>
   <LeasingPaymentModal lang={lang} busy={busy} form={payForm} setForm={setPayForm} onSave={async(f:any)=>{const j=await request({action:'pay',kind:'lease_settlement',id:f.id,etag:f.etag,data:{credited:f.credited}});if(j){setPayForm(null);await load()}}} onClose={()=>setPayForm(null)}/>
 
 
@@ -518,13 +558,13 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <section className="panel modulepanel" style={{marginTop:16}}>
 
 
-   <div className="sectionhead"><div><h2>{t(lang,'rd.title','تسوية إرجاع طائرة (تعويض/خصومات/اعتمادات)')}</h2><p>{t(lang,'rd.hint','حاسبة تسوية نهاية الإيجار: تعويض وخصومات واعتمادات وصافي المبلغ.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setRdForm({aircraftId:data.aircraft?.[0]?.id||'',contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),hoursAtRedelivery:'',cyclesAtRedelivery:'',openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],notes:''})}><Plus size={16}/> {t(lang,'rd.new','تسوية إرجاع جديدة')}</button>}</div></div>
+   <div className="sectionhead"><div><h2>{t(lang,'rd.title','تسوية إرجاع طائرة (تعويض/خصومات/اعتمادات)')}</h2><p>{t(lang,'rd.hint','حاسبة تسوية نهاية الإيجار: تعويض وخصومات واعتمادات وصافي المبلغ.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>openRedelivery()}><Plus size={16}/> {t(lang,'rd.new','تسوية إرجاع جديدة')}</button>}</div></div>
 
 
-   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'rd.net','الصافي')}</th><th>{t(lang,'cr.state','الحالة')}</th></tr></thead><tbody>
+   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'rd.net','الصافي')}</th><th>{t(lang,'cr.state','الحالة')}</th><th>{t(lang,'rd.action','إجراء')}</th></tr></thead><tbody>
 
 
-    {(redeliverySettlements.items||[]).map((r:any)=><tr key={r.id||r.code}><td><strong className="mono">{r.code||'—'}</strong></td><td>{data.aircraft.find((a:any)=>a.id===r.aircraftId)?.data?.name||r.aircraftId}</td><td><strong>{fmt(r.net)}</strong></td><td><span className={'badge '+badgeFor(r.state||'draft')}>{r.state||'draft'}</span></td></tr>)}
+    {(redeliverySettlements.items||[]).map((r:any)=><tr key={r.id||r.code}><td><strong className="mono">{r.code||'—'}</strong></td><td>{data.aircraft.find((a:any)=>a.id===r.aircraftId)?.data?.name||r.aircraftId}</td><td><strong>{fmt(r.net)}</strong></td><td><span className={'badge '+badgeFor(r.state||'draft')}>{t(lang,planningStateLabels[r.state||'draft']||r.state||'draft')}</span></td><td><div className="programactions">{(r.state==='draft'||!r.state)&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openRedelivery(r)}>{t(lang,'rd.edit','تعديل التسوية')}</button>}{r.state&&r.state!=='draft'&&<button type="button" className="secondary" disabled={busy} onClick={()=>openRedelivery(r)}>{t(lang,'rd.view','عرض')}</button>}{(!r.state||r.state==='draft')&&canAct('submit',r.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'submit',id:r.id,etag:r.etag})}>{t(lang,'rd.submit','إرسال للمراجعة')}</button>}{r.state==='submitted'&&canAct('review',r.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'review',id:r.id,etag:r.etag})}>{t(lang,'rd.review','تأكيد المراجعة')}</button>}{r.state==='reviewed'&&canAct('approve',r.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>request({action:'approve',id:r.id,etag:r.etag})}>{t(lang,'rd.approve','اعتماد التسوية')}</button>}{['submitted','reviewed'].includes(r.state||'')&&(canSave||can('review')||can('approve'))&&<><button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:r.id,etag:r.etag})}>{t(lang,'rd.return','إعادة للمسودة')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'reject',id:r.id,etag:r.etag})}>{t(lang,'rd.reject','رفض')}</button></>}</div></td></tr>)}
 
 
    </tbody></table>
@@ -541,7 +581,9 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
 
   <LeasingContractFormModal lang={lang} busy={busy} canSave={canSave} form={form} setForm={setForm} data={data} activeLessors={activeLessors} lessorChoices={lessorChoices} attachmentCategories={attachmentCategories} leaseFiles={leaseFiles} setLeaseFiles={setLeaseFiles} leaseFileCategories={leaseFileCategories} setLeaseFileCategories={setLeaseFileCategories} leaseCategoryErrors={leaseCategoryErrors} setLeaseCategoryErrors={setLeaseCategoryErrors} error={error} reserve={reserve} condition={condition} onSave={save} onClose={()=>setForm(null)}/>
   <LeasingSettlementModal lang={lang} busy={busy} canSave={canSave} form={settleForm} setForm={setSettleForm} settleContract={settleContract} settlePeriod={settlePeriod} todayISO={todayISO} error={error} data={data} onSave={saveSettlement} onClose={()=>setSettleForm(null)}/>
-  <LeasingRedeliveryModal lang={lang} busy={busy} canSave={canSave} form={rdForm} setForm={setRdForm} data={data} contracts={contracts} status={status} onSave={async (f:any)=>{const j=await request({action:'save',kind:'redelivery_settlement',data:f});if(j){setRdForm(null);await load()}}} onClose={()=>setRdForm(null)}/>
+  <LeasingRedeliveryModal lang={lang} busy={busy} canSave={canSave} form={rdForm} setForm={setRdForm} data={data} contracts={contracts} status={status} onSave={async (f:any)=>{const j=await request({action:'save',kind:'redelivery_settlement',id:f.id,etag:f.etag,data:f});if(j){setRdForm(null);await load()}}} onClose={()=>setRdForm(null)}/>
+  <LeasingInvoiceModal lang={lang} busy={busy} canSave={canSave} form={invoiceForm} setForm={setInvoiceForm} contract={invoiceForm?contracts.find((c:any)=>c.id===invoiceForm.contractId):null} invoiceRows={invoiceRows} data={data} onSave={saveInvoice} onClose={()=>setInvoiceForm(null)}/>
+  <LeasingInvoicePaymentModal lang={lang} busy={busy} form={invoicePayForm} setForm={setInvoicePayForm} onSave={saveInvoicePayment} onClose={()=>setInvoicePayForm(null)}/>
  </section>;
 
 

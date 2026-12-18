@@ -41,6 +41,9 @@ globalThis.fetch=async(url,init={})=>{
  if(path==='/api/leasing')return api.leasing(request);
  if(path==='/api/control'&&method==='GET')return api.controls(request);
  if(path==='/api/control'){const body=await request.clone().json(),response=await api.control(request);writes.push({path,body,status:response.status,result:await response.clone().json()});return response}
+ if(path==='/api/component-reserves')return Response.json({items:[],totals:{records:0,accrued:null,alerts:0},partial:false,aircraft:[]});
+ if(path==='/api/redelivery-settlements')return Response.json({items:[],totals:{records:0},asOf:new Date().toISOString()});
+ if(path==='/api/planning')return Response.json({components:[]});
  throw Error('Unexpected fetch: '+method+' '+path);
 };
 const settled=async()=>{await act(async()=>{await new Promise(resolve=>setTimeout(resolve,25))})};

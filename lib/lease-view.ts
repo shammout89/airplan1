@@ -112,6 +112,39 @@ export function leaseFormDefaults(aircraftId = '') {
     returnConditions: [],
     reserves: [{ code: 'AIRFRAME', basis: 'flight_hour', rate: '', cap: '', openingBalance: '' }],
     attachments: [],
+    billing: leaseBillingDefaults(),
     notes: '',
   };
+}
+
+// 0.73.0 — شروط الفوترة والتحصيل (P0-1).
+export const leaseBillingMethods: Record<string, string> = {
+  fixed: 'إيجار شهري ثابت',
+  pbh: 'دفع بالساعة/الدورة PBH',
+  fixed_overrun: 'ثابت + تجاوز حدود',
+};
+
+export const leasePaymentMethods: Record<string, string> = {
+  bank_transfer: 'تحويل بنكي',
+  cash: 'نقدًا',
+  cheque: 'شيك',
+  other: 'أخرى',
+};
+
+export const leaseInvoiceStates: Record<string, string> = {
+  draft: 'مسودة',
+  pending: 'بانتظار الاعتماد',
+  issued: 'صادرة',
+  partial: 'مدفوعة جزئيًا',
+  paid: 'مدفوعة',
+  overdue: 'متأخرة',
+  rejected: 'مرفوضة',
+};
+
+export function leaseBillingDefaults() {
+  return {currency: 'USD', method: 'fixed', monthlyRent: '', hourlyRate: '', cycleRate: '', overrunHours: '', overrunCycles: '', escalationPct: '0', paymentTermsDays: '30', graceDays: '0', lateFeePct: '0', fxRate: '1'};
+}
+
+export function leaseInvoiceDefaults(contractId = '', periodIndex = '') {
+  return {contractId, periodIndex: String(periodIndex ?? ''), invoiceDate: new Date().toISOString().slice(0, 10), adjustment: '', adjustmentNote: '', evidenceVersionIds: [], note: ''};
 }

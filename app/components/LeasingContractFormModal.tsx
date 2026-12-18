@@ -1,7 +1,7 @@
 'use client';
 import {t, tr, type Lang} from '../../lib/i18n';
 import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
-import {leaseTypes,leaseReserveBases,leaseReturnConditions,maxLeaseReserves,leaseSettlementCycles,leaseFormDefaults} from '../../lib/lease-view';
+import {leaseTypes,leaseReserveBases,leaseReturnConditions,maxLeaseReserves,leaseSettlementCycles,leaseFormDefaults,leaseBillingMethods,leaseBillingDefaults} from '../../lib/lease-view';
 import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 import {type LessorItem} from '../../lib/lessors';
 import {EvidenceList} from './OperationalForm';
@@ -38,6 +38,23 @@ export function LeasingContractFormModal({lang, busy, canSave, form, setForm, da
         <label>{t(lang, "pfac18a0b", "ساعات الاستخدام اليومية المتوقعة FH")}<input type="number" min={0} max={24} step="any" value={form.plannedUtilization?.hoursPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,hoursPerDay:e.target.value}})}/><small className="hint">{t(lang, "p1156ae34", "تُستخدم للتوقع عندما لا يوجد سجل رحلات كافٍ.")}</small></label>
         <label>{t(lang, "p93c66733", "دورات الاستخدام اليومية المتوقعة FC")}<input type="number" min={0} max={1000} step="any" value={form.plannedUtilization?.cyclesPerDay??''} onChange={e=>setForm({...form,plannedUtilization:{...form.plannedUtilization,cyclesPerDay:e.target.value}})}/></label>
         <label>{t(lang, "p57374087", "دورية تسوية كشف الاحتياطي")}<select value={form.settlementCycle||'monthly'} onChange={e=>setForm({...form,settlementCycle:e.target.value})}>{Object.entries(leaseSettlementCycles).map(([k,v])=><option key={k} value={k}>{t(lang,'lease.cycle.'+k,v)}</option>)}</select><small className="hint">{t(lang, "p8f1404b4", "وتيرة استلام كشف الاحتياطي وتسويته مع المؤجر.")}</small></label>
+       </div>
+      </div>
+      <div className="lease-form-section">
+       <h3>{t(lang, 'lease.billing.section', 'شروط الفوترة والإيجار')}</h3>
+       <div className="formgrid">
+        <label>{t(lang, 'lease.billing.methodLabel', 'طريقة الفوترة')}<select value={(form.billing||leaseBillingDefaults()).method} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),method:e.target.value}})}>{Object.entries(leaseBillingMethods).map(([k,v])=><option key={k} value={k}>{t(lang,'lease.billing.method.'+k,v)}</option>)}</select></label>
+        <label>{t(lang, 'lease.billing.currency', 'عملة الفوترة')}<input maxLength={3} required value={(form.billing||leaseBillingDefaults()).currency} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),currency:e.target.value.toUpperCase()}})}/></label>
+        {(form.billing||leaseBillingDefaults()).method!=='pbh'&&<label>{t(lang, 'lease.billing.monthlyRent', 'الإيجار الشهري')}<input type="number" required min={0.01} step="any" value={(form.billing||leaseBillingDefaults()).monthlyRent} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),monthlyRent:e.target.value}})}/></label>}
+        {(form.billing||leaseBillingDefaults()).method!=='fixed'&&<label>{t(lang, 'lease.billing.hourlyRate', 'معدل ساعة الطيران PBH')}<input type="number" min={0} step="any" value={(form.billing||leaseBillingDefaults()).hourlyRate} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),hourlyRate:e.target.value}})}/></label>}
+        {(form.billing||leaseBillingDefaults()).method!=='fixed'&&<label>{t(lang, 'lease.billing.cycleRate', 'معدل دورة الطيران PBH')}<input type="number" min={0} step="any" value={(form.billing||leaseBillingDefaults()).cycleRate} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),cycleRate:e.target.value}})}/></label>}
+        {(form.billing||leaseBillingDefaults()).method==='fixed_overrun'&&<label>{t(lang, 'lease.billing.overrunHours', 'الساعات المشمولة قبل التجاوز')}<input type="number" min={0} step="any" value={(form.billing||leaseBillingDefaults()).overrunHours} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),overrunHours:e.target.value}})}/></label>}
+        {(form.billing||leaseBillingDefaults()).method==='fixed_overrun'&&<label>{t(lang, 'lease.billing.overrunCycles', 'الدورات المشمولة قبل التجاوز')}<input type="number" min={0} step="any" value={(form.billing||leaseBillingDefaults()).overrunCycles} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),overrunCycles:e.target.value}})}/></label>}
+        <label>{t(lang, 'lease.billing.escalation', 'التصعيد السنوي')}<input type="number" min={0} max={100} step="any" value={(form.billing||leaseBillingDefaults()).escalationPct} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),escalationPct:e.target.value}})}/><small className="hint">{t(lang, 'lease.billing.escalationHint', 'نسبة مئوية سنوية تُطبق مركبة على الإيجار الشهري.')}</small></label>
+        <label>{t(lang, 'lease.billing.paymentTerms', 'مهلة السداد بالأيام')}<input type="number" min={0} max={365} step={1} value={(form.billing||leaseBillingDefaults()).paymentTermsDays} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),paymentTermsDays:e.target.value}})}/></label>
+        <label>{t(lang, 'lease.billing.graceDays', 'مهلة السماح قبل التأخير')}<input type="number" min={0} max={365} step={1} value={(form.billing||leaseBillingDefaults()).graceDays} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),graceDays:e.target.value}})}/></label>
+        <label>{t(lang, 'lease.billing.lateFeePct', 'نسبة غرامة التأخير')}<input type="number" min={0} max={100} step="any" value={(form.billing||leaseBillingDefaults()).lateFeePct} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),lateFeePct:e.target.value}})}/><small className="hint">{t(lang, 'lease.billing.lateFeeHint', 'تقديرية وتظهر في الفاتورة دون ترحيل محاسبي.')}</small></label>
+        <label>{t(lang, 'lease.billing.fxRate', 'سعر الصرف')}<input type="number" min={0.000001} step="any" value={(form.billing||leaseBillingDefaults()).fxRate} onChange={e=>setForm({...form,billing:{...(form.billing||leaseBillingDefaults()),fxRate:e.target.value}})}/></label>
        </div>
       </div>
       <div className="lease-form-section">

@@ -4,6 +4,7 @@ import {X,FileText} from 'lucide-react';
 import {leaseTypes,leaseReturnLabels,leaseNoticeStates,leaseStateLabels,leaseSettlementCycles,leaseClaimStates,leaseCreditStates,leaseSettlementStates,leaseClaimTolerancePct} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 import {EvidenceList} from './OperationalForm';
+import {LeasingBillingPanel} from './LeasingBillingPanel';
 
 type SettlementPeriodUi={index:number;label:string;from:string;to:string;dueDate:string;state:string;elapsed:boolean;accrued:number;accrual:{hours:number;cycles:number;months:number};settlement?:{id?:string;statementReference?:string;statementDate?:string;claimed?:number;credited?:number;variance?:number;outstanding?:number;claimState:string;creditState:string}|null};
 
@@ -29,6 +30,13 @@ export interface LeasingContractDetailProps {
   settlementRows: any[];
   fmt: (n: any) => string;
   basisLabel: (b: string) => string;
+  invoiceRows?: any[];
+  onNewInvoice?: () => void;
+  onEditInvoice?: (row: any) => void;
+  onPayInvoice?: (row: any) => void;
+  invoiceAction?: (body: any) => void;
+  canAct?: (p: string, id: string) => boolean;
+  pending?: (id: string, p: string) => boolean;
 }
 const leaseAssumption = (lang: Lang, line: string, detail: any) => {
  if (line.startsWith('معدل الاستخدام')) return t(lang,'lease.assumption.observed','معدل الاستخدام من متوسط الرحلات المسجلة داخل نافذة الإيجار ({a} رحلة خلال {b} يومًا).',{a:String(detail?.accrual?.flights ?? 0),b:String(detail?.accrual?.windowDays ?? 0)});
@@ -39,7 +47,7 @@ const leaseAssumption = (lang: Lang, line: string, detail: any) => {
  if (line.startsWith('الاحتياطي يتراكم')) return t(lang,'lease.assumption.reserve','الاحتياطي يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.');
  return line;
 };
-export function LeasingContractDetail({lang, busy, canSave, can, active, detail, actions, returnCard, settlementActions, openSettlement, setPayForm, setSettleForm, setSelected, data, status, contracts, settlementRows, fmt, basisLabel}: LeasingContractDetailProps) {
+export function LeasingContractDetail({lang, busy, canSave, can, active, detail, actions, returnCard, settlementActions, openSettlement, setPayForm, setSettleForm, setSelected, data, status, contracts, settlementRows, fmt, basisLabel, invoiceRows = [], onNewInvoice, onEditInvoice, onPayInvoice, invoiceAction, canAct, pending}: LeasingContractDetailProps) {
   if (!active) return null;
   return (
 <section className="panel planningdetail lease-detail">
@@ -76,6 +84,7 @@ export function LeasingContractDetail({lang, busy, canSave, can, active, detail,
       </tr>)}
      </tbody></table></div>
     </div>
+    {active.state==='approved'&&onNewInvoice&&onEditInvoice&&onPayInvoice&&invoiceAction&&canAct&&pending&&<LeasingBillingPanel lang={lang} busy={busy} canSave={canSave} can={can} canAct={canAct} pending={pending} contract={active} invoiceRows={invoiceRows} fmt={fmt} onNewInvoice={onNewInvoice} onEditInvoice={onEditInvoice} onPayInvoice={onPayInvoice} onAction={invoiceAction}/>}
     <ul className="hint lease-assumptions">{detail.assumptions.map((line:string,i:number)=><li key={i}>{leaseAssumption(lang,line,detail)}</li>)}</ul>
     <EvidenceList rows={active.data.evidenceSnapshot||[]}/>
     {!!(active.data.attachments||[]).length&&<div className="lease-attachments-saved"><h4>{t(lang, "pb6cbdc87", "مرفقات العقد")}</h4><ul className="lease-attachment-list">{(active.data.attachments||[]).map((a: {versionId:string;name:string;size:number;categoryName?:string},i:number)=><li key={a.versionId||i} className="lease-attachment-item saved"><FileText size={13}/>{a.categoryName&&<strong className="lease-attachment-cat">{a.categoryName} — </strong>}<a href={'/api/documents?version='+encodeURIComponent(a.versionId)} target="_blank" rel="noreferrer">{a.name}</a><span className="lease-attachment-size">{(Number(a.size)/1024).toFixed(1)}  {t(lang, "p2b0b09b4", "كيلوبايت")}</span></li>)}</ul></div>}

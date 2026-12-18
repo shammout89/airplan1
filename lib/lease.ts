@@ -1,4 +1,5 @@
 import {newDependencies} from './domain';
+import {validateLeaseBilling} from './lease-billing';
 import {leaseClaimToleranceFloor, leaseClaimTolerancePct, leaseReserveBases, leaseSettlementCycles, leaseSettlementGraceDays, leaseReturnConditions, leaseTypes, maxLeaseReserves, maxLeaseAttachments} from './lease-view';
 
 // Aircraft lease contracts with maintenance-reserve (MR) accrual and redelivery forecasting.
@@ -155,7 +156,8 @@ export function validateLeaseData(raw: unknown) {
     if (rec.categoryName && typeof rec.categoryName === 'string') out.categoryName = rec.categoryName.trim();
     return out;
   });
-  return {lessor, reference, contractDate, ampReference, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
+  const billing = d.billing === undefined ? validateLeaseBilling(undefined) : validateLeaseBilling(d.billing);
+  return {lessor, reference, contractDate, ampReference, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, billing, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
 }
 
 interface LeaseRecord { id: string; kind?: string; data: Record<string, unknown> }

@@ -63,7 +63,7 @@ export class LocalDatabase{
  async batch(statements){this.auditIntegrity?.checkpoint();this.sqlite.exec('BEGIN IMMEDIATE');try{const results=statements.map(statement=>{if(statement.db!==this)throw Error('Mixed database batch');return statement._execute()});this.sqlite.exec('COMMIT');this.auditCheckpointAfterCommit();return results}catch(error){if(this.sqlite.isTransaction)this.sqlite.exec('ROLLBACK');throw error}}
  async exec(sql){const start=performance.now();this.auditIntegrity?.checkpoint();this.sqlite.exec(sql);if(!this.sqlite.isTransaction)this.auditCheckpointAfterCommit();return {count:1,duration:performance.now()-start}}
  withSession(){return this}
- close(){this.sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE)');this.sqlite.close()}
+ close(){this.sqlite.exec('PRAGMA wal_checkpoint(TRUNCATE)');this.sqlite.close();/* Bun keeps SQLite statement handles until GC, which locks temp files on Windows. */if(typeof globalThis.Bun?.gc==='function')globalThis.Bun.gc(true)}
 }
 // Directory fsync makes the rename durable on POSIX. Windows cannot sync a directory
 // handle (open(dir,'r') + sync() fails with EPERM), and the object bytes are already

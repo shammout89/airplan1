@@ -261,3 +261,24 @@ vda.log`. لكل حوار: تركيز الزر الفاتح، Enter، التحق
 - **القيود:** بيانات اصطناعية فقط؛ لا مستمع بشري (الإعلانات من سجل NVDA مع ترشيح ضوضاء نوافذ سطح المكتب)؛ النقر على أزرار الإجراء المباشر أثناء المسح (مثل backfill/reconcile) أنشأ إشعارًا/إجراءً في قاعدة التطوير الاصطناعية فقط؛ الحوارات الخمسة Blocked أعلاه تحتاج بيانات/شرطًا مسبقًا لإكمالها؛ التغييرات البرمجية غير مُودَعة (uncommitted)؛ `finalClosure` يبقى false.
 - **الفحوص البرمجية:** `node node_modules/typescript/bin/tsc --noEmit` = 0؛ `node scripts/run-framework.mjs build` = 0 (Build complete).
 - **التالي:** إنشاء صفوف اصطناعية مؤقتة (مطار، توجيه إلزامي، نتائج قبول معتمدة) أو استخدام بيئة شركة حقيقية لاختبار الحوارات الخمسة Blocked، ثم قبول الشركة الحقيقية/التشغيلي مع توقيع موافق.
+
+## 0.6 سجل قبول NVDA — 2026-12-18 (Leasing & Maintenance Reserve: الفوترة، الاحتياطي، الإرجاع)
+
+- **البيئة:** NVDA 2026.3.2 (`--debug-logging`)، Chrome for Testing headed عبر agent-browser (جلسة `nvda-53ebaeb481c4`)، خادم `selfhost/server.mjs` على `http://127.0.0.1:5175` (`dist-node`)، بيانات مؤقتة في `C:/Users/Administrator/AppData/Local/Temp/aeroplan-nvda-leasing/data` (حسابات owner/reviewer/approver + عقد/فاتورة/احتياطي/تسوية اصطناعية). الواجهة بالإنجليزية (لا صوت عربي لـ NVDA على المضيف). `PUBLIC_URL=http://127.0.0.1:5175`.
+- **الطريقة:** NVDA حقيقي مع متصفح ظاهر، قيادة لوحة المفاتيح (Tab/Shift+Tab/Enter/Escape) عبر CDP، إعلانات النطق من `%TEMP%\nvda.log`. أُعيدت نافذة Chrome إلى المقدمة قبل كل خطوة تحقق (PowerShell `AppActivate`/`SetForegroundWindow`)، والدليل المقتطع يحتوي فقط على إعلانات AeroPlan.
+- **النتائج (Pass):**
+  - **Leasing screen (Fleet → Leasing & Maintenance Reserve):** NVDA يعلن h1 «Leasing & Maintenance Reserve»، tab «Leasing & Maintenance Reserve, selected, 5 of 9»، tablist «Section tabs»، heading «Lease contracts and maintenance reserve (MR)»، heading «Lease billing and collection»، heading «Component maintenance reserve (engine / APU / landing gear)»، heading «Aircraft redelivery settlement (compensation/deductions/credits)»، وأزرار/حقول الجداول (Contract details، Period، Invoice date، Due date، Rent، Usage/overrun، Adjustment، Total، Paid، Balance، Status، Action).
+  - **Edit lease invoice dialog:** إعلان «Edit lease invoice, dialog» + «form landmark» + «Published invoice evidence — required for approval … list»؛ Tab يبقى داخل الحوار (focus trap) ويعلن «Close, button»؛ Escape يغلق ويُعاد التركيز إلى «Contract details LEASE-SYN-001, button» (عودته مسجلة).
+  - **Record payment dialog:** `aria-label` = «Record payment» (تمت إضافته)؛ فتحه يُعلن «Record payment, dialog».
+  - **Component reserve dialog:** `aria-label` = «New component reserve» (تمت إضافته)؛ إعلان «New component reserve, dialog» + «Component and aircraft» heading level 3 + «Aircraft, combo box, required».
+  - **Redelivery dialog:** `aria-label` = «New redelivery settlement» (تمت إضافته).
+  - **إعلان النجاح (live region):** قبل الإصلاح، عنصر `.notice role="status"` كان يُضاف إلى DOM مع نصه في آن واحد، فـ NVDA لم يلتقط تغيّر النص. الإصلاح في `app/components/Leasing.tsx`: إبقاء عنصر `<div role="status" aria-live="polite" aria-atomic="true">` دائمًا في DOM (`.notice` عند وجود نص، `.sr-live` المخفي بصريًا خلاف ذلك)، كما في `AirworthinessDirectives.tsx`. بعد الإصلاح، حفظ مسودة فاتورة (Save draft) أنتج إعلان NVDA: «The action has been saved and recorded in the audit log.» (مسجل في `%TEMP%\nvda.log`).
+- **الإصلاحات (code):**
+  - `app/components/Leasing.tsx`: live region دائم (aria-live polite/atomic).
+  - `app/components/LeasingReserveModal.tsx`: إضافة `aria-label` للحوار.
+  - `app/components/LeasingRedeliveryModal.tsx`: إضافة `aria-label` للحوار.
+  - `app/components/LeasingPaymentModal.tsx`: إضافة `aria-label` للحوار.
+- **الفحوص بعد الإصلاح:** `bun x tsc --noEmit` = 0؛ `bun run build` = 0؛ `/c/.../node.exe selfhost/build.mjs` = 0؛ `bun tests/i18n-english.test.mjs` = 4135 wrapped strings، 0 failures.
+- **الدليل:** `docs/proof/nvda-leasing-billing-2026-12-18.log` (80 سطرًا مقتطعًا من `%TEMP%\nvda.log`، إعلانات AeroPlan فقط).
+- **القيود:** قيادة آلية للوحة المفاتيح/الإدخال مع NVDA حقيقي وقراءة سجل النطق (ليست استماعًا بشريًا)؛ بيانات اصطناعية (synthetic) في قاعدة مؤقتة؛ لم يُختبر تحت NVDA إرسال/مراجعة/اعتماد (submit/review/approve) للسجلات (تم اختبارها ранее via pointer cycle في 2026-12-17)؛ لم يُختبر تكبير 200% أو جوال لهذه الشاشة في هذه الجولة؛ `finalClosure` يبقى false.
+- **التالي:** إكمال قبول NVDA لبقية الشاشات (إن لزم) وقبول الشركة الحقيقية/التشغيلي مع توقيع موافق.

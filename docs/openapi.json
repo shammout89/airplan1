@@ -63,6 +63,9 @@
       "name": "component-documents"
     },
     {
+      "name": "component-reserves"
+    },
+    {
       "name": "control"
     },
     {
@@ -157,6 +160,9 @@
     },
     {
       "name": "recovery"
+    },
+    {
+      "name": "redelivery-settlements"
     },
     {
       "name": "reliability"
@@ -2380,6 +2386,62 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/component-reserves": {
+      "get": {
+        "operationId": "getcomponent_reserves",
+        "summary": "GET /api/component-reserves",
+        "description": "Generated from app/api/component-reserves/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "component-reserves"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -5974,6 +6036,62 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/redelivery-settlements": {
+      "get": {
+        "operationId": "getredelivery_settlements",
+        "summary": "GET /api/redelivery-settlements",
+        "description": "Generated from app/api/redelivery-settlements/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "redelivery-settlements"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",

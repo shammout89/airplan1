@@ -101,12 +101,14 @@ export function normalizeRedeliverySettlement(raw: unknown, old: unknown, c: Red
 
 export function redeliverySettlementPortfolio(rows: unknown, c: RedeliveryContext, now = Date.now()) {
   const list = Array.isArray(rows) ? (rows as any[]) : [];
-  const approved = list.filter((r: any) => r.kind === 'redelivery_settlement' && r.state === 'approved');
-  const items = approved.map((r: any) => ({...r.data, id: r.id, code: r.code, state: r.state}));
-  const total = (key: string) => items.length ? round(items.reduce((n: number, r: any) => n + Number(r[key] || 0), 0)) : 0;
+  const all = list.filter((r: any) => r.kind === 'redelivery_settlement');
+  const approved = all.filter((r: any) => r.state === 'approved');
+  const items = all.map((r: any) => ({...r.data, id: r.id, code: r.code, state: r.state, etag: r.etag}));
+  const approvedItems = approved.map((r: any) => r.data);
+  const total = (key: string) => approvedItems.length ? round(approvedItems.reduce((n: number, r: any) => n + Number(r[key] || 0), 0)) : 0;
   return {
     asOf: new Date(now).toISOString(),
     items,
-    totals: {records: items.length, net: total('net'), compensation: total('compensation'), deductions: total('deductionsTotal'), credits: total('creditsTotal')},
+    totals: {records: approvedItems.length, net: total('net'), compensation: total('compensation'), deductions: total('deductionsTotal'), credits: total('creditsTotal')},
   };
 }

@@ -24,6 +24,10 @@ reject(()=>normalizeRedeliverySettlement({aircraftId:'p1',contractId:'lc1',redel
 const row={id:'r1',code:'RD-1',kind:'redelivery_settlement',state:'approved',data:n.data};
 const port=redeliverySettlementPortfolio([row],c);
 eq(port.totals.records,1);eq(port.totals.net,100);
+eq([port.items.length,port.items[0].etag], [1,undefined]);
+const draftRow={...row,id:'r2',code:'RD-2',state:'draft',etag:'draft-etag',data:{...n.data,net:50,deductionsTotal:0}};
+const mixed=redeliverySettlementPortfolio([draftRow,row],c);
+eq([mixed.items.length,mixed.totals.records,mixed.items.find((x)=>x.id==='r2').etag,mixed.items.find((x)=>x.id==='r2').state],[2,1,'draft-etag','draft']);
 
 // Derived compensation from a contract with flights/reserves.
 const plane2={id:'p2',kind:'aircraft',data:{name:'SYN-B',profileStatus:'verified',hours:10,cycles:5}};

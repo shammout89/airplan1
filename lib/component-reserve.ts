@@ -47,6 +47,7 @@ export function validateComponentReserveData(raw: unknown) {
   const d = raw as Record<string, unknown>;
   const aircraftId = text(d.aircraftId, 'الطائرة', 100);
   const componentId = d.componentId ? text(d.componentId, 'المكوّن', 100) : '';
+  const contractId = d.contractId ? text(d.contractId, 'عقد الإيجار', 100) : '';
   const componentType = String(d.componentType ?? '');
   if (!Object.prototype.hasOwnProperty.call(componentReserveTypes, componentType)) throw Error('نوع المكوّن غير صالح (محرك / APU / tren الهبوط)');
   const name = text(d.name, 'اسم برنامج الاحتياطي', 150);
@@ -78,6 +79,7 @@ export function validateComponentReserveData(raw: unknown) {
   return {
     aircraftId,
     componentId,
+    contractId,
     componentType,
     name,
     reference,
@@ -102,8 +104,14 @@ export function normalizeComponentReserve(raw: unknown, old: unknown, c: Compone
     const aid = componentAircraftId(comp, c.planning || []);
     if (aid !== plane.id) throw Error('المكوّن المحدد غير مركب على هذه الطائرة');
   }
+  if (data.contractId) {
+    const contract = dep.add('extension_items', (c.items || []).find((r: any) => r.id === data.contractId && r.kind === 'lease_contract'));
+    if (contract.state !== 'approved') throw Error('ربط احتياطي المكون يتطلب عقد إيجار معتمد');
+    if (contract.data.aircraftId !== plane.id) throw Error('طائرة احتياطي المكون لا تطابق عقد الإيجار');
+  }
   const oldRecord = (old && typeof old === 'object' && !Array.isArray(old)) ? (old as {id?: string; data?: Record<string, unknown>}) : null;
   if (oldRecord && oldRecord.data?.aircraftId !== plane.id) throw Error('الطائرة ثابتة بعد الإنشاء');
+  if (oldRecord && oldRecord.data?.contractId && data.contractId !== oldRecord.data.contractId) throw Error('عقد الإيجار المرتبط ثابت بعد الإنشاء');
   if (oldRecord && data.componentId && oldRecord.data?.componentId !== data.componentId) throw Error('المكوّن ثابت بعد الإنشاء');
   const clash = (c.items || []).find((r: any) => r.id !== oldRecord?.id && r.kind === 'component_reserve' && r.state === 'approved' && String(r.data?.aircraftId) === plane.id && String(r.data?.componentId || '') === data.componentId);
   if (clash) throw Error('يوجد احتياطي صيانة مسجل بالفعل لهذا المكوّن: ' + clash.code);
@@ -164,6 +172,7 @@ export function componentReserveAccrual(row: any, c: ComponentReserveContext, no
     aircraftId: data.aircraftId,
     aircraft: plane ? String(plane.data?.name) : null,
     componentId: data.componentId,
+    contractId: data.contractId || '',
     componentType: data.componentType,
     name: data.name,
     reference: data.reference,
@@ -179,14 +188,28 @@ export function componentReserveAccrual(row: any, c: ComponentReserveContext, no
 
 export function componentReservePortfolio(rows: unknown, c: ComponentReserveContext, now = Date.now()) {
   const list = Array.isArray(rows) ? (rows as any[]) : [];
-  const approved = list.filter((r: any) => r.kind === 'component_reserve' && r.state === 'approved');
-  const items = approved.map((r: any) => componentReserveAccrual(r, c, now));
-  const total = (key: 'accrued') => items.length && items.some((r: any) => r.totals[key] !== null) ? round(items.reduce((n: number, r: any) => n + Number(r.totals[key] || 0), 0), 2) : null;
-  const alerting = items.filter((r: any) => ['exceeded', 'due'].includes(r.limits.hours.state) || ['exceeded', 'due'].includes(r.limits.cycles.state)).length;
+  const all = list.filter((r: any) => r.kind === 'component_reserve');
+  // The UI needs every workflow state (with etag) to edit, submit, review and approve a reserve.
+  // Portfolio totals and alerts remain approved-only, exactly like redelivery settlements.
+  const items = all.map((r: any) => {
+    const d = (r.data || {}) as any;
+    return {
+      ...componentReserveAccrual(r, c, now),
+      etag: r.etag,
+      evidenceVersionIds: [...(d.evidenceVersionIds || [])],
+      notes: d.notes || '',
+      rawLimits: d.limits || {hours: '', cycles: '', expiryDate: ''},
+      consumedHours: d.consumedHours ?? 0,
+      consumedCycles: d.consumedCycles ?? 0,
+    };
+  });
+  const approved = items.filter((r: any) => r.state === 'approved');
+  const total = (key: 'accrued') => approved.length && approved.some((r: any) => r.totals[key] !== null) ? round(approved.reduce((n: number, r: any) => n + Number(r.totals[key] || 0), 0), 2) : null;
+  const alerting = approved.filter((r: any) => ['exceeded', 'due'].includes(r.limits.hours.state) || ['exceeded', 'due'].includes(r.limits.cycles.state)).length;
   return {
     asOf: new Date(now).toISOString(),
     items,
-    totals: {records: items.length, accrued: total('accrued'), alerts: alerting},
-    partial: items.some((r: any) => r.partial),
+    totals: {records: approved.length, accrued: total('accrued'), alerts: alerting},
+    partial: approved.some((r: any) => r.partial),
   };
 }

@@ -13,7 +13,7 @@ export interface LeasingPaymentModalProps {
 export function LeasingPaymentModal({lang, busy, form, setForm, onSave, onClose}: LeasingPaymentModalProps) {
   if (!form) return null;
   return (
-<div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true"><div className="sectionhead"><h2>{t(lang,'lease.pay','تسجيل دفعة')}</h2><button type="button" className="iconbutton" aria-label={t(lang,'p705993e9','إغلاق')} disabled={busy} onClick={onClose}><X/></button></div>
+<div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label={t(lang,'lease.pay','تسجيل دفعة')}><div className="sectionhead"><h2>{t(lang,'lease.pay','تسجيل دفعة')}</h2><button type="button" className="iconbutton" aria-label={t(lang,'p705993e9','إغلاق')} disabled={busy} onClick={onClose}><X/></button></div>
 
 
    <form onSubmit={async(e)=>{e.preventDefault();await onSave(form)}}>

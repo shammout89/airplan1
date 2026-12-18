@@ -47,6 +47,9 @@ globalThis.fetch=async(url,init={})=>{
  if(path==='/api/leasing')return api.leasing(request);
  if(path==='/api/control'&&method==='GET')return api.controls(request);
  if(path==='/api/control'){const body=await request.clone().json(),response=await api.control(request);writes.push({path,body,status:response.status,result:await response.clone().json()});return response}
+ if(path==='/api/component-reserves')return Response.json({items:[],totals:{records:0,accrued:null,alerts:0},partial:false,aircraft:[]});
+ if(path==='/api/redelivery-settlements')return Response.json({items:[],totals:{records:0},asOf:new Date().toISOString()});
+ if(path==='/api/planning')return Response.json({components:[]});
  throw Error('Unexpected fetch: '+method+' '+path);
 };
 const settled=async()=>{await act(async()=>{await new Promise(resolve=>setTimeout(resolve,25))})};
@@ -114,10 +117,10 @@ try{
  eq(body.contains(foot),false,'fixed footer stays outside the scroll body');
  eq(body.contains(head),false);
  const sections=[...dialog().querySelectorAll('.lease-form-section')];
- eq(sections.length,5);
- eq(sections.map(s=>s.querySelector('h3').textContent.trim()),['أطراف العقد ومرجعيته','نافذة الإيجار والاستخدام المتوقع','حدود إعادة التسليم وشروطها','بنود احتياطي الصيانة — حتى 12 بنود','المستندات والملاحظات']);
+ eq(sections.length,6);
+ eq(sections.map(s=>s.querySelector('h3').textContent.trim()),['أطراف العقد ومرجعيته','نافذة الإيجار والاستخدام المتوقع','شروط الفوترة والإيجار','حدود إعادة التسليم وشروطها','بنود احتياطي الصيانة — حتى 12 بنود','المستندات والملاحظات']);
  const grids=[...dialog().querySelectorAll('.formgrid')];
- eq(grids.length,4);
+ eq(grids.length,5);
  eq(grids.every(g=>g.parentElement.classList.contains('lease-form-section')),true,'every grid lives inside a padded section');
  eq(grids.every(g=>computed(g).paddingLeft==='0px'&&computed(g).paddingRight==='0px'),true,'the section owns the padding, not each grid');
  eq(grids.every(g=>computed(g).display==='grid'),true);
@@ -145,6 +148,7 @@ try{
  await change(getByLabelText(dialog(),/مكان إعادة التسليم/),'OJAI');
  await change(getByLabelText(dialog(),/مرجع برنامج الصيانة المعتمد/),'AMP-SYN-1');
  await change(getByLabelText(dialog(),'معدل البند 1'),'100');
+ await change(getByLabelText(dialog(),/^الإيجار الشهري/),'50000');
  await change(lessor,'SYNTHETIC LEASING B');
  await click(getByLabelText(dialog(),/فحص C-Check ساري المفعول/));
  await click(getByLabelText(dialog(),/سجلات الصيانة كاملة ومحدثة/));
