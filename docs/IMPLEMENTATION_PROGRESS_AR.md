@@ -1,3 +1,24 @@
+# 2026-12-18 — فصل مستندات عقود الإيجار إلى kind مستقل (lease_document_types) (2026-12-18T17:00:00+00:00)
+
+- **الطلب:** decouple lease contract attachments from the shared attachment_categories settings tab by creating a dedicated lease_document_types settings kind with its own tab, and add integration tests.
+- **ما نُفِّذ:**
+  - kind جديد lease_document_types (code list) في lib/settings.ts (normalize)، app/api/settings/route.ts (GET filter + POST priorKind)، app/api/control/route.ts (validation on save).
+  - تبويب إعدادات جديد في app/components/Configuration.tsx (اسم "مستندات عقود الإيجار"، بدون model selector، start from empty).
+  - app/components/Leasing.tsx يجلب من lease_document_types/list.
+  - تبسيط Configuration.tsx: استُخرج rendering لعناصر التصنيف إلى attachmentCategoryEditor() helper، يُستخدم في كلا التبويبين.
+  - إزالة fallback lease_contract/list الميت في AttachmentCategoriesField.tsx.
+  - اختبار تكامل tests/lease-document-types-settings.test.mjs (37 checks: normalization, validation, no-delete audit, normalizeSetting wiring, tolerant reader, empty-state fallback).
+  - اختصار نص الوصف (pleasedoctypesdesc) وترجمته الإنجليزية.
+- **الأوامر والنتائج:**
+  - node node_modules/typescript/bin/tsc --noEmit = 0 errors.
+  - node tests/i18n-english.test.mjs = 4123 strings, 0 failures.
+  - node tests/lease-document-types-settings.test.mjs = 37 checks passed.
+  - node scripts/run-framework.mjs build = Build complete.
+  - git commit / git push origin main = 1873c0a (9 files, pushed to main).
+- **القيود:** finalClosure يبقى false (قبول شركة حقيقية/تشغيلي معلق). لا migration للبيانات (start from empty).
+- **التالي:** متابعة قبول الشركة الحقيقية/التشغيلي والتحقق المتبقي في NVDA.
+
+
 # سجل تقدم AeroPlan 0.72.0 — مطالبات الكتالوج في مراجعة الانطباق
 
 ## 2026-12-18 — محاولة NVDA للحوارات الخمسة المحجوبة (بيانات تجريبية) (2026-12-18T16:20:00+03:00)
