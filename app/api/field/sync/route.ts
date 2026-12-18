@@ -13,7 +13,7 @@ export async function GET(req: Request) {
     const a = await access();
     requirePermission(a, 'read');
     const limit = new URL(req.url).searchParams.get('limit');
-    const aircraft = (await env.DB!.prepare("SELECT id,json_extract(data,'$.name') AS name FROM records WHERE owner=? AND kind='aircraft' ORDER BY id").bind(a.scope).all()).results;
+    const aircraft = (await env.DB!.prepare("SELECT id,json_extract(data,'$.name') AS name FROM records WHERE owner=? AND kind='aircraft' AND json_extract(data,'$.profileStatus')='verified' ORDER BY id").bind(a.scope).all()).results;
     return Response.json({reports: await fieldReports(env.DB!, a, Number(limit) || 100), devices: await listFieldDevices(env.DB!, a), aircraft});
   } catch (error) {
     return failure(error);

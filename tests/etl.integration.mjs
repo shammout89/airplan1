@@ -33,7 +33,7 @@ try {
   await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind('viewer', ws, 'viewer@example.test', 'viewer', 'viewer', 'active', at, at).run();
 
   const planeId = crypto.randomUUID();
-  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(planeId, ws, 'aircraft', JSON.stringify({ name: 'SYN-A', hours: 100, cycles: 40 }), at).run();
+  await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind(planeId, ws, 'aircraft', JSON.stringify({ name: 'SYN-A', hours: 100, cycles: 40, profileStatus: 'verified' }), at).run();
 
   const insertExt = (id, scope, kind, code, state, data) => db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, scope, kind, code, state, JSON.stringify(data), code + '-etag', 'planner', at, at).run();
   const defectId = crypto.randomUUID();

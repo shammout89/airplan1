@@ -14,7 +14,7 @@ export async function GET(req:Request){
     const a=await access(),c=await domainContext(env.DB!,a.scope);
     const allowed=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));
     const items=c.items.filter((r:any)=>r.kind===etlKind).filter((r:any)=>!allowed||allowed.has(r.data?.aircraftId));
-    return Response.json({items,aircraft:c.records.filter((r:any)=>r.kind==='aircraft'&&(!allowed||allowed.has(r.id)))});
+    return Response.json({items,aircraft:c.records.filter((r:any)=>r.kind==='aircraft'&&(!allowed||allowed.has(r.id))&&(r.data?.profileStatus==='verified'))});
   }catch(e){return failure(e)}
 }
 
