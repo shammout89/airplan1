@@ -27,7 +27,7 @@ export function LeasingContractList({lang, visibleContracts, status, setSelected
     <td><button type="button" className="cellbutton" aria-label={t(lang, "p4bbf53d6", "تفاصيل العقد ")+row.code} onClick={()=>setSelected(row.id)}><strong>{row.code}</strong></button><small className="mono">{row.data.reference}</small><small><Plane size={12}/> {s?.aircraft||data.aircraft.find((a:{id:string;name?:string})=>a.id===row.data.aircraftId)?.name||'—'}</small></td>
 
 
-    <td>{row.data.lessor}<small>{leaseTypes[row.data.leaseType]||row.data.leaseType}</small></td>
+    <td>{row.data.lessor}<small>{t(lang,'lease.type.'+row.data.leaseType,leaseTypes[row.data.leaseType]||row.data.leaseType)}</small></td>
 
 
     <td><small>{row.data.accrualStart} → {row.data.redeliveryDate}</small><small>{s?t(lang,"pd6b83c34","متبقٍ {a} يوم · {b} رحلة مسجلة",{a:String(fmt(s.daysToRedelivery)),b:String(s.accrual.flights)}):t(lang, "p050abd8f", "يلزم اعتماد العقد للحساب")}</small></td>
@@ -36,13 +36,13 @@ export function LeasingContractList({lang, visibleContracts, status, setSelected
     <td>{s?<><strong>{fmt(s.totals.accrued)}</strong><small>{s.totals.remainingToCap===null?t(lang, "p02f4b482", "بلا سقوف"):t(lang, "p4c646b44", "متبقٍ حتى السقف ")+fmt(s.totals.remainingToCap)}</small></>:<span className="badge any">{t(lang, "pe1dff3b0", "غير معتمد")}</span>}</td>
 
 
-    <td>{s?<><small>{leaseReturnLabels[s.projection.returnLimits.hours.state]}  {t(lang, "pc4ee7ae5", "· ساعات")}</small><small>{leaseReturnLabels[s.projection.returnLimits.cycles.state]}  {t(lang, "pb362e58d", "· دورات")}</small></>: '—'}</td>
+    <td>{s?<><small>{t(lang,'lease.return.'+s.projection.returnLimits.hours.state,leaseReturnLabels[s.projection.returnLimits.hours.state])}  {t(lang, "pc4ee7ae5", "· ساعات")}</small><small>{t(lang,'lease.return.'+s.projection.returnLimits.cycles.state,leaseReturnLabels[s.projection.returnLimits.cycles.state])}  {t(lang, "pb362e58d", "· دورات")}</small></>: '—'}</td>
 
 
-    <td>{s?<><small className={'badge '+(s.notice.state==='open'?'soon':'unknown')}>{leaseNoticeStates[s.notice.state]}</small><small>{s.settlement.overdue?t(lang,"p39f5513e","{a} فترة تسوية متأخرة",{a:String(s.settlement.overdue)}):t(lang,"p6f16db4e","{a} من {b} فترة مسجلة",{a:String(s.settlement.recorded),b:String(s.settlement.periods)})}</small>{s.settlement.disputed>0&&<small className="badge soon">{s.settlement.disputed}  {t(lang, "p8015232e", "مطالبة غير مطابقة")}</small>}</>: '—'}</td>
+    <td>{s?<><small className={'badge '+(s.notice.state==='open'?'soon':'unknown')}>{t(lang,'lease.notice.'+s.notice.state,leaseNoticeStates[s.notice.state])}</small><small>{s.settlement.overdue?t(lang,"p39f5513e","{a} فترة تسوية متأخرة",{a:String(s.settlement.overdue)}):t(lang,"p6f16db4e","{a} من {b} فترة مسجلة",{a:String(s.settlement.recorded),b:String(s.settlement.periods)})}</small>{s.settlement.disputed>0&&<small className="badge soon">{s.settlement.disputed}  {t(lang, "p8015232e", "مطالبة غير مطابقة")}</small>}</>: '—'}</td>
 
 
-    <td><span className={'badge '+badgeFor(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span>{s&&<small>{leaseStateLabels[s.state]||s.state}</small>}</td>
+    <td><span className={'badge '+badgeFor(row.state)}>{t(lang,planningStateLabels[row.state])||row.state}</span>{s&&<small>{t(lang,'lease.state.'+s.state,leaseStateLabels[s.state]||s.state)}</small>}</td>
 
 
    </tr>})}

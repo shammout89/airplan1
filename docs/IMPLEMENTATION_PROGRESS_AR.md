@@ -1,5 +1,19 @@
 # سجل تقدم AeroPlan 0.72.0 — مطالبات الكتالوج في مراجعة الانطباق
 
+## 2026-12-18 — التحقق من ظهور النص الإنجليزي في وحدة الإيجار بعد تبديل اللغة
+
+- **الطلب:** «Verify English users see English text from phraseEn after language switch in Leasing module».
+- **ما وُجد:** بدل تبديل اللغة كان 5 من ملفات Leasing تحتوي نصوصًا عربية مشوّهة (UTF-8 مقروء بـ cp1256 ومُعاد ترميزه) في 142 موضعًا، وكانت 101 مفاتيح في `phraseBySource` مكررة بعد تصحيح الترميز (أخطاء TS1117)، و23 مفتاحًا ناقصًا في `phraseEn`، وخرائط تسميات `lib/lease-view.ts` و`redeliveryDeductionCodes/CreditCodes` تُعرض بالعربية في الإنجليزية، وعناوين CSV وأساس «شهر» و«tren الهبوط» نصوص عربية ثابتة.
+- **ما أُصلح:**
+  - إعادة ترميز 5 ملفات Leasing و111 مفتاحًا في `phraseBySource` إلى العربية الصحيحة (cp1256 → UTF-8)، وإزالة 101 تكرارًا في `phraseBySource`، وإصلاح شرطة `—` المشوّهة.
+  - إضافة/تصحيح مفاتيح `phraseEn` الناقصة والمخطئة (منها `cr.new` و`cr.empty` و`cr.title` و`rd.date` و`p2862158d` و`pe7ae50c8` و`cr.type.landing_gear`).
+  - تحويل تسميات `leaseTypes` و`leaseReserveBases` و`leaseStateLabels` و`leaseReturnLabels` و`leaseSettlementCycles` و`leaseReturnConditions` و`leaseSettlementStates` و`leaseClaimStates` و`leaseCreditStates` و`leaseNoticeStates` و`redeliveryDeductionCodes` و`redeliveryCreditCodes` إلى `t(lang, 'KEY', 'نص عربي')` مع 60 مفتاح إنجليزي جديد في `phraseEn`، وتوحيد مفاتيح CSV وعناوين التصدير وخيار «شهر».
+  - فصل مفتاح تاريخ الإرجاع في نافذة تسوية الإرجاع (`rd.date`) عن مفتاح بداية التراكم (`cr.accrualStart`)، وإصلاح كلمة «tren» في نص عربي إلى «معدات».
+- **الأدلة (أوامر نُفِّذت فعلًا):** `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` → 4040 نصًا و0 فشل؛ `bun run build` ناجح. فحص المتصفح عبر خادم التطوير على `127.0.0.1:5173` بعد الدخول المحلي (`seedy@sites.test`): شاشة Leasing بالإنجليزية كاملة قبل التبديل، ثم تبديل اللغة إلى العربية أظهر نصًا عربيًا صحيحًا بلا تشويه، ثم العودة إلى الإنجليزية أظهرت النص الإنجليزي كاملًا (`arabic: false`)؛ ونوافذ «New component reserve» و«New lease contract» و«New redelivery settlement» بالإنجليزية بلا أي نص عربي، بما فيها خيارات النوع والدورة والأساس والخصومات والاعتمادات. اللقطتان: `docs/proof/leasing-i18n-2026-12-18/leasing-en-main.png` و`leasing-en-contract-modal.png`.
+- **الحدود:** بيانات الفحص في قاعدة التطوير المحلية فقط ولا توجد عقود مسجلة لعرض تفاصيل العقد أو نوافذ التسوية والدفع بحالة ممتلئة؛ لم يُشغَّل NVDA في هذه الجولة؛ التغييرات غير مرفوعة إلى المستودع؛ `finalClosure` يبقى false.
+- **التالي:** فحص تفاصيل العقد ونوافذ التسوية والدفع ببيانات عقود حقيقية بالإنجليزية، ثم رفع التغييرات وتشغيل جولة NVDA وحفظ نتائجها.
+
+
 ## 2026-12-10 — 0.72.0: عائلة/طراز دقيق من نقطة واحدة في الشاشة والتقارير
 
 - **الطلب:** «اربط مراجع الكتالوج (العائلة/الطراز الدقيق) بمراجعة الانطباق في التقارير الدولية، كما هو مذكور كخطوة تالية في سجل التنفيذ، مع إبقاء التصنيف الحالي.»

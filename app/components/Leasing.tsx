@@ -45,10 +45,9 @@ import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
 
 
 
-const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return 'â€”';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'â€”'};
+const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 
 
-const basisLabel=(b:string)=>leaseReserveBases[b]||b;
 
 
 const badgeFor=(state:string)=>state==='approved'?'ok':state==='draft'?'unknown':state==='submitted'||state==='reviewed'?'soon':state==='rejected'?'overdue':'unknown';
@@ -79,6 +78,7 @@ type LeasingPayload={error?:string;partial?:boolean;contracts?:any[];totals?:Rec
 
 
 export default function Leasing({permissions,onChanged}:{permissions:string[],onChanged?:()=>Promise<void>}){const {lang}=useLanguage();
+ const basisLabel=(b:string)=>t(lang,'lease.basis.'+b,leaseReserveBases[b]||b);
 
 
  const can=(p:string)=>permissions.includes(p),canAct=useApprovalAccess(permissions),pending=usePendingApproval();
@@ -159,7 +159,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   setBusy(true);setError('');setMessage('');
 
 
-  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang, "pcc1ceb87", "طھظ… ط­ظپط¸ ط§ظ„ط¥ط¬ط±ط§ط، ظˆطھط³ط¬ظٹظ„ظ‡ ظپظٹ ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚."));return j}
+  try{const isFd=body instanceof FormData;const r=await apiFetch('/api/control',isFd?{method:'POST',body}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}),j:any=await r.json();if(!r.ok)throw Error(j.error);await reload();setMessage(t(lang, "pcc1ceb87", "تم حفظ الإجراء وتسجيله في سجل التدقيق."));return j}
 
 
   catch(e:any){setError(e.message);return null}finally{setBusy(false)}
@@ -222,7 +222,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   e.preventDefault();
 
 
-  if(!form.reserves.length){setError(t(lang, "p7d56ecc3", "ط£ط¶ظپ ط¨ظ†ط¯ظ‹ط§ ط§ط­طھظٹط§ط·ظٹظ‹ط§ ظˆط§ط­ط¯ظ‹ط§ ط¹ظ„ظ‰ ط§ظ„ط£ظ‚ظ„"));return}
+  if(!form.reserves.length){setError(t(lang, "p7d56ecc3", "أضف بندًا احتياطيًا واحدًا على الأقل"));return}
 
 
   const keptAttachments=Array.isArray(form.attachments)?form.attachments:[];
@@ -261,7 +261,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  }
 
 
- // طھط³ظˆظٹط© ظƒط´ظپ ط§ظ„ظ…ط¤ط¬ط±: ط³ط¬ظ„ ظ…ط³طھظ‚ظ„ ظ…ط¹طھظ…ط¯طŒ ظ„ط§ ظٹط¹ط¯ظ‘ظ„ ط¨ظٹط§ظ†ط§طھ ط§ظ„ط¹ظ‚ط¯ ظˆظ„ط§ ط¯ظپطھط± ط§ظ„ط±ط­ظ„ط§طھ.
+ // تسوية كشف المؤجر: سجل مستقل معتمد، لا يعدّل بيانات العقد ولا دفتر الرحلات.
 
 
  function openSettlement(contractId:string,periodIndex:string|number,existing?:SettlementUiRow){
@@ -312,10 +312,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const canSave=can('manage_technical');
 
 
- // ط§ظ„ط¬ظ‡ط§طھ ط§ظ„ظ…ط¤ط¬ط±ط© ظ…ظ† ط§ظ„ط¥ط¹ط¯ط§ط¯ط§طھ: ط§ظ„ظ…ظپط¹ظ‘ظ„ط© ظپظ‚ط· ظ‚ط§ط¨ظ„ط© ظ„ظ„ط§ط®طھظٹط§ط±طŒ ظˆطھظڈط¶ط§ظپ طھط³ظ…ظٹط© ط§ظ„ط³ط¬ظ„
+ // الجهات المؤجرة من الإعدادات: المفعّلة فقط قابلة للاختيار، وتُضاف تسمية السجل
 
 
- // ط§ظ„ظ…ط­ظپظˆط¸ط© ط¥ظ† ظ„ظ… طھط¹ط¯ ظپظٹ ط§ظ„ظ‚ط§ط¦ظ…ط© (ط¹ظ‚ط¯ ظ‚ط¯ظٹظ… ط£ظˆ ط¬ظ‡ط© ط¹ظڈط·ظ‘ظ„طھ) ظپظ„ط§ طھظ†ظƒط³ط± ظ‚ظٹظ…ط© ط§ظ„ط¹ظ‚ط¯.
+ // المحفوظة إن لم تعد في القائمة (عقد قديم أو جهة عُطّلت) فلا تنكسر قيمة العقد.
 
 
  const activeLessors:LessorItem[]=lessors.filter(l=>l.active!==false);
@@ -327,19 +327,19 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const actions=(row:any)=><div className="programactions">
 
 
-  {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{t(lang, "p792b8675", "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {row.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>open(row)}>{t(lang, "p792b8675", "تعديل المسودة")}</button>}
 
 
-  {[['submit','draft',t(lang, "p5697d43a", "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',t(lang, "p608c8a2e", "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',t(lang, "pbf648e11", "ط§ط¹طھظ…ط§ط¯ ط§ظ„ط¹ظ‚ط¯")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang, "p5697d43a", "إرسال للمراجعة")],['review','submitted',t(lang, "p608c8a2e", "تأكيد المراجعة")],['approve','reviewed',t(lang, "pbf648e11", "اعتماد العقد")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
 
 
-  {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang, "pe25ffd52", "ط¥ط¹ط§ط¯ط© ظ„ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {canSave&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang, "pe25ffd52", "إعادة للمسودة")}</button>}
 
 
  </div>;
 
 
- // 0.61.0 â€” طھط±ظƒظٹط² ط§ظ„ط´ط§ط´ط© ط¹ظ„ظ‰ ظ…ط§ ظٹط­طھط§ط¬ ط¥ط¬ط±ط§ط،ظ‹: ظ†ط§ظپط°ط© ط¥ط´ط¹ط§ط± ط§ظ„ط¥ط±ط¬ط§ط¹طŒ طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©طŒ ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©.
+ // 0.61.0 — تركيز الشاشة على ما يحتاج إجراءً: نافذة إشعار الإرجاع، تسوية متأخرة، مطالبة غير مطابقة.
 
 
  const settlement:SettlementSummaryUi=report?.settlement||{};
@@ -372,16 +372,16 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  const settlementActions=(period:{settlement?:{id?:string}|null})=>{const record=settlementRows.find((r)=>r.id===period.settlement?.id);if(!record)return null;return <div className="programactions">
 
 
-  {record.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(record.data.contractId,record.data.periodIndex,record)}>{t(lang, "p792b8675", "طھط¹ط¯ظٹظ„ ط§ظ„ظ…ط³ظˆط¯ط©")}</button>}
+  {record.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>openSettlement(record.data.contractId,record.data.periodIndex,record)}>{t(lang, "p792b8675", "تعديل المسودة")}</button>}
 
 
-  {[['submit','draft',t(lang, "p5697d43a", "ط¥ط±ط³ط§ظ„ ظ„ظ„ظ…ط±ط§ط¬ط¹ط©")],['review','submitted',t(lang, "p608c8a2e", "طھط£ظƒظٹط¯ ط§ظ„ظ…ط±ط§ط¬ط¹ط©")],['approve','reviewed',t(lang, "p8f59a3c8", "ط§ط¹طھظ…ط§ط¯ ط§ظ„طھط³ظˆظٹط©")]].filter(([p,st])=>canAct(p,record.id)&&(record.state===st||(p==='approve'&&pending(record.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
+  {[['submit','draft',t(lang, "p5697d43a", "إرسال للمراجعة")],['review','submitted',t(lang, "p608c8a2e", "تأكيد المراجعة")],['approve','reviewed',t(lang, "p8f59a3c8", "اعتماد التسوية")]].filter(([p,st])=>canAct(p,record.id)&&(record.state===st||(p==='approve'&&pending(record.id,'approve')))).map(([p,,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:record.id,etag:record.etag})}>{label}</button>)}
 
 
-  {['submitted','reviewed'].includes(record.state||'')&&(can('manage_technical')||can('review')||can('approve'))&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'reject',id:record.id,etag:record.etag})}>{t(lang,'lease.reject','ط±ظپط¶')}</button>}
+  {['submitted','reviewed'].includes(record.state||'')&&(can('manage_technical')||can('review')||can('approve'))&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'reject',id:record.id,etag:record.etag})}>{t(lang,'lease.reject','رفض')}</button>}
 
 
-  {record.state==='approved'&&(Number(record.data.claimed||0)-Number(record.data.credited||0))>0.005&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>setPayForm({id:record.id,etag:record.etag,claimed:record.data.claimed,credited:record.data.credited})}>{t(lang,'lease.pay','طھط³ط¬ظٹظ„ ط¯ظپط¹ط©')}</button>}
+  {record.state==='approved'&&(Number(record.data.claimed||0)-Number(record.data.credited||0))>0.005&&canSave&&<button type="button" className="secondary" disabled={busy} onClick={()=>setPayForm({id:record.id,etag:record.etag,claimed:record.data.claimed,credited:record.data.credited})}>{t(lang,'lease.pay','تسجيل دفعة')}</button>}
 
 
  </div>};
@@ -402,7 +402,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   if(!value)return null;
 
 
-  return <div className="lease-return"><small>{label}</small><strong>{value.limit===null?t(lang, "p269a3dce", "ط؛ظٹط± ظ…ط³ط¬ظ„"):fmt(value.limit)+t(lang, "pffe4b4ac", " ط¥ط¬ظ…ط§ظ„ظٹ")}</strong><span className={'badge '+(value.state==='exceeded'?'overdue':value.state==='due'?'soon':value.state==='ok'?'ok':'unknown')}>{leaseReturnLabels[value.state]||value.state}</span><small>{value.projected===null?t(lang, "p2f612c5c", "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):t(lang, "p853da139", "ظ…طھظˆظ‚ط¹ ")+fmt(value.projected)+(value.remaining===null?'':t(lang, "p9a9df754", " آ· ظ…طھط¨ظ‚ظچ ")+fmt(value.remaining))}</small></div>;
+  return <div className="lease-return"><small>{label}</small><strong>{value.limit===null?t(lang, "p269a3dce", "غير مسجل"):fmt(value.limit)+t(lang, "pffe4b4ac", " إجمالي")}</strong><span className={'badge '+(value.state==='exceeded'?'overdue':value.state==='due'?'soon':value.state==='ok'?'ok':'unknown')}>{t(lang,'lease.return.'+value.state,leaseReturnLabels[value.state]||value.state)}</span><small>{value.projected===null?t(lang, "p2f612c5c", "لا توقع متاح"):t(lang, "p853da139", "متوقع ")+fmt(value.projected)+(value.remaining===null?'':t(lang, "p9a9df754", " · متبقٍ ")+fmt(value.remaining))}</small></div>;
 
 
  };
@@ -414,10 +414,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   const esc=(v:unknown)=>`"${String(v??'').replace(/"/g,'""')}"`;
 
 
-  const rows=[['ط§ظ„ط¹ظ‚ط¯','ط§ظ„ط·ط§ط¦ط±ط©','ط§ظ„ظ…ط¤ط¬ط±','ط§ظ„ظ†ظˆط¹','ط¨ط¯ط§ظٹط© ط§ظ„طھط±ط§ظƒظ…','ط¥ط¹ط§ط¯ط© ط§ظ„طھط³ظ„ظٹظ…','ط§ظ„ظ…ط³طھط­ظ‚','ط§ظ„ظ…طھظˆظ‚ط¹ ط¹ظ†ط¯ ط§ظ„ط¥ط±ط¬ط§ط¹','ط§ظ„ط­ط§ظ„ط©']];
+  const rows=[[t(lang,'lease.csv.contract','العقد'),t(lang,'lease.csv.aircraft','الطائرة'),t(lang,'lease.csv.lessor','المؤجر'),t(lang,'lease.csv.type','النوع'),t(lang,'lease.csv.accrualStart','بداية التراكم'),t(lang,'lease.csv.redelivery','إعادة التسليم'),t(lang,'lease.csv.accrued','المستحق'),t(lang,'lease.csv.projected','المتوقع عند الإرجاع'),t(lang,'lease.csv.state','الحالة')]];
 
 
-  for(const r of contracts){const s=status(r);rows.push([r.code,s?.aircraft||'',r.data.lessor,leaseTypes[r.data.leaseType]||r.data.leaseType,r.data.accrualStart,r.data.redeliveryDate,s?String(s.totals.accrued):'',s&&s.totals.projectedAtRedelivery!==null?String(s.totals.projectedAtRedelivery):'',r.state]);}
+  for(const r of contracts){const s=status(r);rows.push([r.code,s?.aircraft||'',r.data.lessor,t(lang,'lease.type.'+r.data.leaseType,leaseTypes[r.data.leaseType]||r.data.leaseType),r.data.accrualStart,r.data.redeliveryDate,s?String(s.totals.accrued):'',s&&s.totals.projectedAtRedelivery!==null?String(s.totals.projectedAtRedelivery):'',r.state]);}
 
 
   const csv='\uFEFF'+rows.map(r=>r.map(esc).join(',')).join('\n');
@@ -441,10 +441,10 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <div className="sectionhead">
 
 
-   <div><h2>{t(lang, "p61fa8823", "ط¹ظ‚ظˆط¯ ط§ظ„ط¥ظٹط¬ط§ط± ظˆط§ط­طھظٹط§ط·ظٹ ط§ظ„طµظٹط§ظ†ط© (MR)")}</h2><p>{t(lang, "p784baf22", "طھط±ط§ظƒظ… ط§ظ„ط§ط­طھظٹط§ط·ظٹ ظ…ظ† ط¯ظپطھط± ط§ظ„ط±ط­ظ„ط§طھطŒ طھظˆظ‚ط¹ ط´ط±ظˆط· ط¥ط¹ط§ط¯ط© ط§ظ„طھط³ظ„ظٹظ…طŒ ظˆطھط³ظˆظٹط© ظƒط´ظˆظپ ط§ظ„ظ…ط¤ط¬ط± ط¨ظپطھط±ط§طھ ظ…ط·ط§ط¨ظ‚ط© ظ„ظ…ط·ط§ظ„ط¨ط§طھظ‡.")}</p></div>
+   <div><h2>{t(lang, "p61fa8823", "عقود الإيجار واحتياطي الصيانة (MR)")}</h2><p>{t(lang, "p784baf22", "تراكم الاحتياطي من دفتر الرحلات، توقع شروط إعادة التسليم، وتسوية كشوف المؤجر بفترات مطابقة لمطالباته.")}</p></div>
 
 
-   <div className="programactions"><button type="button" className="secondary" onClick={exportCsv}><Download size={16}/> {t(lang,'lease.exportCsv','طھطµط¯ظٹط± CSV')}</button><select aria-label={t(lang, "pa975d12d", "طھط±ظƒظٹط² ط§ظ„ط¹ظ‚ظˆط¯")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "ظƒظ„ ط§ظ„ط¹ظ‚ظˆط¯")}</option><option value="notice">{t(lang, "p380c1402", "ط¥ط´ط¹ط§ط± ط¥ط±ط¬ط§ط¹ ظ…ظپطھظˆط­")}</option><option value="settlement">{t(lang, "pe8781be9", "طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}</option><option value="claim">{t(lang, "p567e8a4e", "ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "ط¹ظ‚ط¯ ط¥ظٹط¬ط§ط± ط¬ط¯ظٹط¯")}</button>}</div>
+   <div className="programactions"><button type="button" className="secondary" onClick={exportCsv}><Download size={16}/> {t(lang,'lease.exportCsv','تصدير CSV')}</button><select aria-label={t(lang, "pa975d12d", "تركيز العقود")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "كل العقود")}</option><option value="notice">{t(lang, "p380c1402", "إشعار إرجاع مفتوح")}</option><option value="settlement">{t(lang, "pe8781be9", "تسوية متأخرة")}</option><option value="claim">{t(lang, "p567e8a4e", "مطالبة غير مطابقة")}</option></select>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "عقد إيجار جديد")}</button>}</div>
 
 
   </div>
@@ -459,28 +459,28 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <div className="stats lease-stats">
 
 
-   <div className="stat"><div>{t(lang, "pec1b9732", "ط¹ظ‚ظˆط¯ ظ…ط¹طھظ…ط¯ط©")}<span className="statdot blue"/></div><strong>{fmt(totals.contracts??0)}</strong><small>{t(lang, "pdc31d83f", "ط¶ظ…ظ† ظ†ط·ط§ظ‚ طµظ„ط§ط­ظٹط§طھظƒ")}</small></div>
+   <div className="stat"><div>{t(lang, "pec1b9732", "عقود معتمدة")}<span className="statdot blue"/></div><strong>{fmt(totals.contracts??0)}</strong><small>{t(lang, "pdc31d83f", "ضمن نطاق صلاحياتك")}</small></div>
 
 
-   <div className="stat"><div>{t(lang, "pdf09a99e", "ط¥ط¬ظ…ط§ظ„ظٹ ط§ظ„ط§ط­طھظٹط§ط·ظٹ ط§ظ„ظ…ط³طھط­ظ‚")}<span className="statdot green"/></div><strong>{fmt(totals.accrued)}</strong><small>{t(lang, "p47ad9197", "ط±طµظٹط¯ MR ط§ظ„ظ…طھط±ط§ظƒظ… ط­طھظ‰ ط§ظ„ظٹظˆظ…")}</small></div>
+   <div className="stat"><div>{t(lang, "pdf09a99e", "إجمالي الاحتياطي المستحق")}<span className="statdot green"/></div><strong>{fmt(totals.accrued)}</strong><small>{t(lang, "p47ad9197", "رصيد MR المتراكم حتى اليوم")}</small></div>
 
 
-   <div className="stat"><div>{t(lang, "pddaad492", "طھط±ط§ظƒظ… ظ…طھظˆظ‚ط¹ ط­طھظ‰ ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot amber"/></div><strong>{fmt(totals.additionalToRedelivery)}</strong><small>{totals.projectedAtRedelivery===null?t(lang, "p2f612c5c", "ظ„ط§ طھظˆظ‚ط¹ ظ…طھط§ط­"):t(lang, "p90ce07eb", "ط¥ط¬ظ…ط§ظ„ظٹ ظ…طھظˆظ‚ط¹ ")+fmt(totals.projectedAtRedelivery)}</small></div>
+   <div className="stat"><div>{t(lang, "pddaad492", "تراكم متوقع حتى الإرجاع")}<span className="statdot amber"/></div><strong>{fmt(totals.additionalToRedelivery)}</strong><small>{totals.projectedAtRedelivery===null?t(lang, "p2f612c5c", "لا توقع متاح"):t(lang, "p90ce07eb", "إجمالي متوقع ")+fmt(totals.projectedAtRedelivery)}</small></div>
 
 
-   <div className="stat"><div>{t(lang, "p870fe6a3", "طھظ†ط¨ظٹظ‡ط§طھ ط´ط±ظˆط· ط§ظ„ط¥ط±ط¬ط§ط¹")}<span className="statdot red"/></div><strong>{fmt(totals.returnAlerts??0)}</strong><small>{totals.nextRedelivery?t(lang,"p4b35d732","ط£ظ‚ط±ط¨ طھط³ظ„ظٹظ…: {a} ط¨ط¹ط¯ {b} ظٹظˆظ…",{a:String(totals.nextRedelivery.aircraft),b:String(fmt(totals.nextRedelivery.days))}):t(lang, "p42b13b53", "ظ„ط§ ط¹ظ‚ظˆط¯ ط³ط§ط±ظٹط©")}</small></div>
+   <div className="stat"><div>{t(lang, "p870fe6a3", "تنبيهات شروط الإرجاع")}<span className="statdot red"/></div><strong>{fmt(totals.returnAlerts??0)}</strong><small>{totals.nextRedelivery?t(lang,"p4b35d732","أقرب تسليم: {a} بعد {b} يوم",{a:String(totals.nextRedelivery.aircraft),b:String(fmt(totals.nextRedelivery.days))}):t(lang, "p42b13b53", "لا عقود سارية")}</small></div>
 
 
-   <div className="stat"><div>{t(lang, "p4f106436", "ظپطھط±ط§طھ طھط³ظˆظٹط© ظ…طھط£ط®ط±ط©")}<span className="statdot red"/></div><strong>{String(settlement.overdue??0).padStart(2,'0')}</strong><small>{t(lang,"p87cc2d7b","ظ…ظ† ط£طµظ„ {a} ظپطھط±ط© آ· {b} ظ…ط³ط¬ظ„ط©{c}",{a:fmt(settlement.periods??0),b:fmt(settlement.recorded??0),c:settlement.pending?t(lang,"p0dcb1765"," آ· {a} ط¨ط§ظ†طھط¸ط§ط± ط§ظ„ط§ط¹طھظ…ط§ط¯",{a:String(settlement.pending)}):''})}</small></div>
+   <div className="stat"><div>{t(lang, "p4f106436", "فترات تسوية متأخرة")}<span className="statdot red"/></div><strong>{String(settlement.overdue??0).padStart(2,'0')}</strong><small>{t(lang,"p87cc2d7b","من أصل {a} فترة · {b} مسجلة{c}",{a:fmt(settlement.periods??0),b:fmt(settlement.recorded??0),c:settlement.pending?t(lang,"p0dcb1765"," · {a} بانتظار الاعتماد",{a:String(settlement.pending)}):''})}</small></div>
 
 
-   <div className="stat"><div>{t(lang, "p15a2b3d9", "ط§ط¦طھظ…ط§ظ† ظ…ظپطھظˆط­")}<span className="statdot amber"/></div><strong>{fmt(settlement.outstanding)}</strong><small>{settlement.nextDue?t(lang,"peaac9f91","ط£ظ‚ط±ط¨ ط§ط³طھط­ظ‚ط§ظ‚: {a} آ· {b}",{a:String(settlement.nextDue.aircraft),b:String(settlement.nextDue.dueDate)}):t(lang, "p4159071b", "ظ„ط§ ظƒط´ظˆظپ ظ…ط¹ظ„ظ‚ط©")}{settlement.disputed?t(lang,"pbabad33b"," آ· {a} ظ…ط·ط§ظ„ط¨ط© ط؛ظٹط± ظ…ط·ط§ط¨ظ‚ط©",{a:String(settlement.disputed)}):''}</small></div>
+   <div className="stat"><div>{t(lang, "p15a2b3d9", "ائتمان مفتوح")}<span className="statdot amber"/></div><strong>{fmt(settlement.outstanding)}</strong><small>{settlement.nextDue?t(lang,"peaac9f91","أقرب استحقاق: {a} · {b}",{a:String(settlement.nextDue.aircraft),b:String(settlement.nextDue.dueDate)}):t(lang, "p4159071b", "لا كشوف معلقة")}{settlement.disputed?t(lang,"pbabad33b"," · {a} مطالبة غير مطابقة",{a:String(settlement.disputed)}):''}</small></div>
 
 
   </div>
 
 
-  {report?.partial&&<div className="notice" role="status">{t(lang, "p81354914", "ط¨ط¹ط¶ ط§ظ„ط¹ظ‚ظˆط¯ ط¨ظ„ط§ ط³ط¬ظ„ ط§ط³طھط®ط¯ط§ظ… ظƒط§ظپظچ ط£ظˆ ط¨ظ„ط§ ط§ظپطھط±ط§ط¶ ط§ط³طھط®ط¯ط§ظ…ط› ط­ظ‚ظˆظ„ ط§ظ„طھظˆظ‚ط¹ طھط¸ظ‡ط± آ«â€”آ» ط¨ط¯ظ„ طھظ‚ط¯ظٹط± ط؛ظٹط± ظ…ظˆط«ظˆظ‚.")}</div>}
+  {report?.partial&&<div className="notice" role="status">{t(lang, "p81354914", "بعض العقود بلا سجل استخدام كافٍ أو بلا افتراض استخدام؛ حقول التوقع تظهر «—» بدل تقدير غير موثوق.")}</div>}
 
 
   <LeasingContractList lang={lang} visibleContracts={visibleContracts} status={status} setSelected={setSelected} actions={actions} data={data} contracts={contracts}/>
@@ -489,19 +489,19 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <section className="panel modulepanel" style={{marginTop:16}}>
 
 
-   <div className="sectionhead"><div><h2>{t(lang,'cr.title','ط§ط­طھظٹط§ط·ظٹ طµظٹط§ظ†ط© ط§ظ„ظ…ظƒظˆظ†ط§طھ (ظ…ط­ط±ظƒ / APU / tren ط§ظ„ظ‡ط¨ظˆط·)')}</h2><p>{t(lang,'cr.hint','طھطھط¨ط¹ ط­ط¯ظˆط¯ ظˆطھط±ط§ظƒظ… ط§ط­طھظٹط§ط·ظٹ ط§ظ„طµظٹط§ظ†ط© ظ„ظƒظ„ ظ…ظƒظˆظ†طŒ ظ…ط­ط³ظˆط¨ ظ…ظ† ط¹ط¯ط§ط¯ط§طھ ط§ظ„ظ…ظƒظˆظ†.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setCrForm({aircraftId:data.aircraft?.[0]?.id||'',componentId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],notes:''})}><Plus size={16}/> {t(lang,'cr.new','ط§ط­طھظٹط§ط·ظٹ ظ…ظƒظˆظ† ط¬ط¯ظٹط¯')}</button>}</div></div>
+   <div className="sectionhead"><div><h2>{t(lang,'cr.title','احتياطي صيانة المكونات (محرك / APU / معدات الهبوط)')}</h2><p>{t(lang,'cr.hint','تتبع حدود وتراكم احتياطي الصيانة لكل مكون، محسوب من عدادات المكون.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setCrForm({aircraftId:data.aircraft?.[0]?.id||'',componentId:'',componentType:'engine',name:'',reference:'',accrualStart:new Date().toISOString().slice(0,10),limits:{hours:'',cycles:'',expiryDate:''},consumedHours:'',consumedCycles:'',reserves:[{code:'ENGINE',basis:'flight_hour',rate:'',cap:'',openingBalance:''}],notes:''})}><Plus size={16}/> {t(lang,'cr.new','احتياطي مكون جديد')}</button>}</div></div>
 
 
-   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','ط§ظ„ط±ظ…ط²')}</th><th>{t(lang,'cr.type','ط§ظ„ظ†ظˆط¹')}</th><th>{t(lang,'cr.aircraft','ط§ظ„ط·ط§ط¦ط±ط©')}</th><th>{t(lang,'cr.accrued','ط§ظ„ظ…طھط±ط§ظƒظ…')}</th><th>{t(lang,'cr.limits','ط§ظ„ط­ط¯ظˆط¯')}</th><th>{t(lang,'cr.state','ط§ظ„ط­ط§ظ„ط©')}</th></tr></thead><tbody>
+   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.type','النوع')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'cr.accrued','المتراكم')}</th><th>{t(lang,'cr.limits','الحدود')}</th><th>{t(lang,'cr.state','الحالة')}</th></tr></thead><tbody>
 
 
-    {(componentReserves.items||[]).map((r:any)=><tr key={r.reserveId}><td><strong className="mono">{r.code}</strong><small>{r.name}</small></td><td>{t(lang,'cr.type.'+r.componentType,r.componentType)}</td><td>{r.aircraft||'â€”'}</td><td><strong>{fmt(r.totals?.accrued)}</strong></td><td><small>{r.limits?.hours?.state||'â€”'} FH آ· {r.limits?.cycles?.state||'â€”'} FC</small></td><td><span className={'badge '+badgeFor(r.state)}>{r.state}</span></td></tr>)}
+    {(componentReserves.items||[]).map((r:any)=><tr key={r.reserveId}><td><strong className="mono">{r.code}</strong><small>{r.name}</small></td><td>{t(lang,'cr.type.'+r.componentType,r.componentType)}</td><td>{r.aircraft||'—'}</td><td><strong>{fmt(r.totals?.accrued)}</strong></td><td><small>{r.limits?.hours?.state||'—'} FH · {r.limits?.cycles?.state||'—'} FC</small></td><td><span className={'badge '+badgeFor(r.state)}>{r.state}</span></td></tr>)}
 
 
    </tbody></table>
 
 
-   {!(componentReserves.items||[]).length&&<div className="empty">{t(lang,'cr.empty','ظ„ط§ طھظˆط¬ط¯ ط§ط­طھظٹط§ط·ظٹط§طھ ظ…ظƒظˆظ†ط§طھ ظ…ط³ط¬ظ„ط©.')}</div>}
+   {!(componentReserves.items||[]).length&&<div className="empty">{t(lang,'cr.empty','لا توجد احتياطيات مكونات مسجلة.')}</div>}
 
 
    </div>
@@ -518,19 +518,19 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   <section className="panel modulepanel" style={{marginTop:16}}>
 
 
-   <div className="sectionhead"><div><h2>{t(lang,'rd.title','طھط³ظˆظٹط© ط¥ط±ط¬ط§ط¹ ط·ط§ط¦ط±ط© (طھط¹ظˆظٹط¶/ط®طµظˆظ…ط§طھ/ط§ط¹طھظ…ط§ط¯ط§طھ)')}</h2><p>{t(lang,'rd.hint','ط­ط§ط³ط¨ط© طھط³ظˆظٹط© ظ†ظ‡ط§ظٹط© ط§ظ„ط¥ظٹط¬ط§ط±: طھط¹ظˆظٹط¶ ظˆط®طµظˆظ…ط§طھ ظˆط§ط¹طھظ…ط§ط¯ط§طھ ظˆطµط§ظپظٹ ط§ظ„ظ…ط¨ظ„ط؛.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setRdForm({aircraftId:data.aircraft?.[0]?.id||'',contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),hoursAtRedelivery:'',cyclesAtRedelivery:'',openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],notes:''})}><Plus size={16}/> {t(lang,'rd.new','طھط³ظˆظٹط© ط¥ط±ط¬ط§ط¹ ط¬ط¯ظٹط¯ط©')}</button>}</div></div>
+   <div className="sectionhead"><div><h2>{t(lang,'rd.title','تسوية إرجاع طائرة (تعويض/خصومات/اعتمادات)')}</h2><p>{t(lang,'rd.hint','حاسبة تسوية نهاية الإيجار: تعويض وخصومات واعتمادات وصافي المبلغ.')}</p></div><div className="programactions">{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>setRdForm({aircraftId:data.aircraft?.[0]?.id||'',contractId:'',redeliveryDate:new Date().toISOString().slice(0,10),hoursAtRedelivery:'',cyclesAtRedelivery:'',openingBalance:'',compensation:'',deductions:[],credits:[],conditionsMet:[],notes:''})}><Plus size={16}/> {t(lang,'rd.new','تسوية إرجاع جديدة')}</button>}</div></div>
 
 
-   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','ط§ظ„ط±ظ…ط²')}</th><th>{t(lang,'cr.aircraft','ط§ظ„ط·ط§ط¦ط±ط©')}</th><th>{t(lang,'rd.net','ط§ظ„طµط§ظپظٹ')}</th><th>{t(lang,'cr.state','ط§ظ„ط­ط§ظ„ط©')}</th></tr></thead><tbody>
+   <div className="tablewrap"><table><thead><tr><th>{t(lang,'cr.code','الرمز')}</th><th>{t(lang,'cr.aircraft','الطائرة')}</th><th>{t(lang,'rd.net','الصافي')}</th><th>{t(lang,'cr.state','الحالة')}</th></tr></thead><tbody>
 
 
-    {(redeliverySettlements.items||[]).map((r:any)=><tr key={r.id||r.code}><td><strong className="mono">{r.code||'â€”'}</strong></td><td>{data.aircraft.find((a:any)=>a.id===r.aircraftId)?.data?.name||r.aircraftId}</td><td><strong>{fmt(r.net)}</strong></td><td><span className={'badge '+badgeFor(r.state||'draft')}>{r.state||'draft'}</span></td></tr>)}
+    {(redeliverySettlements.items||[]).map((r:any)=><tr key={r.id||r.code}><td><strong className="mono">{r.code||'—'}</strong></td><td>{data.aircraft.find((a:any)=>a.id===r.aircraftId)?.data?.name||r.aircraftId}</td><td><strong>{fmt(r.net)}</strong></td><td><span className={'badge '+badgeFor(r.state||'draft')}>{r.state||'draft'}</span></td></tr>)}
 
 
    </tbody></table>
 
 
-   {!(redeliverySettlements.items||[]).length&&<div className="empty">{t(lang,'rd.empty','ظ„ط§ طھظˆط¬ط¯ طھط³ظˆظٹط§طھ ط¥ط±ط¬ط§ط¹ ظ…ط³ط¬ظ„ط©.')}</div>}
+   {!(redeliverySettlements.items||[]).length&&<div className="empty">{t(lang,'rd.empty','لا توجد تسويات إرجاع مسجلة.')}</div>}
 
 
    </div>

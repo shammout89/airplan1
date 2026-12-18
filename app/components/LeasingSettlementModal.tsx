@@ -23,7 +23,7 @@ export function LeasingSettlementModal({lang, busy, canSave, form, setForm, sett
   if (!form) return null;
   return (
 <div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label={t(lang, "p2a49b90c", "تسوية احتياطي الصيانة مع كشف المؤجر")}>
-   <div className="sectionhead"><div><h2>{t(lang,"pa95e3764","كشف المؤجر — {a}",{a:settleContract?settleContract.code:'—'})}</h2><p>{settleContract?settleContract.data.lessor+t(lang, "p5d46dbb8", " · دورة ")+leaseSettlementCycles[settleContract.data.settlementCycle||'monthly']:'—'}{settlePeriod?t(lang, "pad9564d6", " · الفترة #")+(settlePeriod.index+1)+' ('+settlePeriod.label+')':''}</p></div><button type="button" className="iconbutton" aria-label={t(lang, "p5bf826c5", "إغلاق")} onClick={onClose}><X size={18}/></button></div>
+   <div className="sectionhead"><div><h2>{t(lang,"pa95e3764","كشف المؤجر — {a}",{a:settleContract?settleContract.code:'—'})}</h2><p>{settleContract?settleContract.data.lessor+t(lang, "p5d46dbb8", " · دورة ")+t(lang,'lease.cycle.'+(settleContract.data.settlementCycle||'monthly'),leaseSettlementCycles[settleContract.data.settlementCycle||'monthly']):'—'}{settlePeriod?t(lang, "pad9564d6", " · الفترة #")+(settlePeriod.index+1)+' ('+settlePeriod.label+')':''}</p></div><button type="button" className="iconbutton" aria-label={t(lang, "p5bf826c5", "إغلاق")} onClick={onClose}><X size={18}/></button></div>
    <form onSubmit={onSave}>
     <fieldset disabled={busy}>
      {error&&<div className="error" role="alert">{error}</div>}
