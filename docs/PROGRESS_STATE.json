@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T20:00:00.000Z",
+  "updatedAt": "2026-12-19T21:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5059,6 +5059,16 @@
       "results": "OA-Smoke-01 login PASS; OA-Smoke-02 workspace PASS; OA-Smoke-03 create aircraft BLOCKED (missing reference data: manufacturer/model options empty in fresh install); OA-Smoke-04 task NOT_RUN; OA-Smoke-05 return package NOT_RUN; OA-Smoke-06 lessor portal NOT_RUN; OA-Smoke-07 predictive maintenance NOT_RUN. healthz 200 verified. finalClosure=false.",
       "limitations": "Smoke 3-7 not completed due to missing reference data seed. Browser automation limited; manual setup of manufacturer/model (Settings -> basic data) required first. Not recorded as pass.",
       "nextAction": "Seed reference data (manufacturer/model) then re-run smoke 3-7 manually or via browser. NVDA/company-data/SLO remain NOT_RUN. finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-pg-drill-2026-12-19",
+      "status": "operational_accepted",
+      "at": "2026-12-19T21:00:00.000Z",
+      "command": "DATABASE_URL=postgresql://postgres@127.0.0.1:5432/postgres node scripts/pg-backup-restore.mjs (exit 0)",
+      "evidence": "drill output: ok:true, 26 tables, 37 rows seeded, dump 46266 bytes, restore 26 tables, compare match (count+digest), corrupt dump rejected (true).",
+      "results": "OA-PG-Drill PASS: backup/restore row counts and content digests match (26 tables, 37 rows). Truncated dump rejected. finalClosure still false (NVDA/company-data/SLO remain).",
+      "limitations": "Local PostgreSQL 18 only; not on company data. NVDA/company-data/SLO not executed.",
+      "nextAction": "NVDA (Windows) + company-data acceptance + SLO (7-day). finalClosure=false."
     }
   ],
   "lastRecovery": {

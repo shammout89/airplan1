@@ -5239,3 +5239,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** browser snapshot login -> dashboard; aircraft dialog opened but manufacturer options empty.
 - **القيود:** smoke 3–7 غير مكتملة؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** إدخال بيانات مرجعية (manufacturer/model) ثم smoke 3–7؛ NVDA/company-data/SLO. `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: backup/restore (PostgreSQL)
+- **الطلب:** تنفيذ drill backup/restore على PostgreSQL محلي وتسجيل row-count evidence.
+- **التنفيذ:** `node scripts/pg-backup-restore.mjs` = exit 0, ok:true. 26 جدول، 37 صف seeded، dump 46266 bytes، restore 26 جدول، compare match (count+digest)، corrupt dump rejected=true.
+- **الأدلة:** output JSON في `/tmp/drill.txt` (محلّي).
+- **القيود:** PostgreSQL 18 محلي فقط؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** NVDA (Windows) + company-data + SLO. `finalClosure=false`.
