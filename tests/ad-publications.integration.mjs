@@ -161,6 +161,25 @@ try {
   globalThis.fetch = originalFetch;
   assert.ok(feedCalls >= 1);
 
+  // 12. tail applicability narrows the match and persists through import
+  const tailPub = { ...publication, directiveNumber: 'AD-2026-020', applicableTails: ['SYN-A320-1'] };
+  const tailImported = await post({ action: 'import', publication: tailPub });
+  assert.ok(tailImported.id);
+  assert.deepEqual(tailImported.match.counts, { total: 3, applicable: 1, notApplicable: 2, unverified: 0 });
+  const tailStored = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(tailImported.id).first();
+  const tailData = JSON.parse(String(tailStored.data));
+  assert.deepEqual(tailData.applicableTails, ['SYN-A320-1']);
+  checks++;
+
+  // 13. configuration applicability persists through import
+  const cfgPub = { ...publication, directiveNumber: 'AD-2026-021', applicableConfigurations: ['CFM', 'IAE'] };
+  const cfgImported = await post({ action: 'import', publication: cfgPub });
+  assert.ok(cfgImported.id);
+  const cfgStored = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(cfgImported.id).first();
+  const cfgData = JSON.parse(String(cfgStored.data));
+  assert.deepEqual(cfgData.applicableConfigurations, ['CFM', 'IAE']);
+  checks++;
+
   console.log(`${checks} AD publication integration checks passed.`);
 } finally {
   db.close();

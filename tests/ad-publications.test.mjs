@@ -109,6 +109,116 @@ const scoped = M.normalizeAdPublication(base).directive;
   checks++;
 }
 
+// 10a. normalizeAdPublication preserves tail and configuration applicability fields
+{
+  const { directive } = M.normalizeAdPublication({ ...base, applicableTails: ['T-1', 'T-2'], applicableConfigurations: ['CFM', 'IAE'] });
+  assert.deepEqual(directive.applicableTails, ['T-1', 'T-2']);
+  assert.deepEqual(directive.applicableConfigurations, ['CFM', 'IAE']);
+  checks++;
+}
+// 10b. absent tail/configuration fields are not written (canonical form)
+{
+  const { directive } = M.normalizeAdPublication({ ...base });
+  assert.equal(directive.applicableTails, undefined);
+  assert.equal(directive.applicableConfigurations, undefined);
+  checks++;
+}
+// 10c. non-string entries are dropped while normalizing tail/configuration fields
+{
+  const { directive } = M.normalizeAdPublication({ ...base, applicableTails: ['T-1', 5, null], applicableConfigurations: ['CFM', 3] });
+  assert.deepEqual(directive.applicableTails, ['T-1']);
+  assert.deepEqual(directive.applicableConfigurations, ['CFM']);
+  checks++;
+}
+
+// 10d. tail list narrows applicability by tail number/name
+{
+  const tailScoped = M.normalizeAdPublication({ ...base, applicableModels: ['A320'], applicableTails: ['SYN-A320-1', 'SYN-A320-3'] }).directive;
+  const match = M.matchAdPublication(tailScoped, fleet);
+  assert.deepEqual(match.applicable.map((t) => t.id), ['p1']);
+  assert.deepEqual(match.unverified.map((t) => t.id), ['p4']);
+  const p2 = match.notApplicable.find((t) => t.id === 'p2');
+  assert.ok(p2);
+  assert.equal(p2.reason, 'ad.reason.tailMismatch');
+  const p3 = match.notApplicable.find((t) => t.id === 'p3');
+  assert.ok(p3);
+  assert.equal(p3.reason, 'ad.reason.modelMismatch');
+  checks++;
+}
+// 10e. tail list matches by aircraft id when the name is missing
+{
+  const tailScoped = M.normalizeAdPublication({ ...base, applicableModels: [], msnFrom: undefined, msnTo: undefined, applicableTails: ['p2'] }).directive;
+  const match = M.matchAdPublication(tailScoped, fleet);
+  assert.deepEqual(match.applicable.map((t) => t.id), ['p2']);
+  const p1 = match.notApplicable.find((t) => t.id === 'p1');
+  assert.ok(p1);
+  assert.equal(p1.reason, 'ad.reason.tailMismatch');
+  checks++;
+}
+// 10f. an empty tail list does not narrow applicability
+{
+  const tailScoped = M.normalizeAdPublication({ ...base, applicableModels: [], msnFrom: undefined, msnTo: undefined, applicableTails: [] }).directive;
+  const match = M.matchAdPublication(tailScoped, fleet);
+  assert.deepEqual(match.counts, { total: 4, applicable: 4, notApplicable: 0, unverified: 0 });
+  checks++;
+}
+
+// 10g. configuration list narrows applicability by card configuration
+{
+  const cfgScoped = M.normalizeAdPublication({ ...base, applicableModels: ['A320'], applicableConfigurations: ['CFM'] }).directive;
+  const fleetCfg = [
+    { id: 'c1', data: { name: 'A1', model: 'A320', msn: '1500', configuration: 'CFM' } },
+    { id: 'c2', data: { name: 'A2', model: 'A320', msn: '1500', configuration: 'IAE' } },
+  ];
+  const match = M.matchAdPublication(cfgScoped, fleetCfg);
+  assert.deepEqual(match.applicable.map((t) => t.id), ['c1']);
+  const c2 = match.notApplicable.find((t) => t.id === 'c2');
+  assert.ok(c2);
+  assert.equal(c2.reason, 'ad.reason.configurationMismatch');
+  checks++;
+}
+// 10h. configuration list matches variantId, catalogRefs.variant and family (case-insensitive)
+{
+  const cfgScoped = M.normalizeAdPublication({ ...base, applicableModels: ['A320'], applicableConfigurations: ['V-123'] }).directive;
+  const fleetCfg = [
+    { id: 'c1', data: { name: 'A1', model: 'A320', msn: '1500', variantId: 'v-123' } },
+    { id: 'c2', data: { name: 'A2', model: 'A320', msn: '1500', catalogRefs: { variant: 'V-999' } } },
+    { id: 'c3', data: { name: 'A3', model: 'A320', msn: '1500', family: 'v-123' } },
+  ];
+  const match = M.matchAdPublication(cfgScoped, fleetCfg);
+  assert.deepEqual(match.applicable.map((t) => t.id).sort(), ['c1', 'c3']);
+  const c2 = match.notApplicable.find((t) => t.id === 'c2');
+  assert.ok(c2);
+  assert.equal(c2.reason, 'ad.reason.configurationMismatch');
+  checks++;
+}
+// 10i. an empty configuration list does not narrow applicability
+{
+  const cfgScoped = M.normalizeAdPublication({ ...base, applicableModels: [], msnFrom: undefined, msnTo: undefined, applicableConfigurations: [] }).directive;
+  const match = M.matchAdPublication(cfgScoped, fleet);
+  assert.deepEqual(match.counts, { total: 4, applicable: 4, notApplicable: 0, unverified: 0 });
+  checks++;
+}
+
+// 10j. tail and configuration scopes are combined (AND)
+{
+  const scoped = M.normalizeAdPublication({ ...base, applicableModels: ['A320'], applicableTails: ['SYN-A320-1'], applicableConfigurations: ['CFM'] }).directive;
+  const fleetCfg = [
+    { id: 'a', data: { name: 'SYN-A320-1', model: 'A320', msn: '1500', configuration: 'CFM' } },
+    { id: 'b', data: { name: 'SYN-A320-1', model: 'A320', msn: '1500', configuration: 'IAE' } },
+    { id: 'c', data: { name: 'SYN-A320-2', model: 'A320', msn: '1500', configuration: 'CFM' } },
+  ];
+  const match = M.matchAdPublication(scoped, fleetCfg);
+  assert.deepEqual(match.applicable.map((t) => t.id), ['a']);
+  const b = match.notApplicable.find((t) => t.id === 'b');
+  assert.ok(b);
+  assert.equal(b.reason, 'ad.reason.configurationMismatch');
+  const c = match.notApplicable.find((t) => t.id === 'c');
+  assert.ok(c);
+  assert.equal(c.reason, 'ad.reason.tailMismatch');
+  checks++;
+}
+
 // 11. a feed target that is internal is refused: IPv6 literals, IPv6-mapped IPv4,
 // and the short, decimal and hex IPv4 forms that the URL parser normalizes.
 {
