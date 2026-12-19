@@ -5140,3 +5140,19 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun run build` = Build complete.
 - **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص شاشة HangarPlanning بصريًا؛ TAT بسيط (end-start) دون قدرة الورش/الموارد؛ التغييرات ملتزمة ومرفوعة في commit `642214b`؛ `finalClosure=false`.
 - **التالي:** اكتمال بنود P1 (P1-1..P1-5) برمجيًا ومرفوعة (P1-3..P1-5 في commit `642214b`). يبقى قبول الشركة الحقيقية/التشغيلي (NVDA، Windows/Docker، بيانات شركة).
+
+# 2026-12-19 — P2-1 تحليلات صيانة استباقية قابلة للتفسير
+
+- **الطلب:** تنفيذ البند P2-1 من docs/AMOS_GAP_PLAN_AR.md: تحليلات صيانة استباقية قابلة للتفسير (توسيع P2.4 القائم) — لا AI بلا بيانات نظيفة، مع اختبار تكامل وفحوص tsc/build/i18n وتحديث ملفَّي التقدم.
+- **ما نُفِّذ:**
+  - `lib/predictive-maintenance.ts`: `normalizePredictiveMaintenanceOptions`، `predictiveMaintenanceFlightWindow`، `predictiveMaintenance` — يعيد استخدام `healthTrends` (الدرجة، الاتجاه، العقوبات، توقع الأعطال) ويضيف آفاق المكونات (المتبقي ÷ معدل استخدام الطائرة) وعدد الأعطال المتوقع للشهر القادم وعدد المهام المفتوحة، مع `componentsAtRisk` و`dataQuality` و`definitions`.
+  - `app/api/predictive-maintenance/route.ts`: GET (months/aircraft/threshold) with scope validation and `flightsSince` window, read-only.
+  - `app/components/FleetPlanning.tsx`: لوحة تحليلات استباقية (جدول طائرات، مكونات بخطر، جودة بيانات) مع مفاتيح i18n `pm.*` وحالات عدم وجود بيانات.
+  - `tests/predictive-maintenance.integration.mjs`: 18 فحصًا (شكل التحليلات، رفض months=5، تسجيل استخدام/عطل، تصفية طائرة، رفض طائرة غير معروفة).
+- **الأوامر والنتائج:**
+  - `bun tests/predictive-maintenance.integration.mjs` = 18 فحصًا (exit 0).
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4231 سلسلة، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ التنبؤ مبني على بيانات مسجلة (FH/FC/أعطال/عمر المكونات) وليس تنبؤًا إحصائيًا معتمدًا؛ لا AI/ML؛ التغييرات ملتزمة ومرفوعة في commit `6c9b583`؛ `finalClosure` يبقى false.
+- **التالي:** P2-2..P2-5 من docs/AMOS_GAP_PLAN_AR.md، ثم قبول الشركة الحقيقية/التشغيلي (NVDA، Windows/Docker، بيانات شركة).

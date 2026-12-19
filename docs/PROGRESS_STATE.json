@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T11:00:00.000Z",
+  "updatedAt": "2026-12-19T12:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -834,7 +834,7 @@
         "Test aircraft SYN-VIS-1205 remains in local dev data set as evidence; Docker installation not touched.",
         "No real company data, no sign-off; finalClosure stays false."
       ],
-      "nextAction": "AD code review is closed; continue the remaining acceptance checks (browser, Windows/Docker, external systems, company data).",
+      "nextAction": "P0-1..P0-5 and P1-1..P1-5 software-verified and pushed. P2-1 (predictive maintenance analytics + UI) software-verified and pushed in 6c9b583. Remaining P2: P2-2..P2-5. Next: real-company/operational acceptance (NVDA, Windows/Docker, company data) and remaining P2 items. finalClosure remains false.",
       "finalOperationalAcceptance": "pending"
     },
     {
@@ -4961,6 +4961,14 @@
       "command": "bun tests/hangar-planning.integration.mjs = 14 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P1-3..P1-5 (642214b)",
       "evidence": "lib/hangar-planning.ts; app/api/hangar-planning/route.ts; app/components/HangarPlanning.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/hangar-planning.integration.mjs; docs/HANGAR_PLANNING_P1_AR.md",
       "results": "P1-5 implemented: normalizeHangarBooking (aircraftId, title, checkType, ISO start/end, notes), hangarOverlap, hangarTatHours, findHangarConflict; GET/POST hangar-planning route with aircraft scoping, conflict rejection (400) and cancel (edit_planning); HangarPlanning UI with booking form, sorted timeline table, TAT, cancel, mounted in aircraft tab. Integration test 14 checks: create, overlapping rejected, non-overlapping accepted, timeline listing, cancel. P1-5 committed and pushed in 642214b. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p2-1-predictive-maintenance-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T12:00:00.000Z",
+      "command": "bun tests/predictive-maintenance.integration.mjs = 18 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P2-1 (6c9b583)",
+      "evidence": "lib/predictive-maintenance.ts; app/api/predictive-maintenance/route.ts; tests/predictive-maintenance.integration.mjs",
+      "results": "P2-1 implemented: explainable predictive maintenance analytics module (health score + component-replacement horizons + projected defect count + maintenance task count) via GET /api/predictive-maintenance with months/aircraft/threshold params and validation; reuses health-trends and component life, returns drivers, dataQuality and definitions. FleetPlanning panel added with i18n keys (pm.*) and no-data states. Integration test 18 checks: empty analytics shape, invalid months rejection, usage/defect projection, aircraft filter, unknown aircraft rejection. P2-1 committed and pushed in 6c9b583. finalClosure remains false."
     }
   ],
   "lastRecovery": {
