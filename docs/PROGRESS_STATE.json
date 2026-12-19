@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T05:24:09.837Z",
+  "updatedAt": "2026-12-19T05:26:00.539Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-1..P0-5, P1-1 and P1-2 of docs/AMOS_GAP_PLAN_AR.md are software-verified (P1-2 uncommitted). Next: P1-3 of the gap plan, then real-company/operational acceptance. finalClosure remains false.",
+  "nextAction": "P0-1..P0-5, P1-1 and P1-2 of docs/AMOS_GAP_PLAN_AR.md are software-verified and pushed. Next: P1-3 of the gap plan, then real-company/operational acceptance. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4934,9 +4934,9 @@
       "id": "amos-gap-p1-2-document-status-2026-12-19",
       "status": "software_verified",
       "at": "2026-12-19T05:24:09.837Z",
-      "command": "bun tests/documents-status.integration.mjs = 76 (exit 0); bun tests/component-documents.integration.mjs = 80 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4201 strings 0 failures; bun run build = complete",
+      "command": "bun tests/documents-status.integration.mjs = 76 (exit 0); bun tests/component-documents.integration.mjs = 80 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4201 strings 0 failures; bun run build = complete; git push P1-2 (fc17aae)",
       "evidence": "lib/document-status.ts; app/api/documents/route.ts; app/components/Documents.tsx; lib/i18n-phrases.ts; tests/documents-status.integration.mjs; docs/DOCUMENT_REVISION_STATUS_AR.md",
-      "results": "P1-2 implemented without schema change: revision rows sorted newest with revision date and status (current active published / previous published / unpublished), screen shows latest current revision and keeps history; GET /api/documents?report=airworthiness returns ATA Spec 2500-inspired JSON with generatedAt, summary, current/latest revisions, full history and links; ?format=csv exports UTF-8 BOM CSV; report uses the same screen rules and editor/viewer visibility. Integration test proves two revisions show latest R2 and keep R1 history, JSON/CSV matches screen, drafts hidden from viewers. Not committed/pushed. finalClosure remains false."
+      "results": "P1-2 implemented without schema change: revision rows sorted newest with revision date and status (current active published / previous published / unpublished), screen shows latest current revision and keeps history; GET /api/documents?report=airworthiness returns ATA Spec 2500-inspired JSON with generatedAt, summary, current/latest revisions, full history and links; ?format=csv exports UTF-8 BOM CSV; report uses the same screen rules and editor/viewer visibility. Integration test proves two revisions show latest R2 and keep R1 history, JSON/CSV matches screen, drafts hidden from viewers. Committed and pushed in fc17aae. finalClosure remains false."
     }
   ],
   "lastRecovery": {

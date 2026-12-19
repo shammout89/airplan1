@@ -5077,5 +5077,5 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun tests/documents-status.integration.mjs` = 76 فحصًا، exit 0.
   - `bun tests/component-documents.integration.mjs` = 80 فحصًا، exit 0.
   - `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4201 سلسلة 0 فشل؛ `bun run build` = Build complete.
-- **القيود:** بيانات اصطناعية فقط؛ لم تُفحص الشاشة بصريًا؛ التصدير مستوحى من ATA Spec 2500 وليس شهادة مطابقة؛ تاريخ الإصدار هو تاريخ الرفع؛ التغييرات غير مدفوعة؛ `finalClosure=false`.
+- **القيود:** بيانات اصطناعية فقط؛ لم تُفحص الشاشة بصريًا؛ التصدير مستوحى من ATA Spec 2500 وليس شهادة مطابقة؛ تاريخ الإصدار هو تاريخ الرفع؛ التغييرات مدفوعة في commit `fc17aae`؛ `finalClosure=false`.
 - **التالي:** P1-3 (تكلفة العمل) من `docs/AMOS_GAP_PLAN_AR.md`، ثم قبول الشركة الحقيقية/التشغيلي.
