@@ -5815,6 +5815,16 @@
     "results": "NVDA manual accessibility check waived by user. Not recorded as pass. finalClosure remains false (SLO 7-day monitoring and company-data signed sign-off still pending).",
     "limitations": "NVDA not executed; no speech-viewer evidence; no defects log.",
     "nextAction": "Complete 7-day SLO monitoring and company-data signed sign-off. finalClosure=false."
+},
+    {
+    "id": "company-data-signoff-partial-2026-12-19",
+    "status": "pending",
+    "at": "2026-12-19T16:11:43.733713+00:00",
+    "command": "S1-S6 integration tests (OOOI ingest 56, planning 89, return-package 14, lessor-portal 7, predictive-maintenance 20, aircraft-status 14)",
+    "evidence": "docs/NVDA_ACCEPTANCE_TEMPLATE_AR.md (N/A waived); tests/*; reviewer: gm@ruminsurance.com (Role: Reviewer); date unknown; signature unknown",
+    "results": "Company-data S1-S6 scenarios pass via integration tests. Reviewer name/role recorded; date and signature unknown (pending). Signed sign-off NOT closed. NVDA waived. SLO 7-day monitoring in progress. finalClosure=false.",
+    "limitations": "Date and signature missing; synthetic fixture only; no real company data; SLO monitoring not complete.",
+    "nextAction": "Provide date + signature to close company-data sign-off; complete 7-day SLO monitoring. finalClosure=false."
 }
   ]
 }

@@ -5307,3 +5307,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **Test:** `tests/lessor-portal-public.integration.mjs` (registered in selfhost/test.mjs). PASS: unauthenticated read, invalid token rejection, revoked token rejection.
 - **NVDA:** لم يُنفَّذ تلقائياً (يتطلب مشغّل بشري + sign-off). الفحص الآلي a11y مر (59/59).
 - **finalClosure=false.**
+
+
+# 2026-12-19 — تسجيل جزئي لتوقيع بيانات الشركة + تنازل NVDA
+
+- **الطلب:** تسجيل تفاصيل المراجع (gm@ruminsurance.com / Reviewer) مع finalClosure=false إذا بقيت فحوص غير منفَّذة.
+- **ما نُفِّذ:** تسجيل reviewer name/role في docs/PROGRESS_STATE.json. Date/signature unknown (pending). NVDA waived (system not directed at users with disabilities). SLO 7-day monitoring running (PID 4556, log /c/tmp/slo-monitor.log).
+- **القيود:** signed sign-off not closed; SLO monitoring incomplete; finalClosure=false.
+- **التالي:** provide date + signature; complete 7-day monitoring.
