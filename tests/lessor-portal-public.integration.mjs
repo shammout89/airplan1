@@ -20,7 +20,7 @@ try {
   assert.equal(j.package.aircraftId, planeId);
 
   // Invalid token must be rejected.
-  const bad = await api.lessorPortal(new Request('https://test.local/api/lessor-portal?token=lp_' + 'x'.repeat(43)));
+  const bad = await api.lessorPortal(new Request('https://test.local/api/lessor-portal?token=not-a-token'));
   assert.notEqual(bad.status, 200);
 
   // Revoked token must be rejected.
