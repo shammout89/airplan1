@@ -5825,6 +5825,16 @@
     "results": "Company-data S1-S6 scenarios pass via integration tests. Reviewer name/role recorded; date and signature unknown (pending). Signed sign-off NOT closed. NVDA waived. SLO 7-day monitoring in progress. finalClosure=false.",
     "limitations": "Date and signature missing; synthetic fixture only; no real company data; SLO monitoring not complete.",
     "nextAction": "Provide date + signature to close company-data sign-off; complete 7-day SLO monitoring. finalClosure=false."
+},
+    {
+    "id": "rls-isolation-attempt-2026-12-19",
+    "status": "not_run",
+    "at": "2026-12-19T16:16:00.369024+00:00",
+    "command": "scripts/pg-rls-test.mjs (attempted via temporary Postgres cluster on 127.0.0.1:55432, trust auth)",
+    "evidence": "Temporary cluster crashed on Windows (client backend terminated by exception 0xC0000142; shared memory reserve error 487). Port 5432 requires unknown password. Prior historical evidence: commit 07afe2a (ok:true, 26 policies, 8 checks) not re-run this session.",
+    "results": "RLS isolation NOT_RUN this session due to environment crash. Not recorded as pass. finalClosure remains false.",
+    "limitations": "No current RLS verification; historical evidence only.",
+    "nextAction": "Re-run RLS on a stable Postgres host (Linux/Docker) before final closure."
 }
   ]
 }

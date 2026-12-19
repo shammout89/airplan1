@@ -5315,3 +5315,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** تسجيل reviewer name/role في docs/PROGRESS_STATE.json. Date/signature unknown (pending). NVDA waived (system not directed at users with disabilities). SLO 7-day monitoring running (PID 4556, log /c/tmp/slo-monitor.log).
 - **القيود:** signed sign-off not closed; SLO monitoring incomplete; finalClosure=false.
 - **التالي:** provide date + signature; complete 7-day monitoring.
+
+
+# 2026-12-19 — محاولة RLS isolation (NOT_RUN)
+
+- **الطلب:** تشغيل اختبار RLS isolation وتسجيل النتيجة.
+- **ما نُفِّذ:** إنشاء cluster مؤقت (port 55432, trust auth)؛ تعطل (client backend terminated by exception 0xC0000142). Port 5432 يحتاج كلمة مرور غير معروفة.
+- **النتيجة:** NOT_RUN. Evidence historical فقط (commit 07afe2a). finalClosure يبقى false.
+- **التالي:** إعادة تشغيل RLS على host مستقر (Linux/Docker).
