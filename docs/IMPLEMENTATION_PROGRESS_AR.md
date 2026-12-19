@@ -1,3 +1,44 @@
+# 2026-12-19 — مراجعة P0-3 وتوحيد منطق الجاهزية مع منع الرحلات
+
+- **الطلب:** مراجعة تغيير P0-3 غير المرفوع بعين جديدة: تبسيط منطق الجاهزية في lib/mel.ts، والتأكد أن فرق التعامل مع dueAt بين الجاهزية ومنع الرحلات في aircraftDefectWarnings متسق ومقصود، وحذف أي كود زائد.
+- **ما نُفِّذ:**
+  - `lib/defects.ts`: تصدير `defectBlockStatuses` واستخدامه في `aircraftDefectWarnings`، وحذف شرط رفض تأجيل عطل انتهى `dueAt` الصريح (لأن `dueAt` إرشادي وليس مهلة ملزمة).
+  - `lib/mel.ts`: تبسيط `melReadiness` — الحالة تأتي مباشرة من `defectOverview`، والتجميع يستخدم `defectBlockStatuses` نفسها المستخدمة في منع الرحلات؛ حذف منطق `dueAt` المزدوج واستيراد `effectiveDeferral` غير اللازم. `dueAt` يبقى للعرض فقط.
+  - حذف حقل `description` غير المستخدم من بند MEL في `lib/mel.ts` و`app/components/Configuration.tsx`.
+  - `tests/mel.integration.mjs`: تحديث الفحوص لتعكس الاتساق (عطل غير معالج بـ `dueAt` مستقبلي = غير جاهز + تحذير رحلة، والتأجيل المعتمد = جاهز مؤجل + بلا تحذير) وإضافة مقارنة مباشرة مع `aircraftDefectWarnings` (89 فحصًا).
+  - `docs/MEL_DEFERRED_AR.md`: توضيح أن `dueAt` إرشادي وأن الجاهزية ومنع الرحلات يستخدمان القائمة نفسها.
+- **الأوامر والنتائج:**
+  - `bun tests/mel.integration.mjs` = 89 فحصًا ناجحًا (exit 0).
+  - `bun tests/advanced.integration.mjs` = 361 فحصًا ناجحًا (exit 0).
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4178 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص الشاشات بصريًا في المتصفح؛ التغييرات ما زالت غير مرفوعة؛ `finalClosure` يبقى false.
+- **التالي:** مراجعة/رفع P0-3 ثم P0-4 لوحة التحكم.
+
+
+# 2026-12-19 — P0-3 إدارة MEL والأعطال المؤجّلة وجاهزية الطائرة
+
+- **الطلب:** بدء تنفيذ البند P0-3 من خطة سد فجوات AMOS: إدارة MEL والأعطال المؤجّلة بمهلة وأثر على جاهزية الطائرة، مع اختبار تكامل وفحوص tsc/build/i18n وتحديث ملفَّي التقدم.
+- **ما نُفِّذ:**
+  - `lib/mel.ts`: قائمة MEL (`normalizeMelCategoryList`، `melCategoriesFromSetting`) وحساب الجاهزية `melReadiness` (airworthy / deferred / grounded) من الأعطال المفتوحة وسجلات التأجيل المعتمدة دون تخزين جديد.
+  - `lib/settings.ts` و`app/api/settings/route.ts`: نوع إعدادات `mel_categories` (code=list) بلا حذف — التعطيل فقط.
+  - `lib/defects.ts`: حقول العطل `melRef`، `melCategory`، `deferralDays`، `deferralHours`، `dueAt`، `dispatchCondition` مع تحقق، ورفض تأجيل عطل انتهى موعد `dueAt` الصريح له.
+  - `app/api/defects/route.ts`: إضافة `readiness` و`melCategories` إلى GET دون تغيير عقد `defects`/`items`.
+  - `app/components/Defects.tsx`: زر وعرض «قائمة MEL والجاهزية» وحقول MEL في نموذج البلاغ.
+  - `app/components/MelReadinessCard.tsx` و`app/page.tsx`: بطاقة جاهزية الطائرات في لوحة القيادة.
+  - `app/components/Configuration.tsx` و`lib/i18n-phrases.ts`: محرر «فئات MEL» ومفاتيح `pmel*` الإنجليزية.
+  - `tests/mel.integration.mjs` (85 فحصًا) و`docs/MEL_DEFERRED_AR.md`.
+- **الأوامر والنتائج:**
+  - `bun tests/mel.integration.mjs` = 85 فحصًا ناجحًا (exit 0).
+  - `bun tests/advanced.integration.mjs` = 361 فحصًا ناجحًا (exit 0؛ اختبارات الأعطال/التأجيل القائمة).
+  - `bun x tsc --noEmit` = 0 أخطاء (بعد `bun install --frozen-lockfile` لتثبيت التبعيات في بيئة العمل).
+  - `bun tests/i18n-english.test.mjs` = 4178 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص الشاشات بصريًا في المتصفح؛ لم يُرفع P0-3 بعد؛ قبول الشركة الحقيقية/التشغيلي واعتماد دليل MEL الرسمي يبقى معلقًا؛ `finalClosure` يبقى false.
+- **التالي:** مراجعة/رفع P0-3 ثم P0-4 لوحة التحكم؛ ويبقى قبول الشركة الحقيقية/التشغيلي معلقًا.
+
+
 # 2026-12-18 — P0-2 تكوين الطائرات وشجرة التركيب
 
 - **الطلب:** رفع تغييرات P0-5 بعد التأكد من الفحوص، ثم بدء تنفيذ البند P0-2 من خطة سد فجوات AMOS.

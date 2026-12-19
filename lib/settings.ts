@@ -8,6 +8,7 @@ import {normalizeIssuingAuthorityList} from './issuing-authorities';
 import {normalizePlaceOfIssueList} from './places-of-issue';
 import {normalizeLessorList} from './lessors';
 import {normalizeAttachmentCategoryList,ATTACHMENT_MODELS} from './attachment-categories';
+import {normalizeMelCategoryList} from './mel';
 export async function settings(db:any,scope:string){const r=await db.prepare('SELECT * FROM settings_versions WHERE workspace_id=? ORDER BY rowid DESC').bind(scope).all();const seen=new Set<string>();return r.results.filter((x:any)=>{const key=x.kind+':'+x.code;if(seen.has(key))return false;seen.add(key);return true}).map((x:any)=>({...x,data:JSON.parse(x.data)}))}
 export async function currentSetting(db:any,scope:string,kind:string,code:string){const r=await db.prepare('SELECT * FROM settings_versions WHERE workspace_id=? AND kind=? AND code=? ORDER BY rowid DESC LIMIT 1').bind(scope,kind,code).first();return r?{...r,data:JSON.parse(r.data)}:null}
 export const reportBase:Record<string,string[]>={units:['id','code','unitType','manufacturer','model','serialNumber','aircraft','counterMode','hours','cycles','sinceOverhaulHours','sinceOverhaulCycles','overhaulLeftHours','overhaulLeftCycles','overhaulDueDate','status'],defects:['id','reference','title','aircraft','ata','equipmentKey','discoveredAt','state','status','severity','impact','delayMinutes'],technical:['id','name','number','type','issuer','revision','target','decision','executionCount','evidenceChanged','openTasks','overdueTasks'],aircraft:['id',...baseFields.aircraft,'profileStatus','profileVerifiedAt','profileVerifiedEmail','planningReady','planningBlock'],task:['id','name','aircraft','reference','date','hours','cycles','status','reviewState','remainingHours','remainingCycles','remainingDays','authorizedHours','authorizedCycles','authorizedDate','variationReference','planningReady','planningBlock'],flights:['id','aircraft','reference','departure','durationMinutes','cycles'],inventory:['id','code','name','partNumber','unit','warehouse','onHand','reserved','available'],documents:['id','code','title','category','state','revision'],materials:['id','code','part','target','quantity','state']};
@@ -25,6 +26,7 @@ export function normalizeSetting(kind:string,code:string,raw:any,fields:any[],pr
  else if(kind==='places_of_issue'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizePlaceOfIssueList(raw,prior);}
  else if(kind==='lessors'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeLessorList(raw,prior);}
  else if(kind==='lease_document_types'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeAttachmentCategoryList(raw,prior);}
+ else if(kind==='mel_categories'){if(code!=='list')throw Error('رمز إعداد غير معروف');return normalizeMelCategoryList(raw,prior);}
  else if(kind==='attachment_categories'){const allowedAttachmentCategoryCodes=new Set(['list',...ATTACHMENT_MODELS.map((m:any)=>m.key)]);if(!allowedAttachmentCategoryCodes.has(code))throw Error('رمز إعداد غير معروف');return normalizeAttachmentCategoryList(raw,prior);}
  else throw Error('نوع إعداد غير معروف');return d;
 }

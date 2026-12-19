@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-18T22:03:25.911Z",
+  "updatedAt": "2026-12-19T04:52:54.396Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p0-2-aircraft-configuration",
+  "currentPhase": "amos-gap-p0-3-review-2026-12-19",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -964,6 +964,22 @@
       "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
       "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false.",
       "limitations": "Synthetic test data only; AircraftConfiguration UI not yet viewed in a browser or checked with NVDA; Windows/Docker target not re-run; components-registry test reports EBUSY during temp-directory cleanup on Windows after 78 passing checks (test file unchanged in P0-2); P0-2 changes are not committed/pushed yet; finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-3-mel-deferred-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T04:48:45.061Z",
+      "command": "bun tests/mel.integration.mjs = 85 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
+      "evidence": "lib/mel.ts; lib/defects.ts; lib/settings.ts; app/api/defects/route.ts; app/api/settings/route.ts; app/components/Defects.tsx; app/components/MelReadinessCard.tsx; app/components/Configuration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 implemented: mel_categories settings kind (no-delete, category/deferral/dispatch condition), optional defect MEL fields (melRef, melCategory, deferralDays, deferralHours, dueAt, dispatchCondition), derived aircraft readiness (airworthy/deferred/grounded) from open defects and approved deferrals, overdue and expired-due-date grounding, extension rejection for overdue deferrals, MEL list view in Defects, Configuration editor, dashboard readiness card. Integration test covers the cases. P0-2 was pushed in commit 76a4f9c. P0-3 is not yet committed/pushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-3-review-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T04:52:54.396Z",
+      "command": "bun tests/mel.integration.mjs = 89 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
+      "evidence": "lib/mel.ts; lib/defects.ts; app/components/Configuration.tsx; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 review: readiness now uses the same defectBlockStatuses as aircraftDefectWarnings; informational dueAt no longer changes readiness or blocks deferral; removed duplicate dueAt logic, unused effectiveDeferral import and unused MEL description field; test now asserts readiness/flight-warning consistency. P0-3 still uncommitted/unpushed. finalClosure remains false."
     }
   ],
   "pending": [
@@ -1172,7 +1188,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-2 aircraft configuration tree implemented and software-verified (pending review/push). Next in docs/AMOS_GAP_PLAN_AR.md: P0-3 MEL/deferred defects, then P0-4 dashboard control centre. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
+  "nextAction": "P0-3 MEL/deferred defects implemented, reviewed and software-verified (pending commit/push). Next in docs/AMOS_GAP_PLAN_AR.md: P0-4 dashboard control centre. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4857,6 +4873,22 @@
       "command": "bun tests/erp-export.integration.mjs = 99 (P0-5); bun tests/aircraft-configuration.integration.mjs = 80; bun tests/components-registry.integration.mjs = 78 checks passed but exit 1 on Windows temp-dir cleanup EBUSY; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4156 strings 0 failures; bun run build = complete; git push P0-5 commit a8ed41b",
       "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
       "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-3-mel-deferred-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T04:48:45.061Z",
+      "command": "bun tests/mel.integration.mjs = 85 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
+      "evidence": "lib/mel.ts; lib/defects.ts; lib/settings.ts; app/api/defects/route.ts; app/api/settings/route.ts; app/components/Defects.tsx; app/components/MelReadinessCard.tsx; app/components/Configuration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 implemented: mel_categories settings kind (no-delete, category/deferral/dispatch condition), optional defect MEL fields (melRef, melCategory, deferralDays, deferralHours, dueAt, dispatchCondition), derived aircraft readiness (airworthy/deferred/grounded) from open defects and approved deferrals, overdue and expired-due-date grounding, extension rejection for overdue deferrals, MEL list view in Defects, Configuration editor, dashboard readiness card. Integration test covers the cases. P0-2 was pushed in commit 76a4f9c. P0-3 is not yet committed/pushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-3-review-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T04:52:54.396Z",
+      "command": "bun tests/mel.integration.mjs = 89 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
+      "evidence": "lib/mel.ts; lib/defects.ts; app/components/Configuration.tsx; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 review: readiness now uses the same defectBlockStatuses as aircraftDefectWarnings; informational dueAt no longer changes readiness or blocks deferral; removed duplicate dueAt logic, unused effectiveDeferral import and unused MEL description field; test now asserts readiness/flight-warning consistency. P0-3 still uncommitted/unpushed. finalClosure remains false."
     }
   ],
   "lastRecovery": {
