@@ -27,7 +27,7 @@
   - حقول `dueAt` و`deferralDays`/`deferralHours` على العطل للمرجعية والعرض فقط؛ المهلة الملزمة هي ساعة التأجيل المعتمدة.
 - **الواجهة**:
   - `app/components/Defects.tsx`: زر «قائمة MEL والجاهزية» يعرض حالة كل طائرة وعناصر MEL، وحقول MEL في نموذج بلاغ العطل، وقائمة بنود MEL.
-  - `app/components/MelReadinessCard.tsx`: بطاقة في لوحة القيادة تجلب `/api/defects` وتعرض أعداد الصالح/المؤجل/غير الجاهز وكل طائرة مع `role="status"`.
+  - بطاقة جاهزية الأسطول في لوحة القيادة: أصبحت ضمن `DashboardControlCentre` (P0-4) وتقرأ من `/api/dashboard`.
   - `app/components/Configuration.tsx`: محرر «فئات MEL».
   - `lib/i18n-phrases.ts`: مفاتيح `pmel*` بالإنجليزية.
 

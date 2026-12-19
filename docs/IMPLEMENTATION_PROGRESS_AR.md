@@ -1,3 +1,43 @@
+# 2026-12-19 — مراجعة P0-4 وتبسيط مركز التحكم ثم الرفع
+
+- **الطلب:** مراجعة تغيير P0-4 غير المرفوع بعين جديدة: تبسيط lib/dashboard.ts وDashboardControlCentre.tsx وحذف أي كود زائد، ثم رفع التغييرات بعد التأكد من الفحوص.
+- **ما نُفِّذ:**
+  - `lib/dashboard.ts`: حذف `DASHBOARD_KPIS`/النوع `DashboardKpi` غير المستخدمين، وقائمة `deferredDefects.items` غير المعروضة، وحقلي `adAccuracy.total` و`certificates.valid` غير المستخدمين، وحقل `estimatedCosts.note` غير المستخدم (النص موجود في التوثيق).
+  - `app/components/DashboardControlCentre.tsx`: حذف `useMemo` والحساب الوسيط `chart`، وتبسيط `toggle`، وحذف الشرط المكرر `chart.length > 0`، وإضافة `role="img"` لرسم الاستخدام.
+  - `tests/dashboard.integration.mjs`: تحديث الفحوص للحقول المحذوفة (49 فحصًا).
+- **الأوامر والنتائج:**
+  - `bun tests/dashboard.integration.mjs` = 49 فحصًا ناجحًا (exit 0).
+  - `bun tests/mel.integration.mjs` = 89 فحصًا ناجحًا (exit 0).
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4185 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+  - رُفعت تغييرات P0-4 إلى `main` في commit رفع P0-4.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص لوحة القيادة بصريًا في المتصفح؛ التكاليف تقديرية وليست قيدًا محاسبيًا؛ `finalClosure` يبقى false.
+- **التالي:** قبول الشركة الحقيقية/التشغيلي واعتماد المعتمد النهائي يبقيان معلقين.
+
+
+# 2026-12-19 — P0-4 مركز تحكم لوحة القيادة
+
+- **الطلب:** رفع تغييرات P0-3 غير المرفوعة بعد التأكد من الفحوص، ثم بدء تنفيذ البند P0-4 من خطة سد فجوات AMOS.
+- **رفع P0-3:** رُفعت التغييرات في commit `1b9c349` إلى `main` (14 ملفًا)، بعد فحوص P0-3 الناجحة (mel 89، advanced 361، tsc 0، i18n 4178/0، build complete).
+- **ما نُفِّذ في P0-4:**
+  - `lib/dashboard.ts`: بناء مؤشرات لوحة القيادة من مصدر واحد دون تخزين جديد: جاهزية الأسطول (`melReadiness`)، دقة التوجيهات (`adEffectivity` + `complianceForecast` + `adMatrixSummary`)، الشهادات (`certificateStatus`)، الأعطال المؤجّلة، الاستخدام FH/FC من الرحلات، والتكاليف التقديرية (`leaseBillingSummary` + `componentReservePortfolio`). عند نقص البيانات `available:false` وقيم `null`. تنبيهات مجمّعة (حرج/تحذير).
+  - `app/api/dashboard/route.ts`: `GET /api/dashboard` للقراءة فقط، `no-store`، مقيّد بنطاق الطائرات، ويدعم `?days=1..365`.
+  - `app/components/DashboardControlCentre.tsx`: بطاقات المؤشرات مع اختيار المستخدم للبطاقات (localStorage `aeroplan.dashboard.kpis`)، «لا بيانات» عند غياب المصدر، رسم `recharts` يومي للاستخدام عند وجود رحلات، وتنبيهات في منطقة حيّة `role="status" aria-live="polite"`.
+  - `app/page.tsx`: استبدال `MelReadinessCard` بـ`DashboardControlCentre` في لوحة القيادة؛ حذف `app/components/MelReadinessCard.tsx` والمفاتيح الإنجليزية غير المستخدمة له.
+  - `lib/i18n-phrases.ts`: مفاتيح `dash.*` الإنجليزية.
+  - `tests/dashboard.integration.mjs` (50 فحصًا) و`docs/DASHBOARD_CONTROL_CENTRE_AR.md`، وتحديث `docs/MEL_DEFERRED_AR.md`.
+- **الأوامر والنتائج:**
+  - `bun tests/dashboard.integration.mjs` = 50 فحصًا ناجحًا (exit 0).
+  - `bun tests/mel.integration.mjs` = 89 فحصًا ناجحًا (exit 0).
+  - `bun x tsc --noEmit` = 0 أخطاء.
+  - `bun tests/i18n-english.test.mjs` = 4185 نصًا، 0 فشل.
+  - `bun run build` = Build complete.
+  - `bun scripts/design-tokens.mjs` = exit 1 بسبب مخالفات سابقة في ملفات أخرى؛ لا مخالفات في ملفات P0-4 الجديدة.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص لوحة القيادة بصريًا في المتصفح؛ التكاليف تقديرية وليست قيدًا محاسبيًا ولا تغطي كل عقود الإيجار (الفواتير المعتمدة والاحتياطي المعتمد فقط)؛ لم يُرفع P0-4 بعد؛ `finalClosure` يبقى false.
+- **التالي:** مراجعة/رفع P0-4؛ ويبقى قبول الشركة الحقيقية/التشغيلي معلقًا.
+
+
 # 2026-12-19 — مراجعة P0-3 وتوحيد منطق الجاهزية مع منع الرحلات
 
 - **الطلب:** مراجعة تغيير P0-3 غير المرفوع بعين جديدة: تبسيط منطق الجاهزية في lib/mel.ts، والتأكد أن فرق التعامل مع dueAt بين الجاهزية ومنع الرحلات في aircraftDefectWarnings متسق ومقصود، وحذف أي كود زائد.

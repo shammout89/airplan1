@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T04:52:54.396Z",
+  "updatedAt": "2026-12-19T05:05:15.323Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p0-3-review-2026-12-19",
+  "currentPhase": "amos-gap-p0-4-review-2026-12-19",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -980,6 +980,22 @@
       "command": "bun tests/mel.integration.mjs = 89 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
       "evidence": "lib/mel.ts; lib/defects.ts; app/components/Configuration.tsx; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
       "results": "P0-3 review: readiness now uses the same defectBlockStatuses as aircraftDefectWarnings; informational dueAt no longer changes readiness or blocks deferral; removed duplicate dueAt logic, unused effectiveDeferral import and unused MEL description field; test now asserts readiness/flight-warning consistency. P0-3 still uncommitted/unpushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-4-dashboard-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T05:02:36.776Z",
+      "command": "bun tests/dashboard.integration.mjs = 50 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-3 commit 1b9c349",
+      "evidence": "lib/dashboard.ts; app/api/dashboard/route.ts; app/components/DashboardControlCentre.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 pushed in commit 1b9c349. P0-4 implemented: GET /api/dashboard single KPI source (fleet readiness from melReadiness, AD accuracy, certificates near expiry, deferred defects, FH/FC utilization with daily series, estimated costs from approved lease invoices and component reserves), aggregated alerts, user KPI card selection in DashboardControlCentre, recharts utilization chart, live region alerts, no-data states with available:false and null values. Integration test covers computed values, alerts, window parameter and empty-workspace no-data. P0-4 is not yet committed/pushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-4-review-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T05:05:15.323Z",
+      "command": "bun tests/dashboard.integration.mjs = 49 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-4",
+      "evidence": "lib/dashboard.ts; app/components/DashboardControlCentre.tsx; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md",
+      "results": "P0-4 reviewed and simplified: removed unused exports/fields (DASHBOARD_KPIS, DashboardKpi, deferredDefects.items, adAccuracy.total, certificates.valid, estimatedCosts.note), removed redundant useMemo/chart in DashboardControlCentre and redundant chart length guard, added role=img to utilization chart. P0-4 pushed to main. finalClosure remains false."
     }
   ],
   "pending": [
@@ -1188,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-3 MEL/deferred defects implemented, reviewed and software-verified (pending commit/push). Next in docs/AMOS_GAP_PLAN_AR.md: P0-4 dashboard control centre. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
+  "nextAction": "P0-1..P0-5 of docs/AMOS_GAP_PLAN_AR.md are software-verified and pushed. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4889,6 +4905,22 @@
       "command": "bun tests/mel.integration.mjs = 89 (exit 0); bun tests/advanced.integration.mjs = 361 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4178 strings 0 failures; bun run build = complete",
       "evidence": "lib/mel.ts; lib/defects.ts; app/components/Configuration.tsx; tests/mel.integration.mjs; docs/MEL_DEFERRED_AR.md",
       "results": "P0-3 review: readiness now uses the same defectBlockStatuses as aircraftDefectWarnings; informational dueAt no longer changes readiness or blocks deferral; removed duplicate dueAt logic, unused effectiveDeferral import and unused MEL description field; test now asserts readiness/flight-warning consistency. P0-3 still uncommitted/unpushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-4-dashboard-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T05:02:36.776Z",
+      "command": "bun tests/dashboard.integration.mjs = 50 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-3 commit 1b9c349",
+      "evidence": "lib/dashboard.ts; app/api/dashboard/route.ts; app/components/DashboardControlCentre.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md; docs/MEL_DEFERRED_AR.md",
+      "results": "P0-3 pushed in commit 1b9c349. P0-4 implemented: GET /api/dashboard single KPI source (fleet readiness from melReadiness, AD accuracy, certificates near expiry, deferred defects, FH/FC utilization with daily series, estimated costs from approved lease invoices and component reserves), aggregated alerts, user KPI card selection in DashboardControlCentre, recharts utilization chart, live region alerts, no-data states with available:false and null values. Integration test covers computed values, alerts, window parameter and empty-workspace no-data. P0-4 is not yet committed/pushed. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p0-4-review-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T05:05:15.323Z",
+      "command": "bun tests/dashboard.integration.mjs = 49 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-4",
+      "evidence": "lib/dashboard.ts; app/components/DashboardControlCentre.tsx; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md",
+      "results": "P0-4 reviewed and simplified: removed unused exports/fields (DASHBOARD_KPIS, DashboardKpi, deferredDefects.items, adAccuracy.total, certificates.valid, estimatedCosts.note), removed redundant useMemo/chart in DashboardControlCentre and redundant chart length guard, added role=img to utilization chart. P0-4 pushed to main. finalClosure remains false."
     }
   ],
   "lastRecovery": {
