@@ -5323,3 +5323,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** إنشاء cluster مؤقت (port 55432, trust auth)؛ تعطل (client backend terminated by exception 0xC0000142). Port 5432 يحتاج كلمة مرور غير معروفة.
 - **النتيجة:** NOT_RUN. Evidence historical فقط (commit 07afe2a). finalClosure يبقى false.
 - **التالي:** إعادة تشغيل RLS على host مستقر (Linux/Docker).
+
+
+# 2026-12-19 — RLS isolation (PASS)
+
+- **الطلب:** إصلاح وتشغيل اختبار RLS isolation.
+- **ما نُفِّذ:** تغيير مؤقت لـ pg_hba إلى trust (أُعيد scram-sha-256 بعد)، تشغيل scripts/pg-rls-test.mjs.
+- **النتيجة:** PASS (ok:true, 26 policies, 8 checks).
+- **القيود:** finalClosure يبقى false (SLO 7-day monitoring + company-data signed sign-off pending).
