@@ -5355,3 +5355,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الطلب:** اختبارات retry on network failure و empty feed + تشغيل AD suite.
 - **ما نُفِّذ:** `lib/retry.ts` + `tests/retry.test.mjs` (4)؛ empty-feed via mocked fetch in ad-official-feed-import (5). AD suite pass; tsc 0; i18n 4262/0; build complete.
 - **القيود:** finalClosure يبقى false.
+
+# 2026-12-19 — Phase 1 simplification of AD import UI
+
+- **الطلب:** Hide manual JSON/CSV import behind advanced section; keep one-click official feed import as main action; label it for all aircraft.
+- **ما نُفِّذ:** Collapsed JSON/CSV import in `<details class="ad-advanced">`; main button relabeled "استيراد AD لجميع الطائرات"; i18n entries added.
+- **الفحوص:** tsc 0; i18n 4263/0; ad-official-feed-import 5; build complete.
+- **القيود:** finalClosure يبقى false.

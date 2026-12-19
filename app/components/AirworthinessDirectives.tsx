@@ -1619,7 +1619,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void refreshFeedStatus()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
-   {can&&<button type="button" className="primary" disabled={busy} onClick={()=>void importFromOfficialFeed()}><Upload size={15}/> {t(lang,"adImport.officialFeed","استيراد من الموجز الرسمي")}</button>}
+   {can&&<button type="button" className="primary" disabled={busy} onClick={()=>void importFromOfficialFeed()}><Upload size={15}/> {t(lang,"adImport.officialFeedAll","استيراد AD لجميع الطائرات")}</button>}
    {feedState&&<small className="ad-feed-state" style={{display:'block',marginTop:4,color:COLORS.muted,fontSize:11}}>{feedState.at?t(lang,"adFeed.lastRun","آخر سحب: {a} — إدراج {b}، تخطي {c}، فشل {d}.",{a:feedState.at.slice(0,16),b:feedState.imported||0,c:feedState.skipped||0,d:feedState.failed||0}):t(lang,"adFeed.never","لم يُجرَ سحب مجدول بعد.")}{feedState.status?` (${feedState.status})`:''}{feedState.error?` — ${feedState.error}`:''}</small>}
    <a className="secondary" href="/api/airworthiness-directives/compliance?format=csv">{t(lang,"adCsv.exportMatrix","تصدير المصفوفة CSV")}</a>
 
@@ -1898,6 +1898,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   {importError&&<p className="error" role="alert">{importError}</p>}
 
+  <details className="ad-advanced ad-wide">
+    <summary className="ad-advanced-summary">{t(lang,"adImport.manualAdvanced","استيراد يدوي (متقدم)")}</summary>
+    <div className="ad-card-grid">
   <div className="formgrid"><label className="ad-wide">{t(lang,"adImport.url","رابط منشور AD (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adImport.url","رابط منشور AD (JSON)")} value={pubUrl} onChange={e=>setPubUrl(e.target.value)} placeholder="https://authority.example/ad-2026-014.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adImport.urlHint","رابط HTTPS مباشر لملف منشور واحد بصيغة JSON (كائن أو {publication})؛ يُجلب على الخادم ثم يُعبَّأ أدناه للمراجعة.")}</small></label><div className="ad-wide" style={{display:'flex',justifyContent:'flex-end'}}><button type="button" className="secondary" disabled={busy||!pubUrl.trim()} onClick={()=>void fetchPublication()}>{t(lang,"adImport.fetch","جلب المنشور")}</button></div></div>
 
   <div className="formgrid"><label className="ad-wide">{t(lang,"adImport.payload","بيانات المنشور (JSON)")}<textarea className="mono" style={{minHeight:150}} value={importText} onChange={e=>{setImportText(e.target.value);setImportPreview(null)}} placeholder={'{"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…"}'}/></label></div>
@@ -1927,6 +1930,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   {csvPreview&&csvPreview.items.length>0&&<div className="tablewrap"><table aria-label={t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")}><thead><tr><th>{t(lang,"adCsv.row","الصف")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adCsv.status","الحالة")}</th></tr></thead><tbody>{csvPreview.items.map(i=><tr key={i.row}><td className="mono">{i.row}</td><td className="mono">{i.directiveNumber||'—'}</td><td>{!i.ok?<span className="badge overdue">{i.error||t(lang,"adCsv.invalid","غير صالح")}</span>:i.duplicate?<span className="badge soon">{t(lang,"adCsv.duplicate","مكرر — يُتخطى")}</span>:<span className="badge ok">{t(lang,"adCsv.new","جديد")}{i.match?` · ${t(lang,"adImport.applicable","منطبق")} ${i.match.counts.applicable} · ${t(lang,"adImport.notApplicable","غير منطبق")} ${i.match.counts.notApplicable} · ${t(lang,"adImport.unverified","MSN غير مسجل")} ${i.match.counts.unverified}`:''}</span>}</td></tr>)}</tbody></table></div>}
 
   <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!csvText.trim()} onClick={()=>void csvImport('csv-preview')}>{t(lang,"adCsv.preview","مراجعة CSV")}</button><button type="button" className="primary" disabled={busy||!csvText.trim()} onClick={()=>void csvImport('csv-import')}>{t(lang,"adCsv.import","إدراج CSV")}</button></div>
+    </div>
+  </details>
 
   <hr style={{margin:'14px 0',border:0,borderTop:'1px solid var(--color-border)'}}/>
 

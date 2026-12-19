@@ -2389,6 +2389,8 @@ export const phraseBySource: Record<string,string> = {
   "ثلاثة": "Three persons",
   "لا توجد منشورات جديدة للإدراج": "No new publications to import",
   "استيراد من الموجز الرسمي": "Import from official feed",
+  "استيراد AD لجميع الطائرات": "Import AD for all aircraft",
+  "استيراد يدوي (متقدم)": "Manual import (advanced)",
   "حفظ التجديد": "Save the renewal",
   "حفظ التعديل": "Save edit",
   "حفظ التعديلات": "Save changes",
