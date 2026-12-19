@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T23:00:00.000Z",
+  "updatedAt": "2026-12-19T23:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5089,6 +5089,16 @@
       "results": "OA consolidated: PASS items = Docker build, healthz 200, smoke 1-2, backup/restore, a11y audit, RLS isolation. BLOCKED/NOT_RUN = smoke 3-7, NVDA manual 6 screens, company-data S1-S6, SLO load/7-day. finalClosure=false.",
       "limitations": "NVDA manual, company-data acceptance (fixture + independent review + signed signoff), smoke 3-7 (reference data), SLO load test and 7-day monitoring not executed. No unexecuted check recorded as pass.",
       "nextAction": "Manual NVDA session; seed reference data + complete smoke 3-7; company-data fixture+S1-S6+signoff; SLO load+7-day. finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-smoke-refdata-2026-12-19",
+      "status": "partial",
+      "at": "2026-12-19T23:30:00.000Z",
+      "command": "Browser: seeded manufacturer (Boeing), family (737), variant (737-800) via Settings -> basic data; attempted aircraft creation.",
+      "evidence": "Manufacturer/family/variant saved (status notices). Aircraft form opened; blocked on country of registration (no active options) and MSN/counts required. Smoke 3-7 NOT_RUN.",
+      "results": "Reference data partially seeded (manufacturer+family+variant). Smoke 3 (create aircraft SYN-ACC) still BLOCKED: country of registration has no active options; full form requires MSN, FH/FC, opening balance reference. Smoke 4-7 NOT_RUN. No unexecuted check recorded as pass. finalClosure=false.",
+      "limitations": "Aircraft creation requires additional reference data (country of registration, authority) and mandatory fields (MSN, FH/FC, balance reference). Browser automation alone insufficient for full smoke 3-7 without complete seed. NVDA/company-data/SLO remain NOT_RUN.",
+      "nextAction": "Seed country/authority reference data (or use a seed script) then create aircraft and run smoke 3-7. NVDA + company-data + SLO remain. finalClosure=false."
     }
   ],
   "lastRecovery": {

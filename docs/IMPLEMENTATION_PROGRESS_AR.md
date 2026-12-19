@@ -5260,3 +5260,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** checkpoints prior (a11y, pg-drill, smoke-partial, admin-init-fix, consolidated).
 - **القيود:** NVDA manual، company-data acceptance (fixture+review+signoff)، smoke 3–7 (reference data)، SLO load+7-day not executed. `finalClosure=false`.
 - **التالي:** NVDA manual + seed ref data + smoke 3–7 + company-data + SLO. `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: smoke ref-data (جزئي)
+- **الطلب:** seed manufacturer/model reference data، ثم إنشاء طائرة SYN-ACC وsmoke 3–7.
+- **التنفيذ:** تم seed manufacturer (Boeing)، family (737)، variant (737-800) بنجاح (status notices). نموذج إنشاء الطائرة مفتوح؛ blocked على country of registration (no active options) وحقول إلزامية (MSN, FH/FC, balance ref). smoke 3–7 NOT_RUN.
+- **الأدلة:** browser snapshots: manufacturers=1, families=1, variants saved; aircraft dialog.
+- **القيود:** يتطلب seed country/authority + حقول إلزامية. NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** seed country/authority (أو seed script) ثم aircraft + smoke 3–7. `finalClosure=false`.
