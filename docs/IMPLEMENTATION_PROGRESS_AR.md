@@ -5379,3 +5379,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - One-click official feed import remains the main action; no extra manual recompute button added.
 - **الفحوص:** tsc 0; build complete; ad-compliance-post 79; ad-directive-field-parity 4; airworthiness-directives integration pass; i18n unchanged.
 - **finalClosure** يبقى false.
+
+## 2026-12-19 — Company-data acceptance (test environment)
+- S1–S6 recorded in test environment: reviewer gm@ruminsurance.com, date 2026-12-19, signature test-environment (AeroPlan QA).
+- This is test-environment acceptance only; production acceptance still pending.
+- finalClosure remains false (SLO 7-day monitoring incomplete; NVDA waived).
