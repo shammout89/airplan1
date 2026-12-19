@@ -5062,5 +5062,5 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun tests/ad-publications-csv.integration.mjs` = 47 فحصًا، exit 0.
   - `bun tests/ad-publications.integration.mjs` = 12 فحصًا، exit 0؛ `bun tests/ad-publications.test.mjs` = 17 فحصًا، exit 0.
   - `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4198 سلسلة 0 فشل؛ `bun run build` = Build complete.
-- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص واجهة CSV بصريًا في المتصفح؛ التغييرات غير مدفوعة (غير ملتزمة)؛ `finalClosure=false`.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص واجهة CSV بصريًا في المتصفح؛ التغييرات مدفوعة في commit `074c8c5`؛ `finalClosure=false`.
 - **التالي:** P1-2 من `docs/AMOS_GAP_PLAN_AR.md`، ثم قبول الشركة الحقيقية/التشغيلي.
