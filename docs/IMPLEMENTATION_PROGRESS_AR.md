@@ -5218,3 +5218,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `node scripts/pg-rls-test.mjs` = ok:true، 26 policy، 8 checks (exit 0).
 - **القيود:** PostgreSQL محلي فقط؛ `finalClosure=false`.
 - **التالي:** قبول تشغيلي وفق Runbook؛ `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: Docker build + healthz (جزئي)
+- **الطلب:** تنفيذ runbook (قسم 2) خطوة بخطوة مع تسجيل الأدلة.
+- **التنفيذ:** `docker build -t aeroplan:acceptance .` = exit 0 (PASS). تشغيل الحاوية + `/healthz` = 503 (initialization_required) → NOT_PASS (يتطلب تهيئة مدير).
+- **الأدلة:** build exit 0؛ healthz 503 body `{"status":"initialization_required",...}`.
+- **القيود:** smoke (7) + backup/restore NOT_RUN؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** تهيئة مدير ثم healthz 200؛ smoke + backup/restore؛ NVDA/company-data/SLO. `finalClosure=false`.

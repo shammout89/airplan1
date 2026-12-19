@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T17:00:00.000Z",
+  "updatedAt": "2026-12-19T18:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5029,6 +5029,16 @@
       "results": "P2-4 RLS test extended: ingest_rate workspace isolation verified via ingest_tokens-derived policy. Test passes (ok:true, 26 policies, 8 checks). finalClosure remains false.",
       "limitations": "Verification on local dev PostgreSQL only; SLO/backup-restore not executed; finalClosure requires operational acceptance.",
       "nextAction": "Operational acceptance per docs/OPERATIONAL_ACCEPTANCE_RUNBOOK_AR.md; finalClosure remains false."
+    },
+    {
+      "id": "operational-acceptance-docker-build-2026-12-19",
+      "status": "partial",
+      "at": "2026-12-19T18:00:00.000Z",
+      "command": "docker build -t aeroplan:acceptance . (exit 0); docker run healthz (503 initialization_required)",
+      "evidence": "Docker build exit 0; healthz /healthz returned 503 (initialization_required) on fresh install",
+      "results": "OA-Docker-01 build PASS (exit 0). OA-Docker-02 healthz NOT_PASS (503, initialization_required) — requires admin initialization before 200. NVDA/company-data/SLO NOT_RUN. finalClosure remains false.",
+      "limitations": "Healthz not 200 on fresh install; admin setup required. No smoke/backup-restore executed. NVDA/company-data/SLO not executed.",
+      "nextAction": "Complete admin init then re-run healthz (expect 200); then smoke (7) + backup/restore. NVDA and company-data remain manual/external. finalClosure=false."
     }
   ],
   "lastRecovery": {
