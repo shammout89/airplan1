@@ -5,6 +5,8 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {item,linked,unpack,extWrite,finishExt} from '../../../lib/extensions';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
+import {csv} from '../../../lib/flexibility';
+import {DOCUMENT_STATUS_CSV_COLUMNS,documentStatusCsvRows,documentStatusReport} from '../../../lib/document-status';
 export const dynamic='force-dynamic';
 export async function fileDigest(bytes:ArrayBuffer|Uint8Array){const b=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);return [...new Uint8Array(await crypto.subtle.digest('SHA-256',b as BufferSource))].map(v=>v.toString(16).padStart(2,'0')).join('')}
 export async function GET(req:Request){try{const a=await access(),db=env.DB!,url=new URL(req.url),id=url.searchParams.get('version');const editor=a.permissions.includes('manage_documents')||a.permissions.includes('review')||a.permissions.includes('approve');if(id){const v:any=await db.prepare('SELECT * FROM document_versions WHERE id=? AND workspace_id=?').bind(id,a.scope).first();if(!v)throw new AccessError('الإصدار غير موجود',404);if(!v.published&&!editor)throw new AccessError('هذا الإصدار لم يُنشر بعد');const object=await env.BUCKET?.get(v.storage_key);if(!object)throw Error('الملف غير متاح');const bytes=await object.arrayBuffer();if(await fileDigest(bytes)!==v.digest)throw Error('بصمة المستند لا تطابق الإصدار المحفوظ');
@@ -14,7 +16,15 @@ export async function GET(req:Request){try{const a=await access(),db=env.DB!,url
  // kept, so inline serving cannot execute markup.
  const inline=url.searchParams.get('disp')==='inline';
  return new Response(bytes,{headers:{'Content-Type':v.content_type,'Content-Disposition':`${inline?'inline':'attachment'}; filename*=UTF-8''${encodeURIComponent(v.file_name)}`,'X-Content-Type-Options':'nosniff','Cache-Control':'no-store'}})}
- const docs=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='document' ORDER BY updated DESC").bind(a.scope).all()).results.map(unpack).filter((d:any)=>editor||d.data.activeVersionId).map((d:any)=>editor?d:{...d,state:'approved',data:{...d.data,...(d.data.activeMetadata||{}),links:d.data.activeLinks||[],currentVersionId:d.data.activeVersionId}});const versions=(await db.prepare('SELECT * FROM document_versions WHERE workspace_id=? ORDER BY created DESC').bind(a.scope).all()).results.filter((v:any)=>editor||v.published).map(({storage_key,...v}:any)=>v);return Response.json({documents:docs,versions,storageAvailable:!!env.BUCKET})}catch(e){return failure(e)}}
+ const docs=(await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='document' ORDER BY updated DESC").bind(a.scope).all()).results.map(unpack).filter((d:any)=>editor||d.data.activeVersionId).map((d:any)=>editor?d:{...d,state:'approved',data:{...d.data,...(d.data.activeMetadata||{}),links:d.data.activeLinks||[],currentVersionId:d.data.activeVersionId}});const versions=(await db.prepare('SELECT * FROM document_versions WHERE workspace_id=? ORDER BY created DESC').bind(a.scope).all()).results.filter((v:any)=>editor||v.published).map(({storage_key,...v}:any)=>v);
+ const report=url.searchParams.get('report');
+ if(report||url.searchParams.get('format')==='csv'){
+  if(report&&report!=='airworthiness')throw new AccessError('التقرير غير موجود',404);
+  const status=documentStatusReport(docs,versions,new Date().toISOString());
+  if(url.searchParams.get('format')==='csv')return new Response(csv(documentStatusCsvRows(status),DOCUMENT_STATUS_CSV_COLUMNS),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="AeroPlan-airworthiness-status.csv"','Cache-Control':'no-store'}});
+  return Response.json(status);
+ }
+ return Response.json({documents:docs,versions,storageAvailable:!!env.BUCKET})}catch(e){return failure(e)}}
 async function assertDocumentLinkInScope(a:any,row:any,type:string){
  if(type==='aircraft')await requireAircraftIdInScope(a,row.id);
  else if(['task','package','schedule_variation','defect','unit_task','program_transition'].includes(type)&&row?.data?.aircraftId)await requireAircraftIdInScope(a,row.data.aircraftId);

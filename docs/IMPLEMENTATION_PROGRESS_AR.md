@@ -5064,3 +5064,18 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4198 سلسلة 0 فشل؛ `bun run build` = Build complete.
 - **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص واجهة CSV بصريًا في المتصفح؛ التغييرات مدفوعة في commit `074c8c5`؛ `finalClosure=false`.
 - **التالي:** P1-2 من `docs/AMOS_GAP_PLAN_AR.md`، ثم قبول الشركة الحقيقية/التشغيلي.
+
+## 2026-12-19 — P1-2 مراجعة إصدارات الوثائق وتقرير حالة الصلاحية (2026-12-19T05:24:09.837Z)
+
+- **ما أُنجز:**
+  - `lib/document-status.ts`: صفوف إصدارات مرتّبة بالأحدث مع التاريخ والحالة (`current`/`previous`/`unpublished`) وتقرير `aeroplan.airworthiness-status.v1` مستوحى من ATA Spec 2500.
+  - `app/api/documents/route.ts`: `GET /api/documents?report=airworthiness` (JSON) و`format=csv` (CSV بترميز UTF-8 BOM) بنفس حقول الشاشة وصلاحيات الرؤية؛ تقرير غير معروف 404.
+  - `app/components/Documents.tsx`: عمود تاريخ الإصدار، ترتيب الأحدث أولًا، وسم «المنشور الحالي (الأحدث)» مع إبقاء التاريخ، ورابطا تصدير JSON/CSV.
+  - `lib/i18n-phrases.ts`: مفاتيح `docStatus.*`.
+  - `tests/documents-status.integration.mjs` (76 فحصًا) و`docs/DOCUMENT_REVISION_STATUS_AR.md`.
+- **الأدلة (منفذة):**
+  - `bun tests/documents-status.integration.mjs` = 76 فحصًا، exit 0.
+  - `bun tests/component-documents.integration.mjs` = 80 فحصًا، exit 0.
+  - `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4201 سلسلة 0 فشل؛ `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية فقط؛ لم تُفحص الشاشة بصريًا؛ التصدير مستوحى من ATA Spec 2500 وليس شهادة مطابقة؛ تاريخ الإصدار هو تاريخ الرفع؛ التغييرات غير مدفوعة؛ `finalClosure=false`.
+- **التالي:** P1-3 (تكلفة العمل) من `docs/AMOS_GAP_PLAN_AR.md`، ثم قبول الشركة الحقيقية/التشغيلي.
