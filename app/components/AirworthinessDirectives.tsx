@@ -213,7 +213,7 @@ type FeedItem={ok:boolean;index:number;directiveNumber?:string;directive?:Record
 
 type EvidenceDocsPayload={documents?:{id:string;code:string}[];versions?:{id:string;document_id:string;published?:boolean;file_name:string;revision:string}[]};
 
-type CompliancePayload={directiveId:string;aircraftId:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
+type CompliancePayload={directiveId:string;aircraftId:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;workOrderReference?:string;crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
 
 type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}};
 
@@ -388,6 +388,14 @@ interface ComplianceModalState{
  complianceDate:string;
 
  complianceReference:string;
+
+ workOrderReference:string;
+
+ crsReference:string;
+
+ verifiedBy:string;
+
+ complianceMethodUsed:string;
 
  evidenceVersionId:string;
 
@@ -1019,6 +1027,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceReference:comp?.complianceReference||'',
 
+   workOrderReference:comp?.workOrderReference||'',
+
+   crsReference:comp?.crsReference||'',
+
+   verifiedBy:comp?.verifiedBy||'',
+
+   complianceMethodUsed:comp?.complianceMethodUsed||'',
+
    evidenceVersionId:comp?.evidenceVersionId||'',
 
    evidenceVersionIds:Array.isArray(comp?.evidenceVersionIds)?comp.evidenceVersionIds:[],
@@ -1195,6 +1211,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceReference:cell.compliance?.complianceReference||'',
 
+   workOrderReference:cell.compliance?.workOrderReference||'',
+
+   crsReference:cell.compliance?.crsReference||'',
+
+   verifiedBy:cell.compliance?.verifiedBy||'',
+
+   complianceMethodUsed:cell.compliance?.complianceMethodUsed||'',
+
    evidenceVersionId:cell.compliance?.evidenceVersionId||'',
 
    evidenceVersionIds:Array.isArray(cell.compliance?.evidenceVersionIds)?cell.compliance.evidenceVersionIds:[],
@@ -1246,6 +1270,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    complianceDate:complianceModal.complianceDate,
 
    complianceReference:complianceModal.complianceReference,
+
+   workOrderReference:complianceModal.workOrderReference,
+
+   crsReference:complianceModal.crsReference,
+
+   verifiedBy:complianceModal.verifiedBy,
+
+   complianceMethodUsed:complianceModal.complianceMethodUsed,
 
    evidenceVersionId:complianceModal.evidenceVersionIds?.[0]||complianceModal.evidenceVersionId||'',
 
@@ -1888,6 +1920,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  {(complianceModal.intervalHours!=null||complianceModal.intervalCycles!=null)&&(complianceModal.aircraftHours||complianceModal.aircraftCycles)?<small style={{display:'block',color:COLORS.muted}}>{t(lang,"pebc28137","عدادات الطائرة الحالية: {a}{b}{c} — القراءة القادمة = آخر قراءة + فاصل التوجيه.",{a:complianceModal.aircraftHours?complianceModal.aircraftHours+t(lang,"p4544fc85"," ساعة"):'',b:complianceModal.aircraftHours&&complianceModal.aircraftCycles?' / ':'',c:complianceModal.aircraftCycles?complianceModal.aircraftCycles+t(lang,"p44519dde"," دورة"):''})}</small>:null}
 
  <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
+
+ <div className="formgrid">
+  <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
+  <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
+  <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>
+  <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>
+ </div>
 
   <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/>{v.docCode} / {v.revision} — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
  <div className="formgrid">

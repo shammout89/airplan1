@@ -694,7 +694,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
- const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','نوع الهدف','الطائرة','المكوّن','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
+ const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','نوع الهدف','الطائرة','المكوّن','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','أمر العمل','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
  const lines=[header.map(csvCell).join(',')];
  for(const row of matrix||[]){
   const d=row.directive?.data||{};
@@ -723,7 +723,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
     targetLabel,isComp?nameOf(hostId):nameOf(cell.aircraft?.id),componentLabel,
     isComp?'':modelOf(cell.aircraft?.id),isComp?'':catalogNameOf(cell.aircraft?.id||'','family'),isComp?'':catalogNameOf(cell.aircraft?.id||'','variant'),isComp?'':serialOf(cell.aircraft?.id),scopeText,
     statusLabel(comp.status),forecast.dueState?dueLabel[forecast.dueState]||'':'',
-    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),Array.isArray(comp.accomplishedParts)?comp.accomplishedParts.join(';'):(comp.accomplishedParts||''),comp.notes||''
+    comp.complianceDate||'',comp.complianceHours??'',comp.complianceCycles??'',comp.plannedDate||'',comp.dueDate||'',comp.complianceReference||'',comp.workOrderReference||'',Array.isArray(comp.evidenceVersionIds)?comp.evidenceVersionIds.join(';'): (comp.evidenceVersionId||''),Array.isArray(comp.accomplishedParts)?comp.accomplishedParts.join(';'):(comp.accomplishedParts||''),comp.notes||''
    ].map(csvCell).join(','));
   }
  }
