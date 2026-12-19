@@ -5267,3 +5267,43 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** browser snapshots: manufacturers=1, families=1, variants saved; aircraft dialog.
 - **القيود:** يتطلب seed country/authority + حقول إلزامية. NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** seed country/authority (أو seed script) ثم aircraft + smoke 3–7. `finalClosure=false`.
+
+# 2026-12-19 — مراجعة بعيون جديدة (admin.mjs + AircraftConfiguration)
+- **التغييرات:** admin.mjs: مسار init موحّد (env أو تفاعلي) في متغيرات email/name/password، إزالة process.exit(0) (غير ضروري)، إصلاح await مفقود في reset-owner --reset-mfa. AircraftConfiguration: إزالة live region المتكرر في div الخارجي، الإبقاء على span.notice role="status" aria-live="polite".
+- **الأدلة:** tsc 0؛ a11y audit OK (59/59 notices)؛ node --check admin.mjs OK.
+- **finalClosure=false** (القبول التشغيلي remain NOT_RUN).
+
+# 2026-12-19 — NVDA session (BLOCKED)
+- **الطلب:** جلسة NVDA تفاعلية على 6 شاشات + screenshots + defects log + sign-off.
+- **النتيجة:** NOT_RUN. البيئة لا تستطيع تشغيل التطبيق (docker daemon down، wrangler 503 تحت Bun، vite cloudflare plugin ConnectionRefused، لا node.exe حقيقي). NVDA مثبت في C:/Program Files/NVDA/nvda.exe.
+- **الأدلة:** docker info (client only)، wrangler 503 (Bun fetch)، vite error log. لا screenshots.
+- **finalClosure=false**. لا تسجيل pass لفحص غير منفَّذ.
+- **التالي:** إصلاح البيئة (Node حقيقي أو Docker) ثم تشغيل NVDA على 6 شاشات. finalClosure=false.
+
+# 2026-12-19 — Company-data acceptance (BLOCKED)
+- **الطلب:** fixture + S1-S6 + signed sign-off (runbook §3).
+- **النتيجة:** NOT_RUN. البيئة لا تستطيع تشغيل التطبيق (docker/wrangler/vite). seed-sample-data.mjs يُدخل بيانات SYNTHETIC ويُصرّح أنه لا يُغلق قبول شركة real. التوقيع (QA/عميل) غير متاح في هذه الجلسة.
+- **finalClosure=false**. لا pass لسيناريو غير منفَّذ.
+- **التالي:** إصلاح البيئة + fixture real + مراجعة مستقلة + توقيع. finalClosure=false.
+
+# 2026-12-19 — SLO acceptance (BLOCKED)
+- **الطلب:** load test /api/health + p95 + 7-day monitoring (runbook §4).
+- **النتيجة:** NOT_RUN. postgres dev clusters crashed (55433/55434 timeout)، port 5432 requires unknown password. autocannon غير مثبت. التطبيق لا يعمل (docker/wrangler/vite). 7-day monitoring غير قابل للبدء.
+- **Evidence prior:** RLS test ok:true (commit 07afe2a، 26 policies، 8 checks) — historical، لم يُعاد تشغيله.
+- **finalClosure=false**. لا pass لفحص غير منفَّذ.
+- **التالي:** إصلاح البيئة (postgres + app + autocannon)، load test، p95، 7-day monitoring. finalClosure=false.
+
+# 2026-12-19 — Smoke 3-7 (PASS) + Dev env fixed
+- **Dev env:** docker build OK؛ container `aeroplan-current` healthy على 8095؛ /healthz=200. إصلاح بوابة lessor portal لتكون عامة (token-based) في selfhost/server.mjs.
+- **Smoke 3:** إنشاء طائرة SYN-ACC PASS (Boeing/B737/B737-800، Jordan/Jordan CARC، تفعيل).
+- **Smoke 4:** task submit/review/approve PASS (مستخدم reviewer + approver منفصلان).
+- **Smoke 5:** return package generate+JSON PASS (readiness badge + blockers).
+- **Smoke 6:** lessor portal issue token + public GET PASS (lp_...، SYN-ACC).
+- **Smoke 7:** predictive maintenance panel PASS (1 طائرة، score 94).
+- **a11y audit:** PASS (59/59 notices).
+- **finalClosure=false.** NVDA manual + company-data + SLO ما زالت معلّقة.
+
+# 2026-12-19 — Selfhost test lessor-portal public route (PASS)
+- **Test:** `tests/lessor-portal-public.integration.mjs` (registered in selfhost/test.mjs). PASS: unauthenticated read, invalid token rejection, revoked token rejection.
+- **NVDA:** لم يُنفَّذ تلقائياً (يتطلب مشغّل بشري + sign-off). الفحص الآلي a11y مر (59/59).
+- **finalClosure=false.**

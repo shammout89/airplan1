@@ -224,6 +224,8 @@ export async function startServer(options={}){
       // credential, so it is exempt from the browser session and CSRF-origin gate.
       const machineRoute=url.pathname==='/api/ingest/oooi';
       const scimRoute=url.pathname.startsWith('/scim/v2/');
+      // The lessor portal is a public, token-authenticated read-only endpoint.
+      const publicApiRoute=url.pathname==='/api/lessor-portal';
       if(!read&&!machineRoute&&!scimRoute&&req.headers.origin!==publicURL.origin){json(res,403,{error:'مصدر الطلب غير مسموح'});return}
       if(Number(req.headers['content-length']||0)>12*1024*1024){json(res,413,{error:'الطلب أكبر من الحد المسموح'});return}
       if(url.pathname==='/healthz'&&read){
@@ -379,7 +381,7 @@ export async function startServer(options={}){
         if(['/auth/admin/create','/auth/admin/invite','/auth/admin/reset'].includes(url.pathname)){if(user.id!==(await auth.owner()).id){json(res,403,{error:'إدارة الحسابات متاحة لمالك المساحة فقط'});return}redirect(res,'/?settings=team');return}
         json(res,404,{error:'المسار غير موجود'});return;
       }
-      if(!user&&!machineRoute){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}
+      if(!user&&!machineRoute&&!publicApiRoute){if(url.pathname.startsWith('/api/'))json(res,401,{error:'يلزم تسجيل الدخول'});else redirect(res,'/auth/login');return}
       for(const name of Object.keys(req.headers))if(name.startsWith('oai-')||name.startsWith('x-oai-')||name.startsWith('x-forwarded-')||name==='forwarded'||name.startsWith('x-vinext-')||(machineRoute||scimRoute)&&name==='cookie')delete req.headers[name];
       if(user){req.headers['oai-authenticated-user-id']=user.id;
       req.headers['oai-authenticated-user-email']=user.email;}

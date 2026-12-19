@@ -27,11 +27,17 @@ try{await migrate(db);if(command==='init'){
    await bootstrapWorkspace(db,await auth.owner());
    console.log('أُصلحت عضوية مالك المساحة (كانت مفقودة ولهذا رُفض تسجيل الدخول). افتح http://localhost:8080 وسجّل الدخول بالحساب الحالي');}
   else{
-   const envEmail=process.env.AEROPLAN_ADMIN_EMAIL,envName=process.env.AEROPLAN_ADMIN_NAME,envPassword=process.env.AEROPLAN_ADMIN_PASSWORD;
-   if(envEmail&&envPassword){await auth.initializeOwner(envEmail,envName||'Administrator',envPassword);await bootstrapWorkspace(db,await auth.owner());console.log('تم إنشاء حساب المدير وتهيئة المساحة. افتح http://localhost:8080 وسجّل الدخول.');process.exit(0);}
-   const rl=createInterface({input:process.stdin,output:process.stdout});const email=await rl.question('بريد المدير: '),name=await rl.question('اسم المدير: ');rl.close();
-   const password=await hidden('كلمة المرور (12 حرفًا على الأقل، لن تظهر): '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');
+   const envEmail=process.env.AEROPLAN_ADMIN_EMAIL,envPassword=process.env.AEROPLAN_ADMIN_PASSWORD;
+   let email,name,password;
+   if(envEmail&&envPassword){
+     email=envEmail;name=process.env.AEROPLAN_ADMIN_NAME||'Administrator';password=envPassword;
+   } else {
+     const rl=createInterface({input:process.stdin,output:process.stdout});
+     email=await rl.question('بريد المدير: ');name=await rl.question('اسم المدير: ');rl.close();
+     password=await hidden('كلمة المرور (12 حرفًا على الأقل، لن تظهر): ');const confirm=await hidden('تأكيد كلمة المرور: ');
+     if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');
+   }
    await auth.initializeOwner(email,name,password);await bootstrapWorkspace(db,await auth.owner());
-   console.log('تم إنشاء حساب المدير وربطه بعضوية مالك مساحة مفعّلة. إذا كانت الخدمة موقوفة شغّل docker compose up -d ثم افتح http://localhost:8080');}}
-else if(command==='reset-owner'){const password=await hidden('كلمة مرور جديدة للمدير: '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');await auth.recoverOwner(password);await bootstrapWorkspace(db,await auth.owner());if(process.argv.includes('--reset-mfa'))await auth.resetMFAFromConsole(auth.owner().id);console.log('تم تغيير كلمة مرور المدير وإبطال جلساته السابقة.');}
+   console.log('تم إنشاء حساب المدير وتهيئة المساحة. افتح http://localhost:8080 وسجّل الدخول.');}}
+else if(command==='reset-owner'){const password=await hidden('كلمة مرور جديدة للمدير: '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');await auth.recoverOwner(password);await bootstrapWorkspace(db,await auth.owner());if(process.argv.includes('--reset-mfa'))await auth.resetMFAFromConsole((await auth.owner()).id);console.log('تم تغيير كلمة مرور المدير وإبطال جلساته السابقة.');}
 else throw Error('Usage: node selfhost/admin.mjs init | reset-owner [--reset-mfa]');}catch(e){console.error(e.message);process.exitCode=1}finally{db.close()}

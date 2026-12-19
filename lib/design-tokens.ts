@@ -41,6 +41,10 @@ export const COLORS = {
   successText: '#065f46',
   /** Hairline divider on panels and modal footers. */
   divider: '#edf1f4',
+  /** Certificate group header background. */
+  groupHeader: '#f1f5f9',
+  /** Pending queue surface background. */
+  queueSurface: '#f8fafc',
   /** Colours of the standalone printable report document. */
   print: {
     ink: '#183029',
