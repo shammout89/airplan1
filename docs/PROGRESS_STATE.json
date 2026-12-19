@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T15:00:00.000Z",
+  "updatedAt": "2026-12-19T16:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5009,6 +5009,16 @@
       "results": "P2-5 implemented: aircraft status report (per-aircraft fleet status, planning readiness, airworthiness review) + API /api/aircraft-status with optional ?status= filter; AircraftGrid fleet-status filter dropdown; i18n English values fixed for 13 returnpkg/lp keys. finalClosure remains false.",
       "limitations": "Synthetic data only; no company acceptance; finalClosure requires NVDA/Windows-Docker/company-data acceptance.",
       "nextAction": "Operational acceptance (NVDA, Windows/Docker, company data) per docs/OPERATIONAL_ACCEPTANCE_PLAN_AR.md; finalClosure remains false."
+    },
+    {
+      "id": "operational-acceptance-runbook-2026-12-19",
+      "status": "documented",
+      "at": "2026-12-19T16:00:00.000Z",
+      "command": "none (documentation only)",
+      "evidence": "docs/OPERATIONAL_ACCEPTANCE_RUNBOOK_AR.md",
+      "results": "Operational acceptance runbook created with exact commands and evidence fields for NVDA, Windows/Docker (build+healthz+smoke+backup/restore), company-data acceptance (S1-S6), and SLO. No checks executed; no passes recorded. finalClosure remains false.",
+      "limitations": "No acceptance checks executed yet; all sections NOT_RUN/BLOCKED until performed.",
+      "nextAction": "Execute runbook sections (NVDA, Docker, company data, SLO) and record evidence; finalClosure remains false."
     }
   ],
   "lastRecovery": {

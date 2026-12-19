@@ -5204,3 +5204,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `bun tests/aircraft-status.integration.mjs` = 14؛ `bun tests/i18n-english.test.mjs` = 4260/0؛ `bun x tsc --noEmit` = 0؛ `bun run build` = Build complete.
 - **القيود:** بيانات اصطناعية فقط؛ قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة) غير منفَّذ. `finalClosure=false`.
 - **التالي:** قبول تشغيلي وفق `docs/OPERATIONAL_ACCEPTANCE_PLAN_AR.md`; `finalClosure=false`.
+
+# 2026-12-19 — دليل القبول التشغيلي (Runbook)
+- **الطلب:** إنشاء runbook قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة) بأوامر دقيقة وحقول أدلة، دون تسجيل فحوص غير منفَّذة كـ pass.
+- **التنفيذ:** `docs/OPERATIONAL_ACCEPTANCE_RUNBOOK_AR.md`: أقسام NVDA (1)، Windows/Docker (2: build/healthz/smoke/backup-restore)، بيانات شركة (3: S1–S6 + signoff)، SLO (4)، قالب evidence record، معايير قبول، قاعدة "لا فحص غير منفَّذ".
+- **الأدلة:** وثيقة فقط؛ لا فحوص منفَّذة.
+- **القيود:** جميع البنود NOT_RUN/BLOCKED حتى التنفيذ؛ `finalClosure=false`.
+- **التالي:** تنفيذ البنود وتسجيل الأدلة؛ `finalClosure=false`.
