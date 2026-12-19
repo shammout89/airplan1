@@ -1,10 +1,10 @@
 'use client';
-import {useEffect, useState} from 'react';
+import {Suspense, useEffect, useState} from 'react';
 import {useSearchParams} from 'next/navigation';
 import {t} from '../../lib/i18n';
 import {useLanguage} from '../components/LanguageProvider';
 
-export default function LessorPortalPage() {
+function LessorPortalContent() {
   const {lang} = useLanguage();
   const params = useSearchParams();
   const token = params.get('token') || '';
@@ -58,4 +58,12 @@ export default function LessorPortalPage() {
       <button type="button" className="secondary" onClick={downloadCsv} disabled={downloading}>{t(lang, 'returnpkg.download', 'تنزيل CSV')}</button>
     </div>
   </div>;
+}
+
+export default function LessorPortalPage() {
+  return (
+    <Suspense fallback={<div className="modulegrid"><p>{t('ar', 'common.loading', 'جارٍ التحميل…')}</p></div>}>
+      <LessorPortalContent />
+    </Suspense>
+  );
 }

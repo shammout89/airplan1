@@ -38,7 +38,10 @@ export async function POST(req: Request) {
       const row = await env.DB!.prepare("SELECT data FROM extension_items WHERE id=? AND workspace_id=? AND kind='lessor_portal_token' AND state='active'").bind(id, a.scope).first() as {data: string} | null;
       if (!row) throw new AccessError('الرمز غير موجود أو ملغى مسبقًا', 404);
       const d = JSON.parse(row.data);
-      await env.DB!.prepare("UPDATE extension_items SET state='revoked',data=?,updated=? WHERE id=? AND workspace_id=? AND state='active'").bind(JSON.stringify({...d, revokedAt: now, revokedBy: a.email}), now, id, a.scope).run();
+      await env.DB!.batch([
+        env.DB!.prepare("UPDATE extension_items SET state='revoked',data=?,updated=? WHERE id=? AND workspace_id=? AND state='active'").bind(JSON.stringify({...d, revokedAt: now, revokedBy: a.email}), now, id, a.scope),
+        env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إلغاء رمز portal: ' + (d.label || id), now),
+      ]);
       return Response.json({ok: true});
     }
     // create
@@ -56,7 +59,10 @@ export async function POST(req: Request) {
     const hash = await lessorPortalTokenHash(token);
     const id = crypto.randomUUID();
     const data = {tokenHash: hash, aircraftId, label, expiresAt, createdBy: a.email, created: now};
-    await env.DB!.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id, a.scope, 'lessor_portal_token', id, 'active', JSON.stringify(data), id, a.email, now, now).run();
+    await env.DB!.batch([
+      env.DB!.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(id, a.scope, 'lessor_portal_token', id, 'active', JSON.stringify(data), id, a.email, now, now),
+      env.DB!.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, a.email + ' — إصدار رمز portal: ' + label + (expiresAt ? ' (ينتهي ' + expiresAt.slice(0, 10) + ')' : ' (بلا انتهاء)'), now),
+    ]);
     return Response.json({ok: true, id, label, token, aircraftId, expiresAt});
   } catch (e) {
     return failure(e);
