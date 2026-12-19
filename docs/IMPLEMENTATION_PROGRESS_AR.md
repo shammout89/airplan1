@@ -5232,3 +5232,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** local healthz 200؛ docker healthz 200 (body status ok).
 - **القيود:** auto-init при startup غير منفَّذ (init يُشغَّل مرة واحدة). smoke (7)/backup-restore/NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** smoke + backup/restore + NVDA + company-data + SLO. `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: smoke (جزئي)
+- **الطلب:** تنفيذ 7 smoke scenarios وتسجيل pass/fail.
+- **التنفيذ:** healthz 200 (PASS). Browser: login PASS، workspace/dashboard PASS. إنشاء aircraft: BLOCKED (لا توجد بيانات مرجعية manufacturer/model في تثبيت جديد). smoke 4–7 NOT_RUN (تعتمد على aircraft).
+- **الأدلة:** browser snapshot login -> dashboard; aircraft dialog opened but manufacturer options empty.
+- **القيود:** smoke 3–7 غير مكتملة؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** إدخال بيانات مرجعية (manufacturer/model) ثم smoke 3–7؛ NVDA/company-data/SLO. `finalClosure=false`.

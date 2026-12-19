@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T19:00:00.000Z",
+  "updatedAt": "2026-12-19T20:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5049,6 +5049,16 @@
       "results": "Fixed healthz 503 on fresh install by supporting non-interactive admin init via env vars (AEROPLAN_ADMIN_EMAIL/NAME/PASSWORD). Docker build PASS (exit 0). healthz 200 verified in container. Smoke (7)/backup-restore/NVDA/company-data/SLO remain NOT_RUN (manual/external). finalClosure=false.",
       "limitations": "Auto-init on server startup not implemented; init must be run once (docker exec ... admin.mjs init) with env vars. Smoke/backup-restore/NVDA/company-data/SLO not executed.",
       "nextAction": "Run smoke (7) + backup/restore in container; NVDA + company-data + SLO per runbook. finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-smoke-partial-2026-12-19",
+      "status": "partial",
+      "at": "2026-12-19T20:00:00.000Z",
+      "command": "docker (healthz 200) + browser smoke via preview automation",
+      "evidence": "Browser: login (admin@test.local) -> dashboard loaded (PASS); workspace loaded (PASS); aircraft creation dialog opened but blocked (no manufacturer/model reference data). Scenarios 4-7 NOT_RUN (depend on aircraft).",
+      "results": "OA-Smoke-01 login PASS; OA-Smoke-02 workspace PASS; OA-Smoke-03 create aircraft BLOCKED (missing reference data: manufacturer/model options empty in fresh install); OA-Smoke-04 task NOT_RUN; OA-Smoke-05 return package NOT_RUN; OA-Smoke-06 lessor portal NOT_RUN; OA-Smoke-07 predictive maintenance NOT_RUN. healthz 200 verified. finalClosure=false.",
+      "limitations": "Smoke 3-7 not completed due to missing reference data seed. Browser automation limited; manual setup of manufacturer/model (Settings -> basic data) required first. Not recorded as pass.",
+      "nextAction": "Seed reference data (manufacturer/model) then re-run smoke 3-7 manually or via browser. NVDA/company-data/SLO remain NOT_RUN. finalClosure=false."
     }
   ],
   "lastRecovery": {
