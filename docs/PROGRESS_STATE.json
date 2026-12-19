@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T16:00:00.000Z",
+  "updatedAt": "2026-12-19T17:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5019,6 +5019,16 @@
       "results": "Operational acceptance runbook created with exact commands and evidence fields for NVDA, Windows/Docker (build+healthz+smoke+backup/restore), company-data acceptance (S1-S6), and SLO. No checks executed; no passes recorded. finalClosure remains false.",
       "limitations": "No acceptance checks executed yet; all sections NOT_RUN/BLOCKED until performed.",
       "nextAction": "Execute runbook sections (NVDA, Docker, company data, SLO) and record evidence; finalClosure remains false."
+    },
+    {
+      "id": "amos-p2-4-rls-ingest-rate-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T17:00:00.000Z",
+      "command": "node scripts/pg-rls-test.mjs = ok:true, 26 policies, 8 checks (exit 0) [ingest_rate isolated via ingest_tokens added]",
+      "evidence": "scripts/pg-rls-test.mjs (ingest_tokens + ingest_rate seed + isolation assertions); scripts/pg-rls.mjs",
+      "results": "P2-4 RLS test extended: ingest_rate workspace isolation verified via ingest_tokens-derived policy. Test passes (ok:true, 26 policies, 8 checks). finalClosure remains false.",
+      "limitations": "Verification on local dev PostgreSQL only; SLO/backup-restore not executed; finalClosure requires operational acceptance.",
+      "nextAction": "Operational acceptance per docs/OPERATIONAL_ACCEPTANCE_RUNBOOK_AR.md; finalClosure remains false."
     }
   ],
   "lastRecovery": {

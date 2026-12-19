@@ -43,7 +43,9 @@ try {
     INSERT INTO records(id,owner,kind,data,updated) VALUES ('r-a1','ws-a','aircraft','{"name":"A6-AAA"}','2026-12-03T00:00:00Z'),('r-a2','ws-a','aircraft','{"name":"A6-AAB"}','2026-12-03T00:00:00Z'),('r-b1','ws-b','aircraft','{"name":"A6-BBB"}','2026-12-03T00:00:00Z');
     INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES ('p-a1','ws-a','task','T-A1','approved','{"reference":"T-A1"}','e1','u1','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z'),('p-b1','ws-b','task','T-B1','approved','{"reference":"T-B1"}','e2','u2','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z');
     INSERT INTO audit(id,owner,action,created) VALUES ('a-a1','ws-a','seed a','2026-12-03T00:00:00Z'),('a-b1','ws-b','seed b','2026-12-03T00:00:00Z');
-    INSERT INTO members(id,workspace_id,email,user_id,role,state,created,updated) VALUES ('m-a','ws-a','a@example.test','u1','owner','active','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z'),('m-b','ws-b','b@example.test','u2','owner','active','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z');`);
+    INSERT INTO members(id,workspace_id,email,user_id,role,state,created,updated) VALUES ('m-a','ws-a','a@example.test','u1','owner','active','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z'),('m-b','ws-b','b@example.test','u2','owner','active','2026-12-03T00:00:00Z','2026-12-03T00:00:00Z');
+    INSERT INTO ingest_tokens(id,workspace_id,label,token_hash,created_by,created) VALUES ('t-a','ws-a','A token','hash-a','u1','2026-12-03T00:00:00Z'),('t-b','ws-b','B token','hash-b','u2','2026-12-03T00:00:00Z');
+    INSERT INTO ingest_rate(token_id,window_start,count) VALUES ('t-a','2026-12-03T00:00:00Z',5),('t-b','2026-12-03T00:00:00Z',7);`);
 
   // Build the assertion script: every statement runs as the application role.
   const scopeA = `
@@ -62,6 +64,10 @@ BEGIN
   IF n <> 1 THEN RAISE EXCEPTION 'workspace A sees % audit rows, expected 1', n; END IF;
   SELECT count(*) INTO n FROM members;
   IF n <> 1 OR (SELECT workspace_id FROM members) <> 'ws-a' THEN RAISE EXCEPTION 'workspace A sees foreign members'; END IF;
+  SELECT count(*) INTO n FROM ingest_rate;
+  IF n <> 1 THEN RAISE EXCEPTION 'workspace A sees % ingest_rate rows, expected 1', n; END IF;
+  SELECT count(*) INTO n FROM ingest_rate WHERE token_id='t-b';
+  IF n <> 0 THEN RAISE EXCEPTION 'workspace A can read workspace B ingest_rate'; END IF;
   SELECT count(*) INTO n FROM workspaces;
   IF n <> 1 OR (SELECT id FROM workspaces) <> 'ws-a' THEN RAISE EXCEPTION 'workspace A sees foreign workspaces'; END IF;
   UPDATE records SET data = '{"name":"A6-AAA2"}' WHERE id='r-b1';
@@ -102,7 +108,7 @@ END $$;
   run(scopeA);
   const seen = run(`SELECT count(*) FROM pg_policies WHERE policyname='scope_isolation'`);
   if (Number(seen) < 20) throw Error(`expected scope policies on every table, found ${seen}`);
-  console.log(JSON.stringify({ ok: true, format: 'AeroPlan-pg-rls-test-v1', at: new Date().toISOString(), role, policies: Number(seen), checks: ['A reads only A', 'A cannot read B', 'A cannot update B', 'A cannot insert into B', 'no scope reads nothing', 'B reads only B', 'superuser sees all rows'] }, null, 2));
+  console.log(JSON.stringify({ ok: true, format: 'AeroPlan-pg-rls-test-v1', at: new Date().toISOString(), role, policies: Number(seen), checks: ['A reads only A', 'A cannot read B', 'A cannot update B', 'A cannot insert into B', 'no scope reads nothing', 'B reads only B', 'superuser sees all rows', 'ingest_rate isolated via ingest_tokens'] }, null, 2));
 } catch (error) {
   console.error(JSON.stringify({ ok: false, error: error.message, stderr: error.stderr?.toString?.().slice(0, 800) }, null, 2));
   process.exitCode = 1;

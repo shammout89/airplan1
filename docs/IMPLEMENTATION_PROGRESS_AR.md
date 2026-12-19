@@ -5211,3 +5211,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** وثيقة فقط؛ لا فحوص منفَّذة.
 - **القيود:** جميع البنود NOT_RUN/BLOCKED حتى التنفيذ؛ `finalClosure=false`.
 - **التالي:** تنفيذ البنود وتسجيل الأدلة؛ `finalClosure=false`.
+
+# 2026-12-19 — P2-4 RLS: حالة عزل ingest_rate
+- **الطلب:** إضافة حالة عزل مساحة العمل لـ `ingest_rate` في `scripts/pg-rls-test.mjs` (سياسة مشتقة من `ingest_tokens`)، ثم تشغيل الاختبار وتحديث ملفات التقدم.
+- **التنفيذ:** seed `ingest_tokens` (t-a/t-b) و`ingest_rate` (t-a/t-b)؛ assertions: ws-a يرى 1 صف ingest_rate ولا يرى t-b. `checks` يشمل 'ingest_rate isolated via ingest_tokens'.
+- **الأدلة:** `node scripts/pg-rls-test.mjs` = ok:true، 26 policy، 8 checks (exit 0).
+- **القيود:** PostgreSQL محلي فقط؛ `finalClosure=false`.
+- **التالي:** قبول تشغيلي وفق Runbook؛ `finalClosure=false`.
