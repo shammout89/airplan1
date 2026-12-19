@@ -11,7 +11,10 @@ export const dynamic='force-dynamic';
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
 
 export async function GET(req?:Request){try{
- const a=await access(),c=await domainContext(env.DB!,a.scope);
+ const a=await access();
+ const reqUrl=req?new URL(req.url):null;
+ if(reqUrl?.searchParams.get('history')==='1'){const cid=reqUrl.searchParams.get('id');if(!cid)throw new AccessError('id مطلوب',400);const rows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance_history' AND json_extract(data,'$.complianceId')=? ORDER BY created DESC").bind(a.scope,cid).all()).results||[];return Response.json({history:rows.map((r:any)=>({...r,data:JSON.parse(String(r.data))}))})}
+ const c=await domainContext(env.DB!,a.scope);
  const directives=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state==='active');
  const archived=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state!=='active').map(r=>({id:r.id,state:r.state,data:r.data,etag:r.etag,updated:r.updated}));
  const aircraft=(c.records as DomainRow[]).filter(r=>r.kind==='aircraft');
@@ -110,7 +113,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const state=old?(old.state||'draft'):'draft';
  data.state=state;
  const actors={modified:old?.modified_by||a.userId,submitted:old?.submitted_by,reviewed:old?.reviewed_by,approved:old?.approved_by};
- const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],()=>[],`امتثال ${isComponent?'مكوّن':'توجيه'} ${isComponent?b.componentId:b.aircraftId}: حفظ`);
+ // Audit trail: capture which fields changed on this save.
+ const previousData=(old?.data&&typeof old.data==='object')?old.data:null;
+ const changedFields=previousData?Object.keys(data).filter(k=>JSON.stringify(previousData[k])!==JSON.stringify(data[k])):Object.keys(data);
+ const historyExtras=(w:any)=>[db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),a.scope,'ad_compliance_history',String(b.directiveId)+'|'+String(b.aircraftId||b.componentId)+':'+w.now,'recorded',JSON.stringify({complianceId:w.id,directiveId:data.directiveId,aircraftId:data.aircraftId||null,componentId:data.componentId||null,actor:a.email,changedFields,previousStatus:previousData?.status||null,newStatus:data.status,changedAt:w.now}),w.token,a.userId,w.now,w.now)];
+ const result=await commitDomain(db,a,lock,old,kind,code,data,state,actors,[],historyExtras,`امتثال ${isComponent?'مكوّن':'توجيه'} ${isComponent?b.componentId:b.aircraftId}: حفظ`);
  await releaseWrite(lease);lease=null;
  return Response.json({ok:true,id:result.id,etag:result.etag,state});
 }catch(e){return failure(e)}finally{if(lease)await releaseWrite(lease)}}

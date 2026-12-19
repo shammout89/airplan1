@@ -473,6 +473,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [modal,setModal]=useState<DirectiveModalState|null>(null);
 
  const [complianceModal,setComplianceModal]=useState<ComplianceModalState|null>(null);
+ const [complianceHistory,setComplianceHistory]=useState<any[]>([]);
+ const [historyOpen,setHistoryOpen]=useState(false);
+ const [historyLoading,setHistoryLoading]=useState(false);
 
  const [busy,setBusy]=useState(false);
 
@@ -1928,7 +1931,12 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>
  </div>
 
-  <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/>{v.docCode} / {v.revision} — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
+  <div className="formgrid">
+  <button type="button" className="secondary" disabled={busy||!complianceModal.id} onClick={async()=>{if(historyOpen){setHistoryOpen(false);return}setHistoryLoading(true);setHistoryOpen(true);try{const r=await fetch('/api/airworthiness-directives/compliance?history=1&id='+encodeURIComponent(complianceModal.id));const j:any=await r.json();setComplianceHistory(Array.isArray(j.history)?j.history:[])}catch{setComplianceHistory([])}finally{setHistoryLoading(false)}}}>{t(lang,"ad.history","سجل التغييرات")}</button>
+  {historyOpen&&<div className="ad-wide" style={{maxHeight:220,overflow:'auto',border:'1px solid var(--border,#ddd)',padding:8}}>{historyLoading&&<p>{t(lang,"common.loading","جارٍ التحميل…")}</p>}{!historyLoading&&complianceHistory.length===0&&<p>{t(lang,"ad.noHistory","لا توجد تغييرات مسجلة.")}</p>}{complianceHistory.map((h:any)=><div key={h.id} style={{borderBottom:'1px solid var(--border,#eee)',padding:'4px 0'}}><strong>{h.data?.actor||'—'}</strong> <span className="mono">{h.created}</span><br/><small>{Array.isArray(h.data?.changedFields)?h.data.changedFields.join(', '):''}</small>{h.data?.previousStatus!=null&&<small> · {h.data.previousStatus} → {h.data.newStatus}</small>}</div>)}</div>}
+ </div>
+
+ <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/>{v.docCode} / {v.revision} — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
  <div className="formgrid">
   <label className="ad-wide">{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
   <label className="ad-wide">{t(lang,"ad.accomplishedParts","الأجزاء المنجزة (مفصولة بفواصل)")}<textarea value={(complianceModal.accomplishedParts||[]).join(', ')} onChange={e=>setComplianceModal({...complianceModal,accomplishedParts:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)})} maxLength={4000} style={{minHeight:60}}/></label>

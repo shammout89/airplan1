@@ -3958,6 +3958,8 @@ export const phraseBySource: Record<string,string> = {
   "ممتثل جزئياً": "Partially complied",
   "الأجزاء المنجزة (مفصولة بفواصل)": "Accomplished parts (comma-separated)",
   "أمر العمل (WO)": "Work order (WO)",
+  "سجل التغييرات": "Change history",
+  "لا توجد تغييرات مسجلة.": "No recorded changes.",
   "مرجع CRS": "CRS reference",
   "المتحقق": "Verified by",
   "طريقة الامتثال المستخدمة": "Compliance method used",
