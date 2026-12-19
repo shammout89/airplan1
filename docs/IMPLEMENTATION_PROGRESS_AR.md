@@ -5192,3 +5192,15 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `node scripts/pg-schema.mjs --verify` = 26/26 tables, 77 indexes, 15 jsonb; `node scripts/pg-rls-test.mjs` = ok true; `bun tests/pg-schema.test.mjs` = 14.
 - **القيود:** تحقق على PostgreSQL محلي فقط؛ أهداف SLO تشغيلية (ليست كود)؛ لا تدريب نسخ/استعادة ولا حمل إنتاج؛ `finalClosure=false`.
 - **التالي:** P2-5 (تقرير حالة الطائرة) أو قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة); `finalClosure=false`.
+
+# 2026-12-19 — P2-5 تقرير حالة الطائرة + تصفية الأسطول حسب الحالة
+- **الطلب:** P2-5 من docs/AMOS_GAP_PLAN_AR.md: تقرير حالة الطائرة (Aircraft Status Report) وتجميع/تصفية الأسطول حسب الحالة.
+- **التنفيذ:**
+  - `lib/aircraft-status-report.ts`: تجميع حالة كل طائرة (fleetStatus، profileStatus، planningReady، airworthinessStatus، hours، cycles) + ملخص (total، byFleetStatus، verified، draft، planningReady، airworthinessOverdue، airworthinessDueSoon).
+  - `app/api/aircraft-status/route.ts`: endpoint مقيّد (scope) يُرجع التقرير، مع فلتر اختياري `?status=`.
+  - `app/components/AircraftGrid.tsx`: قائمة تصفية حسب حالة الأسطول.
+  - `lib/i18n-phrases.ts`: تصحيح 13 قيمة English (lp.* و returnpkg.*) كانت Arabic.
+  - `tests/aircraft-status.integration.mjs`: 14 فحصًا.
+- **الأدلة:** `bun tests/aircraft-status.integration.mjs` = 14؛ `bun tests/i18n-english.test.mjs` = 4260/0؛ `bun x tsc --noEmit` = 0؛ `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية فقط؛ قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة) غير منفَّذ. `finalClosure=false`.
+- **التالي:** قبول تشغيلي وفق `docs/OPERATIONAL_ACCEPTANCE_PLAN_AR.md`; `finalClosure=false`.
