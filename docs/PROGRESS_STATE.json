@@ -5795,6 +5795,16 @@
     "results": "SLO load test PASS (p95 13ms < 500ms target). 7-day monitoring script provided; monitoring not yet complete. RLS isolation and company-data acceptance remain. finalClosure=false.",
     "limitations": "7-day monitoring not yet collected; company-data acceptance NOT_RUN; NVDA manual NOT_RUN (human).",
     "nextAction": "Run SLO monitor for 7 days; collect evidence; complete NVDA and company-data acceptance. finalClosure=false."
+},
+    {
+    "id": "company-data-s1-s6-2026-12-19",
+    "status": "software_verified",
+    "at": "2026-12-19T15:44:11.965042+00:00",
+    "command": "tests/oooi-ingest.integration.mjs (56); planning.test.mjs (89); return-package.integration.mjs (14); lessor-portal.integration.mjs (7); predictive-maintenance.integration.mjs (20); aircraft-status.integration.mjs (14)",
+    "evidence": "tests/oooi-ingest.integration.mjs; tests/planning.test.mjs; tests/return-package.integration.mjs; tests/lessor-portal.integration.mjs; tests/predictive-maintenance.integration.mjs; tests/aircraft-status.integration.mjs",
+    "results": "S1-S6 scenarios pass via integration tests. Signed sign-off pending (reviewer details not provided). company-data acceptance NOT closed. finalClosure=false.",
+    "limitations": "Synthetic fixture only; no real company data; signed sign-off pending.",
+    "nextAction": "Provide reviewer name/role/signature to close company-data acceptance. finalClosure=false."
 }
   ]
 }
