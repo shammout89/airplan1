@@ -169,6 +169,8 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  const applicableComponentTypes=Array.isArray(raw.applicableComponentTypes)?raw.applicableComponentTypes.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
  const applicablePartNumbers=Array.isArray(raw.applicablePartNumbers)?raw.applicablePartNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
  const applicableSerialNumbers=Array.isArray(raw.applicableSerialNumbers)?raw.applicableSerialNumbers.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicableTails=Array.isArray(raw.applicableTails)?raw.applicableTails.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
+ const applicableConfigurations=Array.isArray(raw.applicableConfigurations)?raw.applicableConfigurations.filter((x:any)=>typeof x==='string'&&x.length<=100):[];
  // initial compliance limits
  const icDays=raw.initialComplianceDays==null||String(raw.initialComplianceDays).trim()===''?null:Number(raw.initialComplianceDays);
  if(icDays!=null){if(!Number.isSafeInteger(icDays)||icDays<0||icDays>36500)throw Error('الحد الأول (أيام) غير صالح');}
@@ -216,6 +218,8 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(applicableComponentTypes.length)result.applicableComponentTypes=applicableComponentTypes;
  if(applicablePartNumbers.length)result.applicablePartNumbers=applicablePartNumbers;
  if(applicableSerialNumbers.length)result.applicableSerialNumbers=applicableSerialNumbers;
+ if(applicableTails.length)result.applicableTails=applicableTails;
+ if(applicableConfigurations.length)result.applicableConfigurations=applicableConfigurations;
  if(icDays!=null)result.initialComplianceDays=icDays;
  if(icHours!=null)result.initialComplianceHours=Math.round(icHours*1e6)/1e6;
  if(icCycles!=null)result.initialComplianceCycles=icCycles;
@@ -387,10 +391,10 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
 // mirror the managed catalog (a saved card keeps the snapshot name equal to its
 // field), so the card alone states the operator text, the family and the exact model;
 // the variant reference stays on `catalogRefs.variant`.
-export type AdScopeCard={model?:any;family?:any;msn?:any;variantId?:any;catalogRefs?:Record<string,any>};
+export type AdScopeCard={name?:any;model?:any;family?:any;msn?:any;variantId?:any;catalogRefs?:Record<string,any>;configuration?:any};
 export type AdScopeAircraft=(AdScopeCard&{data?:AdScopeCard})|null|undefined;
 
-type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:any;msnTo?:any}}|null|undefined;
+type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:any;msnTo?:any;applicableTails?:string[];applicableConfigurations?:string[]}}|null|undefined;
 /** Numeric MSN window of a directive, or null when it applies to every serial. */
 export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|null{
  const from=directive?.data?.msnFrom,to=directive?.data?.msnTo;
@@ -415,6 +419,8 @@ export const AD_REASON_FALLBACK:Record<string,string>={
  'ad.reason.modelMismatch':'الطراز خارج نطاق التوجيه',
  'ad.reason.msnUnregistered':'MSN غير مسجل — تحقق من الانطباق يدوياً',
  'ad.reason.msnOutOfRange':'MSN {msn} خارج مجال {from}–{to}',
+ 'ad.reason.tailMismatch':'رقم الذيل خارج نطاق التوجيه',
+ 'ad.reason.configurationMismatch':'التكوين خارج نطاق التوجيه',
 };
 export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string,reasonVars?:Record<string,any>}{
  const card=(aircraft?.data||aircraft||{}) as AdScopeCard;
@@ -433,6 +439,19 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
    const nameOnly=refs.length&&variantId?models.filter((m:string)=>!refs.some((r:any)=>r.name===m)):models;
    if(!nameOnly.some((m:string)=>names.some(token=>familyMatch(modelToken(m),token))))return{applicable:false,unverified:false,reason:'ad.reason.modelMismatch'};
   }
+ }
+ // Tail scope: an explicit list of tail numbers/registrations narrows applicability.
+ const tails=Array.isArray(directive?.data?.applicableTails)?directive.data.applicableTails.filter(Boolean):[];
+ if(tails.length){
+  const cardName=String(card.name??'').trim();
+  const tailCandidates=[cardName, String(aircraft?.id??'').trim()].filter(Boolean);
+  if(!tailCandidates.some(candidate=>tails.some((t:string)=>String(t).trim().toLowerCase()===candidate.toLowerCase())))return{applicable:false,unverified:false,reason:'ad.reason.tailMismatch'};
+ }
+ // Configuration scope: an explicit list of configurations (variant/family) narrows applicability.
+ const configs=Array.isArray(directive?.data?.applicableConfigurations)?directive.data.applicableConfigurations.filter(Boolean):[];
+ if(configs.length){
+  const cfgCandidates=[card.variantId,card.catalogRefs?.variant,card.configuration,card.family].map(v=>String(v??'').trim()).filter(Boolean);
+  if(!cfgCandidates.some(candidate=>configs.some((c:string)=>String(c).trim().toLowerCase()===candidate.toLowerCase())))return{applicable:false,unverified:false,reason:'ad.reason.configurationMismatch'};
  }
  // 0.60.0 — مجال MSN: يضيّق الانطباق داخل الطراز. غياب MSN عند الطائرة لا يُسقطها من
  // النطاق (الفحص يبقى مطلوباً حتى يثبت العكس)، والمقارنة رقمية صحيحة فقط.

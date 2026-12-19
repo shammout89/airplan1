@@ -123,11 +123,11 @@ interface DirectiveData{
 
  dueEvaluationMethodConfirmed?:boolean;
 
- applicableComponentTypes?:string[];
-
- applicablePartNumbers?:string[];
-
- applicableSerialNumbers?:string[];
+   applicableComponentTypes?:string[];
+  applicablePartNumbers?:string[];
+  applicableSerialNumbers?:string[];
+  applicableTails?:string[];
+  applicableConfigurations?:string[];
 
  gracePeriod?:{value:number;unit:string;source:string}[];
 
@@ -351,11 +351,11 @@ interface DirectiveModalState{
 
  revisionImpact:string;
 
- applicableComponentTypes:string;
-
- applicablePartNumbers:string;
-
- applicableSerialNumbers:string;
+   applicableComponentTypes:string;
+  applicablePartNumbers:string;
+  applicableSerialNumbers:string;
+  applicableTails:string;
+  applicableConfigurations:string;
 
  graceDays:string;
 
@@ -434,7 +434,7 @@ const typeLabel=(lang: Lang,types:{id:string,label:string}[],id:string)=>{const 
 
 const wfStateLabels=(lang: Lang):Record<string,string>=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
 
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',applicableTails:'',applicableConfigurations:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
 
 
 
@@ -893,6 +893,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
     applicablePartNumbers:modal!.applicablePartNumbers?String(modal!.applicablePartNumbers).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
 
     applicableSerialNumbers:modal!.applicableSerialNumbers?String(modal!.applicableSerialNumbers).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
+    applicableTails:modal!.applicableTails?String(modal!.applicableTails).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
+    applicableConfigurations:modal!.applicableConfigurations?String(modal!.applicableConfigurations).split(',').map((s:string)=>s.trim()).filter(Boolean):[],
 
     recurring:modal!.recurring,
 
@@ -1073,7 +1075,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),...graceModalFields(d.gracePeriod),
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1125,7 +1127,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),...graceModalFields(d.gracePeriod),
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1816,6 +1818,10 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label className="ad-wide">{t(lang,"ad.applicablePartNumbers","أرقام Part (مفصولة بفواصل)")}<input className="mono" value={modal.applicablePartNumbers} onChange={e=>setModal({...modal,applicablePartNumbers:e.target.value})} maxLength={1000}/></label>
 
   <label className="ad-wide">{t(lang,"ad.applicableSerialNumbers","الأرقام التسلسلية (مفصولة بفواصل)")}<input className="mono" value={modal.applicableSerialNumbers} onChange={e=>setModal({...modal,applicableSerialNumbers:e.target.value})} maxLength={2000}/></label>
+
+  <label className="ad-wide">{t(lang,"ad.applicableTails","أرقام الذيل (مفصولة بفواصل)")}<input className="mono" value={modal.applicableTails} onChange={e=>setModal({...modal,applicableTails:e.target.value})} maxLength={2000}/></label>
+
+  <label className="ad-wide">{t(lang,"ad.applicableConfigurations","التكوينات (مفصولة بفواصل)")}<input className="mono" value={modal.applicableConfigurations} onChange={e=>setModal({...modal,applicableConfigurations:e.target.value})} maxLength={2000}/></label>
   <p className="ad-subhead">{t(lang,"ad.ui.advancedGrace","فترة السماح")}</p>
 
   <label>{t(lang,"ad.graceDays","فترة السماح — أيام")}<input type="number" min={0} max={36500} value={modal.graceDays} onChange={e=>setModal({...modal,graceDays:e.target.value})}/></label>

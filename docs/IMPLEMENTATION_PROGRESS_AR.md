@@ -5362,3 +5362,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** Collapsed JSON/CSV import in `<details class="ad-advanced">`; main button relabeled "استيراد AD لجميع الطائرات"; i18n entries added.
 - **الفحوص:** tsc 0; i18n 4263/0; ad-official-feed-import 5; build complete.
 - **القيود:** finalClosure يبقى false.
+
+# 2026-12-19 — Phase 2 AD applicability (tail + configuration)
+
+- **الطلب:** Add applicability by tail, serial number range, part number, and configuration.
+- **ما نُفِّذ:** Backend: normalizeDirective stores applicableTails/applicableConfigurations; adEffectivity filters by tail and configuration. UI: fields added to directive modal. MSN range and part numbers already supported.
+- **الفحوص:** ad-publications 17 + integration 12; modal 147; i18n 4265/0; build complete.
+- **القيود:** finalClosure يبقى false.

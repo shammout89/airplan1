@@ -17,6 +17,8 @@ export const phraseEn: Record<string,string> = {
   "ad.applicableFull": "Applicable (Applicable)",
   "ad.applicablePartNumbers": "Applicable part numbers (comma-separated)",
   "ad.applicableSerialNumbers": "Applicable serial numbers (comma-separated)",
+  "ad.applicableTails": "Applicable tail numbers (comma-separated)",
+  "ad.applicableConfigurations": "Applicable configurations (comma-separated)",
   "ad.assessedAtLabel": "Date: ",
   "ad.assessedByLabel": "Assessed by: ",
   "ad.both": "Both",
