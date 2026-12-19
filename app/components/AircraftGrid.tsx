@@ -1,4 +1,5 @@
 'use client';
+import {useState} from 'react';
 import {Plane,Search,AlertTriangle} from 'lucide-react';
 import {aircraftPlanningReady,aircraftPlanningBlock,fleetStates} from '../../lib/aircraft';
 import {useLanguage} from './LanguageProvider';
@@ -11,11 +12,12 @@ import {COLORS} from '../../lib/design-tokens';
  */
 export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen,onNavigate}:{aircraft:Record<string,unknown>[];fields:Record<string,unknown>[];query:string;onQueryChange:(q:string)=>void;onOpen:(kind:string,row?:Record<string,unknown>)=>void;onNavigate?:(tab:string,aircraftId:string)=>void}){
  const {lang}=useLanguage();
- const filtered=aircraft.filter(a=>JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase()));
+ const [statusFilter,setStatusFilter]=useState('all');
+ const filtered=aircraft.filter(a=>{const d=a.data as Record<string,unknown>;const qok=JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase());const fs=String(d.fleetStatus ?? '');const sok=statusFilter==='all' || fs===statusFilter;return qok && sok;});
  // Airworthiness review status
  const arcStatus=(d:string):{label:string;color:string}|null=>{if(!d)return null;const now=new Date().toISOString().slice(0,10);const days=(Date.parse(d)-Date.parse(now))/86400000;if(days<0)return{label:t(lang,'ag.reviewOverdue','مراجعة الصلاحية متأخرة'),color:COLORS.danger};if(days<=30)return{label:`${t(lang,'ag.reviewWithin','مراجعة الصلاحية خلال')} ${Math.ceil(days)} ${t(lang,'ag.day','يوم')}`,color:COLORS.warning};return null};
  return <>
-  <div className="toolbar"><Search size={17}/><input aria-label={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><span>{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
+  <div className="toolbar"><Search size={17}/><input aria-label={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><select aria-label={t(lang,'el.allAircraft','كل الطائرات')} value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">{t(lang,'el.all','الكل')}</option>{Object.keys(fleetStates).map(k=><option value={k} key={k}>{t(lang,fleetStates[k],fleetStates[k])}</option>)}</select><span>{filtered.length}/{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
   <div className="airgrid">
    {filtered.map(a=>{
     const d=a.data as Record<string,unknown>;
