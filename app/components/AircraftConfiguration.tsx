@@ -96,7 +96,7 @@ export default function AircraftConfiguration() {
         <button type="button" className="secondary" onClick={() => exportFile('json')}><Download size={15}/> {t(lang, 'config.exportJson', 'تصدير JSON')}</button>
       </div>
     </div>
-    <div role="status" aria-live="polite">{message && <span className="notice" role="status" aria-live="polite">{message}</span>}{busy && <span className="hint">{t(lang, 'config.loading', 'جارٍ تحميل التكوين…')}</span>}</div>
+    <div>{message && <span className="notice" role="status" aria-live="polite">{message}</span>}{busy && <span className="hint">{t(lang, 'config.loading', 'جارٍ تحميل التكوين…')}</span>}</div>
     {error && <div className="error" role="alert">{error}</div>}
     {data && <>
       <div className="programmetrics">
