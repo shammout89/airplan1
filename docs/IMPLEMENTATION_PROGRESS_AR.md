@@ -5331,3 +5331,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** تغيير مؤقت لـ pg_hba إلى trust (أُعيد scram-sha-256 بعد)، تشغيل scripts/pg-rls-test.mjs.
 - **النتيجة:** PASS (ok:true, 26 policies, 8 checks).
 - **القيود:** finalClosure يبقى false (SLO 7-day monitoring + company-data signed sign-off pending).
+
+
+# 2026-12-19 — إصلاح شاشة AD وزر جلب الموجز (بدون زر تشغيل الآن)
+
+- **الطلب:** مراجعة/تطوير شاشة AD وزر جلب الموجز، خطة معتمدة (بدون زر تشغيل الآن).
+- **ما نُفِّذ:**
+  - `importFromOfficialFeed()`: تحقق مسبق من URL مخزّن؛ إعادة محاولة (3×) لـ feed-config/pull-preview/pull-import؛ toast تفصيلي (إدراج/تخطي/فشل)؛ refreshFeedStatus بعد الاستيراد.
+  - عرض حالة آخر سحب (feedState) تحت الزر (at/status/counts/error).
+- **الفحوص:** tsc 0؛ i18n 4262/0؛ ad-publications 12؛ airworthiness-directives pass؛ ad-feed-schedule 11؛ build complete.
+- **القيود:** finalClosure يبقى false (SLO 7-day monitoring + company-data signed sign-off pending).

@@ -5845,6 +5845,16 @@
     "results": "RLS isolation PASS. finalClosure remains false (SLO 7-day monitoring and company-data signed sign-off still pending).",
     "limitations": "Run on local Postgres 18.6 with temporary trust auth (restored).",
     "nextAction": "Complete SLO 7-day monitoring and company-data signed sign-off (date+signature). finalClosure=false."
+},
+    {
+    "id": "ad-screen-feed-fix-2026-12-19",
+    "status": "software_verified",
+    "at": "2026-12-19T16:30:56.221449+00:00",
+    "command": "tsc --noEmit (0 errors); i18n-english (4262, 0 failures); ad-publications (12), airworthiness-directives (pass), ad-feed-schedule (11); build complete.",
+    "evidence": "app/components/AirworthinessDirectives.tsx (importFromOfficialFeed: pre-check, retry 3x, detailed toast, refreshFeedStatus; feedState status block); lib/i18n-phrases.ts (existing keys reused).",
+    "results": "AD screen/feed fix: pre-check stored URL, retry, detailed counts, feedState display. No 'run now' button added. finalClosure remains false (SLO monitoring + company-data sign-off pending).",
+    "limitations": "No new automated test for importFromOfficialFeed; existing AD tests pass.",
+    "nextAction": "Complete SLO 7-day monitoring and company-data signed sign-off (date+signature)."
 }
   ]
 }
