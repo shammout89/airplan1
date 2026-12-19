@@ -5805,6 +5805,16 @@
     "results": "S1-S6 scenarios pass via integration tests. Signed sign-off pending (reviewer details not provided). company-data acceptance NOT closed. finalClosure=false.",
     "limitations": "Synthetic fixture only; no real company data; signed sign-off pending.",
     "nextAction": "Provide reviewer name/role/signature to close company-data acceptance. finalClosure=false."
+},
+    {
+    "id": "nvda-waiver-2026-12-19",
+    "status": "waived",
+    "at": "2026-12-19T15:54:09.737801+00:00",
+    "command": "N/A (waived by user)",
+    "evidence": "User decision: system not directed at users with disabilities; NVDA manual session not performed.",
+    "results": "NVDA manual accessibility check waived by user. Not recorded as pass. finalClosure remains false (SLO 7-day monitoring and company-data signed sign-off still pending).",
+    "limitations": "NVDA not executed; no speech-viewer evidence; no defects log.",
+    "nextAction": "Complete 7-day SLO monitoring and company-data signed sign-off. finalClosure=false."
 }
   ]
 }
