@@ -44,12 +44,19 @@ try {
   await f.db.prepare('INSERT INTO flights(id,workspace_id,aircraft_id,reference,departure,data,posted_by,created) VALUES(?,?,?,?,?,?,?,?)').bind('F-P21', f.scope, f.planeId, 'SYN-P21', '2026-11-05T08:00:00.000Z', JSON.stringify({departure: '2026-11-05T08:00:00.000Z', durationMinutes: 120, cycles: 2}), 'planner', now).run();
   await f.db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('DEF-P21', f.scope, 'defect', 'DEF-P21', 'open', JSON.stringify({aircraftId: f.planeId, discoveredAt: '2026-11-05T08:00:00.000Z', title: 'synthetic', reference: 'DEF-P21', severity: 'normal', equipmentKey: 'GEN', impact: 'none'}), 'etag', 'planner', now, now).run();
 
+  // Seed an installed component close to its hour limit so componentsAtRisk is non-empty.
+  const compNow = new Date().toISOString();
+  await f.db.prepare('INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('COMP-P21', f.scope, 'component', 'COMP-P21', 'approved', JSON.stringify({name: 'Synthetic LLP', partNumber: 'PN-COMP', serialNumber: 'SN-COMP', condition: 'serviceable', category: 'LLP', totalHours: 900, totalCycles: 0, limitHours: 1000, limitCycles: null, expiryDate: '', installation: {aircraftId: f.planeId, position: 'ENG', aircraftHours: 1000, aircraftCycles: 500, at: compNow}, counterMode: 'aircraft'}), 'etag', 'planner', compNow, compNow).run();
+
   const withData = await call('?months=12');
   const r = withData.aircraft[0];
   ok(r.hours > 0, 'usage recorded');
   ok(r.defects >= 1, 'defect counted');
   // predictedDefectsNextMonth may be a number or null; if a number it must be >= 0.
   if (r.predictedDefectsNextMonth !== null) ok(r.predictedDefectsNextMonth >= 0, 'non-negative projection');
+  ok(Array.isArray(r.componentsAtRisk) && r.componentsAtRisk.length >= 1, 'at-risk component detected');
+  ok(r.componentsAtRisk[0].exposure >= 75, 'at-risk component exposure >= 75%');
+  ok(withData.summary.totalComponentsAtRisk >= 1, 'summary counts at-risk components');
 
   // 4. Aircraft filter scopes to one aircraft.
   const filtered = await call('?months=12&aircraft=' + f.planeId);

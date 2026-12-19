@@ -5148,9 +5148,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `lib/predictive-maintenance.ts`: `normalizePredictiveMaintenanceOptions`، `predictiveMaintenanceFlightWindow`، `predictiveMaintenance` — يعيد استخدام `healthTrends` (الدرجة، الاتجاه، العقوبات، توقع الأعطال) ويضيف آفاق المكونات (المتبقي ÷ معدل استخدام الطائرة) وعدد الأعطال المتوقع للشهر القادم وعدد المهام المفتوحة، مع `componentsAtRisk` و`dataQuality` و`definitions`.
   - `app/api/predictive-maintenance/route.ts`: GET (months/aircraft/threshold) with scope validation and `flightsSince` window, read-only.
   - `app/components/FleetPlanning.tsx`: لوحة تحليلات استباقية (جدول طائرات، مكونات بخطر، جودة بيانات) مع مفاتيح i18n `pm.*` وحالات عدم وجود بيانات.
-  - `tests/predictive-maintenance.integration.mjs`: 18 فحصًا (شكل التحليلات، رفض months=5، تسجيل استخدام/عطل، تصفية طائرة، رفض طائرة غير معروفة).
+  - `tests/predictive-maintenance.integration.mjs`: 21 فحصًا (شكل التحليلات، رفض months=5، تسجيل استخدام/عطل، تصفية طائرة، رفض طائرة غير معروفة، مكون مركب قرب الحد).
 - **الأوامر والنتائج:**
-  - `bun tests/predictive-maintenance.integration.mjs` = 18 فحصًا (exit 0).
+  - `bun tests/predictive-maintenance.integration.mjs` = 21 فحصًا (exit 0).
   - `bun x tsc --noEmit` = 0 أخطاء.
   - `bun tests/i18n-english.test.mjs` = 4231 سلسلة، 0 فشل.
   - `bun run build` = Build complete.

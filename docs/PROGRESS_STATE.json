@@ -4966,9 +4966,9 @@
       "id": "amos-gap-p2-1-predictive-maintenance-2026-12-19",
       "status": "software_verified",
       "at": "2026-12-19T12:00:00.000Z",
-      "command": "bun tests/predictive-maintenance.integration.mjs = 18 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P2-1 (6c9b583)",
+      "command": "bun tests/predictive-maintenance.integration.mjs = 21 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P2-1 (6c9b583)",
       "evidence": "lib/predictive-maintenance.ts; app/api/predictive-maintenance/route.ts; tests/predictive-maintenance.integration.mjs",
-      "results": "P2-1 implemented: explainable predictive maintenance analytics module (health score + component-replacement horizons + projected defect count + maintenance task count) via GET /api/predictive-maintenance with months/aircraft/threshold params and validation; reuses health-trends and component life, returns drivers, dataQuality and definitions. FleetPlanning panel added with i18n keys (pm.*) and no-data states. Integration test 18 checks: empty analytics shape, invalid months rejection, usage/defect projection, aircraft filter, unknown aircraft rejection. P2-1 committed and pushed in 6c9b583. finalClosure remains false."
+      "results": "P2-1 implemented: explainable predictive maintenance analytics module (health score + component-replacement horizons + projected defect count + maintenance task count) via GET /api/predictive-maintenance with months/aircraft/threshold params and validation; reuses health-trends and component life, returns drivers, dataQuality and definitions. FleetPlanning panel added with i18n keys (pm.*) and no-data states. Integration test 21 checks: empty analytics shape, invalid months rejection, usage/defect projection, aircraft filter, unknown aircraft rejection, installed component near limit (componentsAtRisk). P2-1 committed and pushed in 6c9b583. finalClosure remains false."
     }
   ],
   "lastRecovery": {
