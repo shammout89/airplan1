@@ -27,6 +27,8 @@ try{await migrate(db);if(command==='init'){
    await bootstrapWorkspace(db,await auth.owner());
    console.log('أُصلحت عضوية مالك المساحة (كانت مفقودة ولهذا رُفض تسجيل الدخول). افتح http://localhost:8080 وسجّل الدخول بالحساب الحالي');}
   else{
+   const envEmail=process.env.AEROPLAN_ADMIN_EMAIL,envName=process.env.AEROPLAN_ADMIN_NAME,envPassword=process.env.AEROPLAN_ADMIN_PASSWORD;
+   if(envEmail&&envPassword){await auth.initializeOwner(envEmail,envName||'Administrator',envPassword);await bootstrapWorkspace(db,await auth.owner());console.log('تم إنشاء حساب المدير وتهيئة المساحة. افتح http://localhost:8080 وسجّل الدخول.');process.exit(0);}
    const rl=createInterface({input:process.stdin,output:process.stdout});const email=await rl.question('بريد المدير: '),name=await rl.question('اسم المدير: ');rl.close();
    const password=await hidden('كلمة المرور (12 حرفًا على الأقل، لن تظهر): '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');
    await auth.initializeOwner(email,name,password);await bootstrapWorkspace(db,await auth.owner());

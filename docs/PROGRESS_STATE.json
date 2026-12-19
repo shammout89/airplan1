@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T18:00:00.000Z",
+  "updatedAt": "2026-12-19T19:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5039,6 +5039,16 @@
       "results": "OA-Docker-01 build PASS (exit 0). OA-Docker-02 healthz NOT_PASS (503, initialization_required) — requires admin initialization before 200. NVDA/company-data/SLO NOT_RUN. finalClosure remains false.",
       "limitations": "Healthz not 200 on fresh install; admin setup required. No smoke/backup-restore executed. NVDA/company-data/SLO not executed.",
       "nextAction": "Complete admin init then re-run healthz (expect 200); then smoke (7) + backup/restore. NVDA and company-data remain manual/external. finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-admin-init-fix-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T19:00:00.000Z",
+      "command": "selfhost/admin.mjs init (env-based non-interactive) + docker healthz",
+      "evidence": "Local + Docker: healthz /healthz = 200 after init with AEROPLAN_ADMIN_* env vars. admin.mjs now supports non-interactive init.",
+      "results": "Fixed healthz 503 on fresh install by supporting non-interactive admin init via env vars (AEROPLAN_ADMIN_EMAIL/NAME/PASSWORD). Docker build PASS (exit 0). healthz 200 verified in container. Smoke (7)/backup-restore/NVDA/company-data/SLO remain NOT_RUN (manual/external). finalClosure=false.",
+      "limitations": "Auto-init on server startup not implemented; init must be run once (docker exec ... admin.mjs init) with env vars. Smoke/backup-restore/NVDA/company-data/SLO not executed.",
+      "nextAction": "Run smoke (7) + backup/restore in container; NVDA + company-data + SLO per runbook. finalClosure=false."
     }
   ],
   "lastRecovery": {

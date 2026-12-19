@@ -5225,3 +5225,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** build exit 0؛ healthz 503 body `{"status":"initialization_required",...}`.
 - **القيود:** smoke (7) + backup/restore NOT_RUN؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** تهيئة مدير ثم healthz 200؛ smoke + backup/restore؛ NVDA/company-data/SLO. `finalClosure=false`.
+
+# 2026-12-19 — إصلاح healthz 503: admin init غير تفاعلي
+- **الطلب:** إصلاح 503 على التثبيت الجديد (تهيئة مدير) لتمكين فحوص smoke/backup/restore/NVDA/بيانات شركة.
+- **التنفيذ:** `selfhost/admin.mjs` يدعم الآن init غير تفاعلي عبر متغيرات البيئة `AEROPLAN_ADMIN_EMAIL`/`NAME`/`PASSWORD`. Docker build exit 0. healthz `/healthz` = 200 بعد init (محلي + حاوية).
+- **الأدلة:** local healthz 200؛ docker healthz 200 (body status ok).
+- **القيود:** auto-init при startup غير منفَّذ (init يُشغَّل مرة واحدة). smoke (7)/backup-restore/NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** smoke + backup/restore + NVDA + company-data + SLO. `finalClosure=false`.
