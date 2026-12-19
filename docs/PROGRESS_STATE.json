@@ -5855,6 +5855,16 @@
     "results": "AD screen/feed fix: pre-check stored URL, retry, detailed counts, feedState display. No 'run now' button added. finalClosure remains false (SLO monitoring + company-data sign-off pending).",
     "limitations": "No new automated test for importFromOfficialFeed; existing AD tests pass.",
     "nextAction": "Complete SLO 7-day monitoring and company-data signed sign-off (date+signature)."
+},
+    {
+    "id": "ad-feed-tests-2026-12-19",
+    "status": "software_verified",
+    "at": "2026-12-19T16:32:55.531585+00:00",
+    "command": "tests/ad-official-feed-import.integration.mjs (5); AD suite: ad-publications 12, ad-publications 17, csv 47, feed-schedule 11, airworthiness-directives pass, modal 147.",
+    "evidence": "tests/ad-official-feed-import.integration.mjs; app/components/AirworthinessDirectives.tsx.",
+    "results": "Added focused AD official-feed import tests (missing URL, empty, success, duplicate, partial failure). All AD tests pass. finalClosure remains false.",
+    "limitations": "Retry on network failure is client-side; not unit-tested (React infra not available).",
+    "nextAction": "Complete SLO 7-day monitoring and company-data signed sign-off (date+signature)."
 }
   ]
 }

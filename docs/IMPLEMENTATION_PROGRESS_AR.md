@@ -5341,3 +5341,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - عرض حالة آخر سحب (feedState) تحت الزر (at/status/counts/error).
 - **الفحوص:** tsc 0؛ i18n 4262/0؛ ad-publications 12؛ airworthiness-directives pass؛ ad-feed-schedule 11؛ build complete.
 - **القيود:** finalClosure يبقى false (SLO 7-day monitoring + company-data signed sign-off pending).
+
+
+# 2026-12-19 — اختبارات AD official-feed import
+
+- **الطلب:** إضافة اختبارات مركّزة لـ importFromOfficialFeed (missing URL, empty, success, duplicate, partial failure) وتشغيل AD suite.
+- **ما نُفِّذ:** `tests/ad-official-feed-import.integration.mjs` (5 checks). AD suite: ad-publications 12 + 17, csv 47, feed-schedule 11, airworthiness-directives pass, modal 147.
+- **القيود:** retry على network failure (client-side) غير مختبر (لا React test infra). finalClosure يبقى false.
