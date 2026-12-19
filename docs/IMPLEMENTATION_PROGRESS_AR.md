@@ -5369,3 +5369,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** Backend: normalizeDirective stores applicableTails/applicableConfigurations; adEffectivity filters by tail and configuration. UI: fields added to directive modal. MSN range and part numbers already supported.
 - **الفحوص:** ad-publications 17 + integration 12; modal 147; i18n 4265/0; build complete.
 - **القيود:** finalClosure يبقى false.
+
+# 2026-12-19 — Phase 3 slice: intervals and due-date recompute on directive changes
+
+- **ما نُفِّذ:**
+  - `lib/fleet-compliance.ts`: `adPlanDates` falls back to the recurring calendar interval (`recurringIntervalDays`) anchored on effective/issue date when no initial compliance date/days are given.
+  - `lib/component-obligations.ts`: component compliance obligations now carry `plannedDate`/`dueDate` from `adPlanDates`, so new obligations created on directive save/feed import inherit the directive's interval.
+  - `app/api/airworthiness-directives/route.ts`: when an existing directive is updated, `plannedDate`/`dueDate` of every affected `ad_compliance` and `component_compliance` record are recomputed from the new directive, so interval/deadline changes flow through to tails and components without a manual re-save.
+  - One-click official feed import remains the main action; no extra manual recompute button added.
+- **الفحوص:** tsc 0; build complete; ad-compliance-post 79; ad-directive-field-parity 4; airworthiness-directives integration pass; i18n unchanged.
+- **finalClosure** يبقى false.

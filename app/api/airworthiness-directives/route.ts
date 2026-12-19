@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission} from '../../../lib/access'
 import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
-import {normalizeDirective,adDirectiveTypes,adDirectiveStates,adComplianceCategories,validateCertFile} from '../../../lib/fleet-compliance';
+import {normalizeDirective,adDirectiveTypes,adDirectiveStates,adComplianceCategories,validateCertFile,adPlanDates} from '../../../lib/fleet-compliance';
 import {componentComplianceInserts} from '../../../lib/component-obligations';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -103,6 +103,38 @@ const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;s
  const state=valid.state;
  const obligationStmts=state==='active'?await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:valid}):[];
  const result=await commitDomain(db,a,lock,old,'ad_directive',recordCode,valid,state,{modified:a.userId},[],(w:any)=>[...(dvStmt?[dvStmt]:[]),...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND "+w.proof).bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,...w.proofArgs)]:[]),...obligationStmts],'AD directive: '+valid.directiveNumber+' - '+valid.subject.slice(0,80)+(state!=='active'?' / state: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
+ // Intervals / due-date recompute on directive changes: when an existing directive is
+ // updated, recompute plannedDate/dueDate for every compliance record that points at
+ // it, so a changed initial/recurring interval or deadline flows through to tails
+ // and components without a manual re-save.
+ if(old){
+  const plan=adPlanDates(valid);
+  const nowIso=new Date().toISOString();
+  const affected=(c.items as any[]).filter((r:any)=>(r.kind==='ad_compliance'||r.kind==='component_compliance')&&String(r.data?.directiveId||'')===String(id));
+  for(const rec of affected){
+   let data:any;try{data=typeof rec.data==='object'&&rec.data?{...rec.data}:JSON.parse(String(rec.data))}catch{data={}}
+   const wasAuto=data.autoPlanned===true;
+   const hadPlanned=typeof data.plannedDate==='string'&&data.plannedDate.trim()!=='';
+   const hadDue=typeof data.dueDate==='string'&&data.dueDate.trim()!=='';
+   // Only overwrite when there is no user-set value or the value was auto-planned.
+   const canOverwritePlanned=!hadPlanned||wasAuto;
+   const canOverwriteDue=!hadDue||wasAuto;
+   const changedFields:string[]=[];
+   if(canOverwritePlanned&&plan.plannedDate&&data.plannedDate!==plan.plannedDate){data.plannedDate=plan.plannedDate;changedFields.push('plannedDate')}
+   if(canOverwriteDue&&plan.dueDate&&data.dueDate!==plan.dueDate){data.dueDate=plan.dueDate;changedFields.push('dueDate')}
+   // keep the auto-planned marker when it was already set
+   if(changedFields.length){
+     await db.prepare('UPDATE extension_items SET data=?,etag=?,updated=?,modified_by=? WHERE id=? AND workspace_id=?').bind(JSON.stringify(data),crypto.randomUUID(),nowIso,a.userId,rec.id,a.scope).run();
+     // Append a due-change history row for each recomputed record so the audit
+     // trail stays complete (aircraft and component compliance).
+     const historyKind=rec.kind==='component_compliance'?'component_compliance_history':'ad_compliance_history';
+     const historyCode=rec.kind==='component_compliance'
+      ? String(data.directiveId||id)+'|'+String(data.componentId||'')+':due:'+String(rec.id)
+      : String(data.directiveId||id)+'|'+String(data.aircraftId||'')+':due:'+String(rec.id);
+     await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(),a.scope,historyKind,historyCode,'recorded',JSON.stringify({complianceId:rec.id,directiveId:data.directiveId,aircraftId:data.aircraftId||null,componentId:data.componentId||null,actor:a.email,changedFields:changedFields,previousStatus:data.status||null,newStatus:data.status,changeReason:'directive_change:'+String(valid.directiveNumber||''),changedAt:nowIso}),crypto.randomUUID(),a.userId,nowIso,nowIso).run();
+   }
+  }
+ }
  return Response.json(result);
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}
 

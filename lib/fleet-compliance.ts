@@ -304,6 +304,16 @@ export function adPlanDates(directive:any):{plannedDate:string;dueDate:string}{
       if(anchor){const computed=addDays(anchor,days);if(computed)dueDate=computed;}
     }
   }
+  // Fall back to the recurring calendar interval anchored on the effective/issue date.
+  if(!dueDate&&d.recurring===true&&d.recurringIntervalDays!=null){
+    const days=Number(d.recurringIntervalDays);
+    if(Number.isSafeInteger(days)&&days>=1&&days<=36500){
+      let anchor='';
+      if(typeof d.effectiveDate==='string'&&isoDate(d.effectiveDate))anchor=d.effectiveDate.trim();
+      else if(typeof d.issueDate==='string'&&isoDate(d.issueDate))anchor=d.issueDate.trim();
+      if(anchor){const computed=addDays(anchor,days);if(computed)dueDate=computed;}
+    }
+  }
   // Fall back to the directive deadline.
   if(!dueDate&&typeof d.deadline==='string'&&isoDate(d.deadline))dueDate=d.deadline.trim();
   // plannedDate defaults to the due date (plan to complete by the due date).
@@ -375,6 +385,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
   const computed=adPlanDates(directive);
   if(plannedDate===''&&computed.plannedDate)plannedDate=computed.plannedDate;
   if(dueDate===''&&computed.dueDate)dueDate=computed.dueDate;
+  if((plannedDate&&computed.plannedDate)||(dueDate&&computed.dueDate))result.autoPlanned=true;
  }
  if(hadPlanned||plannedDate)result.plannedDate=plannedDate;
  if(hadDue||dueDate)result.dueDate=dueDate;

@@ -1,4 +1,4 @@
-import {adComponentApplicability} from './fleet-compliance';
+import {adComponentApplicability,adPlanDates} from './fleet-compliance';
 
 export async function componentComplianceInserts(db:any,scope:string,userId:string,now:string,directive:any):Promise<any[]>{
  const comps=(await db.prepare("SELECT * FROM planning_items WHERE workspace_id=? AND kind='component' AND state='approved'").bind(scope).all()).results||[];
@@ -46,7 +46,8 @@ export function componentComplianceObligations(c:any,component:any,aircraft:any,
     status:'pending',
     installationContextId:aircraft?.id||'',
     aircraftIdAtTime:aircraft?.id||'',
-    notes:''
+    notes:'',
+    ...(()=>{const p=adPlanDates(directive);const r:any={};if(p.plannedDate){r.plannedDate=p.plannedDate;r.autoPlanned=true}if(p.dueDate){r.dueDate=p.dueDate;r.autoPlanned=true}return r})()
    }
   });
  }
