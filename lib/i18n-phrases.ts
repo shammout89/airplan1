@@ -4214,7 +4214,6 @@ export const phraseBySource: Record<string,string> = {
   "lp.title": "بوابة المؤجر (قراءة فقط)",
   "lp.create": "إصدار رمز بوابة",
   "lp.label": "اسم الرمز",
-  "lp.aircraft": "الطائرة",
   "lp.expires": "صلاحية (أيام)",
   "lp.copy": "نسخ الرابط",
   "lp.revoke": "إلغاء",

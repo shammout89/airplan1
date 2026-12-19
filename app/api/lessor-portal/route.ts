@@ -23,7 +23,7 @@ async function resolveToken(req: Request) {
   if (!match) throw new Error('رمز البوابة غير صالح أو أُلغي');
   const now = new Date().toISOString();
   if (match.data.expiresAt && String(match.data.expiresAt) <= now) throw new Error('انتهت صلاحية رمز البوابة');
-  return {id: match.id, aircraftId: String(match.data.aircraftId), label: String(match.data.label || '')};
+  return {id: match.id, aircraftId: String(match.data.aircraftId)};
 }
 
 function toCsv(pkg: any) {
