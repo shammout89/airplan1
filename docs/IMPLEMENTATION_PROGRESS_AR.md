@@ -5246,3 +5246,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** output JSON في `/tmp/drill.txt` (محلّي).
 - **القيود:** PostgreSQL 18 محلي فقط؛ NVDA/company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** NVDA (Windows) + company-data + SLO. `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: a11y (آلي) + NVDA (NOT_RUN)
+- **الطلب:** تشغيل checklist NVDA على 6 شاشات وتسجيل defects/sign-off.
+- **التنفيذ:** `node scripts/a11y-audit.mjs` = exit 0 (162 TSX، 59/59 notices announced، 10 validation، 7 toggles) بعد إصلاح AircraftConfiguration.tsx (role=status aria-live). tsc 0، build complete. NVDA يدوي (6 شاشات، speech viewer، defects log، sign-off) NOT_RUN — يتطلب جلسة NVDA تفاعلية؛ لم يُسجَّل كـ pass.
+- **الأدلة:** a11y audit output; build complete.
+- **القيود:** NVDA screen-reader manual not executed. company-data/SLO NOT_RUN. `finalClosure=false`.
+- **التالي:** جلسة NVDA يدوية + company-data + SLO. `finalClosure=false`.

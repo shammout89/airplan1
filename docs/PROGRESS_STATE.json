@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T21:00:00.000Z",
+  "updatedAt": "2026-12-19T22:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5069,6 +5069,16 @@
       "results": "OA-PG-Drill PASS: backup/restore row counts and content digests match (26 tables, 37 rows). Truncated dump rejected. finalClosure still false (NVDA/company-data/SLO remain).",
       "limitations": "Local PostgreSQL 18 only; not on company data. NVDA/company-data/SLO not executed.",
       "nextAction": "NVDA (Windows) + company-data acceptance + SLO (7-day). finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-a11y-audit-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T22:00:00.000Z",
+      "command": "node scripts/a11y-audit.mjs (exit 0); bun x tsc --noEmit (0); bun run build (exit 0)",
+      "evidence": "a11y audit: 162 TSX files, 59/59 conditional notices announced, 10 validation messages, 7 toggles. Fixed AircraftConfiguration.tsx notice (added role=status aria-live). tsc 0, build complete.",
+      "results": "Automated a11y audit PASS after fix. NVDA manual (6 screens, speech viewer, defects log, sign-off) NOT_RUN — requires interactive NVDA session on Windows; not recorded as pass. finalClosure=false.",
+      "limitations": "NVDA screen-reader manual testing not executed (no speech capture). Automated static audit only. NVDA defects/sign-off remain NOT_RUN.",
+      "nextAction": "Manual NVDA session on 6 screens (dashboard, aircraft, planning, maintenance, return package, lessor portal) with defects log + sign-off. company-data/SLO remain. finalClosure=false."
     }
   ],
   "lastRecovery": {
