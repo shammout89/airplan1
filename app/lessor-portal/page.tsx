@@ -11,21 +11,35 @@ export default function LessorPortalPage() {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [format, setFormat] = useState('json');
+  const [downloading, setDownloading] = useState(false);
 
   useEffect(() => {
     if (!token) { setError(t(lang, 'lp.missingToken', 'رمز البوابة مطلوب')); setLoading(false); return; }
     (async () => {
       try {
-        const r = await fetch('/api/lessor-portal?token=' + encodeURIComponent(token) + (format === 'csv' ? '&format=csv' : ''));
-        if (format === 'csv') { const text = await r.text(); if (!r.ok) throw new Error(text); const blob = new Blob([text], {type: 'text/csv'}); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = 'return-package.csv'; a.click(); URL.revokeObjectURL(url); setData({downloaded: true}); return; }
+        const r = await fetch('/api/lessor-portal?token=' + encodeURIComponent(token));
         const j: any = await r.json();
         if (!r.ok) throw new Error(j.error);
         setData(j);
       } catch (e: any) { setError(e.message); }
       finally { setLoading(false); }
     })();
-  }, [token, format, lang]);
+  }, [token, lang]);
+
+  async function downloadCsv() {
+    setDownloading(true);
+    try {
+      const r = await fetch('/api/lessor-portal?token=' + encodeURIComponent(token) + '&format=csv');
+      const text = await r.text();
+      if (!r.ok) throw new Error(text);
+      const blob = new Blob([text], {type: 'text/csv'});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'return-package.csv';
+      a.click(); URL.revokeObjectURL(url);
+    } catch (e: any) { setError(e.message); }
+    finally { setDownloading(false); }
+  }
 
   if (loading) return <div className="modulegrid"><p>{t(lang, 'common.loading', 'جارٍ التحميل…')}</p></div>;
   if (error) return <div className="modulegrid"><div className="error" role="alert">{error}</div></div>;
@@ -41,7 +55,7 @@ export default function LessorPortalPage() {
       <div className="stat"><div>{t(lang, 'returnpkg.evidence', 'شواهد منشورة')}</div><strong>{pkg.totals.evidencePublished}</strong></div>
     </section>
     <div className="opactions">
-      <button type="button" className="secondary" onClick={() => setFormat('csv')}>{t(lang, 'returnpkg.download', 'تنزيل CSV')}</button>
+      <button type="button" className="secondary" onClick={downloadCsv} disabled={downloading}>{t(lang, 'returnpkg.download', 'تنزيل CSV')}</button>
     </div>
   </div>;
 }

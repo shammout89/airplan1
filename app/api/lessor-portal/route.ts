@@ -2,7 +2,8 @@ import {env} from 'cloudflare:workers';
 import {WORKSPACE_ID} from '../../../lib/workspace';
 import {domainContext} from '../../../lib/domain';
 import {buildReturnPackage} from '../../../lib/return-package';
-import {lessorPortalTokenHash,lessorPortalTokenRegex} from '../../../lib/lessor-portal';
+import {lessorPortalTokenHash} from '../../../lib/lessor-portal';
+const LESSOR_PORTAL_TOKEN_RE = /^lp_[A-Za-z0-9_-]{43}$/;
 import {failure} from '../../../lib/access';
 
 export const dynamic = 'force-dynamic';
@@ -15,14 +16,13 @@ async function resolveToken(req: Request) {
     const m = /^Bearer (.+)$/.exec(header);
     if (m) token = m[1].trim();
   }
-  if (!lessorPortalTokenRegex().test(token)) throw new Error('رمز البوابة غير صالح');
+  if (!LESSOR_PORTAL_TOKEN_RE.test(token)) throw new Error('رمز البوابة غير صالح');
   const hash = await lessorPortalTokenHash(token);
   const row = await env.DB!.prepare("SELECT id,data FROM extension_items WHERE workspace_id=? AND kind='lessor_portal_token' AND state='active'").bind(WORKSPACE_ID).all();
   const match = (row.results as {id: string; data: string}[]).map((r) => ({id: r.id, data: JSON.parse(r.data)})).find((r) => r.data.tokenHash === hash);
   if (!match) throw new Error('رمز البوابة غير صالح أو أُلغي');
   const now = new Date().toISOString();
   if (match.data.expiresAt && String(match.data.expiresAt) <= now) throw new Error('انتهت صلاحية رمز البوابة');
-  await env.DB!.prepare("UPDATE extension_items SET updated=? WHERE id=? AND workspace_id=?").bind(now, match.id, WORKSPACE_ID).run();
   return {id: match.id, aircraftId: String(match.data.aircraftId), label: String(match.data.label || '')};
 }
 

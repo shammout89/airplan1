@@ -17,6 +17,3 @@ export async function lessorPortalTokenHash(token: string) {
   return sha256(token);
 }
 
-export function lessorPortalTokenRegex() {
-  return /^lp_[A-Za-z0-9_-]{43}$/;
-}
