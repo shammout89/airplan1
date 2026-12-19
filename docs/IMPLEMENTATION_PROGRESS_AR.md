@@ -5253,3 +5253,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** a11y audit output; build complete.
 - **القيود:** NVDA screen-reader manual not executed. company-data/SLO NOT_RUN. `finalClosure=false`.
 - **التالي:** جلسة NVDA يدوية + company-data + SLO. `finalClosure=false`.
+
+# 2026-12-19 — قبول تشغيلي: توحيد الأدلة (NVDA/Docker/Company-data)
+- **الطلب:** تنفيذ أقسام NVDA، Windows/Docker، بيانات شركة في Runbook وتسجيل الأدلة دون تسجيل غير منفَّذ كـ pass.
+- **التنفيذ:** توحيد الأدلة. PASS: Docker build، healthz 200، smoke 1–2، backup/restore، a11y audit، RLS isolation. BLOCKED/NOT_RUN: smoke 3–7، NVDA manual 6 شاشات، company-data S1–S6، SLO load/7-day.
+- **الأدلة:** checkpoints prior (a11y, pg-drill, smoke-partial, admin-init-fix, consolidated).
+- **القيود:** NVDA manual، company-data acceptance (fixture+review+signoff)، smoke 3–7 (reference data)، SLO load+7-day not executed. `finalClosure=false`.
+- **التالي:** NVDA manual + seed ref data + smoke 3–7 + company-data + SLO. `finalClosure=false`.

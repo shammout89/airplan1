@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T22:00:00.000Z",
+  "updatedAt": "2026-12-19T23:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5079,6 +5079,16 @@
       "results": "Automated a11y audit PASS after fix. NVDA manual (6 screens, speech viewer, defects log, sign-off) NOT_RUN — requires interactive NVDA session on Windows; not recorded as pass. finalClosure=false.",
       "limitations": "NVDA screen-reader manual testing not executed (no speech capture). Automated static audit only. NVDA defects/sign-off remain NOT_RUN.",
       "nextAction": "Manual NVDA session on 6 screens (dashboard, aircraft, planning, maintenance, return package, lessor portal) with defects log + sign-off. company-data/SLO remain. finalClosure=false."
+    },
+    {
+      "id": "operational-acceptance-consolidated-evidence-2026-12-19",
+      "status": "partial",
+      "at": "2026-12-19T23:00:00.000Z",
+      "command": "Consolidated OA evidence review (runbook sections 1-4)",
+      "evidence": "NVDA: automated a11y audit PASS (162 TSX, 59/59 notices); NVDA manual 6 screens NOT_RUN. Docker: build PASS (exit 0); healthz 200 PASS; smoke 1-2 PASS; smoke 3 BLOCKED (no ref data); smoke 4-7 NOT_RUN; backup/restore PASS (26 tables, 37 rows, digest match, corrupt rejected). Company-data: NOT_RUN (no fixture/signoff). SLO: RLS test ok:true (26 policies) verified; load test/7-day NOT_RUN.",
+      "results": "OA consolidated: PASS items = Docker build, healthz 200, smoke 1-2, backup/restore, a11y audit, RLS isolation. BLOCKED/NOT_RUN = smoke 3-7, NVDA manual 6 screens, company-data S1-S6, SLO load/7-day. finalClosure=false.",
+      "limitations": "NVDA manual, company-data acceptance (fixture + independent review + signed signoff), smoke 3-7 (reference data), SLO load test and 7-day monitoring not executed. No unexecuted check recorded as pass.",
+      "nextAction": "Manual NVDA session; seed reference data + complete smoke 3-7; company-data fixture+S1-S6+signoff; SLO load+7-day. finalClosure=false."
     }
   ],
   "lastRecovery": {
