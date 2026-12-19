@@ -282,7 +282,7 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
 /** Planning helper: derive plannedDate and dueDate from a directive's initial compliance limits
  * (days/hours/cycles) and the aircraft's current counters. Returns empty strings when no
  * limit or anchor is available, so callers can treat the result as "no auto-plan". */
-export function adPlanDates(directive:any,aircraft:any):{plannedDate:string;dueDate:string}{
+export function adPlanDates(directive:any):{plannedDate:string;dueDate:string}{
   const d=(directive?.data||directive||{}) as Record<string,any>;
   let dueDate='';
   // Fixed initial compliance date takes precedence.
@@ -292,8 +292,16 @@ export function adPlanDates(directive:any,aircraft:any):{plannedDate:string;dueD
     const days=Number(d.initialComplianceDays);
     if(Number.isSafeInteger(days)&&days>=0&&days<=36500){
       const basis=typeof d.initialComplianceBasis==='string'?d.initialComplianceBasis.trim():'effective_date';
-      const anchor=basis==='fixed_date'?(typeof d.initialComplianceDate==='string'&&isoDate(d.initialComplianceDate)?d.initialComplianceDate.trim():(typeof d.effectiveDate==='string'&&isoDate(d.effectiveDate)?d.effectiveDate.trim():(typeof d.issueDate==='string'&&isoDate(d.issueDate)?d.issueDate.trim():''))):(typeof d.effectiveDate==='string'&&isoDate(d.effectiveDate)?d.effectiveDate.trim():(typeof d.issueDate==='string'&&isoDate(d.issueDate)?d.issueDate.trim():''));
-      if(anchor&&isoDate(anchor)){const computed=addDays(anchor,days);if(computed)dueDate=computed}
+      let anchor='';
+      if(basis==='fixed_date'){
+        if(typeof d.initialComplianceDate==='string'&&isoDate(d.initialComplianceDate))anchor=d.initialComplianceDate.trim();
+        else if(typeof d.effectiveDate==='string'&&isoDate(d.effectiveDate))anchor=d.effectiveDate.trim();
+        else if(typeof d.issueDate==='string'&&isoDate(d.issueDate))anchor=d.issueDate.trim();
+      }else{
+        if(typeof d.effectiveDate==='string'&&isoDate(d.effectiveDate))anchor=d.effectiveDate.trim();
+        else if(typeof d.issueDate==='string'&&isoDate(d.issueDate))anchor=d.issueDate.trim();
+      }
+      if(anchor){const computed=addDays(anchor,days);if(computed)dueDate=computed;}
     }
   }
   // Fall back to the directive deadline.
@@ -355,10 +363,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(newCycles!=null&&oldCycles!=null&&newCycles<oldCycles)throw Error('لا يمكن الرجوع بقراءة الدورات؛ وثّق التصحيح عبر الإجراء المعتمد');
  if(hours!=null)result.complianceHours=hours;
  if(cycles!=null)result.complianceCycles=cycles;
- // Phase 3 (planning): auto-plan dates when the caller leaves them empty, deriving them
- // from the directive's initial compliance limits and the aircraft's current counters.
- // Explicit values (including an explicit empty string) are preserved unless auto-planning
- // is requested; an empty field on a save without autoPlan stays empty (canonical form).
+ // Phase 3 (planning): auto-plan dates when requested and a field is empty.
  const autoPlan=raw?.autoPlan===true;
  let plannedDate='';
  let dueDate='';
@@ -367,12 +372,12 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(typeof raw.plannedDate==='string'){hadPlanned=true;plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح')}
  if(typeof raw.dueDate==='string'){hadDue=true;dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح')}
  if(autoPlan&&(plannedDate===''||dueDate==='')){
-  const computed=adPlanDates(directive,aircraft);
+  const computed=adPlanDates(directive);
   if(plannedDate===''&&computed.plannedDate)plannedDate=computed.plannedDate;
   if(dueDate===''&&computed.dueDate)dueDate=computed.dueDate;
  }
- if(hadPlanned||plannedDate!=='')result.plannedDate=plannedDate;
- if(hadDue||dueDate!=='')result.dueDate=dueDate;
+ if(hadPlanned||plannedDate)result.plannedDate=plannedDate;
+ if(hadDue||dueDate)result.dueDate=dueDate;
  // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)
  if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
  const reasonRaw=typeof raw.applicabilityReason==='string'?raw.applicabilityReason.trim():'';
