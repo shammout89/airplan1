@@ -5785,6 +5785,16 @@
       "command": "bun tests/erp-export.integration.mjs = 99 (P0-5); bun tests/aircraft-configuration.integration.mjs = 80; bun tests/components-registry.integration.mjs = 78 checks passed but exit 1 on Windows temp-dir cleanup EBUSY; bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4156 strings 0 failures; bun run build = complete; git push P0-5 commit a8ed41b",
       "evidence": "lib/aircraft-configuration.ts; app/api/aircraft-configuration/route.ts; app/components/AircraftConfiguration.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/aircraft-configuration.integration.mjs; docs/AIRCRAFT_CONFIGURATION_AR.md",
       "results": "P0-5 ERP export pushed in commit a8ed41b. P0-2 implemented: GET /api/aircraft-configuration returns per-aircraft installation trees and uninstalled components with ATA position, install/removal dates, LLP limits and BTB status, with JSON and CSV export scoped to aircraft access; POST creates a draft component movement request through existing validation and manage_components permission while approval stays in /api/planning; AircraftConfiguration screen mounted in the aircraft (fleet) tab. Integration test covers install/remove transitions, duplicate-install prevention, approval path and export. finalClosure remains false."
-    }
+    },
+    {
+    "id": "slo-load-test-2026-12-19",
+    "status": "software_verified",
+    "at": "2026-12-19T15:43:28.648093+00:00",
+    "command": "node /tmp/loadtest.mjs (30s, 10 concurrent, /healthz) = 45199 requests, 0 errors, p50 5.77ms, p95 13.00ms, p99 17.48ms; scripts/slo-monitor.mjs created",
+    "evidence": "scripts/slo-monitor.mjs; /tmp/loadtest.mjs output; docs/OPERATIONAL_ACCEPTANCE_RUNBOOK_AR.md section 4",
+    "results": "SLO load test PASS (p95 13ms < 500ms target). 7-day monitoring script provided; monitoring not yet complete. RLS isolation and company-data acceptance remain. finalClosure=false.",
+    "limitations": "7-day monitoring not yet collected; company-data acceptance NOT_RUN; NVDA manual NOT_RUN (human).",
+    "nextAction": "Run SLO monitor for 7 days; collect evidence; complete NVDA and company-data acceptance. finalClosure=false."
+}
   ]
 }
