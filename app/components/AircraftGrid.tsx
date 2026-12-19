@@ -16,7 +16,18 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
  const filtered=aircraft.filter(a=>{const d=a.data as Record<string,unknown>;const qok=JSON.stringify(a.data).toLowerCase().includes(query.toLowerCase());const fs=String(d.fleetStatus ?? '');const sok=statusFilter==='all' || fs===statusFilter;return qok && sok;});
  // Airworthiness review status
  const arcStatus=(d:string):{label:string;color:string}|null=>{if(!d)return null;const now=new Date().toISOString().slice(0,10);const days=(Date.parse(d)-Date.parse(now))/86400000;if(days<0)return{label:t(lang,'ag.reviewOverdue','مراجعة الصلاحية متأخرة'),color:COLORS.danger};if(days<=30)return{label:`${t(lang,'ag.reviewWithin','مراجعة الصلاحية خلال')} ${Math.ceil(days)} ${t(lang,'ag.day','يوم')}`,color:COLORS.warning};return null};
+ const now=new Date().toISOString().slice(0,10);
+ const reviewDays=(a:Record<string,unknown>)=>{const rv=(a.data as Record<string,unknown>).nextAirworthinessReview as string;if(!rv)return null;return (Date.parse(rv)-Date.parse(now))/86400000;};
+ const readyCount=aircraft.filter(a=>aircraftPlanningReady(a.data as Record<string,unknown>)).length;
+ const overdueReviewCount=aircraft.filter(a=>{const d=reviewDays(a);return d!==null&&d<0;}).length;
+ const soonReviewCount=aircraft.filter(a=>{const d=reviewDays(a);return d!==null&&d>=0&&d<=30;}).length;
  return <>
+  <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,marginBottom:12}}>
+   <div className="panel" style={{padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:18}}>{aircraft.length}</strong><small>{t(lang,'ag.aircraft','طائرات')}</small></div>
+   <div className="panel" style={{padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:18}}>{readyCount}</strong><small>{t(lang,'ag.verified','متحقق منها للحسابات')}</small></div>
+   <div className="panel" style={{padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:18,color:COLORS.danger}}>{overdueReviewCount}</strong><small>{t(lang,'ag.reviewOverdue','مراجعة الصلاحية متأخرة')}</small></div>
+   <div className="panel" style={{padding:8,textAlign:'center'}}><strong style={{display:'block',fontSize:18,color:COLORS.warning}}>{soonReviewCount}</strong><small>{t(lang,'ag.reviewWithin','مراجعة الصلاحية خلال')} 30</small></div>
+  </div>
   <div className="toolbar"><Search size={17}/><input aria-label={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} placeholder={t(lang,'ag.search','بحث بالتسجيل أو نوع الطائرة…')} value={query} onChange={e=>onQueryChange(e.target.value)}/><select aria-label={t(lang,'el.allAircraft','كل الطائرات')} value={statusFilter} onChange={e=>setStatusFilter(e.target.value)}><option value="all">{t(lang,'el.all','الكل')}</option>{Object.keys(fleetStates).map(k=><option value={k} key={k}>{t(lang,fleetStates[k],fleetStates[k])}</option>)}</select><span>{filtered.length}/{aircraft.length} {t(lang,'ag.aircraft','طائرات')}</span></div>
   <div className="airgrid">
    {filtered.map(a=>{
