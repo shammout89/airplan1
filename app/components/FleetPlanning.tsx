@@ -15,6 +15,8 @@ type SimResult = { totals: SimTotals; years: SimYear[]; months: SimMonth[]; airc
 type HealthSummary = { belowThreshold: number; averageScore: number; healthy: number; watch: number; attentionCount: number; medianDefectRate: number | null };
 type HealthAircraft = { aircraftId: string; registration: string; hours: number; sectors: number; bandClass: string; score: number; bandLabel: string; rate: number | null; rateSlope: number | null; openDefects: number; componentExposure: number | null; overdueTasks: number; soonTasks: number; projectedMonthsToThreshold: number | null; drivers: { label: string }[]; direction: string };
 type HealthResult = { window: { months: number }; summary: HealthSummary; threshold: number; aircraft: HealthAircraft[]; dataQuality: string[]; definitions?: Record<string, string> };
+type PredAircraft = { aircraftId: string; registration: string; hours: number; sectors: number; score: number; bandLabel: string; bandClass: string; rate: number | null; rateSlope: number | null; openDefects: number; componentExposure: number | null; overdueTasks: number; soonTasks: number; projectedMonthsToThreshold: number | null; predictedDefectsNextMonth: number | null; maintenanceTaskCount: number; componentsAtRisk: { componentId: string; name: string; exposure: number; predictedMonthsToLimit: number | null }[]; drivers: { label: string }[]; direction: string };
+type PredResult = { window: { months: number }; summary: HealthSummary & { totalComponentsAtRisk?: number; totalPredictedDefects?: number }; threshold: number; aircraft: PredAircraft[]; dataQuality: string[]; definitions?: Record<string, string> };
 
 const num = (value: unknown, digits = 0) => value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits});
 const pct = (value: number, max: number) => max > 0 ? Math.max(2, Math.round(value / max * 100)) : 0;
@@ -26,6 +28,7 @@ export default function FleetPlanning() {const {lang}=useLanguage();
   const [months, setMonths] = useState(12);
   const [sim, setSim] = useState<SimResult | null>(null);
   const [health, setHealth] = useState<HealthResult | null>(null);
+  const [predictive, setPredictive] = useState<PredResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function load(active = true) {
@@ -34,10 +37,12 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       const query = new URLSearchParams({years: String(years), months: String(months)});
       if (capacity !== '' && Number(capacity) > 0) query.set('capacityManHours', String(Number(capacity)));
       const [simulationResponse, healthResponse] = await Promise.all([apiFetch('/api/simulation?' + query), apiFetch('/api/health?months=' + months)]);
-      const [simulation, trends] = await Promise.all([simulationResponse.json(), healthResponse.json()]);
+      const predResponse = await apiFetch('/api/predictive-maintenance?months=' + months);
+      const [simulation, trends, pred] = await Promise.all([simulationResponse.json(), healthResponse.json(), predResponse.json()]);
       if (!simulationResponse.ok) throw Error(String((simulation as Record<string,unknown>)?.error));
       if (!healthResponse.ok) throw Error(String((trends as Record<string,unknown>)?.error));
-      if (active) { setSim(simulation as SimResult); setHealth(trends as HealthResult); }
+      if (!predResponse.ok) throw Error(String((pred as Record<string,unknown>)?.error));
+      if (active) { setSim(simulation as SimResult); setHealth(trends as HealthResult); setPredictive(pred as PredResult); }
     } catch (e: unknown) { if (active) setError(e instanceof Error ? e.message : String(e)); } finally { if (active) setBusy(false); }
   }
   useEffect(() => { let active = true; load(active); return () => { active = false; }; }, []);
@@ -113,6 +118,33 @@ export default function FleetPlanning() {const {lang}=useLanguage();
         </tr>)}
       </tbody></table></div>
       {health.dataQuality.length > 0 && <details className="simdefinitions"><summary>{t(lang,"p4bcb2083","جودة البيانات ({a})",{a:health.dataQuality.length})}</summary><ul className="simwarnings">{health.dataQuality.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></details>}
+    </>}
+    {predictive && <>
+      <div className="sectionhead"><div><h2>{t(lang,"pm.title","تحليلات صيانة استباقية")}</h2><p>{t(lang,"pm.subtitle","تحليلات قابلة للتفسير: درجة صحة، آفاق المكونات، والأعطال المتوقعة من بيانات مسجلة.")}</p></div><span className={'badge ' + (predictive.summary.belowThreshold ? 'soon' : 'ok')}><Activity size={13}/> {predictive.summary.totalComponentsAtRisk ?? 0}  {t(lang,"pm.componentsAtRisk","مكونات بخطر")}</span></div>
+      <div className="programmetrics">
+        <div>{t(lang,"pm.avgScore","متوسط الدرجة")}<b>{num(predictive.summary.averageScore, 1)}</b></div>
+        <div>{t(lang,"pm.healthy","مستقرة")}<b>{num(predictive.summary.healthy)}</b></div>
+        <div>{t(lang,"pm.watch","مراقبة")}<b>{num(predictive.summary.watch)}</b></div>
+        <div>{t(lang,"pm.attention","تحتاج تدخلًا")}<b>{num(predictive.summary.attentionCount)}</b></div>
+        <div>{t(lang,"pm.predictedDefects","الأعطال المتوقعة للشهر القادم")}<b>{num(predictive.summary.totalPredictedDefects ?? 0, 2)}</b></div>
+      </div>
+      <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.score","الدرجة")}</th><th>{t(lang,"pm.defectRate","معدل الأعطال")}</th><th>{t(lang,"pm.direction","الاتجاه")}</th><th>{t(lang,"pm.openDefects","مفتوحة")}</th><th>{t(lang,"pm.componentExposure","استهلاك المكونات")}</th><th>{t(lang,"pm.tasks","المهام")}</th><th>{t(lang,"pm.prediction","التنبؤ")}</th></tr></thead><tbody>
+        {predictive.aircraft.map((row: PredAircraft) => <tr key={row.aircraftId}>
+          <td><strong>{row.registration}</strong><small>{num(row.hours)} FH · {num(row.sectors)}  {t(lang,"p8de521ca","قطاعًا")}</small></td>
+          <td><span className={'badge ' + row.bandClass}>{row.score}</span><small>{row.bandLabel}</small></td>
+          <td>{row.rate === null ? '—' : num(row.rate, 2) + ' / 1000 FH'}</td>
+          <td>{directionLabels(lang)[row.direction]}{row.rateSlope !== null ? <small>{row.rateSlope > 0 ? '+' : ''}{num(row.rateSlope, 2)}  {t(lang,"p497e7eb7","شهريًا")}</small> : null}</td>
+          <td>{num(row.openDefects)}</td>
+          <td>{row.componentExposure === null ? '—' : num(row.componentExposure, 1) + '%'}</td>
+          <td>{row.maintenanceTaskCount}</td>
+          <td>{row.predictedDefectsNextMonth === null ? '—' : num(row.predictedDefectsNextMonth, 2)}{row.projectedMonthsToThreshold ? <small> · {t(lang,"p331f88bd","دون الحد خلال {a} شهرًا",{a:row.projectedMonthsToThreshold})}</small> : null}</td>
+        </tr>)}
+      </tbody></table></div>
+      {predictive.aircraft.some((r: PredAircraft) => r.componentsAtRisk.length > 0) && <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.atRisk","المكونات بخطر")}</th><th>{t(lang,"pm.componentExposure","الاستهلاك")}</th><th>{t(lang,"pm.prediction","التنبؤ (أشهر)")}</th></tr></thead><tbody>
+        {predictive.aircraft.flatMap((row: PredAircraft) => row.componentsAtRisk.map((c) => <tr key={row.aircraftId + c.componentId}><td><strong>{row.registration}</strong></td><td>{c.name}</td><td>{num(c.exposure, 1)}%</td><td>{c.predictedMonthsToLimit === null ? '—' : num(c.predictedMonthsToLimit, 1)}</td></tr>))}
+      </tbody></table></div>}
+      {!predictive.aircraft.some((r: PredAircraft) => r.componentsAtRisk.length > 0) && <div className="empty">{t(lang,"pm.noAtRisk","لا مكونات قرب الحدود.")}</div>}
+      {predictive.dataQuality.length > 0 && <details className="simdefinitions"><summary>{t(lang,"pm.dataQuality","جودة البيانات ({a})",{a:predictive.dataQuality.length})}</summary><ul className="simwarnings">{predictive.dataQuality.map((item: string, index: number) => <li key={index}>{item}</li>)}</ul></details>}
     </>}
     <details className="simdefinitions"><summary>{t(lang,"p9752629a","الافتراضات والتعريفات")}</summary><ul>
       <li>{sim?.definitions?.heavy || t(lang,"p07cbd51b","الفحص الثقيل: مهمة متكررة بفاصل 12 شهرًا أو 1000 FH/FC على الأقل.")}</li>
