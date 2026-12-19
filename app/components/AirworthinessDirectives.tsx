@@ -10,6 +10,7 @@ import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,type LucideIcon} from 'lucide-react';
 
 import {apiFetch} from '../client-fetch';
+import {retryAsync} from '../../lib/retry';
 
 
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
@@ -1421,20 +1422,20 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   setBusy(true);setImportError('');
   try{
    // 1. Pre-check: stored feed config must exist.
-   const cfgRes=await (async()=>{let last:unknown;for(let i=0;i<3;i++){try{return await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})})}catch(e){last=e;if(i<2)await new Promise(r=>setTimeout(r,300*(i+1)))}}throw last})();
+   const cfgRes=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})}));
    const cfg=await cfgRes.json() as FeedStatus&{error?:string};
    if(!cfgRes.ok)throw Error(cfg.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
    applyFeedStatus(cfg);
    const url=String(cfg.config?.url||'').trim();
    if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
    // 2. Preview with retry.
-   const r=await (async()=>{let last:unknown;for(let i=0;i<3;i++){try{return await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url})})}catch(e){last=e;if(i<2)await new Promise(r=>setTimeout(r,300*(i+1)))}}throw last})();
+   const r=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url})}));
    const j=await r.json() as FeedPreview&{error?:string};
    if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
    const publications=(j.items||[]).filter(i=>i.ok&&!i.duplicate).map(i=>i.directive).filter(Boolean);
    if(!publications.length){setToast(t(lang,"adFeed.noNew","لا توجد منشورات جديدة للإدراج"));setTimeout(()=>setToast(''),2000);return}
    // 3. Import with retry.
-   const ir=await (async()=>{let last:unknown;for(let i=0;i<3;i++){try{return await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications})})}catch(e){last=e;if(i<2)await new Promise(r=>setTimeout(r,300*(i+1)))}}throw last})();
+   const ir=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications})}));
    const ij=await ir.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:{directiveNumber?:string;error?:string}[]};
    if(!ir.ok)throw Error(ij.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
    setFeedPreview(null);setImportOpen(false);
