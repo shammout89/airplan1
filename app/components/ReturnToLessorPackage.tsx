@@ -13,6 +13,13 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
   const [busy,setBusy]=useState(false);
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
+  const [tokens,setTokens]=useState<any[]>([]);
+  const [tokenLabel,setTokenLabel]=useState('');
+  const [tokenDays,setTokenDays]=useState(90);
+  const [tokenBusy,setTokenBusy]=useState(false);
+  const [newToken,setNewToken]=useState('');
+  async function loadTokens(){try{const r=await apiFetch('/api/lessor-portal/tokens');const j:any=await r.json();if(r.ok)setTokens(j.tokens||[])}catch{}}
+  useEffect(()=>{loadTokens()},[]);
 
   useEffect(()=>{(async()=>{try{const r=await apiFetch('/api/leasing'),j:any=await r.json();if(!r.ok)throw Error(j.error);const planes=j.aircraft||[];setAircraft(planes);if(planes[0])setAircraftId(planes[0].id)}catch(e:any){setError(e.message)}finally{setLoading(false)}})()},[]);
 
@@ -26,6 +33,28 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
     }catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
 
+  async function createToken(){
+    if(!tokenLabel.trim()||!aircraftId)return;
+    setTokenBusy(true);setNewToken('');
+    try{
+      const r=await apiFetch('/api/lessor-portal/tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({label:tokenLabel.trim(),aircraftId,expiresInDays:tokenDays})});const j:any=await r.json();
+      if(!r.ok)throw Error(j.error);
+      setNewToken(j.token);setTokenLabel('');loadTokens();
+    }catch(e:any){setError(e.message)}finally{setTokenBusy(false)}
+  }
+  async function revokeToken(id:string){
+    setTokenBusy(true);
+    try{
+      const r=await apiFetch('/api/lessor-portal/tokens',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'revoke',id})});const j:any=await r.json();
+      if(!r.ok)throw Error(j.error);
+      loadTokens();
+    }catch(e:any){setError(e.message)}finally{setTokenBusy(false)}
+  }
+  function copyLink(){
+    if(!newToken)return;
+    const url=window.location.origin+'/lessor-portal?token='+encodeURIComponent(newToken);
+    navigator.clipboard?.writeText(url);
+  }
   function download(){
     if(!pkg)return;
     const blob=new Blob([JSON.stringify(pkg,null,2)],{type:'application/json'});
@@ -72,5 +101,16 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
       </section>)}
       <section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.assumptions','الافتراضات وحدود البيانات')}</h2></div><ul className="plainlist">{pkg.assumptions.map((line:string)=><li key={line}>{line}</li>)}</ul></section>
     </>}
+    <section className="panel">
+      <div className="sectionhead"><h2>{t(lang,'lp.title','بوابة المؤجر (قراءة فقط)')}</h2></div>
+      <div className="opactions">
+        <label>{t(lang,'lp.label','اسم الرمز')}<input value={tokenLabel} onChange={e=>setTokenLabel(e.target.value)} disabled={tokenBusy}/></label>
+        <label>{t(lang,'lp.expires','صلاحية (أيام)')}<input type="number" min={0} max={3650} value={tokenDays} onChange={e=>setTokenDays(Number(e.target.value))} disabled={tokenBusy}/></label>
+        <button type="button" className="primary" onClick={createToken} disabled={tokenBusy||!tokenLabel.trim()||!aircraftId}>{t(lang,'lp.create','إصدار رمز بوابة')}</button>
+      </div>
+      {newToken&&<div className="hint"><strong>{t(lang,'lp.link','رابط البوابة')}:</strong> <code className="mono">{window.location.origin}/lessor-portal?token={newToken}</code> <button type="button" className="secondary" onClick={copyLink}>{t(lang,'lp.copy','نسخ الرابط')}</button></div>}
+      {tokens.length===0&&<p>{t(lang,'lp.empty','لا توجد رموز بوابة.')}</p>}
+      {tokens.map((tk:any)=><div className="alertrow" key={tk.id}><span className={'badge '+(tk.state==='active'?'ok':'overdue')}>{tk.state}</span><div><strong>{tk.label}</strong><small>{tk.aircraftId} · {tk.expiresAt||'—'}</small></div>{tk.state==='active'&&<button type="button" className="secondary" onClick={()=>revokeToken(tk.id)} disabled={tokenBusy}>{t(lang,'lp.revoke','إلغاء')}</button>}</div>)}
+    </section>
   </div>;
 }

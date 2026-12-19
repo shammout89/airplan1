@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T12:30:00.000Z",
+  "updatedAt": "2026-12-19T13:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-1..P0-5 and P1-1..P1-5 of docs/AMOS_GAP_PLAN_AR.md are software-verified and pushed (P1-3..P1-5 in 642214b). All P1 items complete. Next: real-company/operational acceptance (NVDA, Windows/Docker, company data). finalClosure remains false.",
+  "nextAction": "P2-3 (return-to-lessor evidence packages) or P2-4/P2-5; operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4969,6 +4969,16 @@
       "command": "bun tests/predictive-maintenance.integration.mjs = 20 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P2-1 (6c9b583)",
       "evidence": "lib/predictive-maintenance.ts; app/api/predictive-maintenance/route.ts; tests/predictive-maintenance.integration.mjs",
       "results": "P2-1 implemented: explainable predictive maintenance analytics module (health score + component-replacement horizons + projected defect count + maintenance task count) via GET /api/predictive-maintenance with months/aircraft/threshold params and validation; reuses health-trends and component life, returns drivers, dataQuality and definitions. FleetPlanning panel added with i18n keys (pm.*) and no-data states. Integration test 21 checks: empty analytics shape, invalid months rejection, usage/defect projection, aircraft filter, unknown aircraft rejection, installed component near limit (componentsAtRisk). P2-1 committed and pushed in 6c9b583. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p2-2-lessor-portal-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T13:00:00.000Z",
+      "command": "bun tests/lessor-portal.integration.mjs = 7 (exit 0); bun tests/return-package.integration.mjs = 14 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4245 strings 0 failures; bun run build = Build complete",
+      "evidence": "lib/lessor-portal.ts; app/api/lessor-portal/route.ts; app/api/lessor-portal/tokens/route.ts; app/components/ReturnToLessorPackage.tsx; app/lessor-portal/page.tsx; tests/lessor-portal.integration.mjs",
+      "results": "P2-2 implemented: read-only lessor portal with token-scoped access (create/list/revoke admin tokens, public token endpoint returns return-to-lessor package JSON or CSV), token expiry/revocation enforced, integration test 7 checks, UI token management panel + public portal page. finalClosure remains false.",
+      "limitations": "Synthetic data only; no live ERP connector; public endpoint uses workspace scope; tokens stored as extension items; no rate limiting on portal; operational acceptance (NVDA, Windows/Docker, company data) not performed.",
+      "nextAction": "P2-3 (return-to-lessor evidence packages) or P2-4/P2-5; operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false."
     }
   ],
   "lastRecovery": {

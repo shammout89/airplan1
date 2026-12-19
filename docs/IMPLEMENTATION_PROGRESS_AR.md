@@ -5156,3 +5156,17 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun run build` = Build complete.
 - **القيود:** بيانات اختبار اصطناعية فقط؛ التنبؤ مبني على بيانات مسجلة (FH/FC/أعطال/عمر المكونات) وليس تنبؤًا إحصائيًا معتمدًا؛ لا AI/ML؛ التغييرات ملتزمة ومرفوعة في commit `6c9b583`؛ `finalClosure` يبقى false.
 - **التالي:** P2-2..P2-5 من docs/AMOS_GAP_PLAN_AR.md، ثم قبول الشركة الحقيقية/التشغيلي (NVDA، Windows/Docker، بيانات شركة).
+
+
+# 2026-12-19 — P2-2 بوابة المؤجر (قراءة فقط) + تصدير ERP
+- **الطلب:** بدء P2-2 من docs/AMOS_GAP_PLAN_AR.md: تكامل ERP/بوابة مؤجر للاطلاع على حزم الإرجاع.
+- **التنفيذ:**
+  - `lib/lessor-portal.ts`: إصدار رمز portal (`lp_`) وتشفيره (SHA-256).
+  - `app/api/lessor-portal/route.ts`: endpoint عام (token) يُرجع حزمة الإرجاع (JSON أو CSV) مع تحقق صلاحية/إلغاء.
+  - `app/api/lessor-portal/tokens/route.ts`: إدارة رموز (GET/POST create/revoke) للمدير.
+  - `app/components/ReturnToLessorPackage.tsx`: لوحة إدارة رموز + نسخ رابط.
+  - `app/lessor-portal/page.tsx`: صفحة portal للقراءة فقط.
+  - `tests/lessor-portal.integration.mjs`: 7 فحوصات (رفض غير-مدير، إصدار، portal، CSV، رمز غير صالح، إلغاء، انتهاء صلاحية).
+- **الأدلة:** `bun tests/lessor-portal.integration.mjs` = 7؛ `bun tests/return-package.integration.mjs` = 14؛ `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4245/0؛ `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية فقط؛ لا موصل ERP حي؛ endpoint عام ضمن نطاق مساحة العمل؛ لا تحديد rate limit؛ قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة) غير منفَّذ. `finalClosure=false`.
+- **التالي:** P2-3 أو P2-4/P2-5 + قبول تشغيلي.
