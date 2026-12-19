@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T13:30:00.000Z",
+  "updatedAt": "2026-12-19T14:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p1-5-hangar-planning-2026-12-19",
+  "currentPhase": "amos-gap-p2-4-postgres-rls-2026-12-19",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -4989,6 +4989,16 @@
       "results": "P2-3 implemented: redelivery readiness gate (ready/blockers/checks) added to return package; UI badge + blockers list; lessor portal badge; test +1 check (31). finalClosure remains false.",
       "limitations": "Synthetic data only; readiness is rule-based from recorded data; no live evidence upload; operational acceptance not performed.",
       "nextAction": "P2-4 (PostgreSQL multi-tenant + SLO) or P2-5 (aircraft status report); operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p2-4-postgres-rls-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T14:00:00.000Z",
+      "command": "node scripts/pg-schema.mjs --verify = 26/26 tables, 77 indexes, 15 jsonb (exit 0); node scripts/pg-rls-test.mjs = ok true (exit 0); bun tests/pg-schema.test.mjs = 14 checks (exit 0)",
+      "evidence": "scripts/pg-rls.mjs (ingest_rate RLS via ingest_tokens); drizzle/pg/0001_initial.sql; scripts/pg-schema.mjs; scripts/pg-rls-test.mjs",
+      "results": "P2-4 partial: RLS provisioner fixed to cover ingest_rate via ingest_tokens; live PG verification executed on local PostgreSQL 18 (schema verify + RLS isolation test pass). Multi-tenant isolation enforced by FORCE RLS + app.scope. finalClosure remains false.",
+      "limitations": "Verification on a local dev PostgreSQL only; SLO targets are operational (not code); no production load/backup-restore drill executed; finalClosure requires NVDA/Windows-Docker/company-data acceptance.",
+      "nextAction": "P2-5 (aircraft status report) or operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false."
     }
   ],
   "lastRecovery": {

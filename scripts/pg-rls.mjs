@@ -27,6 +27,7 @@ BEGIN
     SELECT t.table_name,
       CASE
         WHEN t.table_name = 'workspaces' THEN 'id'
+        WHEN t.table_name = 'ingest_rate' THEN NULL
         WHEN EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema='public' AND c.table_name=t.table_name AND c.column_name='workspace_id') THEN 'workspace_id'
         WHEN EXISTS (SELECT 1 FROM information_schema.columns c WHERE c.table_schema='public' AND c.table_name=t.table_name AND c.column_name='owner') THEN 'owner'
         ELSE NULL
@@ -34,13 +35,17 @@ BEGIN
     FROM information_schema.tables t
     WHERE t.table_schema='public' AND t.table_type='BASE TABLE'
   LOOP
-    IF r.scope_column IS NULL THEN
+    IF r.scope_column IS NULL AND r.table_name <> 'ingest_rate' THEN
       RAISE EXCEPTION 'table % has no workspace scope column', r.table_name;
     END IF;
     EXECUTE format('ALTER TABLE %I ENABLE ROW LEVEL SECURITY', r.table_name);
     EXECUTE format('ALTER TABLE %I FORCE ROW LEVEL SECURITY', r.table_name);
     EXECUTE format('DROP POLICY IF EXISTS scope_isolation ON %I', r.table_name);
-    EXECUTE format('CREATE POLICY scope_isolation ON %I USING (%I = current_setting(''app.scope'', true)) WITH CHECK (%I = current_setting(''app.scope'', true))', r.table_name, r.scope_column, r.scope_column);
+    IF r.table_name = 'ingest_rate' THEN
+      EXECUTE format('CREATE POLICY scope_isolation ON %I USING (EXISTS (SELECT 1 FROM ingest_tokens t WHERE t.id = %I.token_id AND t.workspace_id = current_setting(''app.scope'', true))) WITH CHECK (EXISTS (SELECT 1 FROM ingest_tokens t WHERE t.id = %I.token_id AND t.workspace_id = current_setting(''app.scope'', true)))', r.table_name, r.table_name, r.table_name);
+    ELSE
+      EXECUTE format('CREATE POLICY scope_isolation ON %I USING (%I = current_setting(''app.scope'', true)) WITH CHECK (%I = current_setting(''app.scope'', true))', r.table_name, r.scope_column, r.scope_column);
+    END IF;
   END LOOP;
 END $$;
 DO $$

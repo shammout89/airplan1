@@ -5182,3 +5182,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `bun tests/return-package.test.mjs` = 31؛ `bun tests/return-package.integration.mjs` = 14؛ `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4245/0؛ `bun run build` = Build complete.
 - **القيود:** بيانات اصطناعية؛ جاهزية قائمة على قواعد من بيانات مسجلة؛ لا رفع شواهد حية؛ قبول تشغيلي غير منفَّذ. `finalClosure=false`.
 - **التالي:** P2-4 أو P2-5 + قبول تشغيلي.
+
+# 2026-12-19 — P2-4 PostgreSQL متعدد المستأجرين + RLS (جزئي)
+- **الطلب:** بدء P2-4 من docs/AMOS_GAP_PLAN_AR.md: PostgreSQL متعدد المستأجرين + SLO.
+- **التنفيذ:**
+  - `scripts/pg-rls.mjs`: إصلاح provisioner RLS ليشمل جدول `ingest_rate` (بدون عمود scope) عبر سياسة EXISTS على `ingest_tokens` (workspace_id).
+  - تحقق حي على PostgreSQL 18 محلي: `pg-schema.mjs --verify` = 26/26 جداول، 77 فهرس، 15 jsonb؛ `pg-rls-test.mjs` = ok true (عزل مستأجرين).
+  - `tests/pg-schema.test.mjs` = 14 فحصًا (exit 0).
+- **الأدلة:** `node scripts/pg-schema.mjs --verify` = 26/26 tables, 77 indexes, 15 jsonb; `node scripts/pg-rls-test.mjs` = ok true; `bun tests/pg-schema.test.mjs` = 14.
+- **القيود:** تحقق على PostgreSQL محلي فقط؛ أهداف SLO تشغيلية (ليست كود)؛ لا تدريب نسخ/استعادة ولا حمل إنتاج؛ `finalClosure=false`.
+- **التالي:** P2-5 (تقرير حالة الطائرة) أو قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة); `finalClosure=false`.
