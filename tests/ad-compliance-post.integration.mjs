@@ -171,5 +171,31 @@ try{
   eq(after.evidenceVersionId,'ver-legacy','legacy evidence preserved (read-only)');
   eq(after.complianceReference,'WO-5','other fields updated');
 
+  // Phase 3 (planning): auto-plan dates from directive limits when requested.
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('ad-2',scope,'ad_directive','AD-2','active',JSON.stringify({directiveNumber:'AD-2',subject:'plan test',effectiveDate:'2026-01-01',initialComplianceDays:30,deadline:'2026-02-15'}),'e2','owner',now,now).run();
+  let rp=await call('planner',{directiveId:'ad-2',aircraftId:'plane-1',status:'pending',autoPlan:true});
+  eq(rp.ok,true,'auto-plan create ok');
+  let rprec=await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance' AND json_extract(data,'$.directiveId')='ad-2'").bind(scope).first();
+  const rpdata=JSON.parse(rprec.data);
+  eq(rpdata.dueDate,'2026-01-31','auto-plan dueDate from initialComplianceDays');
+  eq(rpdata.plannedDate,'2026-01-31','auto-plan plannedDate defaults to dueDate');
+  // explicit values are preserved
+  await call('planner',{directiveId:'ad-2',aircraftId:'plane-1',status:'pending',plannedDate:'2026-03-01',dueDate:'2026-03-15',id:rprec.id,etag:rprec.etag});
+  const rprec2=JSON.parse((await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance' AND json_extract(data,'$.directiveId')='ad-2'").bind(scope).first()).data);
+  eq(rprec2.plannedDate,'2026-03-01','explicit plannedDate preserved');
+  eq(rprec2.dueDate,'2026-03-15','explicit dueDate preserved');
+  // without autoPlan, empty fields stay absent
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('ad-3',scope,'ad_directive','AD-3','active',JSON.stringify({directiveNumber:'AD-3',subject:'no plan',deadline:'2026-04-01'}),'e3','owner',now,now).run();
+  let rp3=await call('planner',{directiveId:'ad-3',aircraftId:'plane-1',status:'pending'});
+  eq(rp3.ok,true,'no-auto-plan create ok');
+  const rp3data=JSON.parse((await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance' AND json_extract(data,'$.directiveId')='ad-3'").bind(scope).first()).data);
+  eq(rp3data.dueDate,undefined,'no auto-plan leaves dueDate absent');
+  // initialComplianceDate and deadline fallback
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('ad-4',scope,'ad_directive','AD-4','active',JSON.stringify({directiveNumber:'AD-4',subject:'deadline fallback',deadline:'2026-05-10'}),'e4','owner',now,now).run();
+  let rp4=await call('planner',{directiveId:'ad-4',aircraftId:'plane-1',status:'pending',autoPlan:true});
+  eq(rp4.ok,true,'deadline fallback create ok');
+  const rp4data=JSON.parse((await db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance' AND json_extract(data,'$.directiveId')='ad-4'").bind(scope).first()).data);
+  eq(rp4data.dueDate,'2026-05-10','auto-plan falls back to deadline');
+
   console.log(`${checks} ad-compliance POST checks passed.`);
 }finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}

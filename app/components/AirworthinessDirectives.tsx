@@ -213,7 +213,7 @@ type FeedItem={ok:boolean;index:number;directiveNumber?:string;directive?:Record
 
 type EvidenceDocsPayload={documents?:{id:string;code:string}[];versions?:{id:string;document_id:string;published?:boolean;file_name:string;revision:string}[]};
 
-type CompliancePayload={directiveId:string;aircraftId:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;notes?:string;complianceHours?:string;complianceCycles?:string};
+type CompliancePayload={directiveId:string;aircraftId:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
 
 type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}};
 
@@ -398,6 +398,8 @@ interface ComplianceModalState{
  plannedDate:string;
 
  dueDate:string;
+
+ autoPlanDates:boolean;
 
  notes:string;
 
@@ -1027,6 +1029,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    dueDate:comp?.dueDate||'',
 
+   autoPlanDates:!(comp?.plannedDate||comp?.dueDate),
+
    notes:comp?.notes||'',
 
    complianceHours:comp?.complianceHours!=null?String(comp.complianceHours):'',
@@ -1252,6 +1256,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    plannedDate:complianceModal.plannedDate,
 
    dueDate:complianceModal.dueDate,
+
+   autoPlan:complianceModal.autoPlanDates===true,
 
    notes:complianceModal.notes,
 
@@ -1864,6 +1870,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"p2dca732d","استحقاق الطائرة")}<input type="date" min="1900-01-01" max="9999-12-31" value={complianceModal.dueDate} onChange={e=>setComplianceModal({...complianceModal,dueDate:e.target.value})} onInput={clampDateYear}/></label>
 
  </div>
+
+ <label className="check"><input type="checkbox" checked={complianceModal.autoPlanDates===true} onChange={e=>setComplianceModal({...complianceModal,autoPlanDates:e.target.checked})}/> {t(lang,"ad.autoPlanDates","Plan dates from directive when empty")}</label>
 
  {/* 0.56.0 — قراءات العدادات عند الامتثال: إلزامية لتوجيه تكراري أساسه ساعات/دورات، واختيارية لغيره؛
 
