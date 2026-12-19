@@ -43,7 +43,13 @@ try {
   assert.equal(emptyCfg.state, null);
   checks++;
 
-  // 2. Empty feed scenario is client-side; API pull-preview requires a URL. Skip network call.
+  // 2. Empty feed: pull-preview with a mocked empty feed returns 0 items/new.
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ publications: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const emptyPreview = await post({ action: 'pull-preview', feedUrl: 'https://authority.example/empty.json' });
+  assert.equal(emptyPreview.counts.total, 0);
+  assert.equal(emptyPreview.counts.new, 0);
+  globalThis.fetch = originalFetch;
   checks++;
 
   // 3. Successful import via pull-import.

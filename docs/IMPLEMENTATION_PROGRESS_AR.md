@@ -5348,3 +5348,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الطلب:** إضافة اختبارات مركّزة لـ importFromOfficialFeed (missing URL, empty, success, duplicate, partial failure) وتشغيل AD suite.
 - **ما نُفِّذ:** `tests/ad-official-feed-import.integration.mjs` (5 checks). AD suite: ad-publications 12 + 17, csv 47, feed-schedule 11, airworthiness-directives pass, modal 147.
 - **القيود:** retry على network failure (client-side) غير مختبر (لا React test infra). finalClosure يبقى false.
+
+
+# 2026-12-19 — retry helper + empty-feed test
+
+- **الطلب:** اختبارات retry on network failure و empty feed + تشغيل AD suite.
+- **ما نُفِّذ:** `lib/retry.ts` + `tests/retry.test.mjs` (4)؛ empty-feed via mocked fetch in ad-official-feed-import (5). AD suite pass; tsc 0; i18n 4262/0; build complete.
+- **القيود:** finalClosure يبقى false.
