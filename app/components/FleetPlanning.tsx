@@ -15,7 +15,7 @@ type SimResult = { totals: SimTotals; years: SimYear[]; months: SimMonth[]; airc
 type HealthSummary = { belowThreshold: number; averageScore: number; healthy: number; watch: number; attentionCount: number; medianDefectRate: number | null };
 type HealthAircraft = { aircraftId: string; registration: string; hours: number; sectors: number; bandClass: string; score: number; bandLabel: string; rate: number | null; rateSlope: number | null; openDefects: number; componentExposure: number | null; overdueTasks: number; soonTasks: number; projectedMonthsToThreshold: number | null; drivers: { label: string }[]; direction: string };
 type HealthResult = { window: { months: number }; summary: HealthSummary; threshold: number; aircraft: HealthAircraft[]; dataQuality: string[]; definitions?: Record<string, string> };
-type PredAircraft = { aircraftId: string; registration: string; hours: number; sectors: number; score: number; bandLabel: string; bandClass: string; rate: number | null; rateSlope: number | null; openDefects: number; componentExposure: number | null; overdueTasks: number; soonTasks: number; projectedMonthsToThreshold: number | null; predictedDefectsNextMonth: number | null; maintenanceTaskCount: number; componentsAtRisk: { componentId: string; name: string; exposure: number; predictedMonthsToLimit: number | null }[]; drivers: { label: string }[]; direction: string };
+type PredAircraft = { aircraftId: string; registration: string; hours: number; score: number; bandLabel: string; bandClass: string; rate: number | null; predictedDefectsNextMonth: number | null; componentsAtRisk: { componentId: string; name: string; exposure: number; predictedMonthsToLimit: number | null }[] };
 type PredResult = { window: { months: number }; summary: HealthSummary & { totalComponentsAtRisk?: number; totalPredictedDefects?: number }; threshold: number; aircraft: PredAircraft[]; dataQuality: string[]; definitions?: Record<string, string> };
 
 const num = (value: unknown, digits = 0) => value === null || value === undefined ? '—' : Number(value).toLocaleString('en-US', {maximumFractionDigits: digits});
@@ -123,24 +123,18 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       <div className="sectionhead"><div><h2>{t(lang,"pm.title","تحليلات صيانة استباقية")}</h2><p>{t(lang,"pm.subtitle","تحليلات قابلة للتفسير: درجة صحة، آفاق المكونات، والأعطال المتوقعة من بيانات مسجلة.")}</p></div><span className={'badge ' + (predictive.summary.belowThreshold ? 'soon' : 'ok')}><Activity size={13}/> {predictive.summary.totalComponentsAtRisk ?? 0}  {t(lang,"pm.componentsAtRisk","مكونات بخطر")}</span></div>
       <div className="programmetrics">
         <div>{t(lang,"pm.avgScore","متوسط الدرجة")}<b>{num(predictive.summary.averageScore, 1)}</b></div>
-        <div>{t(lang,"pm.healthy","مستقرة")}<b>{num(predictive.summary.healthy)}</b></div>
-        <div>{t(lang,"pm.watch","مراقبة")}<b>{num(predictive.summary.watch)}</b></div>
-        <div>{t(lang,"pm.attention","تحتاج تدخلًا")}<b>{num(predictive.summary.attentionCount)}</b></div>
         <div>{t(lang,"pm.predictedDefects","الأعطال المتوقعة للشهر القادم")}<b>{num(predictive.summary.totalPredictedDefects ?? 0, 2)}</b></div>
+        <div>{t(lang,"pm.componentsAtRisk","مكونات بخطر")}<b>{num(predictive.summary.totalComponentsAtRisk ?? 0)}</b></div>
       </div>
-      <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.score","الدرجة")}</th><th>{t(lang,"pm.defectRate","معدل الأعطال")}</th><th>{t(lang,"pm.direction","الاتجاه")}</th><th>{t(lang,"pm.openDefects","مفتوحة")}</th><th>{t(lang,"pm.componentExposure","استهلاك المكونات")}</th><th>{t(lang,"pm.tasks","المهام")}</th><th>{t(lang,"pm.prediction","التنبؤ")}</th></tr></thead><tbody>
+      <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.score","الدرجة")}</th><th>{t(lang,"pm.predictedDefects","الأعطال المتوقعة")}</th><th>{t(lang,"pm.atRisk","المكونات بخطر")}</th></tr></thead><tbody>
         {predictive.aircraft.map((row: PredAircraft) => <tr key={row.aircraftId}>
-          <td><strong>{row.registration}</strong><small>{num(row.hours)} FH · {num(row.sectors)}  {t(lang,"p8de521ca","قطاعًا")}</small></td>
+          <td><strong>{row.registration}</strong><small>{num(row.hours)} FH</small></td>
           <td><span className={'badge ' + row.bandClass}>{row.score}</span><small>{row.bandLabel}</small></td>
-          <td>{row.rate === null ? '—' : num(row.rate, 2) + ' / 1000 FH'}</td>
-          <td>{directionLabels(lang)[row.direction]}{row.rateSlope !== null ? <small>{row.rateSlope > 0 ? '+' : ''}{num(row.rateSlope, 2)}  {t(lang,"p497e7eb7","شهريًا")}</small> : null}</td>
-          <td>{num(row.openDefects)}</td>
-          <td>{row.componentExposure === null ? '—' : num(row.componentExposure, 1) + '%'}</td>
-          <td>{row.maintenanceTaskCount}</td>
-          <td>{row.predictedDefectsNextMonth === null ? '—' : num(row.predictedDefectsNextMonth, 2)}{row.projectedMonthsToThreshold ? <small> · {t(lang,"p331f88bd","دون الحد خلال {a} شهرًا",{a:row.projectedMonthsToThreshold})}</small> : null}</td>
+          <td>{row.predictedDefectsNextMonth === null ? '—' : num(row.predictedDefectsNextMonth, 2)}</td>
+          <td>{row.componentsAtRisk.length === 0 ? '—' : row.componentsAtRisk.length}</td>
         </tr>)}
       </tbody></table></div>
-      {predictive.aircraft.some((r: PredAircraft) => r.componentsAtRisk.length > 0) && <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.atRisk","المكونات بخطر")}</th><th>{t(lang,"pm.componentExposure","الاستهلاك")}</th><th>{t(lang,"pm.prediction","التنبؤ (أشهر)")}</th></tr></thead><tbody>
+      {predictive.aircraft.some((r: PredAircraft) => r.componentsAtRisk.length > 0) && <div className="tablewrap"><table><thead><tr><th>{t(lang,"pm.aircraft","الطائرة")}</th><th>{t(lang,"pm.atRisk","المكون بخطر")}</th><th>{t(lang,"pm.componentExposure","الاستهلاك")}</th><th>{t(lang,"pm.prediction","التنبؤ (أشهر)")}</th></tr></thead><tbody>
         {predictive.aircraft.flatMap((row: PredAircraft) => row.componentsAtRisk.map((c) => <tr key={row.aircraftId + c.componentId}><td><strong>{row.registration}</strong></td><td>{c.name}</td><td>{num(c.exposure, 1)}%</td><td>{c.predictedMonthsToLimit === null ? '—' : num(c.predictedMonthsToLimit, 1)}</td></tr>))}
       </tbody></table></div>}
       {!predictive.aircraft.some((r: PredAircraft) => r.componentsAtRisk.length > 0) && <div className="empty">{t(lang,"pm.noAtRisk","لا مكونات قرب الحدود.")}</div>}

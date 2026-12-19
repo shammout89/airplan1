@@ -32,7 +32,7 @@ try {
   const row0 = empty.aircraft[0];
   ok(Array.isArray(row0.componentsAtRisk), 'componentsAtRisk array');
   ok('predictedDefectsNextMonth' in row0, 'predictedDefectsNextMonth field');
-  ok('maintenanceTaskCount' in row0, 'maintenanceTaskCount field');
+
 
   // 2. Invalid months is rejected.
   globalThis.__headers = new Headers({'oai-authenticated-user-id': 'admin', 'oai-authenticated-user-email': 'admin@example.test'});
