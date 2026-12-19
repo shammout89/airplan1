@@ -22,7 +22,7 @@ import {describeLimit} from '../../lib/program';
  */
 export default function TaskFormWizard({
  form,setForm,modal,aircraft,programs,fields,layoutOrder,can,
- readOnlyName,readOnlyCounters,onActivateAircraft,saving,formError
+ readOnlyName,readOnlyCounters,onActivateAircraft,saving,formError,components=[]
 }:any){
  const {lang}=useLanguage();
  const [step,setStep]=useState(1);
@@ -84,6 +84,14 @@ export default function TaskFormWizard({
 
    {step===3&&<div className="wizard-step-content">
     <label className="task-form-full" style={{order:1001}}>{t(lang,"p437d2a5a","ملاحظة إدارية اختيارية")}<textarea maxLength={2000} value={form.administrativeNote||''} onChange={e=>change('administrativeNote',e.target.value)}/></label>
+    <div className="formgrid" style={{order:1002}}>
+     <label>{t(lang,'cost.currency','عملة التكلفة')}<select value={form.cost?.currency||'USD'} onChange={e=>setForm({...form,cost:{...form.cost,currency:e.target.value}})}><option value="USD">USD</option><option value="EUR">EUR</option><option value="JOD">JOD</option></select></label>
+     <label>{t(lang,'cost.laborHours','ساعات العمل المقدرة للتكلفة')}<input type="number" min={0} step="any" value={form.cost?.laborHours??''} onChange={e=>setForm({...form,cost:{...form.cost,laborHours:e.target.value}})}/></label>
+     <label>{t(lang,'cost.laborRate','سعر ساعة العمل')}<input type="number" min={0} step="any" value={form.cost?.laborRate??''} onChange={e=>setForm({...form,cost:{...form.cost,laborRate:e.target.value}})}/></label>
+     <label>{t(lang,'cost.materialCost','تكلفة المواد')}<input type="number" min={0} step="any" value={form.cost?.materialCost??''} onChange={e=>setForm({...form,cost:{...form.cost,materialCost:e.target.value}})}/></label>
+     <label>{t(lang,'cost.component','المكوّن المرتبط بتكلفة المواد (اختياري)')}<select value={form.cost?.componentId||''} onChange={e=>setForm({...form,cost:{...form.cost,componentId:e.target.value}})}><option value="">{t(lang,'cost.noComponent','دون ربط — تُحسب المواد دائمًا')}</option>{(components||[]).filter((c:any)=>c.kind==='component').map((c:any)=><option key={c.id} value={c.id}>{c.code||c.id}{c.data?.installation?.aircraftId?'':' — '+t(lang,'cost.notInstalled','غير مركّب')}</option>)}</select></label>
+    </div>
+    <p className="hint">{t(lang,'cost.hint','تُحسب التكلفة من المهام والحزم المعتمدة فقط؛ تكلفة المواد المرتبطة بمكوّن غير مركّب تُستبعد من الإجمالي.')}</p>
     <CustomFields allowIncomplete={false} fields={fields} entity="task" data={form} onChange={setForm} order={layoutOrder} previous={undefined}/>
     {formError&&<div className="aircraft-save-error" role="alert"><strong>{t(lang,"p13adc6aa","تعذّر حفظ المهمة")}</strong><p>{formError}</p></div>}
    </div>}

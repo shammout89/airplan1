@@ -3,6 +3,7 @@ import {AccessError} from './permissions';
 import {aircraftReferences,resolveAircraftReferences} from './aircraft-references';
 import {programDefinition} from './program-store';
 import {taskLimits} from './task-validation';
+import {normalizeWorkCost} from './work-cost';
 import {aircraftIdentityKey,normalizeAircraft,requireAircraftReady} from './aircraft';
 import {applyCustom,normalizeField} from './flexibility';
 import {counter,serviceBaseline} from './recurrence';
@@ -132,6 +133,7 @@ export async function prepareTaskRecord({a,db,raw,all,prior,data}:{
  if(!planeGuard)throw Error('اختر طائرة');
  requireAircraftInScope(a,{id:planeGuard.id,...JSON.parse(planeGuard.data)});
  Object.assign(data,taskLimits(data));
+ const taskCost=normalizeWorkCost(data.cost,'تكلفة المهمة');if(taskCost)data.cost=taskCost;else delete data.cost;
  if(!['open','closed'].includes(data.status as string))throw Error('حالة غير صحيحة');
  Object.assign(data,applyCustom(all.filter(r=>r.kind==='field').map(r=>JSON.parse(r.data)),'task',data,old,true,false).data);
  return {planeGuard,programGuard};
