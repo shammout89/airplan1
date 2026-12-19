@@ -81,7 +81,7 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
     {loading&&<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>}
     {pkg&&<>
       <section className="panel">
-        <div className="sectionhead"><h2>{pkg.aircraftName}</h2><span className={pkg.signature?'badge ok':'badge'}>{pkg.signature?t(lang,'returnpkg.signed','موقّعة'):t(lang,'returnpkg.unsigned','غير موقّعة (مفتاح الختم غير مهيأ)')}</span></div>
+        <div className="sectionhead"><h2>{pkg.aircraftName}</h2><span className={pkg.readiness?.ready?'badge ok':'badge soon'}>{pkg.readiness?.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')}</span><span className={pkg.signature?'badge ok':'badge'}>{pkg.signature?t(lang,'returnpkg.signed','موقّعة'):t(lang,'returnpkg.unsigned','غير موقّعة (مفتاح الختم غير مهيأ)')}</span></div>
         <p>{t(lang,'returnpkg.generatedAt','تاريخ التوليد')}: {new Date(pkg.generatedAt).toLocaleString(lang==='en'?'en-GB':'ar-JO',{timeZone:'Asia/Amman'})}</p>
         <p className="mono" style={{overflowWrap:'anywhere'}}>{t(lang,'returnpkg.digest','بصمة الحزمة')}: {pkg.digest}</p>
         {pkg.signature&&<p className="mono">{t(lang,'returnpkg.signature','التوقيع')}: {pkg.signature.signer} · {pkg.signature.keyId} · {pkg.signature.signedAt}</p>}
@@ -99,6 +99,7 @@ export default function ReturnToLessorPackage({permissions}:{permissions:string[
         <div className="sectionhead"><h2>{sec.label}</h2><span className="badge">{sec.count}</span></div>
         {sec.items.length?<ul className="plainlist">{sec.items.map((item:any)=><li key={item.id}><span className={'badge '+(item.state==='compliant'||item.state==='within'||item.state==='published'?'ok':item.state==='expired'||item.state==='overdue'?'overdue':item.state==='critical'||item.state==='due_soon'?'soon':'')}>{item.state}</span>{item.via&&<span className="badge">{viaLabel(item.via)}</span>} {item.summary}</li>)}</ul>:<p>{t(lang,'returnpkg.empty','لا توجد عناصر مسجلة لهذا القسم.')}</p>}
       </section>)}
+      {pkg.readiness&&!pkg.readiness.ready&&<section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.blockers','موانع')}</h2></div><ul className="plainlist">{pkg.readiness.blockers.map((b:string)=><li key={b}>{b}</li>)}</ul></section>}
       <section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.assumptions','الافتراضات وحدود البيانات')}</h2></div><ul className="plainlist">{pkg.assumptions.map((line:string)=><li key={line}>{line}</li>)}</ul></section>
     </>}
     <section className="panel">

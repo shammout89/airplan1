@@ -42,6 +42,8 @@ export type ReturnPackageTotals = {
   evidencePublished: number;
 };
 
+export type ReturnPackageReadinessCheck = { key: string; ok: boolean; detail: string };
+export type ReturnPackageReadiness = { ready: boolean; blockers: string[]; checks: ReturnPackageReadinessCheck[] };
 export type ReturnPackagePayload = {
   format: typeof returnPackageFormat;
   aircraftId: string;
@@ -50,6 +52,7 @@ export type ReturnPackagePayload = {
   leaseContractId: string | null;
   sections: ReturnPackageSection[];
   totals: ReturnPackageTotals;
+  readiness: ReturnPackageReadiness;
   assumptions: string[];
 };
 
@@ -270,6 +273,18 @@ export async function buildReturnPackage(input: {
     'الشواهد المدرجة هي إصدارات منشورة ومرتبطة بهذه الطائرة أو مكوّناتها أو أعطالها أو عقدها.',
   ];
 
+  // Redelivery readiness: a single gate that aggregates the aircraft's AD, component,
+  // reserve and evidence state so a lessor can see whether the tail is ready.
+  const readinessChecks: ReturnPackageReadinessCheck[] = [
+    { key: 'ad_compliance', ok: adOverdue === 0, detail: adOverdue === 0 ? 'لا توجيهات متجاوزة' : `${adOverdue} توجيه متجاوز` },
+    { key: 'components', ok: componentsExpired === 0 && componentsCritical === 0, detail: componentsExpired === 0 && componentsCritical === 0 ? 'لا مكونات بلغت الحد' : `${componentsExpired} بلغت الحد · ${componentsCritical} حرجة` },
+    { key: 'evidence', ok: evidenceItems.length > 0, detail: evidenceItems.length > 0 ? `${evidenceItems.length} شاهد منشور` : 'لا شواهد منشورة' },
+    { key: 'lease_contract', ok: !!contract, detail: contract ? 'عقد إيجار معتمد' : 'لا عقد إيجار معتمد' },
+    { key: 'reserve', ok: reserveOutstanding === null || reserveOutstanding <= 0, detail: reserveOutstanding === null ? 'لا بيانات احتياطي' : reserveOutstanding <= 0 ? 'لا مستحقات معلقة' : `مستحقات معلقة: ${reserveOutstanding}` },
+  ];
+  const readinessBlockers = readinessChecks.filter((c) => !c.ok).map((c) => c.detail);
+  const readiness: ReturnPackageReadiness = { ready: readinessBlockers.length === 0, blockers: readinessBlockers, checks: readinessChecks };
+
   const payload: ReturnPackagePayload = {
     format: returnPackageFormat,
     aircraftId,
@@ -291,6 +306,7 @@ export async function buildReturnPackage(input: {
       reserveOutstanding,
       evidencePublished: evidenceItems.length,
     },
+    readiness,
     assumptions,
   };
 

@@ -5170,3 +5170,15 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `bun tests/lessor-portal.integration.mjs` = 7؛ `bun tests/return-package.integration.mjs` = 14؛ `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4245/0؛ `bun run build` = Build complete.
 - **القيود:** بيانات اصطناعية فقط؛ لا موصل ERP حي؛ endpoint عام ضمن نطاق مساحة العمل؛ لا تحديد rate limit؛ قبول تشغيلي (NVDA، Windows/Docker، بيانات شركة) غير منفَّذ. `finalClosure=false`.
 - **التالي:** P2-3 أو P2-4/P2-5 + قبول تشغيلي.
+
+
+# 2026-12-19 — P2-3 جاهزية الإرجاع (حزم أدلة)
+- **الطلب:** P2-3 من docs/AMOS_GAP_PLAN_AR.md: فحص جاهزية الإرجاع بحزم أدلة (صور/قوائم) داخل ReturnToLessorPackage.
+- **التنفيذ:**
+  - `lib/return-package.ts`: إضافة `readiness` (ready/blockers/checks) إلى حزمة الإرجاع.
+  - `app/components/ReturnToLessorPackage.tsx`: badge جاهزية + قائمة موانع.
+  - `app/lessor-portal/page.tsx`: badge جاهزية.
+  - `tests/return-package.test.mjs`: 31 فحصًا (+1).
+- **الأدلة:** `bun tests/return-package.test.mjs` = 31؛ `bun tests/return-package.integration.mjs` = 14؛ `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4245/0؛ `bun run build` = Build complete.
+- **القيود:** بيانات اصطناعية؛ جاهزية قائمة على قواعد من بيانات مسجلة؛ لا رفع شواهد حية؛ قبول تشغيلي غير منفَّذ. `finalClosure=false`.
+- **التالي:** P2-4 أو P2-5 + قبول تشغيلي.

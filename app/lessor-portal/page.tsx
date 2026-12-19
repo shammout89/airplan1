@@ -46,7 +46,7 @@ export default function LessorPortalPage() {
   if (!data?.package) return <div className="modulegrid"><p>{t(lang, 'lp.empty', 'لا توجد بيانات.')}</p></div>;
   const pkg = data.package;
   return <div className="modulegrid">
-    <div className="programhero"><div><div className="eyebrow">LESSOR PORTAL</div><h2>{pkg.aircraftName}</h2><p>{t(lang, 'returnpkg.desc', 'حزمة الإرجاع للمؤجّر')}</p></div></div>
+    <div className="programhero"><div><div className="eyebrow">LESSOR PORTAL</div><h2>{pkg.aircraftName}</h2><p>{t(lang, 'returnpkg.desc', 'حزمة الإرجاع للمؤجّر')}</p></div><span className={pkg.readiness?.ready ? 'badge ok' : 'badge soon'}>{pkg.readiness?.ready ? t(lang, 'returnpkg.ready', 'جاهز') : t(lang, 'returnpkg.notReady', 'غير جاهز')}</span></div>
     <section className="stats">
       <div className="stat"><div>{t(lang, 'returnpkg.adApplicable', 'توجيهات منطبقة')}</div><strong>{pkg.totals.adApplicable}</strong></div>
       <div className="stat"><div>{t(lang, 'returnpkg.adCompliant', 'ممتثلة')}</div><strong>{pkg.totals.adCompliant}</strong></div>

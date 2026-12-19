@@ -4221,4 +4221,8 @@ export const phraseBySource: Record<string,string> = {
   "lp.empty": "لا توجد رموز بوابة.",
   "lp.link": "رابط البوابة",
   "lp.missingToken": "رمز البوابة مطلوب",
+  "returnpkg.readiness": "جاهزية الإرجاع",
+  "returnpkg.ready": "جاهز",
+  "returnpkg.notReady": "غير جاهز",
+  "returnpkg.blockers": "موانع",
 };

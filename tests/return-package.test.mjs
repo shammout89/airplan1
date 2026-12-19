@@ -205,6 +205,11 @@ checks++;
 assert.equal(pkg.totals.evidencePublished, 1);
 checks++;
 
+// readiness gate reflects overdue AD
+assert.equal(pkg.readiness.ready, false);
+assert.ok(pkg.readiness.blockers.some((b) => b.includes('متجاوز')));
+checks++;
+
 // 26. every evidence item carries the chain it was found through
 const viaOf = (id) => pkg2.sections.find(s => s.kind === 'evidence').items.find(i => i.id === id)?.via;
 assert.equal(viaOf('v1'), 'direct');

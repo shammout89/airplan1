@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T13:00:00.000Z",
+  "updatedAt": "2026-12-19T13:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P2-3 (return-to-lessor evidence packages) or P2-4/P2-5; operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false.",
+  "nextAction": "P2-4 (PostgreSQL multi-tenant + SLO) or P2-5 (aircraft status report); operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4979,6 +4979,16 @@
       "results": "P2-2 implemented: read-only lessor portal with token-scoped access (create/list/revoke admin tokens, public token endpoint returns return-to-lessor package JSON or CSV), token expiry/revocation enforced, integration test 7 checks, UI token management panel + public portal page. finalClosure remains false.",
       "limitations": "Synthetic data only; no live ERP connector; public endpoint uses workspace scope; tokens stored as extension items; no rate limiting on portal; operational acceptance (NVDA, Windows/Docker, company data) not performed.",
       "nextAction": "P2-3 (return-to-lessor evidence packages) or P2-4/P2-5; operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p2-3-return-readiness-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T13:30:00.000Z",
+      "command": "bun tests/return-package.test.mjs = 31 (exit 0); bun tests/return-package.integration.mjs = 14 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4245 strings 0 failures; bun run build = Build complete",
+      "evidence": "lib/return-package.ts; app/components/ReturnToLessorPackage.tsx; app/lessor-portal/page.tsx; tests/return-package.test.mjs",
+      "results": "P2-3 implemented: redelivery readiness gate (ready/blockers/checks) added to return package; UI badge + blockers list; lessor portal badge; test +1 check (31). finalClosure remains false.",
+      "limitations": "Synthetic data only; readiness is rule-based from recorded data; no live evidence upload; operational acceptance not performed.",
+      "nextAction": "P2-4 (PostgreSQL multi-tenant + SLO) or P2-5 (aircraft status report); operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false."
     }
   ],
   "lastRecovery": {
