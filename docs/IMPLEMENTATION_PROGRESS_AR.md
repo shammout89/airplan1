@@ -5101,7 +5101,7 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun x tsc --noEmit` = 0 أخطاء.
   - `bun tests/i18n-english.test.mjs` = 4211 سلسلة، 0 فشل.
   - `bun run build` = Build complete.
-- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص شاشات التكلفة بصريًا في المتصفح؛ التكلفة تقديرية وليست قيدًا محاسبيًا؛ لا تحويل بين العملات؛ ربط مواد بمكوّن واحد؛ التغييرات غير ملتزمة وغير مرفوعة؛ `finalClosure` يبقى false.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص شاشات التكلفة بصريًا في المتصفح؛ التكلفة تقديرية وليست قيدًا محاسبيًا؛ لا تحويل بين العملات؛ ربط مواد بمكوّن واحد؛ التغييرات ملتزمة ومرفوعة في commit `642214b`؛ `finalClosure` يبقى false.
 - **التالي:** P1-4 (إشعارات SMTP/webhook مع سجل إرسال، إشعار واحد لكل عنصر مستحق بلا تكرار يومي)، ثم قبول الشركة الحقيقية/التشغيلي.
 
 # 2026-12-19 — P1-4 إشعارات البريد/push
@@ -5119,7 +5119,7 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun x tsc --noEmit` = 0 أخطاء.
   - `bun tests/i18n-english.test.mjs` = 4211 سلسلة، 0 فشل.
   - `bun run build` = Build complete.
-- **القيود:** بيانات اختبار اصطناعية فقط؛ لم يُجرَّب تسليم SMTP فعلي (مرسل وهمي فقط)؛ إشارات AD/الشهادات مبنية على حقول deadline/dueDate/expiryDate؛ التغييرات غير ملتزمة وغير مرفوعة؛ `finalClosure` يبقى false.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم يُجرَّب تسليم SMTP فعلي (مرسل وهمي فقط)؛ إشارات AD/الشهادات مبنية على حقول deadline/dueDate/expiryDate؛ التغييرات ملتزمة ومرفوعة في commit `642214b`؛ `finalClosure` يبقى false.
 - **التالي:** P1-5 (حجز توقف/تقويم صيانة مع منع تعارض الفترات وخط زمني)، ثم قبول الشركة الحقيقية/التشغيلي.
 
 # 2026-12-19 — P1-5 حجز التوقف (Hangar/Check planning)
@@ -5138,5 +5138,5 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - `bun x tsc --noEmit` = 0 أخطاء.
   - `bun tests/i18n-english.test.mjs` = 4231 سلسلة، 0 فشل.
   - `bun run build` = Build complete.
-- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص شاشة HangarPlanning بصريًا؛ TAT بسيط (end-start) دون قدرة الورش/الموارد؛ التغييرات غير ملتزمة وغير مرفوعة؛ `finalClosure=false`.
-- **التالي:** اكتمال بنود P1 (P1-1..P1-5) برمجيًا. يبقى قبول الشركة الحقيقية/التشغيلي (NVDA، Windows/Docker، بيانات شركة).
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص شاشة HangarPlanning بصريًا؛ TAT بسيط (end-start) دون قدرة الورش/الموارد؛ التغييرات ملتزمة ومرفوعة في commit `642214b`؛ `finalClosure=false`.
+- **التالي:** اكتمال بنود P1 (P1-1..P1-5) برمجيًا ومرفوعة (P1-3..P1-5 في commit `642214b`). يبقى قبول الشركة الحقيقية/التشغيلي (NVDA، Windows/Docker، بيانات شركة).

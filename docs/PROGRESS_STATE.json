@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T10:45:00.000Z",
+  "updatedAt": "2026-12-19T11:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-1..P0-5 and P1-1..P1-5 of docs/AMOS_GAP_PLAN_AR.md are software-verified; P1-3..P1-5 uncommitted/unpushed. All P1 items complete. Next: real-company/operational acceptance (NVDA, Windows/Docker, company data). finalClosure remains false.",
+  "nextAction": "P0-1..P0-5 and P1-1..P1-5 of docs/AMOS_GAP_PLAN_AR.md are software-verified and pushed (P1-3..P1-5 in 642214b). All P1 items complete. Next: real-company/operational acceptance (NVDA, Windows/Docker, company data). finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4942,25 +4942,25 @@
       "id": "amos-gap-p1-3-work-cost-2026-12-19",
       "status": "software_verified",
       "at": "2026-12-19T10:16:25.140Z",
-      "command": "bun tests/work-cost.integration.mjs = 48 (exit 0); bun tests/planning.test.mjs = 89 (exit 0); bun tests/ux-planning-security.integration.mjs = 24 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4211 strings 0 failures; bun run build = Build complete",
+      "command": "bun tests/work-cost.integration.mjs = 48 (exit 0); bun tests/planning.test.mjs = 89 (exit 0); bun tests/ux-planning-security.integration.mjs = 24 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4211 strings 0 failures; bun run build = Build complete; git push P1-3..P1-5 (642214b)",
       "evidence": "lib/work-cost.ts; lib/record-write.ts; lib/planning-context.ts; app/api/insights/route.ts; app/components/Planning.tsx; app/components/TaskFormWizard.tsx; app/page.tsx; app/components/Insights.tsx; lib/i18n-phrases.ts; tests/work-cost.integration.mjs; docs/WORK_COST_P1_AR.md",
-      "results": "P1-3 implemented: optional cost object {currency, laborHours, laborRate, materialCost, componentId} on tasks and work packages; labor = hours x rate; materials counted only when component exists, approved and installed on an aircraft (assemblies via componentAircraftId), otherwise excluded and listed in excludedComponents; approved-only totals (tasks reviewState approved and not withdrawn; packages approved/started/completed); draft/unapproved costs in summary.ignoredUnapproved; per-currency totals array with scalar summary only for one currency; Insights built-in report work-cost handled before saved-report lookup with JSON/CSV (AeroPlan-work-cost.csv). UI cost fields in Planning package form and TaskFormWizard step 3, components passed from page, Insights button and total notice. Integration test 48 checks. P1-2 pushed in fc17aae. P1-3 is not yet committed/pushed. finalClosure remains false."
+      "results": "P1-3 implemented: optional cost object {currency, laborHours, laborRate, materialCost, componentId} on tasks and work packages; labor = hours x rate; materials counted only when component exists, approved and installed on an aircraft (assemblies via componentAircraftId), otherwise excluded and listed in excludedComponents; approved-only totals (tasks reviewState approved and not withdrawn; packages approved/started/completed); draft/unapproved costs in summary.ignoredUnapproved; per-currency totals array with scalar summary only for one currency; Insights built-in report work-cost handled before saved-report lookup with JSON/CSV (AeroPlan-work-cost.csv). UI cost fields in Planning package form and TaskFormWizard step 3, components passed from page, Insights button and total notice. Integration test 48 checks. P1-3 committed and pushed in 642214b. finalClosure remains false."
     },
     {
       "id": "amos-gap-p1-4-notifications-2026-12-19",
       "status": "software_verified",
       "at": "2026-12-19T10:30:00.000Z",
-      "command": "bun tests/notifications-p1.integration.mjs = 13 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4211 strings 0 failures; bun run build = Build complete",
+      "command": "bun tests/notifications-p1.integration.mjs = 13 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4211 strings 0 failures; bun run build = Build complete; git push P1-3..P1-5 (642214b)",
       "evidence": "lib/notifications.ts; lib/webhooks.ts; tests/notifications-p1.integration.mjs; docs/NOTIFICATIONS_P1_AR.md",
-      "results": "P1-4 implemented: added notification signals for aircraft certificate expiry (expired/expiring within 30 days via certificateStatus), AD compliance due within 30 days, and active AD directives with deadline within 30 days (no duplicate when compliance row exists); deferred defects already covered. Each signal becomes an alert_incident (SHA-256 key) and queues notification_job per eligible recipient with cycle/slot to prevent daily duplicates. Send log via notification_job and webhook_delivery states/attempts/acceptedAt. Integration test 13 checks: seeded cert/AD/defect due items, evaluate queues jobs, re-evaluate no duplicates, claim+settle with fake SMTP sender records sent+acceptedAt, webhook subscription queues delivery. P1-3 uncommitted. P1-4 not yet committed/pushed. finalClosure remains false."
+      "results": "P1-4 implemented: added notification signals for aircraft certificate expiry (expired/expiring within 30 days via certificateStatus), AD compliance due within 30 days, and active AD directives with deadline within 30 days (no duplicate when compliance row exists); deferred defects already covered. Each signal becomes an alert_incident (SHA-256 key) and queues notification_job per eligible recipient with cycle/slot to prevent daily duplicates. Send log via notification_job and webhook_delivery states/attempts/acceptedAt. Integration test 13 checks: seeded cert/AD/defect due items, evaluate queues jobs, re-evaluate no duplicates, claim+settle with fake SMTP sender records sent+acceptedAt, webhook subscription queues delivery. P1-4 committed and pushed in 642214b. finalClosure remains false."
     },
     {
       "id": "amos-gap-p1-5-hangar-planning-2026-12-19",
       "status": "software_verified",
       "at": "2026-12-19T10:45:00.000Z",
-      "command": "bun tests/hangar-planning.integration.mjs = 14 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete",
+      "command": "bun tests/hangar-planning.integration.mjs = 14 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4231 strings 0 failures; bun run build = Build complete; git push P1-3..P1-5 (642214b)",
       "evidence": "lib/hangar-planning.ts; app/api/hangar-planning/route.ts; app/components/HangarPlanning.tsx; app/page.tsx; lib/i18n-phrases.ts; tests/hangar-planning.integration.mjs; docs/HANGAR_PLANNING_P1_AR.md",
-      "results": "P1-5 implemented: normalizeHangarBooking (aircraftId, title, checkType, ISO start/end, notes), hangarOverlap, hangarTatHours, findHangarConflict; GET/POST hangar-planning route with aircraft scoping, conflict rejection (400) and cancel (edit_planning); HangarPlanning UI with booking form, sorted timeline table, TAT, cancel, mounted in aircraft tab. Integration test 14 checks: create, overlapping rejected, non-overlapping accepted, timeline listing, cancel. P1-3/P1-4 uncommitted. P1-5 not yet committed/pushed. finalClosure remains false."
+      "results": "P1-5 implemented: normalizeHangarBooking (aircraftId, title, checkType, ISO start/end, notes), hangarOverlap, hangarTatHours, findHangarConflict; GET/POST hangar-planning route with aircraft scoping, conflict rejection (400) and cancel (edit_planning); HangarPlanning UI with booking form, sorted timeline table, TAT, cancel, mounted in aircraft tab. Integration test 14 checks: create, overlapping rejected, non-overlapping accepted, timeline listing, cancel. P1-5 committed and pushed in 642214b. finalClosure remains false."
     }
   ],
   "lastRecovery": {
