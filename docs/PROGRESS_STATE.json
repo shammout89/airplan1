@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T05:05:15.323Z",
+  "updatedAt": "2026-12-19T05:14:08.846Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P0-1..P0-5 of docs/AMOS_GAP_PLAN_AR.md are software-verified and pushed. Remaining overall: real-company/operational acceptance, final approver sign-off. finalClosure remains false.",
+  "nextAction": "P0-1..P0-5 and P1-1 of docs/AMOS_GAP_PLAN_AR.md are software-verified (P1-1 uncommitted). Next: P1-2 of the gap plan, then real-company/operational acceptance. finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -4921,6 +4921,14 @@
       "command": "bun tests/dashboard.integration.mjs = 49 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-4",
       "evidence": "lib/dashboard.ts; app/components/DashboardControlCentre.tsx; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md",
       "results": "P0-4 reviewed and simplified: removed unused exports/fields (DASHBOARD_KPIS, DashboardKpi, deferredDefects.items, adAccuracy.total, certificates.valid, estimatedCosts.note), removed redundant useMemo/chart in DashboardControlCentre and redundant chart length guard, added role=img to utilization chart. P0-4 pushed to main. finalClosure remains false."
+    },
+    {
+      "id": "amos-gap-p1-1-ad-feeds-2026-12-19",
+      "status": "software_verified",
+      "at": "2026-12-19T05:14:08.846Z",
+      "command": "bun tests/ad-publications-csv.integration.mjs = 47 (exit 0); bun tests/ad-publications.integration.mjs = 12 (exit 0); bun tests/ad-publications.test.mjs = 17 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4198 strings 0 failures; bun run build = complete",
+      "evidence": "lib/ad-publications.ts; app/api/airworthiness-directives/publications/route.ts; app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx; lib/i18n-phrases.ts; tests/ad-publications-csv.integration.mjs; docs/AD_FEEDS_P1_AR.md",
+      "results": "P1-1 implemented: CSV publication package parser (parseCSV reuse, required headers/aliases, AD/SB directiveType mapping, max 50 rows/1 MiB, structural errors); publications route csv-preview/csv-import with adEffectivity applicability candidates and stored-number duplicate skip (no overwrite); compliance route format=csv matrix export using adMatrixCsv with UTF-8 BOM; AD screen CSV import UI and matrix export link with adCsv.* English keys. Integration test covers preview/import, SB beside AD, invalid row, duplicate skip, permission 403, package validation and matrix CSV. Not committed/pushed. finalClosure remains false."
     }
   ],
   "lastRecovery": {

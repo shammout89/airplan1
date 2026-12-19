@@ -4,6 +4,7 @@
 // tail (applicable / not applicable / unverified when the MSN is missing), so the
 // importer never claims effectivity that rests on an unknown serial.
 import {adEffectivity,normalizeDirective} from './fleet-compliance';
+import {parseCSV} from './excel-reader';
 
 export type AdPublicationTail = {id:string;name:string;model:string;msn:string;applicable:boolean;unverified:boolean;reason:string;reasonVars?:Record<string,unknown>};
 export type AdPublicationMatch = {applicable:AdPublicationTail[];notApplicable:AdPublicationTail[];unverified:AdPublicationTail[];counts:{total:number;applicable:number;notApplicable:number;unverified:number}};
@@ -150,6 +151,47 @@ export async function fetchAdPublicationSource(rawUrl:unknown,{fetcher=fetch,tim
   const url=adPublicationUrl(rawUrl);
   await assertPublicTarget(url,'منشور AD',{resolve});
   return fetchJsonBody(url,'منشور AD',{fetcher,timeoutMs});
+}
+
+// CSV publication package (FAA/EASA AD/SB export): one row per publication, same
+// directive contract as the JSON import. Header aliases are limited to the common
+// column names; unknown or duplicate columns are rejected instead of guessed.
+const CSV_COLUMNS:Record<string,string>={
+  authority:'authority', publishedat:'publishedAt', sourcereference:'sourceReference',
+  directivenumber:'directiveNumber', directivetype:'directiveType', issuedate:'issueDate',
+  effectivedate:'effectiveDate', subject:'subject', applicablemodels:'applicableModels',
+  msnfrom:'msnFrom', msnto:'msnTo', compliancemethod:'complianceMethod',
+  compliancecategory:'complianceCategory', deadline:'deadline', revision:'revision',
+};
+const CSV_ALIASES:Record<string,string>={
+  agency:'authority', issuedby:'authority', number:'directiveNumber', adnumber:'directiveNumber', type:'directiveType',
+  models:'applicableModels', model:'applicableModels', issuedate:'issueDate', compliancemethod:'complianceMethod',
+};
+const CSV_REQUIRED=['authority','directiveNumber','issueDate','subject','complianceMethod','sourceReference'];
+const CSV_MAX_ROWS=50;
+const CSV_MAX_BYTES=1024*1024;
+
+export function parseAdPublicationCsv(text:unknown):{row:number;publication:Record<string,unknown>}[]{
+  if(typeof text!=='string'||!text.trim())throw Error('ملف منشورات AD فارغ');
+  if(new TextEncoder().encode(text).length>CSV_MAX_BYTES)throw Error('ملف منشورات AD أكبر من 1 ميجابايت');
+  const rows=parseCSV(text.replace(/^\uFEFF/,''));
+  if(rows.length<2)throw Error('ملف منشورات AD لا يحتوي صفوفًا');
+  const header=rows[0].map(cell=>{const key=cell.trim().toLowerCase().replace(/[\s_-]/g,'');return CSV_COLUMNS[key]||CSV_ALIASES[key]||''});
+  if(header.some(h=>!h)||new Set(header).size!==header.length)throw Error('ترويسة CSV تحتوي عمودًا غير معروف أو مكررًا');
+  const missing=CSV_REQUIRED.filter(h=>!header.includes(h));
+  if(missing.length)throw Error('أعمدة مطلوبة ناقصة في CSV: '+missing.join(', '));
+  if(rows.length-1>CSV_MAX_ROWS)throw Error('الحد الأقصى 50 منشورًا في الملف');
+  return rows.slice(1).map((cells,index)=>{
+    const row=index+2;
+    if(cells.length!==header.length)throw Error('صف CSV رقم '+row+' لا يطابق عدد الأعمدة');
+    const publication:Record<string,unknown>={};
+    header.forEach((key,i)=>{const value=cells[i].trim();if(value!=='')publication[key]=value});
+    if(typeof publication.directiveType==='string'){const type=publication.directiveType.toUpperCase();publication.directiveType=type==='AD'?'ad':type==='SB'?'sb_mandatory':publication.directiveType}
+    if(typeof publication.applicableModels==='string')publication.applicableModels=String(publication.applicableModels).split(/[;|]/).map(s=>s.trim()).filter(Boolean);
+    if(typeof publication.msnFrom==='string'&&/^\d+$/.test(publication.msnFrom))publication.msnFrom=Number(publication.msnFrom);
+    if(typeof publication.msnTo==='string'&&/^\d+$/.test(publication.msnTo))publication.msnTo=Number(publication.msnTo);
+    return {row,publication};
+  });
 }
 
 /** Automatic effectivity match of one publication against the operating fleet. */

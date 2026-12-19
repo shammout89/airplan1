@@ -5049,3 +5049,18 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأدلة:** `docs/proof/nvda-release-signoff-2026-12-18.log` (32 سطرًا)؛ `docs/NVDA_ACCEPTANCE_CHECKLIST.md` قسم 0.7 (محدّث).
 - **القيود:** بيانات اصطناعية؛ لم يُرسل إقرار الإصدار فعليًا في هذه الجولة (صف الإقرار أُزيل لإعادة تفعيل الزر for capture)؛ `finalClosure` يبقى false.
 - **التالي:** تنظيف البيئة المؤقتة (خادم، متصفح، NVDA، بيانات) ثم متابعة قبول شركة حقيقية/تشغيلي/هدف.
+
+## 2026-12-19 — P1-1 استيراد منشورات AD/SB (CSV) وتصدير المصفوفة (2026-12-19T05:14:08.846Z)
+
+- **ما أُنجز:**
+  - `parseAdPublicationCsv` في `lib/ad-publications.ts` معاد استخدام `parseCSV`؛ ترويسة إلزامية وأسماء بديلة، `AD`→`ad` و`SB`→`sb_mandatory`، حد 50 صفًا/1 ميجابايت.
+  - `csv-preview` و`csv-import` في `app/api/airworthiness-directives/publications/route.ts`: مرشّحو انطباق عبر `adEffectivity`، تخطي الأرقام المكررة دون استبدال، صلاحية `manage_technical`.
+  - `GET /api/airworthiness-directives/compliance?format=csv` عبر `adMatrixCsv` بترميز UTF-8 BOM.
+  - حقل CSV وجدول معاينة ورابط تصدير المصفوفة في `app/components/AirworthinessDirectives.tsx` مع مفاتيح `adCsv.*`.
+  - `tests/ad-publications-csv.integration.mjs` (47 فحصًا) و`docs/AD_FEEDS_P1_AR.md`.
+- **الأدلة (منفذة):**
+  - `bun tests/ad-publications-csv.integration.mjs` = 47 فحصًا، exit 0.
+  - `bun tests/ad-publications.integration.mjs` = 12 فحصًا، exit 0؛ `bun tests/ad-publications.test.mjs` = 17 فحصًا، exit 0.
+  - `bun x tsc --noEmit` = 0؛ `bun tests/i18n-english.test.mjs` = 4198 سلسلة 0 فشل؛ `bun run build` = Build complete.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ لم تُفحص واجهة CSV بصريًا في المتصفح؛ التغييرات غير مدفوعة (غير ملتزمة)؛ `finalClosure=false`.
+- **التالي:** P1-2 من `docs/AMOS_GAP_PLAN_AR.md`، ثم قبول الشركة الحقيقية/التشغيلي.

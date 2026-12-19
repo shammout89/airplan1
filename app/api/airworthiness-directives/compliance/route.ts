@@ -3,14 +3,14 @@ import {access,checkOrigin,failure,requirePermission} from '../../../../lib/acce
 import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
-import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability} from '../../../../lib/fleet-compliance';
+import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability,adMatrixCsv} from '../../../../lib/fleet-compliance';
 import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
 
-export async function GET(){try{
+export async function GET(req?:Request){try{
  const a=await access(),c=await domainContext(env.DB!,a.scope);
  const directives=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state==='active');
  const archived=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state!=='active').map(r=>({id:r.id,state:r.state,data:r.data,etag:r.etag,updated:r.updated}));
@@ -44,6 +44,12 @@ export async function GET(){try{
   });
   return {directive:d,aircraft:aircraftCells,components:componentCells};
  });
+ const format=req?new URL(req.url).searchParams.get('format'):null;
+ if(format==='csv'){
+  const lang=req&&new URL(req.url).searchParams.get('lang')==='en'?'en':'ar';
+  const list=aircraft.map((p:any)=>({...p,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||'')}));
+  return new Response(adMatrixCsv(matrix,list,adDirectiveTypes,adComplianceCategories,lang,today),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="AeroPlan-ad-matrix.csv"','Cache-Control':'no-store'}});
+ }
  return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,categories:adComplianceCategories,directives,archived,summary:adMatrixSummary(matrix),aircraft:aircraft.map(p=>{const refs=(p.data.catalogRefs||{}) as Record<string,unknown>;const snapshots=(p.data.catalogSnapshot||{}) as Record<string,unknown>;return{id:p.id,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||''),variantId:String(refs.variant||''),catalogRefs:refs,catalogSnapshot:snapshots,hours:p.data.hours!=null&&String(p.data.hours).trim()!==''?String(p.data.hours):'',cycles:p.data.cycles!=null&&String(p.data.cycles).trim()!==''?String(p.data.cycles):''}})});
 }catch(e){return failure(e)}}
 

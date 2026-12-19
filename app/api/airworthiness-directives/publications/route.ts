@@ -4,7 +4,7 @@ import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
-import {fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication} from '../../../../lib/ad-publications';
+import {fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
 import {adFeedCode,adFeedKind,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
 import {saveSetting} from '../../../../lib/settings';
 
@@ -12,7 +12,7 @@ export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;state?:string;data?:{directiveNumber?:unknown;revision?:unknown}};
 
-const NEW_ACTIONS=['preview','import','pull-preview','pull-import','fetch-publication','feed-config','feed-save'];
+const NEW_ACTIONS=['preview','import','pull-preview','pull-import','csv-preview','csv-import','fetch-publication','feed-config','feed-save'];
 
 export async function POST(req:Request){
   let lease:string|null=null;
@@ -54,6 +54,30 @@ export async function POST(req:Request){
       const valid=items.filter(i=>i.ok);
       const counts={total:items.length,valid:valid.length,invalid:items.length-valid.length,duplicates:valid.filter(i=>i.duplicate).length,new:valid.filter(i=>!i.duplicate).length};
       return Response.json({ok:true,items,counts});
+    }
+
+    // P1-1 — CSV publication package (FAA/EASA AD/SB export): preview per row with
+    // applicability match and duplicate check without writing anything.
+    if(action==='csv-preview'){
+      const rows=parseAdPublicationCsv(b.csv);
+      const items=rows.map(({row,publication:raw})=>{
+        try{
+          const {directive,publication}=normalizeAdPublication(raw);
+          const match=matchAdPublication(directive,aircraft);
+          const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
+          return{ok:true,row,directiveNumber:String(directive.directiveNumber),publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null};
+        }catch(e){return{ok:false,row,error:e instanceof Error?e.message:String(e)}}
+      });
+      const valid=items.filter(i=>i.ok);
+      const counts={total:items.length,valid:valid.length,invalid:items.length-valid.length,duplicates:valid.filter(i=>i.duplicate).length,new:valid.filter(i=>!i.duplicate).length};
+      return Response.json({ok:true,items,counts});
+    }
+
+    if(action==='csv-import'){
+      const rows=parseAdPublicationCsv(b.csv);
+      lease=await acquireWrite(a,req);
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list:rows.map(r=>r.publication),note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — ملف CSV`});
+      return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
     // 0.72.x — fetch one publication JSON from an authority HTTPS URL with the same
