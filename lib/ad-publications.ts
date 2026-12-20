@@ -161,18 +161,18 @@ function mapFederalRegisterResult(raw:unknown):Record<string,unknown>{
   const abstract=typeof r.abstract==='string'?r.abstract.trim():'';
   const htmlUrl=typeof r.html_url==='string'?r.html_url.trim():(typeof r.sourceReference==='string'?r.sourceReference.trim():'');
   const effectiveOn=typeof r.effective_on==='string'?r.effective_on.trim():(typeof r.effectiveDate==='string'?r.effectiveDate.trim():'');
-  const result:Record<string,unknown>={...r};
-  if(!result.authority)result.authority=agencyName||'FAA';
-  if(!result.directiveNumber)result.directiveNumber=documentNumber||title;
-  if(!result.directiveType)result.directiveType='ad';
-  if(!result.issueDate)result.issueDate=publicationDate;
-  if(!result.subject)result.subject=title;
   const complianceText=abstract||title||'See published directive.';
-  if(!result.complianceMethod)result.complianceMethod=(complianceText.length>=5?complianceText:'See published directive.').slice(0,2000);
-  if(!result.sourceReference)result.sourceReference=(htmlUrl||documentNumber||title).slice(0,200);
-  if(!result.publishedAt&&publicationDate)result.publishedAt=publicationDate;
-  if(!result.effectiveDate&&effectiveOn)result.effectiveDate=effectiveOn;
-  return result;
+  return {
+    authority: agencyName || 'FAA',
+    directiveNumber: documentNumber || title,
+    directiveType: 'ad',
+    issueDate: publicationDate,
+    subject: title,
+    complianceMethod: (complianceText.length >= 5 ? complianceText : 'See published directive.').slice(0, 2000),
+    sourceReference: (htmlUrl || documentNumber || title).slice(0, 200),
+    publishedAt: publicationDate,
+    effectiveDate: effectiveOn,
+  };
 }
 
 export async function fetchFederalRegisterFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{

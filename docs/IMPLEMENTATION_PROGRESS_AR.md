@@ -5619,3 +5619,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **البيئة:** `docker build -t aeroplan:latest .` ثم إعادة إنشاء `aeroplan-app-1` مع volume `aeroplan_aeroplan_data`.
 - **النتيجة:** `/healthz` أعاد status ok، version 0.72.0، buildFingerprint جديد `088050c6…`.
 - `finalClosure=false`.
+
+## 2026-12-20 — تبسيط adapter و route
+
+- **المراجعة:** `mapFederalRegisterResult` يبني كائن منشور نظيف (بدون spread للحقول الخام)؛ إزالة فحص حجم الجسم المكرر (readWriteBody يفرض 4 ميجابايت).
+- **الاختبار:** adapter 6 pass، import e2e pass، modal 161 pass، `tsc --noEmit` exit 0.
+- `finalClosure=false`.

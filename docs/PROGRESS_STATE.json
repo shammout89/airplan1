@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T16:10:00.000Z",
+  "updatedAt": "2026-12-20T16:20:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6312,6 +6312,16 @@
       "evidence": "aeroplan-app-1 container, buildFingerprint 088050c61195875807415bd3094262d3adab5d71011b41747e2daa475233420a",
       "results": "Rebuilt image from latest main and restarted container; healthz returns status ok, version 0.72.0, new build fingerprint.",
       "limitations": "Health check only; no browser check. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
+    },
+    {
+      "id": "ad-fr-simplify-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T16:20:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs = 6 pass; bun tests/ad-federal-register-import.integration.mjs pass; modal 161 pass; tsc --noEmit exit 0",
+      "evidence": "lib/ad-publications.ts; app/api/airworthiness-directives/publications/route.ts",
+      "results": "Simplified mapFederalRegisterResult to build a clean publication object (no spread of raw fields); removed redundant body-size check (readWriteBody already enforces 4 MB).",
+      "limitations": "No behavior change for valid inputs. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
     }
   ]
