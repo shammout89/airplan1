@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T09:20:00.000Z",
+  "updatedAt": "2026-12-20T09:15:27.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5239,6 +5239,16 @@
       "results": "Review removed duplicate interval validation and fixed a fresh-workspace upgrade path: saving a source with an approved default authority now works even when the authority list was never opened because the lazy seed runs first. Verified upgrade/failure cases: legacy single feed migrates once and keeps old last-run state; scheduler uses that old state for due checks then writes provider-specific state; corrupt source list returns empty without crashing and can be recovered; disabled sources are not fetched; one failing source stores its error without stopping or changing another source; Windows temp cleanup no longer fails the test exit code.",
       "limitations": "Backend only, still tested with SQLite/Bun synthetic fixtures and stubbed fetch; Settings UI, AD source picker, AD screen simplification and browser review remain pending. finalClosure=false.",
       "nextAction": "Start Phase 2: build Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers with tests and i18n; then Phase 3 AD screen source picker and simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-settings-phase2-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T09:15:27.000Z",
+      "command": "Phase 2 Settings «مصادر منشورات AD»: new app/components/AdFeedProviders.tsx (list, add/edit dialog, authority select, format/interval/enabled fields, last-run status/counts/error, delete confirmation, optimistic previousId via GET/POST /api/ad-feed-providers); wired as tab ad_feed_providers inside System Setup in Configuration.tsx; added settings search item in app/page.tsx and deep link in lib/nav-url.ts; English strings in lib/i18n.ts plus updated System Setup descriptions; tests/ad-feed-providers-settings.test.mjs 20 DOM checks; tests/settings-reference-tabs.test.mjs 40 checks; tests/i18n-english.test.mjs 4307 strings/0 failures; tests/ad-feed-providers.integration.mjs 14 checks; tests/airworthiness-directives-modal.integration.mjs 147 checks; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0",
+      "evidence": "app/components/AdFeedProviders.tsx; app/components/Configuration.tsx; app/page.tsx; lib/nav-url.ts; lib/i18n.ts; lib/settings-navigation.ts; tests/ad-feed-providers-settings.test.mjs; tests/settings-reference-tabs.test.mjs",
+      "results": "System Setup now has an «مصادر منشورات AD» tab with the source manager. The list shows name/URL, default authority, format, interval, enabled state and last pull (time, status, imported/skipped/failed counts, error). Add/edit validates required fields in the browser, offers active directive authorities plus no-authority, and sends previousId to avoid overwriting newer changes. Delete asks for confirmation and warns that the scheduled pull stops. The tab is reachable by deep link ?settings=field&topic=ad_feed_providers and legacy ?settings=ad_feed_providers, and appears in global settings search. The AD screen was not changed.",
+      "limitations": "Checked by SSR checks, jsdom DOM simulation with mocked fetch, API integration tests and production build; not viewed in a real browser and no real provider URL was used. Phase 3 AD screen source picker/simplification remains pending. finalClosure=false; 7-day SLO and production company-data sign-off remain pending.",
+      "nextAction": "Start Phase 3: replace the manual AD feed URL/schedule fields in the AD screen with the managed source picker, keep pull-preview/pull-import, move manual URL/JSON/CSV under advanced, and simplify buttons/filters/cards without changing compliance logic. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -6035,6 +6045,16 @@
       "results": "Review removed duplicate interval validation and fixed a fresh-workspace upgrade path: saving a source with an approved default authority now works even when the authority list was never opened because the lazy seed runs first. Verified upgrade/failure cases: legacy single feed migrates once and keeps old last-run state; scheduler uses that old state for due checks then writes provider-specific state; corrupt source list returns empty without crashing and can be recovered; disabled sources are not fetched; one failing source stores its error without stopping or changing another source; Windows temp cleanup no longer fails the test exit code.",
       "limitations": "Backend only, still tested with SQLite/Bun synthetic fixtures and stubbed fetch; Settings UI, AD source picker, AD screen simplification and browser review remain pending. finalClosure=false.",
       "nextAction": "Start Phase 2: build Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers with tests and i18n; then Phase 3 AD screen source picker and simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-settings-phase2-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T09:15:27.000Z",
+      "command": "Phase 2 Settings «مصادر منشورات AD»: new app/components/AdFeedProviders.tsx (list, add/edit dialog, authority select, format/interval/enabled fields, last-run status/counts/error, delete confirmation, optimistic previousId via GET/POST /api/ad-feed-providers); wired as tab ad_feed_providers inside System Setup in Configuration.tsx; added settings search item in app/page.tsx and deep link in lib/nav-url.ts; English strings in lib/i18n.ts plus updated System Setup descriptions; tests/ad-feed-providers-settings.test.mjs 20 DOM checks; tests/settings-reference-tabs.test.mjs 40 checks; tests/i18n-english.test.mjs 4307 strings/0 failures; tests/ad-feed-providers.integration.mjs 14 checks; tests/airworthiness-directives-modal.integration.mjs 147 checks; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0",
+      "evidence": "app/components/AdFeedProviders.tsx; app/components/Configuration.tsx; app/page.tsx; lib/nav-url.ts; lib/i18n.ts; lib/settings-navigation.ts; tests/ad-feed-providers-settings.test.mjs; tests/settings-reference-tabs.test.mjs",
+      "results": "System Setup now has an «مصادر منشورات AD» tab with the source manager. The list shows name/URL, default authority, format, interval, enabled state and last pull (time, status, imported/skipped/failed counts, error). Add/edit validates required fields in the browser, offers active directive authorities plus no-authority, and sends previousId to avoid overwriting newer changes. Delete asks for confirmation and warns that the scheduled pull stops. The tab is reachable by deep link ?settings=field&topic=ad_feed_providers and legacy ?settings=ad_feed_providers, and appears in global settings search. The AD screen was not changed.",
+      "limitations": "Checked by SSR checks, jsdom DOM simulation with mocked fetch, API integration tests and production build; not viewed in a real browser and no real provider URL was used. Phase 3 AD screen source picker/simplification remains pending. finalClosure=false; 7-day SLO and production company-data sign-off remain pending.",
+      "nextAction": "Start Phase 3: replace the manual AD feed URL/schedule fields in the AD screen with the managed source picker, keep pull-preview/pull-import, move manual URL/JSON/CSV under advanced, and simplify buttons/filters/cards without changing compliance logic. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
     }
   ]
 }

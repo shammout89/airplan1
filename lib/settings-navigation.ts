@@ -6,7 +6,7 @@ export const settingsSections=[
  // 0.60.1 — «المطارات» و«الجهات المصدرة للتوجيهات» انتقلت إلى داخل «تهيئة النظام»
  // (مصفوفة topics في Configuration.tsx) بدل قسمين مستقلين في صالة الإعدادات.
  {id:'ingest',title:'استقبال OOOI',description:'رموز استقبال آمنة من بوابات ACARS وقمرة القيادة، ونطاق الرسائل المقبولة.',permissions:['configure']},
- {id:'field',title:'تهيئة النظام',description:'الحقول والنماذج وسياسات المراجعة والتنبيهات والتقارير والمطارات والجهات المصدرة للتوجيهات.',permissions:['configure']},
+ {id:'field',title:'تهيئة النظام',description:'الحقول والنماذج وسياسات المراجعة والتنبيهات والتقارير والمطارات والجهات المصدرة للتوجيهات ومصادر منشورات AD.',permissions:['configure']},
  {id:'team',title:'المستخدمون والصلاحيات',description:'إنشاء المستخدمين وإدارة حساباتهم وأدوارهم وحالة وصولهم والتفويضات.',permissions:['manage_members']},
  {id:'audit',title:'سجل التغييرات',description:'مراجعة الإضافات والتعديلات والجهة التي نفذتها.',permissions:['audit']},
  {id:'recovery',title:'النسخ والاستعادة',description:'النسخ والتحقق والتعافي وإدارة نافذة الصيانة.',permissions:[],ownerOnly:true}

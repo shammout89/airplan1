@@ -22,7 +22,8 @@ const VALID_SECTIONS = ['dashboard', 'fleet', 'plan', 'execution', 'resources', 
 const VALID_SETTINGS_SECTIONS = ['company', 'policy', 'catalog', 'ingest', 'field', 'team', 'audit', 'recovery'];
 // 0.60.1 — «المطارات» و«الجهات المصدرة للتوجيهات» لم تعودا قسمين مستقلين؛ الروابط القديمة
 // (?settings=airports / ?settings=directive_authorities) تُوجَّه إلى تبويبهما داخل «تهيئة النظام».
-const LEGACY_SETTINGS_TOPICS: Record<string, string> = { airports: 'airports', directive_authorities: 'directive_authorities' };
+// وينطبق ذلك على «مصادر منشورات AD» (?settings=ad_feed_providers).
+const LEGACY_SETTINGS_TOPICS: Record<string, string> = { airports: 'airports', directive_authorities: 'directive_authorities', ad_feed_providers: 'ad_feed_providers' };
 
 /** Build the query-string for a given nav state. Returns '' for the default (dashboard, no params). */
 export function buildNavUrl(state: NavState): string {
