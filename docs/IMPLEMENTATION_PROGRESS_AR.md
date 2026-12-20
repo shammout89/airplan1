@@ -5537,3 +5537,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** `tests/ad-federal-register.integration.mjs` (6 فحوص): normalization، FAA preference مع Transportation Department أولاً، fallback إلى title، حد 50، cap لـ per_page، رفض شكل غير Federal Register.
 - **الفحوص:** `bun tests/ad-federal-register.integration.mjs` → 6 pass; `bun node_modules/typescript/bin/tsc --noEmit` → exit 0.
 - **finalClosure** يبقى false.
+
+## 2026-12-20 — Federal Register cap shown as clear message
+
+- **الطلب:** عند وجود أكثر من 50 منشورًا في موجز Federal Register، إظهار رسالة واضحة في المعاينة والإدراج بدلاً من truncate صامت.
+- **التنفيذ:** `fetchFederalRegisterFeed` يطرح خطأ واضح (العدد الفعلي + الحد 50 + توجيه لإضافة filters/per_page) بدلاً من slice. المعاينة والإدراج يعرضان الخطأ. اختبار محدّث (6 فحوص).
+- **الفحوص:** `bun tests/ad-federal-register.integration.mjs` → 6 pass; tsc 0.
+- **finalClosure** يبقى false.

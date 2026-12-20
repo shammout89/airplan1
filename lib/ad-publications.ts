@@ -176,15 +176,12 @@ function mapFederalRegisterResult(raw:unknown):Record<string,unknown>{
 
 export async function fetchFederalRegisterFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
   const url=adFeedUrl(rawUrl);
-  // Federal Register defaults to thousands of documents; cap the page to the same
-  // 50-publication batch limit used by every other feed so one pull stays bounded.
-  const requestedPerPage=Number(url.searchParams.get('per_page'));
-  if(!Number.isFinite(requestedPerPage)||requestedPerPage<=0||requestedPerPage>FEED_MAX_ITEMS)url.searchParams.set('per_page',String(FEED_MAX_ITEMS));
   await assertPublicTarget(url,'موجز المنشورات',{resolve});
   const parsed=await fetchJsonBody(url,'موجز المنشورات',{fetcher,timeoutMs});
   const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {results?:unknown}).results)?(parsed as {results:unknown[]}).results:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null)));
   if(!list)throw Error('موجز المنشورات لا يطابق العقد (results)');
-  return list.slice(0,FEED_MAX_ITEMS).map(mapFederalRegisterResult);
+  if(list.length>FEED_MAX_ITEMS)throw Error('الموجز يحتوي على '+list.length+' منشورًا؛ الحد الأقصى '+FEED_MAX_ITEMS+'. أضف filters أو per_page ≤ '+FEED_MAX_ITEMS+' إلى الرابط.');
+  return list.map(mapFederalRegisterResult);
 }
 
 export async function fetchAdPublicationFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{

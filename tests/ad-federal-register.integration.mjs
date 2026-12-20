@@ -67,21 +67,21 @@ const recorded = {
   checks++;
 }
 
-// 4. more than 50 results are capped to 50
+// 4. more than 50 results are refused with a clear message instead of being sliced
 {
   const big = { results: Array.from({ length: 51 }, (_, i) => ({ ...recorded.results[0], document_number: '2026-' + (10000 + i) })) };
-  const items = await M.fetchFederalRegisterFeed(feedUrl, { fetcher: jsonFetch(big), resolve: publicResolve });
-  assert.equal(items.length, 50);
+  let message = '';
+  try { await M.fetchFederalRegisterFeed(feedUrl, { fetcher: jsonFetch(big), resolve: publicResolve }); } catch (e) { message = e.message; }
+  assert.match(message, /51/);
+  assert.match(message, /50/);
   checks++;
 }
 
-// 5. per_page is capped to 50 when the URL requests more
+// 5. exactly 50 results are accepted
 {
-  let requestedUrl = '';
-  const fetcher = async (url) => { requestedUrl = String(url); return new Response(JSON.stringify({ results: [] }), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
-  const manyUrl = 'https://www.federalregister.gov/api/v1/documents.json?per_page=1000';
-  await M.fetchFederalRegisterFeed(manyUrl, { fetcher, resolve: publicResolve });
-  assert.match(requestedUrl, /per_page=50/);
+  const exact = { results: Array.from({ length: 50 }, (_, i) => ({ ...recorded.results[0], document_number: '2026-' + (20000 + i) })) };
+  const items = await M.fetchFederalRegisterFeed(feedUrl, { fetcher: jsonFetch(exact), resolve: publicResolve });
+  assert.equal(items.length, 50);
   checks++;
 }
 
