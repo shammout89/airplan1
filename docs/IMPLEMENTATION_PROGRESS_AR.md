@@ -5717,3 +5717,15 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الاختبار:** 161 pass. Build ok. إعادة نشر (buildFingerprint `e7425569…`).
 - **توضيح:** قسم «marshaller المستندات المنشورة المرتبطة (دليل)» يعرض **جميع** إصدارات المستندات المنشورة في مكتبة الوثائق (قائمة عامة)، كخيارات checkbox. ظهور «01 / 01 — هوية.jpg» في كل AD لأن هذا المستند منشور في المكتبة. الربط (checked) يتحكم به `evidenceVersionIds` المحفوظ في سجل الامتثال — إن كان مُفعَّلاً في كل AD فلأن السجلات حفظته. لإلغاء الربط: إلغاء تحديد المربع؛ لإخفائه من القائمة: إلغاء نشر/أرشفة المستند في مكتبة الوثائق.
 - `finalClosure=false`.
+
+## 2026-12-20 — إصلاح أسماء الموديولات في شاشة Approval policy (لغة)
+
+- **الإجراء:** جعل approvalModuleLabel(code, lang) في lib/approval-labels.ts يُرجع ترجمة إنجليزية عند lang=en (خريطة approvalModuleLabelsEn تشمل main + control)، وتمرير lang في app/components/TaskApprovalPolicy.tsx.
+- **الاختبار:** Build ok.
+- finalClosure=false.
+
+## 2026-12-20 — تمرير لغة المستخدم إلى عناوين إشعارات الاعتماد
+
+- **الإجراء:** إضافة lang إلى AccessContext (من هيدر X-AeroPlan-Lang)، إرسال الهيدر من client-fetch.ts، تمرير lang في postCompliance، وتحديث approvalStepWrite/policyWrites لاستخدام a.lang في approvalEntityLabel وعناوين الإشعارات (اعتماد مطلوب/تمت المراجعة/تم الاعتماد/تم الرفض/تحديث).
+- **الاختبار:** Build ok.
+- finalClosure=false.

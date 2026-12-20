@@ -973,7 +973,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   try{
 
    const url=payload?.action?'/api/airworthiness-directives/compliance/workflow':'/api/airworthiness-directives/compliance';
-   const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+   const r=await apiFetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...payload,lang:currentLang()})});
 
    const j=await r.json() as {error?:string};
 

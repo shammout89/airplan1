@@ -11,7 +11,7 @@ const WORKFLOW_ACTIONS=['submit','review','approve','apply','return'];
 export function isComplianceWorkflowAction(action:string){return WORKFLOW_ACTIONS.includes(action)}
 
 export async function runComplianceWorkflow(opts:{db:D1Database;a:AccessContext;lock:unknown;old:DomainRow;kind:string;action:string;b:Record<string,unknown>;isComponent:boolean}):Promise<unknown>{
- const {db,a,lock,old,kind,action,b,isComponent}=opts;
+ const {db,a,lock,old,kind,action,b,isComponent}=opts; if(typeof b?.lang==='string') (a as {lang?:string}).lang=b.lang==='en'?'en':'ar';
  const managePerm=isComponent?'manage_components':'manage_technical';
  let state=old.state||'draft',actors:Record<string,unknown>={modified:old.modified_by||a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by},data:Record<string,unknown>=old.data,pending:unknown;
  if(action==='apply'){

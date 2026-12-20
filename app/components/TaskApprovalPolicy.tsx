@@ -85,7 +85,7 @@ export default function TaskApprovalPolicy(){
   <label className="approval-field">{t(lang,'appr.module','الموديول أو الإجراء')}
    <select value={moduleSel} onChange={e=>chooseModule(e.target.value)} disabled={busy||!canEdit}>
     <option value="">{t(lang,'appr.chooseModule','— اختر الموديول أو الإجراء —')}</option>
-    {approvalModuleCodes.map(code=><option value={code} key={code}>{approvalModuleLabel(code)}</option>)}
+    {approvalModuleCodes.map(code=><option value={code} key={code}>{approvalModuleLabel(code, lang)}</option>)}
    </select>
   </label>
 

@@ -1,4 +1,4 @@
-import {controlLabels, controlEntities} from './control-types';
+import {controlLabels, controlLabelsEn, controlEntities} from './control-types';
 
 // Every entity whose approval is stored in settings kind='approval'.
 // 'task' is excluded because the task policy has its own endpoint.
@@ -28,9 +28,40 @@ const mainLabels: Record<string, string> = {
   schedule_variation: 'تغييرات الجدول',
 };
 
-export const approvalModuleLabels: Record<string, string> = {
+const mainLabelsEn: Record<string, string> = {
+  program: 'Maintenance programs',
+  correction: 'Correction requests',
+  execution: 'Execution record',
+  package: 'Work packages',
+  component: 'Components',
+  movement: 'Component movements',
+  document: 'Documents',
+  material: 'Materials',
+  stock_move: 'Stock movements',
+  technical_revision: 'Technical revisions',
+  applicability: 'Applicability',
+  technical_execution: 'Technical execution',
+  unit_classification: 'Unit classification',
+  unit_usage: 'Unit usage',
+  unit_correction: 'Unit correction',
+  unit_service: 'Unit service',
+  deferral_rule: 'Deferral rules',
+  deferral: 'Deferrals',
+  defect_extension: 'Defect extensions',
+  rectification: 'Technical rectification',
+  assembly: 'Assemblies',
+  opening_status: 'Opening balance',
+  schedule_variation: 'Schedule variations',
+};
+
+const approvalModuleLabels: Record<string, string> = {
   ...mainLabels,
   ...controlLabels,
+};
+
+const approvalModuleLabelsEn: Record<string, string> = {
+  ...mainLabelsEn,
+  ...controlLabelsEn,
 };
 
 export const approvalModuleCodes: string[] = [
@@ -38,10 +69,9 @@ export const approvalModuleCodes: string[] = [
   ...controlEntities,
 ];
 
-export function approvalModuleLabel(code: string): string {
+export function approvalModuleLabel(code: string, lang: 'ar' | 'en' = 'ar'): string {
+  if (lang === 'en') return approvalModuleLabelsEn[code] || approvalModuleLabels[code] || code;
   return approvalModuleLabels[code] || code;
 }
 
-export function approvalEntityLabel(entity: string): string {
-  return approvalModuleLabels[entity] || entity;
-}
+export const approvalEntityLabel = approvalModuleLabel;

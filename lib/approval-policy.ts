@@ -79,10 +79,10 @@ export async function routePolicy(db:any,a:any,entity:string,body:any){if(!['sub
 // same record guard so nothing is written when the underlying update did not land.
 export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,notify:any,guard:{sql:string,args:any[]}){
  if(!notify)return [];
- const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity),statements:any[]=[];
+ const lang=(a as any)?.lang==='en'?'en':'ar';const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity,lang),statements:any[]=[];
  // Each new step closes the open in-app notifications of the previous step(s) for this record.
  statements.push(db.prepare(`UPDATE extension_items SET state='read',etag=?,updated=? WHERE workspace_id=? AND kind='user_notification' AND state='open' AND json_extract(data,'$.entity')=? AND json_extract(data,'$.targetId')=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,entity,targetId,...guard.args));
- const infoTitle=(act:string)=>act==='review'?'تمت المراجعة: ':act==='approve'?'تم الاعتماد: ':act==='return'?'تم الرفض: ':'تحديث: ';
+ const infoTitle=(act:string)=>act==='review'?(lang==='en'?'Reviewed: ':'تمت المراجعة: '):act==='approve'?(lang==='en'?'Approved: ':'تم الاعتماد: '):act==='return'?(lang==='en'?'Rejected: ':'تم الرفض: '):(lang==='en'?'Update: ':'تحديث: ');
  if(notify.final){
   statements.push(db.prepare(`UPDATE extension_items SET state='resolved',etag=?,updated=? WHERE workspace_id=? AND kind='alert_incident' AND code=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,code,...guard.args));
   statements.push(db.prepare(`UPDATE extension_items SET state='cancelled',etag=?,updated=? WHERE workspace_id=? AND kind='notification_job' AND state IN ('queued','sending') AND json_extract(data,'$.incidentId')=(SELECT id FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?) AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,a.scope,code,...guard.args));
@@ -97,7 +97,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
   }
   return statements;
  }
- statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${guard.sql}`).bind(crypto.randomUUID(),a.scope,'alert_incident',code,'open',JSON.stringify({title:'اعتماد مطلوب: '+label,target:targetId,entity,targetId,roles:[],severity:'info',openedAt:now,lastSeenAt:now,cycle:crypto.randomUUID(),reminderHours:24,escalateAfterHours:2160,escalationRoles:[]}),crypto.randomUUID(),'system:approvals',now,now,...guard.args));
+ statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE ${guard.sql}`).bind(crypto.randomUUID(),a.scope,'alert_incident',code,'open',JSON.stringify({title:(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,target:targetId,entity,targetId,roles:[],severity:'info',openedAt:now,lastSeenAt:now,cycle:crypto.randomUUID(),reminderHours:24,escalateAfterHours:2160,escalationRoles:[]}),crypto.randomUUID(),'system:approvals',now,now,...guard.args));
  if(notify.pendingIndex===0)statements.push(db.prepare(`UPDATE extension_items SET state='open',data=json_set(data,'$.cycle',?,'$.openedAt',?,'$.lastSeenAt',?),etag=?,updated=? WHERE workspace_id=? AND kind='alert_incident' AND code=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,now,crypto.randomUUID(),now,a.scope,code,...guard.args));
  statements.push(db.prepare(`UPDATE extension_items SET state='cancelled',etag=?,updated=? WHERE workspace_id=? AND kind='notification_job' AND state='queued' AND json_extract(data,'$.incidentId')=(SELECT id FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?) AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,a.scope,code,...guard.args));
  if(notify.pendingRecipientId){
@@ -107,14 +107,14 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
     json_object('incidentId',(SELECT id FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?),'cycle',(SELECT json_extract(data,'$.cycle') FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?),'recipientId',?,'to',(SELECT email FROM members WHERE workspace_id=? AND user_id=? AND state='active'),'title',?,'target',?,'entity',?,'targetId',?,'severity','info','escalated',0,'slot',0,'attempts',0,'nextAttemptAt',?,'messageId',?,'createdAt',?),
     ?, 'system:notifications', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active' AND email LIKE '%_@_%._%')`)
-   .bind(crypto.randomUUID(),a.scope,'notification_job',jobCode,a.scope,code,a.scope,code,notify.pendingRecipientId,a.scope,notify.pendingRecipientId,'اعتماد مطلوب: '+label,targetId,entity,targetId,now,'<'+jobCode+'@aeroplan.invalid>',now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
+   .bind(crypto.randomUUID(),a.scope,'notification_job',jobCode,a.scope,code,a.scope,code,notify.pendingRecipientId,a.scope,notify.pendingRecipientId,(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,targetId,entity,targetId,now,'<'+jobCode+'@aeroplan.invalid>',now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
   // One in-app notification for the user whose turn is next. The bell reads these rows.
   statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
    SELECT ?,?,?,?, 'open',
     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),notify.pendingRecipientId,'اعتماد مطلوب: '+label,entity,targetId,notify.pendingIndex,now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
+   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),notify.pendingRecipientId,(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,entity,targetId,notify.pendingIndex,now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
  }
  // Informational notifications for requester and previous approvers on intermediate steps.
  for(const rid of (notify.infoRecipients||[])){
