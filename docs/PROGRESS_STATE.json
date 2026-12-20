@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T11:02:43.815Z",
+  "updatedAt": "2026-12-20T14:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1004,6 +1004,14 @@
       "command": "bun x tsc --noEmit=0; bun tests/ad-sources-e2e.integration.mjs=5 pass; bun tests/airworthiness-directives-modal.integration.mjs=158 pass; bun tests/ad-publications.integration.mjs=15 pass; bun tests/ad-feed-providers.integration.mjs=14 pass; bun tests/airworthiness-directives.integration.mjs=pass; selfhost build=complete",
       "evidence": "app/components/AirworthinessDirectives.tsx; app/api/airworthiness-directives/publications/route.ts; lib/i18n.ts; lib/fleet-compliance.ts; lib/ad-publications.ts; lib/ad-publication-sync.ts",
       "results": "Show source provider name on each AD directive in the UI (directive row small line when sourceProviderName present) and thread provenance through manual imports (pull-import, csv-import, single import accept optional providerId resolved server-side to {id,name} and passed to importAdPublications/normalizeAdPublication). E2E 5/5 and modal 158/158 pass; tsc 0. finalClosure remains false."
+    },
+    {
+      "id": "ad-sources-operational-acceptance-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T14:00:00.000Z",
+      "command": "bun tests/ad-feed-providers.integration.mjs=14 pass; bun tests/ad-publications.integration.mjs=15 pass; bun tests/ad-publications.test.mjs=27 pass; bun tests/ad-publications-csv.integration.mjs=47 pass; bun tests/ad-feed-schedule.integration.mjs=11 pass; bun tests/ad-sources-e2e.integration.mjs=5 pass; bun tests/airworthiness-directives-modal.integration.mjs=158 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; node scripts/run-framework.mjs build complete",
+      "evidence": "tests/ad-feed-providers.integration.mjs; tests/ad-publications.integration.mjs; tests/ad-publications.test.mjs; tests/ad-publications-csv.integration.mjs; tests/ad-feed-schedule.integration.mjs; tests/ad-sources-e2e.integration.mjs; tests/airworthiness-directives-modal.integration.mjs; worker/index.ts; selfhost/server.mjs; lib/ad-publication-sync.ts",
+      "results": "Operational acceptance verification (software side): CSV robustness 47 checks (preview/import, validation, permissions, duplicate skip, compliance export); permissions/audit 14 checks (GET manage_technical, mutations configure, origin check, audit insert on migration); production cron present in worker (Cloudflare scheduled trigger) and selfhost (15-min unref'd tick + startup tick) calling runAdFeedSchedules; schedule logic 11 checks (interval gating, per-workspace). SLO monitoring window 2026-12-20 -> 2026-12-27 in progress, no failures observed in current checks. Production company-data sign-off remains pending (synthetic dataset only: selfhost/seed-sample-data.mjs, 2 aircraft/3 tasks/2 certs). finalClosure remains false."
     }
   ],
   "pending": [
@@ -1212,7 +1220,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Operational verification pending: SLO 7 days until 2026-12-27T06:44Z, production company-data sign-off, production cron, permissions/audit, CSV robustness.",
+  "nextAction": "Operational acceptance: SLO window closes 2026-12-27T06:44Z (no failures so far); obtain production company-data sign-off (real data); verify production cron tick in deployed environment; finalClosure remains false until external acceptance completes.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",

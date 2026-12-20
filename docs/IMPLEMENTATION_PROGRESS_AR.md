@@ -5503,3 +5503,22 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** E2E 5، providers 14، schedule 11، publications 15، tsc 0.
 - **القيود:** provenance يُسجَّل فقط للسحب المجدول؛ manual/CSV لا تضبطه. finalClosure remains false.
 - **التالي:** متابعات أخرى (cron إنتاج، permissions/audit، CSV robustness) + قبول تشغيل.
+
+## Operational acceptance verification (2026-12-20)
+
+- **id:** ad-sources-operational-acceptance-2026-12-20
+- **status:** software_verified
+- **checks run (actual):**
+  - `bun tests/ad-feed-providers.integration.mjs` → 14 pass (permissions: GET manage_technical, mutations configure, origin check; CRUD; validation; legacy migration).
+  - `bun tests/ad-publications.integration.mjs` → 15 pass.
+  - `bun tests/ad-publications.test.mjs` → 27 pass.
+  - `bun tests/ad-publications-csv.integration.mjs` → 47 pass (CSV preview/import, validation, permissions, duplicate skip, compliance export).
+  - `bun tests/ad-feed-schedule.integration.mjs` → 11 pass (interval gating, per-workspace).
+  - `bun tests/ad-sources-e2e.integration.mjs` → 5 pass (real HTTPS JSON/CSV feeds, scheduled pull, interval gating, backup/restore).
+  - `bun tests/airworthiness-directives-modal.integration.mjs` → 158 pass.
+  - `bun node_modules/typescript/bin/tsc --noEmit` → exit 0.
+  - `node scripts/run-framework.mjs build` → complete.
+- **production cron:** worker/index.ts Cloudflare scheduled trigger + selfhost/server.mjs 15-min unref'd tick + startup tick, both calling runAdFeedSchedules.
+- **SLO monitoring:** window 2026-12-20 → 2026-12-27 in progress; no failures observed in current checks.
+- **production company-data sign-off:** pending (synthetic dataset only: selfhost/seed-sample-data.mjs — 2 aircraft, 3 tasks, 2 certificates).
+- **finalClosure:** false (external acceptance remains).
