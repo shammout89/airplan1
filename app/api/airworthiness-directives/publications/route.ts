@@ -59,7 +59,7 @@ export async function POST(req:Request){
         ? (await fetchAdPublicationCsvFeed(b.feedUrl)).map(item=>item.publication)
         : isFederalRegisterFeedUrl(b.feedUrl)
           ? await fetchFederalRegisterFeed(b.feedUrl)
-          : await fetchAdPublicationFeed(b.feedUrl);
+          : await fetchAdPublicationFeed(b.feedUrl);
       const items=list.map((raw,index)=>{
         try{
           const {directive,publication}=normalizeAdPublication(raw);
@@ -114,14 +114,13 @@ export async function POST(req:Request){
     if(action==='pull-import'){
       const list=Array.isArray(b.publications)?b.publications:[];
       if(!list.length)throw Error('لا منشورات للإدراج');
-      if(list.length>50)throw Error('الحد الأقصى 50 منشورًا في الدفعة');
       lease=await acquireWrite(a,req);
       const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
       const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — دفعة موجز`,provenance:provenance||undefined});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
-    if(JSON.stringify(b).length>64000)throw Error('منشور AD كبير');
+    if(JSON.stringify(b).length>4*1024*1024)throw Error('منشور AD كبير');
     const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
     const {directive,publication}=normalizeAdPublication(b.publication??b,provenance||undefined);
     const match=matchAdPublication(directive,aircraft);

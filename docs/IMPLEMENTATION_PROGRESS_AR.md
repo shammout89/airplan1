@@ -5558,3 +5558,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** حذف فحص `list.length > FEED_MAX_ITEMS` من `fetchFederalRegisterFeed` في `lib/ad-publications.ts`. بقي حد 4 ميجابايت وفلتر 90 يومًا تلقائيًا.
 - **الاختبار:** `bun tests/ad-federal-register.integration.mjs` = 6 pass (الاختبار 4 يتحقق من قبول 51 منشورًا). `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — إزالة حد 50 منشورًا من pull-import
+
+- **الطلب:** إزالة حد 50 منشورًا من `pull-import` في `app/api/airworthiness-directives/publications/route.ts` ورفع حد حجم جسم JSON لتمكين استيراد موجزات بأكثر من 50 منشورًا في طلب واحد.
+- **التنفيذ:** حذف فحص `list.length>50` ورفع `JSON.stringify(b).length` من 64000 إلى 4 ميجابايت.
+- **الاختبار:** `tsc --noEmit` exit 0؛ `ad-official-feed-import.integration.mjs` = 5 pass.
+- `finalClosure=false`.

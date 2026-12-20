@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T19:00:00.000Z",
+  "updatedAt": "2026-12-20T20:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6222,6 +6222,16 @@
       "evidence": "lib/ad-publications.ts; tests/ad-federal-register.integration.mjs",
       "results": "Removed the 50-publication cap from fetchFederalRegisterFeed so a Federal Register feed is no longer rejected for exceeding 50 items; byte cap and date filter remain.",
       "limitations": "Uses recorded response; live network not exercised. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-pull-import-no-cap-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T20:00:00.000Z",
+      "command": "bun node_modules/typescript/bin/tsc --noEmit exit 0; bun tests/ad-official-feed-import.integration.mjs=5 pass",
+      "evidence": "app/api/airworthiness-directives/publications/route.ts",
+      "results": "Removed the 50-publication cap from pull-import and raised the JSON body size limit to 4 MiB so feeds with more than 50 publications can be imported in one request.",
+      "limitations": "No live large-feed import exercised. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]
