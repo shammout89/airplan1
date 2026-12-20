@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T09:47:44.000Z",
+  "updatedAt": "2026-12-20T09:58:57.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6075,6 +6075,16 @@
       "results": "The AD import dialog now lists only enabled sources managed in Settings, defaults to the first enabled source, and shows its authority, format, interval and last scheduled pull state. Pull preview uses the selected source URL and JSON/CSV format; pull import inserts only new previewed publications. Manual feed URL preview, single publication URL/JSON import, and CSV package import remain under «استيراد يدوي (متقدم)». The toolbar shows search, state filter, one import button, collapsed extra filters and reset; the duplicate official-feed button is gone and the CSV export link is in the result bar. Compliance filters, matrix calculations, status updates, directive form and compliance modal logic were not changed.",
       "limitations": "Checked by DOM simulation with mocked fetch, API integration tests, typecheck and production build; not viewed in a real browser and no real provider URL was used. The AD screen previews and imports manually; scheduled pulls stay on the server scheduler. finalClosure=false; 7-day SLO and production company-data sign-off remain pending.",
       "nextAction": "Review Phase 3 in fresh eyes, optionally exercise the AD dialog in a browser, then finalize. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-ad-screen-ui-polish-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T09:58:57.000Z",
+      "command": "Small UI polish after Phase 3 fresh-eyes review: app/globals.css extra-filters grid changed to responsive auto-fit columns with one column at <=640px; lib/i18n.ts English ad.sourceMeta changed from Every {c} hour(s) to Every {c} hours. Checks: bun tests/airworthiness-directives-modal.integration.mjs 158 checks exit 0; bun tests/ad-publications.integration.mjs 15 exit 0; bun tests/ad-publications-csv.integration.mjs 47 exit 0; bun tests/ad-feed-providers.integration.mjs 14 exit 0; bun tests/i18n-english.test.mjs 4304 strings/0 failures; browser verification still not performed.",
+      "evidence": "app/globals.css; lib/i18n.ts",
+      "results": "Responsive extra-filters grid and tidied source-meta wording. No compliance logic changed. finalClosure remains false.",
+      "limitations": "No real browser preview; Bun/Node environment limitation remains.",
+      "nextAction": "Brainstorm follow-ups for AD sources feature, then push the small UI fixes; keep SLO monitoring through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
     }
   ]
 }

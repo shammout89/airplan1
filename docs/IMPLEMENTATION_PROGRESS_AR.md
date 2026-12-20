@@ -1,3 +1,11 @@
+# 2026-12-20 — تحسين واجهة صغير بعد مراجعة المرحلة الثالثة
+
+- **الطلب:** جعل شبكة «مرشحات إضافية» متجاوبة وتحسين صياغة وصف المصدر، ثم إعادة الفحوص المتأثرة.
+- **ما نُفِّذ:** في `app/globals.css` تغيّرت `.ad-more-grid` من عمودين ثابتين إلى `repeat(auto-fit, minmax(220px, 1fr))` مع عمود واحد عند `max-width: 640px`؛ في `lib/i18n.ts` تغيّرت صياغة `ad.sourceMeta` الإنجليزية من `Every {c} hour(s)` إلى `Every {c} hours`. لم يتغير منطق الامتثال.
+- **الفحوص:** `tests/airworthiness-directives-modal.integration.mjs` = 158 فحصًا (exit 0)؛ `tests/ad-publications.integration.mjs` = 15 (exit 0)؛ `tests/ad-publications-csv.integration.mjs` = 47 (exit 0)؛ `tests/ad-feed-providers.integration.mjs` = 14 (exit 0)؛ `tests/i18n-english.test.mjs` = 4304 نصًا و0 فشل (exit 0).
+- **الحدود:** لم تُعاين الشاشة في متصفح حقيقي؛ `finalClosure=false`.
+- **التالي:** brainstorm لأفضل متابعات ميزة مصادر AD، ثم رفع التغييرات إلى `main`.
+
 # 2026-12-20 — المرحلة الثالثة: ربط شاشة AD بمصادر المنشورات وتبسيط الأزرار والمرشحات
 
 - **الطلب:** رفع المرحلة الثانية ثم بدء المرحلة الثالثة: ربط شاشة AD بقائمة مصادر المنشورات وتبسيط الأزرار والمرشحات دون تغيير منطق الامتثال.

@@ -766,7 +766,7 @@ export const translations: Record<Lang, Record<string, string>> = {
     'ad.pickSource': "AD publication source",
     'ad.chooseSource': "— Choose a source —",
     'ad.sourceHint': "Sources are managed in Settings → System Setup → AD publication sources. Only enabled sources appear here.",
-    'ad.sourceMeta': "Authority: {a} · Format: {b} · Every {c} hour(s)",
+    'ad.sourceMeta': "Authority: {a} · Format: {b} · Every {c} hours",
     'ad.noSources': "No enabled sources. Add a source in Settings → System Setup → AD publication sources.",
     'ad.manageSources': "Open AD publication sources",
     'ad.sourceFailed': "Could not load AD publication sources",
