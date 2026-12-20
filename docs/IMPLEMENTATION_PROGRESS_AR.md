@@ -5565,3 +5565,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** حذف فحص `list.length>50` ورفع `JSON.stringify(b).length` من 64000 إلى 4 ميجابايت.
 - **الاختبار:** `tsc --noEmit` exit 0؛ `ad-official-feed-import.integration.mjs` = 5 pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — استيراد AD على دفعات of 50
+
+- **الطلب:** تحديث تدفق استيراد AD لإرسال `pull-import` على دفعات of 50 منشورًا حتى يمكن استيراد موجزات Federal Register الكبيرة دون تجاوز حد الخادم أو حجم الجسم، مع إبقاء الخادم محدودًا.
+- **التنفيذ:** `pullFeed('import')` في `app/components/AirworthinessDirectives.tsx` يقسم المنشورات إلى دفعات of 50 ويرسل `pull-import` لكل دفعة ويجمع النتائج. أُعيد حد 50 منشورًا و64 كيلوبايت لجسم JSON في `route.ts`.
+- **الاختبار:** `tsc --noEmit` exit 0.
+- `finalClosure=false`.

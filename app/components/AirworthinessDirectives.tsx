@@ -1422,17 +1422,23 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    if(!publications.length)return;
 
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications,providerId:selectedProvider?.id})});
-
-   const j=await r.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:unknown[]};
-
-   if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
+   const batchSize=50;
+   const imported:unknown[]=[];const skipped:unknown[]=[];const failed:unknown[]=[];
+   for(let i=0;i<publications.length;i+=batchSize){
+     const batch=publications.slice(i,i+batchSize);
+     const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications:batch,providerId:selectedProvider?.id})});
+     const j=await r.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:unknown[]};
+     if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
+     imported.push(...(j.imported||[]));
+     skipped.push(...(j.skipped||[]));
+     failed.push(...(j.failed||[]));
+   }
 
    setFeedPreview(null);setImportOpen(false);
 
    await load();await onChanged();void loadProviders();
 
-   setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:j.imported?.length||0,b:j.skipped?.length||0,c:j.failed?.length||0}));setTimeout(()=>setToast(''),3000);
+   setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:imported.length,b:skipped.length,c:failed.length}));setTimeout(()=>setToast(''),3000);
 
   }catch(e){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
 
