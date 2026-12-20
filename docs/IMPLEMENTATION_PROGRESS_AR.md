@@ -5530,3 +5530,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** `bun tests/ad-publications.test.mjs` → 27 pass; `bun tests/ad-publications.integration.mjs` → 15 pass; `bun node_modules/typescript/bin/tsc --noEmit` → exit 0; اختبار smoke لـ pull-preview بجسم Federal Register → 1 valid.
 - **القيود:** منشورات Federal Register تُستورد كأغلفة (بدون model/MSN scope → applies to whole fleet). معتمد على الشبكة. finalClosure remains false.
 - **التالي:** مراقب SLO حتى 2026-12-27 + توقيع بيانات الشركة الإنتاجي.
+
+## 2026-12-20 — Federal Register adapter focused test
+
+- **الطلب:** إضافة اختبار تكاملي مركز لـ `fetchFederalRegisterFeed` باستخدام استجابة Federal Register مسجلة. يغطي normalization، تفضيل FAA، وحد 50 منشور.
+- **التنفيذ:** `tests/ad-federal-register.integration.mjs` (6 فحوص): normalization، FAA preference مع Transportation Department أولاً، fallback إلى title، حد 50، cap لـ per_page، رفض شكل غير Federal Register.
+- **الفحوص:** `bun tests/ad-federal-register.integration.mjs` → 6 pass; `bun node_modules/typescript/bin/tsc --noEmit` → exit 0.
+- **finalClosure** يبقى false.

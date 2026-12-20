@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T15:00:00.000Z",
+  "updatedAt": "2026-12-20T16:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1020,6 +1020,14 @@
       "command": "bun tests/ad-publications.test.mjs=27 pass; bun tests/ad-publications.integration.mjs=15 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; manual route pull-preview with Federal Register body -> 1 valid; fetchFederalRegisterFeed smoke test -> 1 mapped publication normalizes",
       "evidence": "lib/ad-publications.ts; lib/ad-publication-sync.ts; app/api/airworthiness-directives/publications/route.ts",
       "results": "Re-added minimal Federal Register adapter after fresh-eyes revert: fetchFederalRegisterFeed unwraps {results:[...]} and maps each document to the AD publication contract (authority prefers FAA among agencies; directiveNumber=document_number; issueDate=publication_date; subject=title; complianceMethod=abstract||title; sourceReference=html_url; effectiveDate=effective_on). Hostname auto-detect in route pull-preview and syncFeed selects the adapter for federalregister.gov URLs. No new format type, UI dropdown, or truncation metadata. Authority selection prefers FAA. finalClosure remains false (external acceptance pending)."
+    },
+    {
+      "id": "ad-sources-federal-register-test-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T16:00:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs=6 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0",
+      "evidence": "tests/ad-federal-register.integration.mjs; lib/ad-publications.ts",
+      "results": "Added focused integration test for fetchFederalRegisterFeed using a recorded Federal Register response. Covers normalization, FAA authority preference (Transportation Department listed first), fallback to title, 50-item cap, per_page cap, and refusal of non-Federal-Register-shaped bodies. 6 checks pass."
     }
   ],
   "pending": [
@@ -6158,6 +6166,16 @@
       "evidence": "lib/ad-publications.ts; lib/ad-publication-sync.ts; app/api/airworthiness-directives/publications/route.ts",
       "results": "Federal Register provider works again: pull-preview returns valid items and scheduled sync uses adapter. Authority prefers FAA. No new format/UI/truncation.",
       "limitations": "Federal Register documents are imported as shells (no MSN/model scope); applicability defaults to whole fleet. Network-dependent. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-sources-federal-register-test-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T16:00:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs=6 pass",
+      "evidence": "tests/ad-federal-register.integration.mjs",
+      "results": "Federal Register adapter regression coverage added.",
+      "limitations": "Uses recorded response, not live network. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]
