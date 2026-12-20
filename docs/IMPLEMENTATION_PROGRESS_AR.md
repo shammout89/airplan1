@@ -5670,3 +5670,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **النتيجة:** `/healthz` status ok (buildFingerprint `9b85274c…`).
 - `finalClosure=false`.
+
+## 2026-12-20 — تحقق deployed container (AD views)
+
+- **النتيجة:** عرض الأسطول (81 توجيه · 161 منطبق · 1 ممتثل · 3 مستحق · 0 متأخر)، عرض طائرة (قائمة)، عرض المصفوفة (جدول).
+- `finalClosure=false`.

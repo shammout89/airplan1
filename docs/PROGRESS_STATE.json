@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T19:00:00.000Z",
+  "updatedAt": "2026-12-20T19:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6402,6 +6402,16 @@
       "evidence": "aeroplan-app-1, buildFingerprint 9b85274ca4fa458bb0f35e98ccb40d1664778aece338cb78eaef61d01512a03b",
       "results": "Rebuilt image from current main and redeployed. healthz status ok.",
       "limitations": "finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "ad-amos-deployed-verify-2026-12-20",
+      "status": "verified",
+      "at": "2026-12-20T19:30:00.000Z",
+      "command": "browser preview on deployed container localhost:8080: fleet view (81 directives, 161 applicable, 1 compliant, 3 due, 0 overdue), per-aircraft list, matrix table",
+      "evidence": "aeroplan-app-1 buildFingerprint 9b85274ca4fa458bb0f35e98ccb40d1664778aece338cb78eaef61d01512a03b",
+      "results": "All three AD views render correctly with seeded data (81 directives). Temporary session created for verification and removed afterward.",
+      "limitations": "finalClosure remains false. Temporary session removed; no production credentials changed.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ]
