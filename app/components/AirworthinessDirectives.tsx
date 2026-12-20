@@ -705,6 +705,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const archived=view?.archived||[];
 
  const aircraftList=useMemo(()=>view?.aircraft||[],[view?.aircraft]);
+ useEffect(()=>{ if(adViewMode==='aircraft' && !adAircraftViewId && aircraftList.length) setAdAircraftViewId(aircraftList[0].id) },[adViewMode,adAircraftViewId,aircraftList]);
 
 
 
