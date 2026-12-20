@@ -5681,3 +5681,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** تبسيط شريط العرض (viewbar) إلى قائمة مُعيّنة (fleet/aircraft/matrix) مع الحفاظ على الاختيار التلقائي و i18n.
 - **الاختبار:** build ok، 9 + 161 pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — تدقيق i18n لـ AD
+
+- **النتيجة:** 11 مفتاحًا دلاليًا مفقودًا أُضيفت ترجماته. 0 مفقود. build ok، 9 + 161 pass. إعادة نشر (buildFingerprint `c15c6aa0…`).
+- `finalClosure=false`.

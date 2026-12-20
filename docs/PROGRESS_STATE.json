@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T20:15:00.000Z",
+  "updatedAt": "2026-12-20T20:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6422,6 +6422,16 @@
       "evidence": "app/components/AirworthinessDirectives.tsx (viewbar)",
       "results": "Simplified AD AMOS viewbar to a mapped view list (fleet/aircraft/matrix) while preserving auto-select and i18n.",
       "limitations": "finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "i18n-audit-ad-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T20:45:00.000Z",
+      "command": "python audit: 358 keys in AirworthinessDirectives.tsx; 11 semantic keys missing from phraseEn+phraseBySource; added English translations. build ok, 9+161 pass. redeployed (buildFingerprint c15c6aa0...)",
+      "evidence": "lib/i18n-phrases.ts, aeroplan-app-1",
+      "results": "i18n audit complete: 0 missing semantic keys remain. Container rebuilt/redeployed, healthz ok.",
+      "limitations": "finalClosure remains false. p-... generated keys rely on phraseBySource (Arabic fallback) coverage; not individually audited.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ]
