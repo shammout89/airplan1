@@ -1866,79 +1866,76 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  </fieldset><div className="modalfoot ad-form-foot"><p className="ad-foot-note">{t(lang,"ad.ui.requiredNote","الحقول المعلّمة بـ * إلزامية")}</p><div className="ad-foot-actions"><button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):modal.id?t(lang,"p33081e44","حفظ التغييرات"):t(lang,"p58b0cf31","حفظ التوجيه")}</button><button type="button" className="secondary" onClick={()=>{setModal(null);setAdFile(null);setAdDrag(false);setModalError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div></div></form></section></div>}
 
- {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"p013d7e35","امتثال {a} للطائرة {b}",{a:String(complianceModal.directiveNumber),b:String(complianceModal.aircraftName)})}><div className="sectionhead"><div><h2>{t(lang,"pb1db6076","امتثال التوجيه {a}",{a:complianceModal.directiveNumber})}</h2><p className="hint">{t(lang,"p4f0b2998","الطائرة:")} <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">{t(lang,"p51084062","الانطباق: {a}",{a:modalScope.reason?t(lang,modalScope.reason,AD_REASON_FALLBACK[modalScope.reason]||modalScope.reason,modalScope.reasonVars):''})}</p>}{complianceModal.state&&wfStateLabels(lang)[complianceModal.state]&&<p className="hint">{t(lang,"ad.wfState","حالة المسار")}: <strong>{wfStateLabels(lang)[complianceModal.state]}</strong></p>}</div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
+ {complianceModal&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setComplianceModal(null);setModalError('')}}}><section className="modal ad-directive-modal" role="dialog" aria-modal="true" aria-label={t(lang,"p013d7e35","امتثال {a} للطائرة {b}",{a:String(complianceModal.directiveNumber),b:String(complianceModal.aircraftName)})}><div className="sectionhead ad-modal-head"><div><h2>{t(lang,"pb1db6076","امتثال التوجيه {a}",{a:complianceModal.directiveNumber})}</h2><p className="hint">{t(lang,"p4f0b2998","الطائرة:")} <span className="mono">{complianceModal.aircraftName}</span></p>{modalScope&&<p className="notice" role="status">{t(lang,"p51084062","الانطباق: {a}",{a:modalScope.reason?t(lang,modalScope.reason,AD_REASON_FALLBACK[modalScope.reason]||modalScope.reason,modalScope.reasonVars):''})}</p>}{complianceModal.state&&wfStateLabels(lang)[complianceModal.state]&&<p className="hint">{t(lang,"ad.wfState","حالة المسار")}: <strong>{wfStateLabels(lang)[complianceModal.state]}</strong></p>}</div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setComplianceModal(null);setModalError('')}}><X/></button></div>
 
  {modalError&&<p className="error" role="alert">{modalError}</p>}
 
- <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>
+ <form className="ad-form" onSubmit={saveCompliance} autoComplete="off"><fieldset className="formfieldset" disabled={busy||!can}>
+
+ <p className="ad-form-note ad-wide">{t(lang,"ad.ui.formNote","الحقول المعلّمة بـ * إلزامية.")}</p>
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><ShieldCheck size={13}/></span>{t(lang,"ad.ui.applicabilitySection","الانطباق والامتثال")}</p>
- <div className="formgrid">
+ <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label>{t(lang,"ad.applicabilityDecision","قرار الانطباق")}<select value={complianceModal.applicability} onChange={e=>setComplianceModal({...complianceModal,applicability:e.target.value})}><option value="pending">{t(lang,"ad.pendingAssessment","بانتظار التقييم")}</option><option value="applicable">{t(lang,"ad.applicableFull","منطبق (Applicable)")}</option><option value="not_applicable">{t(lang,"ad.notApplicableFull","غير منطبق (Not Applicable)")}</option></select></label>
 
- </div>
+ </div></div>
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><CheckCircle2 size={13}/></span>{t(lang,"ad.ui.statusSection","الحالة والتواريخ")}</p>
- <div className="formgrid">
+ <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label>{t(lang,"p6487b53c","حالة الامتثال *")}<select value={complianceModal.status} onChange={e=>setComplianceModal({...complianceModal,status:e.target.value})}>{states.map(st=><option key={st.id} value={st.id}>{t(lang,st.label)}</option>)}</select></label>
 
   <label>{t(lang,"pdf556443","تاريخ الامتثال {a}",{a:complianceModal.status==='compliant'&&'*'})}<input type="date" required={complianceModal.status==='compliant'} min="1900-01-01" max="9999-12-31" value={complianceModal.complianceDate} onChange={e=>setComplianceModal({...complianceModal,complianceDate:e.target.value})} onInput={clampDateYear}/></label>
 
- </div>
-
- <div className="formgrid">
+ 
 
   <label>{t(lang,"pc97a9d55","التاريخ المخطط")}<input type="date" min="1900-01-01" max="9999-12-31" value={complianceModal.plannedDate} onChange={e=>setComplianceModal({...complianceModal,plannedDate:e.target.value})} onInput={clampDateYear}/></label>
 
   <label>{t(lang,"p2dca732d","استحقاق الطائرة")}<input type="date" min="1900-01-01" max="9999-12-31" value={complianceModal.dueDate} onChange={e=>setComplianceModal({...complianceModal,dueDate:e.target.value})} onInput={clampDateYear}/></label>
 
- </div>
-
- <label className="check"><input type="checkbox" checked={complianceModal.autoPlanDates===true} onChange={e=>setComplianceModal({...complianceModal,autoPlanDates:e.target.checked})}/> {t(lang,"ad.autoPlanDates","Plan dates from directive when empty")}</label>
+ <label className="check ad-wide"><input type="checkbox" checked={complianceModal.autoPlanDates===true} onChange={e=>setComplianceModal({...complianceModal,autoPlanDates:e.target.checked})}/> {t(lang,"ad.autoPlanDates","Plan dates from directive when empty")}</label>
+ </div></div>
 
  {/* 0.56.0 — قراءات العدادات عند الامتثال: إلزامية لتوجيه تكراري أساسه ساعات/دورات، واختيارية لغيره؛
 
  التلميح يعرض عدادات الطائرة الحالية كمرجع؛ القراءات المحفوظة لا تُحذف من النموذج — التصحيح عبر الإجراء المعتمد. */}
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><Clock size={13}/></span>{t(lang,"ad.ui.countersSection","العدادات")}</p>
- <div className="formgrid">
+ <div className="ad-card ad-wide"><div className="ad-card-grid">
 
   <label><span>{t(lang,"p8660b2f6","ساعات الطائرة عند الامتثال")} {complianceModal.intervalHours!=null&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="number" min={0} max={1000000000} step={0.5} value={complianceModal.complianceHours} onChange={e=>setComplianceModal({...complianceModal,complianceHours:e.target.value})} placeholder={complianceModal.aircraftHours?t(lang,"p42c1033f","الطائرة الآن: ")+complianceModal.aircraftHours:t(lang,"pb03b0c2b","قراءة العداد عند الامتثال")}/></label>
 
-  <label><span>{t(lang,"p73c30b3c","دورات الطائرة عند الامتثال")} {complianceModal.intervalCycles!=null&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="number" min={0} max={1000000000} step={1} value={complianceModal.complianceCycles} onChange={e=>setComplianceModal({...complianceModal,complianceCycles:e.target.value})} placeholder={complianceModal.aircraftCycles?t(lang,"p42c1033f","الطائرة الآن: ")+complianceModal.aircraftCycles:t(lang,"pb03b0c2b","قراءة العداد عند الامتثال")}/></label>
+    <label><span>{t(lang,"p73c30b3c","دورات الطائرة عند الامتثال")} {complianceModal.intervalCycles!=null&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="number" min={0} max={1000000000} step={1} value={complianceModal.complianceCycles} onChange={e=>setComplianceModal({...complianceModal,complianceCycles:e.target.value})} placeholder={complianceModal.aircraftCycles?t(lang,"p42c1033f","الطائرة الآن: ")+complianceModal.aircraftCycles:t(lang,"pb03b0c2b","قراءة العداد عند الامتثال")}/></label>
 
- </div>
-
- {(complianceModal.intervalHours!=null||complianceModal.intervalCycles!=null)&&(complianceModal.aircraftHours||complianceModal.aircraftCycles)?<small style={{display:'block',color:COLORS.muted}}>{t(lang,"pebc28137","عدادات الطائرة الحالية: {a}{b}{c} — القراءة القادمة = آخر قراءة + فاصل التوجيه.",{a:complianceModal.aircraftHours?complianceModal.aircraftHours+t(lang,"p4544fc85"," ساعة"):'',b:complianceModal.aircraftHours&&complianceModal.aircraftCycles?' / ':'',c:complianceModal.aircraftCycles?complianceModal.aircraftCycles+t(lang,"p44519dde"," دورة"):''})}</small>:null}
-
- <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
+  {(complianceModal.intervalHours!=null||complianceModal.intervalCycles!=null)&&(complianceModal.aircraftHours||complianceModal.aircraftCycles)?<small className="ad-wide" style={{display:'block',color:COLORS.muted}}>{t(lang,"pebc28137","عدادات الطائرة الحالية: {a}{b}{c} — القراءة القادمة = آخر قراءة + فاصل التوجيه.",{a:complianceModal.aircraftHours?complianceModal.aircraftHours+t(lang,"p4544fc85"," ساعة"):'',b:complianceModal.aircraftHours&&complianceModal.aircraftCycles?' / ':'',c:complianceModal.aircraftCycles?complianceModal.aircraftCycles+t(lang,"p44519dde"," دورة"):''})}</small>:null}
+  </div></div>
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileCheck2 size={13}/></span>{t(lang,"ad.ui.referencesSection","المراجع والتوثيق")}</p>
- <div className="formgrid">
+ <div className="ad-card ad-wide"><div className="ad-card-grid">
+  <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>
   <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>
- </div>
+ </div></div>
 
-  <div className="formgrid">
+  <div className="ad-card ad-wide" style={{padding:12}}>
   <button type="button" className="secondary" disabled={busy||!complianceModal.id} onClick={async()=>{if(historyOpen){setHistoryOpen(false);return}setHistoryLoading(true);setHistoryOpen(true);try{const r=await fetch('/api/airworthiness-directives/compliance?history=1&id='+encodeURIComponent(complianceModal.id));const j:any=await r.json();setComplianceHistory(Array.isArray(j.history)?j.history:[])}catch{setComplianceHistory([])}finally{setHistoryLoading(false)}}}>{t(lang,"ad.history","سجل التغييرات")}</button>
   {historyOpen&&<div className="ad-wide" style={{maxHeight:220,overflow:'auto',border:'1px solid var(--border,#ddd)',padding:8}}>{historyLoading&&<p>{t(lang,"common.loading","جارٍ التحميل…")}</p>}{!historyLoading&&complianceHistory.length===0&&<p>{t(lang,"ad.noHistory","لا توجد تغييرات مسجلة.")}</p>}{complianceHistory.map((h:any)=><div key={h.id} style={{borderBottom:'1px solid var(--border,#eee)',padding:'4px 0'}}><strong>{h.data?.actor||'—'}</strong> <span className="mono">{h.created}</span><br/><small>{Array.isArray(h.data?.changedFields)?h.data.changedFields.join(', '):''}</small>{h.data?.previousStatus!=null&&<small> · {h.data.previousStatus} → {h.data.newStatus}</small>}</div>)}</div>}
  </div>
 
  <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/><a href={"/api/documents?version="+encodeURIComponent(v.versionId)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{marginInlineStart:4,textDecoration:"underline"}}>{v.docCode} / {v.revision}</a> — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileText size={13}/></span>{t(lang,"ad.ui.notesSection","الملاحظات والأدلة")}</p>
- <div className="formgrid">
+ <div className="ad-card ad-wide"><div className="ad-card-grid">
   <label className="ad-wide">{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
   <label className="ad-wide">{t(lang,"ad.accomplishedParts","الأجزاء المنجزة (مفصولة بفواصل)")}<textarea value={(complianceModal.accomplishedParts||[]).join(', ')} onChange={e=>setComplianceModal({...complianceModal,accomplishedParts:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)})} maxLength={4000} style={{minHeight:60}}/></label>
   <label className="ad-wide">{t(lang,"ad.applicabilityReasonLabel","مبرر عدم الانطباق (عند اختيار غير منطبق)")}<textarea value={complianceModal.applicabilityReason} onChange={e=>setComplianceModal({...complianceModal,applicabilityReason:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
- </div>
+ </div></div>
 
- {(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<label>{t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)")}<input value={complianceModal.rejectionReason} onChange={e=>setComplianceModal({...complianceModal,rejectionReason:e.target.value})} maxLength={500}/></label>}
+ {(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<label className="ad-wide">{t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)")}<input value={complianceModal.rejectionReason} onChange={e=>setComplianceModal({...complianceModal,rejectionReason:e.target.value})} maxLength={500}/></label>}
 
- </fieldset><div className="modalfoot">{!['submitted','reviewed','approved','applied'].includes(complianceModal.state)&&can&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p646e2248","حفظ حالة الامتثال")}</button>}{complianceModal.state==='draft'&&canAct('submit',complianceModal.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('submit')}>{t(lang,"ad.wfSubmit","إرسال للمراجعة")}</button>}{canAct('review',complianceModal.id)&&(complianceModal.state==='submitted'||pending(complianceModal.id,'review'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('review')}>{t(lang,"ad.wfReview","تأكيد المراجعة")}</button>}{canAct('approve',complianceModal.id)&&(complianceModal.state==='reviewed'||pending(complianceModal.id,'approve'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('approve')}>{t(lang,"ad.wfApprove","اعتماد")}</button>}{complianceModal.state==='approved'&&canApprove&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('apply')}>{t(lang,"ad.wfApply","تطبيق")}</button>}{(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<button type="button" className="secondary" disabled={busy} onClick={()=>complianceAction('return')}>{t(lang,"ad.wfReturn","إعادة للمسودة")}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?t(lang,"pe776b020","إلغاء"):t(lang,"p5bf826c5","إغلاق")}</button></div></form></section></div>}
+ </fieldset><div className="modalfoot ad-form-foot"><p className="ad-foot-note">{t(lang,"ad.ui.requiredNote","الحقول المعلّمة بـ * إلزامية")}</p><div className="ad-foot-actions">{!['submitted','reviewed','approved','applied'].includes(complianceModal.state)&&can&&<button type="submit" className="primary" disabled={busy}>{busy?t(lang,"p97f917e1","جارٍ الحفظ…"):t(lang,"p646e2248","حفظ حالة الامتثال")}</button>}{complianceModal.state==='draft'&&canAct('submit',complianceModal.id)&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('submit')}>{t(lang,"ad.wfSubmit","إرسال للمراجعة")}</button>}{canAct('review',complianceModal.id)&&(complianceModal.state==='submitted'||pending(complianceModal.id,'review'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('review')}>{t(lang,"ad.wfReview","تأكيد المراجعة")}</button>}{canAct('approve',complianceModal.id)&&(complianceModal.state==='reviewed'||pending(complianceModal.id,'approve'))&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('approve')}>{t(lang,"ad.wfApprove","اعتماد")}</button>}{complianceModal.state==='approved'&&canApprove&&<button type="button" className="primary" disabled={busy} onClick={()=>complianceAction('apply')}>{t(lang,"ad.wfApply","تطبيق")}</button>}{(complianceModal.state==='submitted'||complianceModal.state==='reviewed')&&can&&<button type="button" className="secondary" disabled={busy} onClick={()=>complianceAction('return')}>{t(lang,"ad.wfReturn","إعادة للمسودة")}</button>}<button type="button" className="secondary" onClick={()=>{setComplianceModal(null);setModalError('')}}>{can?t(lang,"pe776b020","إلغاء"):t(lang,"p5bf826c5","إغلاق")}</button></div></div></form></section></div>}
 
  {chainModal&&(()=>{const chain=buildChain(chainModal.id);const seed=allDirectives.find(d=>d.id===chainModal.id);return <div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget)setChainModal(null)}}><section className="modal" role="dialog" aria-modal="true" aria-label={t(lang,"pf627fd92","سلسلة إصدارات التوجيه")}><div className="sectionhead"><div><h2>{t(lang,"pa5f4131d","سلسلة إصدارات {a}",{a:seed?.data?.directiveNumber})}</h2><p className="hint">{chain.length} {t(lang,"pa538cee6","إصدار مرتبط")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>setChainModal(null)}><X/></button></div>
 
