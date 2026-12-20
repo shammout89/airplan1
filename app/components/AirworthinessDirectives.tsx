@@ -1872,7 +1872,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <form className="ad-form" onSubmit={saveCompliance} autoComplete="off"><fieldset className="formfieldset" disabled={busy||!can}>
 
- <p className="ad-form-note ad-wide">{t(lang,"ad.ui.formNote","الحقول المعلّمة بـ * إلزامية.")}</p>
+ <p className="ad-form-note ad-wide">{t(lang,"ad.ui.requiredNote","الحقول المعلّمة بـ * إلزامية")}</p>
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><ShieldCheck size={13}/></span>{t(lang,"ad.ui.applicabilitySection","الانطباق والامتثال")}</p>
  <div className="ad-card ad-wide"><div className="ad-card-grid">
