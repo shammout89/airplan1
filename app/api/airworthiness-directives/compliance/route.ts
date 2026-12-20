@@ -17,7 +17,9 @@ export async function GET(req?:Request){try{
  const c=await domainContext(env.DB!,a.scope);
  const directives=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state==='active');
  const archived=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&r.state!=='active').map(r=>({id:r.id,state:r.state,data:r.data,etag:r.etag,updated:r.updated}));
- const aircraft=(c.records as DomainRow[]).filter(r=>r.kind==='aircraft');
+ // 0.73.x — только الطائرات المحقَّقة (المفعلة) تدخل مصفوفة AD:
+ // مسودات/بطاقات غير محقَّقة لا تظهر في شاشة AD.
+ const aircraft=(c.records as DomainRow[]).filter(r=>r.kind==='aircraft'&&r.data?.profileStatus==='verified');
  const components=(c.records as DomainRow[]).filter(r=>r.kind==='component');
  const compliance=(c.items as DomainRow[]).filter(r=>r.kind==='ad_compliance');
  const componentCompliance=(c.items as DomainRow[]).filter(r=>r.kind==='component_compliance');

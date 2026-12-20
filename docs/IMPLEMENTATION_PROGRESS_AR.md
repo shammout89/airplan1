@@ -5686,3 +5686,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **النتيجة:** 11 مفتاحًا دلاليًا مفقودًا أُضيفت ترجماته. 0 مفقود. build ok، 9 + 161 pass. إعادة نشر (buildFingerprint `c15c6aa0…`).
 - `finalClosure=false`.
+
+## 2026-12-20 — إخفاء الطائرات غير الموثقة من شاشة AD
+
+- **الإجراء:** في `app/api/airworthiness-directives/compliance/route.ts` صارت مصفوفة الطائرات (matrix + قائمة aircraft) تشمل فقط الطائرات ذات `profileStatus === 'verified'`، متسقة مع leasing/certificates/repair-pools/etl.
+- **الاختبار:** tsc (bun) ok؛ `ad-amos-views` 9 pass؛ `airworthiness-directives-modal` 161 pass؛ `ad-compliance-post` 79 pass. إعادة نشر (buildFingerprint `f2eff354…`).
+- `finalClosure=false`.
