@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T18:00:00.000Z",
+  "updatedAt": "2026-12-20T19:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6212,6 +6212,16 @@
       "evidence": "lib/ad-publications.ts",
       "results": "Auto date filter and newest-first ordering for Federal Register imports.",
       "limitations": "Live smoke only; finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-sources-federal-register-no-feed-cap-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T19:00:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs=6 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0",
+      "evidence": "lib/ad-publications.ts; tests/ad-federal-register.integration.mjs",
+      "results": "Removed the 50-publication cap from fetchFederalRegisterFeed so a Federal Register feed is no longer rejected for exceeding 50 items; byte cap and date filter remain.",
+      "limitations": "Uses recorded response; live network not exercised. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]

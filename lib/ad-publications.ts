@@ -188,7 +188,6 @@ export async function fetchFederalRegisterFeed(rawUrl:unknown,{fetcher=fetch,tim
   const parsed=await fetchJsonBody(url,'موجز المنشورات',{fetcher,timeoutMs});
   const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {results?:unknown}).results)?(parsed as {results:unknown[]}).results:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null)));
   if(!list)throw Error('موجز المنشورات لا يطابق العقد (results)');
-  if(list.length>FEED_MAX_ITEMS)throw Error('الموجز يحتوي على '+list.length+' منشورًا؛ الحد الأقصى '+FEED_MAX_ITEMS+'. أضف filters أو per_page ≤ '+FEED_MAX_ITEMS+' إلى الرابط.');
   return list.map(mapFederalRegisterResult);
 }
 

@@ -67,13 +67,11 @@ const recorded = {
   checks++;
 }
 
-// 4. more than 50 results are refused with a clear message instead of being sliced
+// 4. more than 50 results are accepted (no feed limit)
 {
   const big = { results: Array.from({ length: 51 }, (_, i) => ({ ...recorded.results[0], document_number: '2026-' + (10000 + i) })) };
-  let message = '';
-  try { await M.fetchFederalRegisterFeed(feedUrl, { fetcher: jsonFetch(big), resolve: publicResolve }); } catch (e) { message = e.message; }
-  assert.match(message, /51/);
-  assert.match(message, /50/);
+  const items = await M.fetchFederalRegisterFeed(feedUrl, { fetcher: jsonFetch(big), resolve: publicResolve });
+  assert.equal(items.length, 51);
   checks++;
 }
 

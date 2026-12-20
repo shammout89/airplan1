@@ -5551,3 +5551,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** `fetchFederalRegisterFeed` يضيف تلقائياً `conditions[publication_date][gte]=<90 days ago>` و `order=newest` إذا لم يضبط المستخدم فلتر تاريخ/ترتيب. الفلاتر الصريحة تُحفظ.
 - **الفحوص:** smoke حي → 20 منشور، الأحدث أولاً; `bun tests/ad-federal-register.integration.mjs` → 6 pass; tsc 0.
 - **finalClosure** يبقى false.
+
+## 2026-12-20 — إزالة حد 50 منشورًا من موجز Federal Register
+
+- **الطلب:** إزالة الحد الأقصى (50 منشورًا) من `fetchFederalRegisterFeed` بناءً على طلب المستخدم (موجز يحتوي 79 منشورًا).
+- **التنفيذ:** حذف فحص `list.length > FEED_MAX_ITEMS` من `fetchFederalRegisterFeed` في `lib/ad-publications.ts`. بقي حد 4 ميجابايت وفلتر 90 يومًا تلقائيًا.
+- **الاختبار:** `bun tests/ad-federal-register.integration.mjs` = 6 pass (الاختبار 4 يتحقق من قبول 51 منشورًا). `tsc --noEmit` exit 0.
+- `finalClosure=false`.
