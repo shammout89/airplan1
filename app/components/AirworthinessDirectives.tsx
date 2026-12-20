@@ -1668,7 +1668,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <div className="ad-fleet-summary" style={{margin:'12px 0',padding:12,border:'1px solid var(--border,#e5e7eb)',borderRadius:8}}>
    <p style={{margin:0}}><strong>{t(lang,"ad.ui.fleetSummary","ملخص الأسطول")}</strong></p>
    <p style={{margin:'4px 0 0',fontSize:13}}>{t(lang,"ad.ui.fleetSummaryCounts","{a} توجيه · {b} منطبق · {c} ممتثل · {d} مستحق · {e} متأخر",{a:matrix.length,b:summary.total,c:summary.compliant,d:summary.dueSoon,e:summary.overdue})}</p>
-   <p style={{margin:'4px 0 0',fontSize:12,color:'var(--muted,#6b7280)'}}>{t(lang,"ad.ui.fleetSummaryHint","استخدم «عرض المصفوفة» لعرض directive × aircraft، أو انتقل إلى «عرض طائرة».")}</p>
+   <p style={{margin:'4px 0 0',fontSize:12,color:'var(--muted,#6b7280)'}}>{t(lang,"ad.ui.fleetSummaryHint","استخدم «عرض طائرة» أو «عرض المصفوفة» لعرض التفاصيل.")}</p>
   </div>
  )}
 
