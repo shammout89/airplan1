@@ -5,8 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
-import {adFeedCode,adFeedKind,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig} from '../../../../lib/ad-publication-sync';
-import {saveSetting} from '../../../../lib/settings';
+import {adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig,saveLegacyAdFeed} from '../../../../lib/ad-publication-sync';
 
 export const dynamic='force-dynamic';
 
@@ -31,8 +30,9 @@ export async function POST(req:Request){
     if(action==='feed-save'){
       const config=normalizeAdFeedConfig((b.feed||{}) as Record<string,unknown>);
       lease=await acquireWrite(a,req);
-      await saveSetting(db,a,adFeedKind,adFeedCode,config,b.previousId);
-      return Response.json({ok:true,...await adFeedStatus(db,a.scope)});
+      // Kept for the current screen: the legacy single feed updates the first
+      // source in the managed source list instead of a separate setting.
+      return Response.json({ok:true,...await saveLegacyAdFeed(db,a,config,b.previousId)});
     }
 
     const c=await domainContext(db,a.scope);

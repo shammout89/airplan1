@@ -95,6 +95,10 @@ try {
   const config = await post({ action: 'feed-config' });
   assert.equal(config.id, saved.id);
   assert.equal(config.state, null);
+  const storedProviders = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers' ORDER BY rowid DESC LIMIT 1").bind(ws).first();
+  assert.ok(storedProviders);
+  assert.equal(JSON.parse(String(storedProviders.data)).providers.length, 1);
+  assert.equal(JSON.parse(String(storedProviders.data)).providers[0].id, 'legacy-feed');
   checks++;
 
   // 4. a stale previous id is refused instead of overwriting a newer change.
@@ -107,7 +111,7 @@ try {
   const first = await sync.runAdFeedSchedules(db, { fetcher, now: T0 });
   assert.equal(first.ran, 1);
   assert.equal(first.imported, 2);
-  assert.deepEqual(first.results[0], { scope: ws, imported: 2, skipped: 1, failed: 0 });
+  assert.deepEqual(first.results[0], { scope: ws, providerId: 'legacy-feed', name: 'المصدر الحالي', imported: 2, skipped: 1, failed: 0 });
   assert.equal(await directiveRows(), 3);
   const p101 = await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive' AND code='AD-2026-101'").bind(ws).first();
   assert.equal(JSON.parse(String(p101.data)).applicableModels[0], 'A320');
@@ -160,6 +164,9 @@ try {
   assert.equal(both.ran, 2);
   assert.equal(await directiveRows(), 5);
   assert.equal(await directiveRows(foreign), 1);
+  const migrated = await db.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers'").bind(foreign).first();
+  assert.ok(migrated);
+  assert.equal(JSON.parse(String(migrated.data)).providers[0].id, 'legacy-feed');
   checks++;
 
   // 11. a disabled schedule is skipped without reading the feed.

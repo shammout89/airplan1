@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T07:41:25.100Z",
+  "updatedAt": "2026-12-20T09:20:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5219,6 +5219,26 @@
       "results": "Draft (not activated) aircraft no longer appear in the Usage screen aircraft filter, balance cards, corrections aircraft filter, or the Documented correction request Target record list. Verified aircraft still appear; the correction modal test confirms JY-DRAFT is excluded and JY-TEST is present.",
       "limitations": "Checked with DOM-simulation tests, typecheck and production build only; the screens were not viewed in a browser. Synthetic data only; NVDA, 7-day SLO and production company-data sign-off remain pending; finalClosure=false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-phase1-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T08:45:27.000Z",
+      "command": "Phase 1 AD publication sources: lib/ad-publication-sync.ts provider model, per-source state and schedule, one-time legacy migration; lib/ad-publications.ts fetchAdPublicationCsvFeed; app/api/ad-feed-providers/route.ts GET/POST; app/api/airworthiness-directives/publications/route.ts feed-save delegates to first source; tests/ad-feed-providers.integration.mjs 12 checks; tests/ad-feed-schedule.integration.mjs 11 checks; tests/ad-publications.test.mjs 27; tests/ad-publications.integration.mjs 14; tests/ad-publications-csv.integration.mjs 47; tests/airworthiness-directives-modal.integration.mjs 147; tests/i18n-english.test.mjs 4271/0; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0; bun scripts/api-spec.mjs --write and check 132 operations/76 paths; bun scripts/check-consistency.mjs pass",
+      "evidence": "lib/ad-publication-sync.ts; lib/ad-publications.ts; app/api/ad-feed-providers/route.ts; app/api/airworthiness-directives/publications/route.ts; tests/ad-feed-providers.integration.mjs; tests/ad-feed-schedule.integration.mjs; docs/openapi.json",
+      "results": "Sources are stored in settings_versions ad_feed/providers with id, name, optional authority, HTTPS URL, format json/csv, interval 1-168h and enabled flag; ids and names are unique. GET requires manage_technical; POST requires configure, origin check and optimistic previousId. The old ad_feed/publications setting migrates once to legacy-feed and keeps its last-run state. The scheduler runs each enabled source independently with its own ad_feed_state row, skips duplicate directive numbers, isolates failures and supports JSON and CSV. The legacy feed-save action still works by updating the first source. The AD screen was not changed in this phase.",
+      "limitations": "Backend model, API, migration and scheduler only; verified with SQLite/Bun synthetic fixtures and stubbed fetch. Settings UI, AD screen source picker, screen simplification and browser review remain for later phases. node is not on PATH; Bun was used. finalClosure=false.",
+      "nextAction": "Start Phase 2: build the Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers (configure), with tests and i18n; then Phase 3 source picker and AD screen simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-phase1-review-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T09:20:00.000Z",
+      "command": "Fresh-eyes review of Phase 1: extracted shared feedIntervalHours in lib/ad-publication-sync.ts; app/api/ad-feed-providers/route.ts now seeds default directive authorities lazily before validating a provider authority; tests/ad-feed-providers.integration.mjs expanded to 14 checks adding corrupt-list recovery, lazy authority seed, and legacy old-state scheduler due check plus Windows temp cleanup retry. Checks: bun tests/ad-feed-providers.integration.mjs 14 checks exit 0; bun tests/ad-feed-schedule.integration.mjs 11 exit 0; bun tests/ad-publications.test.mjs 27 exit 0; bun tests/ad-publications.integration.mjs 14 exit 0; bun tests/ad-publications-csv.integration.mjs 47 exit 0; bun tests/airworthiness-directives-modal.integration.mjs 147 exit 0; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0; bun scripts/api-spec.mjs OK 132 operations/76 paths",
+      "evidence": "lib/ad-publication-sync.ts; app/api/ad-feed-providers/route.ts; tests/ad-feed-providers.integration.mjs",
+      "results": "Review removed duplicate interval validation and fixed a fresh-workspace upgrade path: saving a source with an approved default authority now works even when the authority list was never opened because the lazy seed runs first. Verified upgrade/failure cases: legacy single feed migrates once and keeps old last-run state; scheduler uses that old state for due checks then writes provider-specific state; corrupt source list returns empty without crashing and can be recovered; disabled sources are not fetched; one failing source stores its error without stopping or changing another source; Windows temp cleanup no longer fails the test exit code.",
+      "limitations": "Backend only, still tested with SQLite/Bun synthetic fixtures and stubbed fetch; Settings UI, AD source picker, AD screen simplification and browser review remain pending. finalClosure=false.",
+      "nextAction": "Start Phase 2: build Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers with tests and i18n; then Phase 3 AD screen source picker and simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -5995,6 +6015,26 @@
       "results": "Draft (not activated) aircraft no longer appear in the Usage screen aircraft filter, balance cards, corrections aircraft filter, or the Documented correction request Target record list. Verified aircraft still appear; the correction modal test confirms JY-DRAFT is excluded and JY-TEST is present.",
       "limitations": "Checked with DOM-simulation tests, typecheck and production build only; the screens were not viewed in a browser. Synthetic data only; NVDA, 7-day SLO and production company-data sign-off remain pending; finalClosure=false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-phase1-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T08:45:27.000Z",
+      "command": "Phase 1 AD publication sources: lib/ad-publication-sync.ts provider model, per-source state and schedule, one-time legacy migration; lib/ad-publications.ts fetchAdPublicationCsvFeed; app/api/ad-feed-providers/route.ts GET/POST; app/api/airworthiness-directives/publications/route.ts feed-save delegates to first source; tests/ad-feed-providers.integration.mjs 12 checks; tests/ad-feed-schedule.integration.mjs 11 checks; tests/ad-publications.test.mjs 27; tests/ad-publications.integration.mjs 14; tests/ad-publications-csv.integration.mjs 47; tests/airworthiness-directives-modal.integration.mjs 147; tests/i18n-english.test.mjs 4271/0; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0; bun scripts/api-spec.mjs --write and check 132 operations/76 paths; bun scripts/check-consistency.mjs pass",
+      "evidence": "lib/ad-publication-sync.ts; lib/ad-publications.ts; app/api/ad-feed-providers/route.ts; app/api/airworthiness-directives/publications/route.ts; tests/ad-feed-providers.integration.mjs; tests/ad-feed-schedule.integration.mjs; docs/openapi.json",
+      "results": "Sources are stored in settings_versions ad_feed/providers with id, name, optional authority, HTTPS URL, format json/csv, interval 1-168h and enabled flag; ids and names are unique. GET requires manage_technical; POST requires configure, origin check and optimistic previousId. The old ad_feed/publications setting migrates once to legacy-feed and keeps its last-run state. The scheduler runs each enabled source independently with its own ad_feed_state row, skips duplicate directive numbers, isolates failures and supports JSON and CSV. The legacy feed-save action still works by updating the first source. The AD screen was not changed in this phase.",
+      "limitations": "Backend model, API, migration and scheduler only; verified with SQLite/Bun synthetic fixtures and stubbed fetch. Settings UI, AD screen source picker, screen simplification and browser review remain for later phases. node is not on PATH; Bun was used. finalClosure=false.",
+      "nextAction": "Start Phase 2: build the Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers (configure), with tests and i18n; then Phase 3 source picker and AD screen simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
+    },
+    {
+      "id": "ad-feed-providers-phase1-review-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T09:20:00.000Z",
+      "command": "Fresh-eyes review of Phase 1: extracted shared feedIntervalHours in lib/ad-publication-sync.ts; app/api/ad-feed-providers/route.ts now seeds default directive authorities lazily before validating a provider authority; tests/ad-feed-providers.integration.mjs expanded to 14 checks adding corrupt-list recovery, lazy authority seed, and legacy old-state scheduler due check plus Windows temp cleanup retry. Checks: bun tests/ad-feed-providers.integration.mjs 14 checks exit 0; bun tests/ad-feed-schedule.integration.mjs 11 exit 0; bun tests/ad-publications.test.mjs 27 exit 0; bun tests/ad-publications.integration.mjs 14 exit 0; bun tests/ad-publications-csv.integration.mjs 47 exit 0; bun tests/airworthiness-directives-modal.integration.mjs 147 exit 0; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0; bun scripts/api-spec.mjs OK 132 operations/76 paths",
+      "evidence": "lib/ad-publication-sync.ts; app/api/ad-feed-providers/route.ts; tests/ad-feed-providers.integration.mjs",
+      "results": "Review removed duplicate interval validation and fixed a fresh-workspace upgrade path: saving a source with an approved default authority now works even when the authority list was never opened because the lazy seed runs first. Verified upgrade/failure cases: legacy single feed migrates once and keeps old last-run state; scheduler uses that old state for due checks then writes provider-specific state; corrupt source list returns empty without crashing and can be recovered; disabled sources are not fetched; one failing source stores its error without stopping or changing another source; Windows temp cleanup no longer fails the test exit code.",
+      "limitations": "Backend only, still tested with SQLite/Bun synthetic fixtures and stubbed fetch; Settings UI, AD source picker, AD screen simplification and browser review remain pending. finalClosure=false.",
+      "nextAction": "Start Phase 2: build Settings «مصادر منشورات AD» manager over GET/POST /api/ad-feed-providers with tests and i18n; then Phase 3 AD screen source picker and simplification. Keep the SLO monitor through 2026-12-27 and obtain production company-data sign-off; finalClosure=false."
     }
   ]
 }

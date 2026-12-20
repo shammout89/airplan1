@@ -24,13 +24,22 @@
       "name": "acceptance"
     },
     {
+      "name": "ad-feed-providers"
+    },
+    {
       "name": "aircraft-certificates"
+    },
+    {
+      "name": "aircraft-configuration"
     },
     {
       "name": "aircraft-opening-balance"
     },
     {
       "name": "aircraft-references"
+    },
+    {
+      "name": "aircraft-status"
     },
     {
       "name": "airports"
@@ -69,6 +78,9 @@
       "name": "control"
     },
     {
+      "name": "dashboard"
+    },
+    {
       "name": "data"
     },
     {
@@ -79,6 +91,9 @@
     },
     {
       "name": "documents"
+    },
+    {
+      "name": "erp-export"
     },
     {
       "name": "etl"
@@ -108,6 +123,9 @@
       "name": "future"
     },
     {
+      "name": "hangar-planning"
+    },
+    {
       "name": "health"
     },
     {
@@ -132,6 +150,9 @@
       "name": "leasing"
     },
     {
+      "name": "lessor-portal"
+    },
+    {
       "name": "lessors"
     },
     {
@@ -148,6 +169,9 @@
     },
     {
       "name": "pools"
+    },
+    {
+      "name": "predictive-maintenance"
     },
     {
       "name": "program-tasks"
@@ -504,6 +528,127 @@
         }
       }
     },
+    "/api/ad-feed-providers": {
+      "get": {
+        "operationId": "getad_feed_providers",
+        "summary": "GET /api/ad-feed-providers",
+        "description": "Generated from app/api/ad-feed-providers/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "ad-feed-providers"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postad_feed_providers",
+        "summary": "POST /api/ad-feed-providers",
+        "description": "Generated from app/api/ad-feed-providers/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "ad-feed-providers"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
     "/api/aircraft-certificates": {
       "delete": {
         "operationId": "deleteaircraft_certificates",
@@ -619,6 +764,127 @@
         "description": "Generated from app/api/aircraft-certificates/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
         "tags": [
           "aircraft-certificates"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/aircraft-configuration": {
+      "get": {
+        "operationId": "getaircraft_configuration",
+        "summary": "GET /api/aircraft-configuration",
+        "description": "Generated from app/api/aircraft-configuration/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "aircraft-configuration"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postaircraft_configuration",
+        "summary": "POST /api/aircraft-configuration",
+        "description": "Generated from app/api/aircraft-configuration/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "aircraft-configuration"
         ],
         "security": [
           {
@@ -932,6 +1198,62 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/aircraft-status": {
+      "get": {
+        "operationId": "getaircraft_status",
+        "summary": "GET /api/aircraft-status",
+        "description": "Generated from app/api/aircraft-status/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "aircraft-status"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -2606,6 +2928,62 @@
         }
       }
     },
+    "/api/dashboard": {
+      "get": {
+        "operationId": "getdashboard",
+        "summary": "GET /api/dashboard",
+        "description": "Generated from app/api/dashboard/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "dashboard"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
     "/api/data": {
       "get": {
         "operationId": "getdata",
@@ -3101,6 +3479,62 @@
             }
           }
         },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/erp-export": {
+      "get": {
+        "operationId": "geterp_export",
+        "summary": "GET /api/erp-export",
+        "description": "Generated from app/api/erp-export/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "erp-export"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
         "responses": {
           "200": {
             "description": "Success (JSON unless the route streams a document)",
@@ -4094,6 +4528,127 @@
         }
       }
     },
+    "/api/hangar-planning": {
+      "get": {
+        "operationId": "gethangar_planning",
+        "summary": "GET /api/hangar-planning",
+        "description": "Generated from app/api/hangar-planning/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "hangar-planning"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "posthangar_planning",
+        "summary": "POST /api/hangar-planning",
+        "description": "Generated from app/api/hangar-planning/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "hangar-planning"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
     "/api/health": {
       "get": {
         "operationId": "gethealth",
@@ -4932,6 +5487,183 @@
         }
       }
     },
+    "/api/lessor-portal": {
+      "get": {
+        "operationId": "getlessor_portal",
+        "summary": "GET /api/lessor-portal",
+        "description": "Generated from app/api/lessor-portal/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "lessor-portal"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/lessor-portal/tokens": {
+      "get": {
+        "operationId": "getlessor_portalTokens",
+        "summary": "GET /api/lessor-portal/tokens",
+        "description": "Generated from app/api/lessor-portal/tokens/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "lessor-portal"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      },
+      "post": {
+        "operationId": "postlessor_portalTokens",
+        "summary": "POST /api/lessor-portal/tokens",
+        "description": "Generated from app/api/lessor-portal/tokens/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "lessor-portal"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "description": "JSON object validated by lib/payload.ts (writeEnvelopeSchema): no array, null or scalar, action ≤ 80 chars, id/etag/expectedRevision ≤ 200 chars, everything else is passed to the route normalizers. Bodies above 4 MiB are rejected with 413.",
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriteEnvelope"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
     "/api/lessors": {
       "get": {
         "operationId": "getlessors",
@@ -5600,6 +6332,62 @@
         "description": "Generated from app/api/pools/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
         "tags": [
           "pools"
+        ],
+        "security": [
+          {
+            "sessionCookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success (JSON unless the route streams a document)",
+            "headers": {
+              "X-Request-Id": {
+                "description": "Correlation id echoed by the server",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid payload or business-rule rejection"
+          },
+          "401": {
+            "description": "Missing, expired or revoked credential"
+          },
+          "403": {
+            "description": "Authenticated but not permitted, or cross-origin mutation rejected"
+          },
+          "404": {
+            "description": "Record or route not found"
+          },
+          "409": {
+            "description": "Revision conflict or state change"
+          },
+          "429": {
+            "description": "Rate limit exceeded (see Retry-After)"
+          },
+          "503": {
+            "description": "Configuration or dependency unavailable"
+          }
+        }
+      }
+    },
+    "/api/predictive-maintenance": {
+      "get": {
+        "operationId": "getpredictive_maintenance",
+        "summary": "GET /api/predictive-maintenance",
+        "description": "Generated from app/api/predictive-maintenance/route.ts. Request and response payloads are validated by lib/payload.ts and described in docs/INTEGRATION_CONTRACT_0_11.md.",
+        "tags": [
+          "predictive-maintenance"
         ],
         "security": [
           {

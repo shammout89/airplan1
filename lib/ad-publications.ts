@@ -153,6 +153,23 @@ export async function fetchAdPublicationSource(rawUrl:unknown,{fetcher=fetch,tim
   return fetchJsonBody(url,'منشور AD',{fetcher,timeoutMs});
 }
 
+/** Read a CSV publication feed over HTTPS with the same safety rules as the JSON
+ * feed: no credentials, no internal targets, no redirects, a 20-second timeout and
+ * a 1 MiB ceiling. Rows use the same publication contract as a manual CSV file. */
+export async function fetchAdPublicationCsvFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<{row:number;publication:Record<string,unknown>}[]>{
+  const url=adFeedUrl(rawUrl);
+  await assertPublicTarget(url,'موجز المنشورات',{resolve});
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),Math.max(1000,timeoutMs));
+  try{
+    const response=await fetcher(url,{headers:{Accept:'text/csv, text/plain; q=0.9'},redirect:'error',signal:controller.signal});
+    if(!response.ok)throw Error('فشل موجز المنشورات برمز HTTP '+response.status);
+    const body=await response.text();
+    if(new TextEncoder().encode(body).length>CSV_MAX_BYTES)throw Error('موجز المنشورات أكبر من 1 ميجابايت');
+    return parseAdPublicationCsv(body);
+  }finally{clearTimeout(timer)}
+}
+
 // CSV publication package (FAA/EASA AD/SB export): one row per publication, same
 // directive contract as the JSON import. Header aliases are limited to the common
 // column names; unknown or duplicate columns are rejected instead of guessed.
