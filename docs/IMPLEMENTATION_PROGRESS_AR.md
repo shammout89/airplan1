@@ -5675,3 +5675,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **النتيجة:** عرض الأسطول (81 توجيه · 161 منطبق · 1 ممتثل · 3 مستحق · 0 متأخر)، عرض طائرة (قائمة)، عرض المصفوفة (جدول).
 - `finalClosure=false`.
+
+## 2026-12-20 — تبسيط عرض AD AMOS
+
+- **الإجراء:** تبسيط شريط العرض (viewbar) إلى قائمة مُعيّنة (fleet/aircraft/matrix) مع الحفاظ على الاختيار التلقائي و i18n.
+- **الاختبار:** build ok، 9 + 161 pass.
+- `finalClosure=false`.
