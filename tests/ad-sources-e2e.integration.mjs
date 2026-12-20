@@ -66,7 +66,6 @@ try {
   assert.equal(run.imported, 2, 'one directive per feed');
   assert.equal(await directiveRows(), 2);
   assert.deepEqual(await directiveNumbers(), ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
-  const status = await post({ action: 'feed-config' }).catch(() => null);
   const providerStatus = await sync.adFeedProviderStatus(db, ws);
   const jsonState = providerStatus.providers.find(p => p.id === jsonId).state;
   const csvState = providerStatus.providers.find(p => p.id === csvId).state;
@@ -98,7 +97,7 @@ try {
     assert.equal(Number(restoredDirectives.n), 2);
     const restoredNumbers = (await restoredDb.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)).directiveNumber).sort();
     assert.deepEqual(restoredNumbers, ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
-    const restoredProviders = await restoredDb.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers'").bind(ws).first();
+    const restoredProviders = await restoredDb.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers' ORDER BY rowid DESC LIMIT 1").bind(ws).first();
     assert.ok(restoredProviders);
     const parsed = JSON.parse(String(restoredProviders.data));
     assert.equal(parsed.providers.length, 2);
