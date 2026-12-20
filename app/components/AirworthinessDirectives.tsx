@@ -1602,7 +1602,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <div className="ad-viewbar" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'8px 0'}}>
   <button type="button" className={adViewMode==='fleet'?'primary':'secondary'} onClick={()=>setAdViewMode('fleet')}>{t(lang,"ad.ui.fleetView","عرض الأسطول")}</button>
-  <button type="button" className={adViewMode==='aircraft'?'primary':'secondary'} onClick={()=>setAdViewMode('aircraft')}>{t(lang,"ad.ui.aircraftView","عرض طائرة")}</button>
+  <button type="button" className={adViewMode==='aircraft'?'primary':'secondary'} onClick={()=>{setAdViewMode('aircraft'); if(!adAircraftViewId && aircraftList.length) setAdAircraftViewId(aircraftList[0].id)}}>{t(lang,"ad.ui.aircraftView","عرض طائرة")}</button>
   <button type="button" className={adViewMode==='matrix'?'primary':'secondary'} onClick={()=>setAdViewMode('matrix')}>{t(lang,"ad.ui.matrixView","عرض المصفوفة")}</button>
   {adViewMode==='aircraft'&&<select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={adAircraftViewId} onChange={e=>setAdAircraftViewId(e.target.value)}><option value="">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>}
  </div>

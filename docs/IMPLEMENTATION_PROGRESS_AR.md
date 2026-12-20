@@ -5659,3 +5659,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **النتيجة:** `/healthz` status ok (buildFingerprint `02e521b8…`).
 - `finalClosure=false`.
+
+## 2026-12-20 — auto-select طائرة في عرض per-aircraft
+
+- **الإجراء:** اختيار أول طائرة تلقائيًا عند الانتقال إلى «عرض طائرة».
+- **الاختبار:** build ok، 9 + 161 pass، معاينة متصفح: fleet/per-aircraft/matrix تعمل.
+- `finalClosure=false`.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T18:00:00.000Z",
+  "updatedAt": "2026-12-20T18:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6382,6 +6382,16 @@
       "evidence": "aeroplan-app-1, buildFingerprint 02e521b80b11e6e5f1e556073ae29509f59738f59d3d39f27c2a49dd6f279110",
       "results": "Redeployed container with image aeroplan:0.72.0. healthz status ok.",
       "limitations": "finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "ad-amos-autoselect-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T18:30:00.000Z",
+      "command": "npm run build; bun tests/ad-amos-views.integration.mjs = 9 pass; bun tests/airworthiness-directives-modal.integration.mjs = 161 pass; browser preview verified fleet/per-aircraft/matrix views",
+      "evidence": "app/components/AirworthinessDirectives.tsx",
+      "results": "Auto-select first aircraft when switching to per-aircraft view. Verified all three views in running preview (dev data has 0 directives, so lists show empty state).",
+      "limitations": "finalClosure remains false. i18n: view buttons fall back to Arabic in English UI.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ]
