@@ -11,12 +11,16 @@ export type AdPublicationMatch = {applicable:AdPublicationTail[];notApplicable:A
 
 const isoDate=(v:unknown)=>/^\d{4}-\d{2}-\d{2}$/.test(String(v||''))&&Number.isFinite(Date.parse(String(v)));
 
-export function normalizeAdPublication(raw:unknown):{directive:Record<string,unknown>;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
+export function normalizeAdPublication(raw:unknown,provenance?:{id?:string;name?:string}):{directive:Record<string,unknown>;publication:{authority:string;sourceReference:string;publishedAt:string;revision:string;directiveNumber:string}}{
   if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('منشور AD غير صالح');
   const record=raw as Record<string,unknown>;
   // A publication file may wrap the record as {publication:{...}} or {directive:{...}}.
   const source=record.publication&&typeof record.publication==='object'&&!Array.isArray(record.publication)?record.publication as Record<string,unknown>:record;
   const directive=source.directive&&typeof source.directive==='object'&&!Array.isArray(source.directive)?source.directive:source;
+  if(provenance&&directive&&typeof directive==='object'&&!Array.isArray(directive)){
+    if(provenance.id) (directive as Record<string,unknown>).sourceProviderId=String(provenance.id).trim();
+    if(provenance.name) (directive as Record<string,unknown>).sourceProviderName=String(provenance.name).trim();
+  }
   const valid=normalizeDirective(directive,null);
   if(!valid.authority)throw Error('الجهة المصدرة مطلوبة لمنشور AD');
   const publishedAt=typeof source.publishedAt==='string'?source.publishedAt.trim():(typeof record.publishedAt==='string'?record.publishedAt.trim():'');

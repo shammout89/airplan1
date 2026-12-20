@@ -162,12 +162,12 @@ export function findStoredAdDirective(items:Record<string,unknown>[],number:stri
  * number that is already stored, then commit the row under a fresh domain lock so
  * one bad row cannot erase the rows around it. The caller owns the write lease
  * (route) or runs as the scheduler actor (timer). */
-export async function importAdPublications(db:D1Database,{scope,actor,list,note}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:Record<string,unknown>,publication:{authority:string})=>string}):Promise<AdFeedImportResult>{
+export async function importAdPublications(db:D1Database,{scope,actor,list,note,provenance}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:Record<string,unknown>,publication:{authority:string})=>string;provenance?:{id?:string;name?:string}}):Promise<AdFeedImportResult>{
   const result:AdFeedImportResult={imported:[],skipped:[],failed:[]};
   for(const raw of list){
     let number='';
     try{
-      const {directive,publication}=normalizeAdPublication(raw);
+      const {directive,publication}=normalizeAdPublication(raw,provenance);
       number=String(directive.directiveNumber);
       const fresh=await domainContext(db,scope);
       const duplicate=findStoredAdDirective(fresh.items||[],number);
@@ -198,7 +198,7 @@ async function syncFeed(db:D1Database,scope:string,provider:AdFeedProvider,{fetc
       catch{throw firstError}
     }
     total=list.length;
-    const run=await importAdPublications(db,{scope,actor:{userId:actor,email:actor},list,note:(directive,publication)=>`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — ${provider.name} — جدولة الخادم`});
+    const run=await importAdPublications(db,{scope,actor:{userId:actor,email:actor},list,note:(directive,publication)=>`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — ${provider.name} — جدولة الخادم`,provenance:{id:provider.id,name:provider.name}});
     imported=run.imported.length;skipped=run.skipped.length;failed=run.failed.length;
   }catch(e){error=text(e)}
   return {at:now.toISOString(),url:provider.url,status:error?'failed':failed?(imported?'partial':'failed'):'ok',total,imported,skipped,failed,error};

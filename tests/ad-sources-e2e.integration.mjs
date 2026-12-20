@@ -66,6 +66,13 @@ try {
   assert.equal(run.imported, 2, 'one directive per feed');
   assert.equal(await directiveRows(), 2);
   assert.deepEqual(await directiveNumbers(), ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
+  // Provenance: each imported directive records which source feed produced it.
+  const provRows = (await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)));
+  const byNumber = Object.fromEntries(provRows.map(r => [r.directiveNumber, r]));
+  assert.equal(byNumber['EASA-AD-2026-0014'].sourceProviderId, jsonId);
+  assert.equal(byNumber['EASA-AD-2026-0014'].sourceProviderName, 'EASA JSON real');
+  assert.equal(byNumber['EASA-AD-2026-0015'].sourceProviderId, csvId);
+  assert.equal(byNumber['EASA-AD-2026-0015'].sourceProviderName, 'EASA CSV real');
   const providerStatus = await sync.adFeedProviderStatus(db, ws);
   const jsonState = providerStatus.providers.find(p => p.id === jsonId).state;
   const csvState = providerStatus.providers.find(p => p.id === csvId).state;
@@ -95,8 +102,10 @@ try {
   try {
     const restoredDirectives = await restoredDb.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).first();
     assert.equal(Number(restoredDirectives.n), 2);
-    const restoredNumbers = (await restoredDb.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)).directiveNumber).sort();
+    const restoredRows = (await restoredDb.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)));
+    const restoredNumbers = restoredRows.map(r => r.directiveNumber).sort();
     assert.deepEqual(restoredNumbers, ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
+    assert.ok(restoredRows.every(r => r.sourceProviderId && r.sourceProviderName));
     const restoredProviders = await restoredDb.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers' ORDER BY rowid DESC LIMIT 1").bind(ws).first();
     assert.ok(restoredProviders);
     const parsed = JSON.parse(String(restoredProviders.data));

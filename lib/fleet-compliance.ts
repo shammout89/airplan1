@@ -236,6 +236,9 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
   result.file={name:f.name,size:f.size,type:f.type,digest:f.digest};
  }
  if(typeof raw.authority==='string'){const authority=raw.authority.trim();if(authority&&!text(authority,2,150))throw Error('الجهة المصدرة غير صالحة (2-150 حرف)');result.authority=authority}
+ // Provenance: which managed AD source feed produced this directive (written only when provided).
+ if(typeof raw.sourceProviderId==='string'){const v=raw.sourceProviderId.trim();if(v&&!/^[A-Za-z0-9_-]{1,60}$/.test(v))throw Error('معرّف مصدر المنشور غير صالح');if(v)result.sourceProviderId=v}
+ if(typeof raw.sourceProviderName==='string'){const v=raw.sourceProviderName.trim();if(v&&!text(v,2,120))throw Error('اسم مصدر المنشور غير صالح (2-120 حرف)');if(v)result.sourceProviderName=v}
  if(typeof raw.revision==='string'){const revision=raw.revision.trim();if(revision&&!text(revision,1,40))throw Error('رقم/حرف إصدار التوجيه غير صالح (1-40 حرف)');result.revision=revision}
  if(typeof raw.complianceCategory==='string'){const category=raw.complianceCategory.trim();if(category&&!adComplianceCategories.some(c=>c.id===category))throw Error('فئة الامتثال غير صالحة');result.complianceCategory=category}
  if(typeof raw.supersedesNumber==='string'){const supersedesNumber=raw.supersedesNumber.trim();if(supersedesNumber&&!text(supersedesNumber,3,100))throw Error('مرجع التوجيه الذي حُلّ محلّه غير صالح (3-100 حرف)');result.supersedesNumber=supersedesNumber}
