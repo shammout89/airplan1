@@ -5607,3 +5607,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **النتيجة:** tick مجدول ناجح في `settings_versions` (kind=ad_feed_state) at 2026-12-20T11:29:58.343Z — status ok, total 1, imported 0, skipped 1, failed 0.
 - **القيد:** tick من إصدار 0.72.0 (التحديثات الأحدث غير منشورة في الحاوية)؛ interval 24h لذا لم يُنشأ tick جديد при بدء الحاوية.
 - `finalClosure=false`.
+
+## 2026-12-20 — قالب اعتماد بيانات الشركة
+
+- **الإجراء:** أنشأت `docs/COMPANY_DATA_SIGNOFF_TEMPLATE.md` لمسؤول حقيقي لإكماله (نطاق البيانات، المسؤول، التاريخ، مراجع الأدلة، توقيع).
+- **القيد:** لم يُسجَّل any pass. البيانات الاصطناعية ليست اعتمادًا.
+- `finalClosure=false`.

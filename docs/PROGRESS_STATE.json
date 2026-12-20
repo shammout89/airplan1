@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T15:55:00.000Z",
+  "updatedAt": "2026-12-20T16:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6293,6 +6293,16 @@
       "results": "Production cron tick observed: status ok, total 1, imported 0, skipped 1, failed 0. Startup tick did not create a new row because the 24h interval is not yet due.",
       "limitations": "Tick evidence is from deployed code 0.72.0; latest pushed changes (commits through 4f51851) are not yet in this container. finalClosure remains false due to SLO window and company-data sign-off.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off; rebuild/redeploy container to include latest commits when ready."
+    },
+    {
+      "id": "company-data-signoff-template-2026-12-20",
+      "status": "pending",
+      "at": "2026-12-20T16:00:00.000Z",
+      "command": "created docs/COMPANY_DATA_SIGNOFF_TEMPLATE.md",
+      "evidence": "docs/COMPANY_DATA_SIGNOFF_TEMPLATE.md",
+      "results": "Company-data sign-off template created for a real approver. No pass recorded; synthetic data is not treated as sign-off.",
+      "limitations": "Awaiting real approver completion of the template. finalClosure remains false.",
+      "nextAction": "Send template to the responsible approver; record completion only after signed return."
     }
   ]
 }
