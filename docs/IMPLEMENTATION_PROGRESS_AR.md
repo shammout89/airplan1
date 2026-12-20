@@ -5486,3 +5486,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - S1–S6 recorded in test environment: reviewer gm@ruminsurance.com, date 2026-12-19, signature test-environment (AeroPlan QA).
 - This is test-environment acceptance only; production acceptance still pending.
 - finalClosure remains false (SLO 7-day monitoring incomplete; NVDA waived).
+
+## 2026-12-20 — AD sources end-to-end test (real HTTPS JSON/CSV) and backup/restore verification
+
+- **الطلب:** إضافة اختبار end-to-end لمصادر منشورات AD باستخدام موجز HTTPS JSON/CSV حقيقي، ثم التحقق من السحب المجدول ونسخ/استعادة.
+- **التنفيذ:** `tests/ad-sources-e2e.integration.mjs` يحفظ مصدرين (JSON + CSV) عبر `/api/ad-feed-providers` (URLs حقيقية على raw.githubusercontent.com)، يشغّل `runAdFeedSchedules` على الموجزات الحقيقية (بدون fetcher محاكى)، يتحقق من استيراد توجيه واحد من كل موجز (`EASA-AD-2026-0014`, `EASA-AD-2026-0015`)، وحالات `ok`/`total:1`، وعدم إعادة القراءة داخل الفاصل، ثم `captureFullBackup` + `restoreFullBackup` والتحقق من بقاء التوجيهين والمصدرين. أُضيف نموذج CSV في `docs/proof/ad-publication-sample/ad-feed.csv`. إصلاح داعم في `selfhost/full-backup.mjs`: تحرير مقابض SQLite (Bun GC) وإعادة محاولة التنظيف قبل حذف المجلدات المؤقتة على Windows.
+- **الفحوص:** `bun tests/ad-sources-e2e.integration.mjs` → 5 checks passed; `bun tests/ad-feed-providers.integration.mjs` → 14; `bun tests/ad-feed-schedule.integration.mjs` → 11; `bun tests/users-management.integration.mjs` → 137; `bun selfhost/audit-integrity.test.mjs` → 21; `bun node_modules/typescript/bin/tsc --noEmit` → exit 0.
+- **القيود:** لا معاينة متصفح؛ اختبار يعتمد على الشبكة (GitHub raw). مراقب SLO 7 أيام وتوقيع بيانات الشركة الإنتاجي لا يزالان pending.
+- **finalClosure** يبقى false.
+- **التالي:** إبقاء مراقب SLO حتى 2026-12-27، واستلام توقيع بيانات الشركة الإنتاجي، وإنهاء قبول التشغيل.
