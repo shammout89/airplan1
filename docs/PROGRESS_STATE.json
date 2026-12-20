@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T16:00:00.000Z",
+  "updatedAt": "2026-12-20T16:10:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6303,6 +6303,16 @@
       "results": "Company-data sign-off template created for a real approver. No pass recorded; synthetic data is not treated as sign-off.",
       "limitations": "Awaiting real approver completion of the template. finalClosure remains false.",
       "nextAction": "Send template to the responsible approver; record completion only after signed return."
+    },
+    {
+      "id": "container-rebuild-2026-12-20",
+      "status": "verified",
+      "at": "2026-12-20T16:10:00.000Z",
+      "command": "docker build -t aeroplan:latest . ; docker stop/rm/run aeroplan-app-1 with volume aeroplan_aeroplan_data; curl -H 'Host: localhost:8080' http://127.0.0.1:8080/healthz",
+      "evidence": "aeroplan-app-1 container, buildFingerprint 088050c61195875807415bd3094262d3adab5d71011b41747e2daa475233420a",
+      "results": "Rebuilt image from latest main and restarted container; healthz returns status ok, version 0.72.0, new build fingerprint.",
+      "limitations": "Health check only; no browser check. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
     }
   ]
 }

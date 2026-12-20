@@ -5613,3 +5613,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** أنشأت `docs/COMPANY_DATA_SIGNOFF_TEMPLATE.md` لمسؤول حقيقي لإكماله (نطاق البيانات، المسؤول، التاريخ، مراجع الأدلة، توقيع).
 - **القيد:** لم يُسجَّل any pass. البيانات الاصطناعية ليست اعتمادًا.
 - `finalClosure=false`.
+
+## 2026-12-20 — إعادة بناء وتشغيل حاوية Docker
+
+- **البيئة:** `docker build -t aeroplan:latest .` ثم إعادة إنشاء `aeroplan-app-1` مع volume `aeroplan_aeroplan_data`.
+- **النتيجة:** `/healthz` أعاد status ok، version 0.72.0، buildFingerprint جديد `088050c6…`.
+- `finalClosure=false`.
