@@ -128,6 +128,8 @@ interface DirectiveData{
   applicableSerialNumbers?:string[];
   applicableTails?:string[];
   applicableConfigurations?:string[];
+  sourceProviderId?:string;
+  sourceProviderName?:string;
 
  gracePeriod?:{value:number;unit:string;source:string}[];
 
@@ -1318,7 +1320,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    try{payload=JSON.parse(importText||'{}')}catch{throw Error(t(lang,"adImport.invalidJson","بيانات المنشور ليست JSON صالحًا"))}
 
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,publication:payload})});
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,publication:payload,providerId:selectedProvider?.id})});
 
    const j=await r.json() as ImportPreview&{error?:string};
 
@@ -1346,7 +1348,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   try{
 
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,csv:csvText})});
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,csv:csvText,providerId:selectedProvider?.id})});
 
    const j=await r.json() as {error?:string;items?:{ok:boolean;row:number;directiveNumber?:string;error?:string;duplicate?:{id:string}|null;match?:{counts:{applicable:number;notApplicable:number;unverified:number}}}[];counts?:{total:number;valid:number;invalid:number;duplicates:number;new:number};imported?:unknown[];skipped?:unknown[];failed?:unknown[]};
 
@@ -1420,7 +1422,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    if(!publications.length)return;
 
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications})});
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications,providerId:selectedProvider?.id})});
 
    const j=await r.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:unknown[]};
 
@@ -1595,7 +1597,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive,t(lang,"pcbb2dbfd","كل الأسطول"));return <tr key={row.directive.id}>
 
-  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title={t(lang,"p2e5d3061","المستند المصدر المرفق")} aria-label={t(lang,"pc1b2b32c","المستند المصدر المرفق للتوجيه {a}",{a:String(d.directiveNumber)})} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"p060b925a","تكراري {a}",{a:recurringBadge})}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels(lang)[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title={t(lang,"pc5fe4874","تعديل التوجيه ودورة حياته")} aria-label={t(lang,"paa88ddc9","تعديل التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title={t(lang,"pe2fb2226","نسخ كإصدار جديد (يحل محل هذا الإصدار)")} aria-label={t(lang,"p613ba5f7","نسخ التوجيه {a} كإصدار جديد",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title={t(lang,"p01c77581","عرض سلسلة الإصدارات")} aria-label={t(lang,"p1384e440","عرض سلسلة إصدارات التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{scopeLabel!==t(lang,"pcbb2dbfd","كل الأسطول")&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"p3bcd25bc","تطبق على: {a}",{a:scopeLabel})}</small>}</td>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title={t(lang,"p2e5d3061","المستند المصدر المرفق")} aria-label={t(lang,"pc1b2b32c","المستند المصدر المرفق للتوجيه {a}",{a:String(d.directiveNumber)})} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"p060b925a","تكراري {a}",{a:recurringBadge})}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels(lang)[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title={t(lang,"pc5fe4874","تعديل التوجيه ودورة حياته")} aria-label={t(lang,"paa88ddc9","تعديل التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title={t(lang,"pe2fb2226","نسخ كإصدار جديد (يحل محل هذا الإصدار)")} aria-label={t(lang,"p613ba5f7","نسخ التوجيه {a} كإصدار جديد",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title={t(lang,"p01c77581","عرض سلسلة الإصدارات")} aria-label={t(lang,"p1384e440","عرض سلسلة إصدارات التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{scopeLabel!==t(lang,"pcbb2dbfd","كل الأسطول")&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"p3bcd25bc","تطبق على: {a}",{a:scopeLabel})}</small>}{d.sourceProviderName&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"ad.sourceProvider","المصدر: {a}",{a:String(d.sourceProviderName)})}</small>}</td>
 
   <td><span className="badge soon">{typeLabel(lang,types,d.directiveType)}</span></td>
 

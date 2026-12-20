@@ -5,11 +5,24 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
-import {adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig,saveLegacyAdFeed} from '../../../../lib/ad-publication-sync';
+import {adFeedProviderStatus,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig,saveLegacyAdFeed} from '../../../../lib/ad-publication-sync';
 
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;state?:string;data?:{directiveNumber?:unknown;revision?:unknown}};
+
+/** Resolve a stored AD publication source into a provenance pair. Returns null when
+ * the id is missing or unknown, so provenance stays optional and backward compatible. */
+async function resolveProviderProvenance(db:any,scope:string,providerId:unknown):Promise<{id:string;name:string}|null>{
+  const id=typeof providerId==='string'?providerId.trim():'';
+  if(!id)return null;
+  try{
+    const full=await adFeedProviderStatus(db,scope);
+    const provider=(full?.providers||[]).find((p:any)=>p.id===id);
+    if(provider)return {id:provider.id,name:provider.name};
+  }catch{}
+  return null;
+}
 
 const NEW_ACTIONS=['preview','import','pull-preview','pull-import','csv-preview','csv-import','fetch-publication','feed-config','feed-save'];
 
@@ -78,7 +91,8 @@ export async function POST(req:Request){
     if(action==='csv-import'){
       const rows=parseAdPublicationCsv(b.csv);
       lease=await acquireWrite(a,req);
-      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list:rows.map(r=>r.publication),note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — ملف CSV`});
+      const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list:rows.map(r=>r.publication),note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — ملف CSV`,provenance:provenance||undefined});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
@@ -100,12 +114,14 @@ export async function POST(req:Request){
       if(!list.length)throw Error('لا منشورات للإدراج');
       if(list.length>50)throw Error('الحد الأقصى 50 منشورًا في الدفعة');
       lease=await acquireWrite(a,req);
-      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — دفعة موجز`});
+      const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list,note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — دفعة موجز`,provenance:provenance||undefined});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
     if(JSON.stringify(b).length>64000)throw Error('منشور AD كبير');
-    const {directive,publication}=normalizeAdPublication(b.publication??b);
+    const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
+    const {directive,publication}=normalizeAdPublication(b.publication??b,provenance||undefined);
     const match=matchAdPublication(directive,aircraft);
     const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
     if(action==='preview')return Response.json({ok:true,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null});

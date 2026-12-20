@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T11:00:00.000Z",
+  "updatedAt": "2026-12-20T11:02:43.815Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -996,6 +996,14 @@
       "command": "bun tests/dashboard.integration.mjs = 49 (exit 0); bun tests/mel.integration.mjs = 89 (exit 0); bun x tsc --noEmit = 0; bun tests/i18n-english.test.mjs = 4185 strings 0 failures; bun run build = complete; git push P0-4",
       "evidence": "lib/dashboard.ts; app/components/DashboardControlCentre.tsx; tests/dashboard.integration.mjs; docs/DASHBOARD_CONTROL_CENTRE_AR.md",
       "results": "P0-4 reviewed and simplified: removed unused exports/fields (DASHBOARD_KPIS, DashboardKpi, deferredDefects.items, adAccuracy.total, certificates.valid, estimatedCosts.note), removed redundant useMemo/chart in DashboardControlCentre and redundant chart length guard, added role=img to utilization chart. P0-4 pushed to main. finalClosure remains false."
+    },
+    {
+      "id": "ad-source-provenance-ui-manual-imports-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T11:02:43.815Z",
+      "command": "bun x tsc --noEmit=0; bun tests/ad-sources-e2e.integration.mjs=5 pass; bun tests/airworthiness-directives-modal.integration.mjs=158 pass; bun tests/ad-publications.integration.mjs=15 pass; bun tests/ad-feed-providers.integration.mjs=14 pass; bun tests/airworthiness-directives.integration.mjs=pass; selfhost build=complete",
+      "evidence": "app/components/AirworthinessDirectives.tsx; app/api/airworthiness-directives/publications/route.ts; lib/i18n.ts; lib/fleet-compliance.ts; lib/ad-publications.ts; lib/ad-publication-sync.ts",
+      "results": "Show source provider name on each AD directive in the UI (directive row small line when sourceProviderName present) and thread provenance through manual imports (pull-import, csv-import, single import accept optional providerId resolved server-side to {id,name} and passed to importAdPublications/normalizeAdPublication). E2E 5/5 and modal 158/158 pass; tsc 0. finalClosure remains false."
     }
   ],
   "pending": [
@@ -1204,7 +1212,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "SLO 7-day monitoring in progress (restarted 2026-12-20T06:44:27Z, target 2026-12-27T06:44:27Z); Docker acceptance PASS on rebuilt image; production company-data signed sign-off pending; finalClosure remains false.",
+  "nextAction": "Operational verification pending: SLO 7 days until 2026-12-27T06:44Z, production company-data sign-off, production cron, permissions/audit, CSV robustness.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
