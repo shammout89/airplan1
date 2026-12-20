@@ -167,7 +167,8 @@ function mapFederalRegisterResult(raw:unknown):Record<string,unknown>{
   if(!result.directiveType)result.directiveType='ad';
   if(!result.issueDate)result.issueDate=publicationDate;
   if(!result.subject)result.subject=title;
-  if(!result.complianceMethod)result.complianceMethod=(abstract||title||'See published directive.').slice(0,2000);
+  const complianceText=abstract||title||'See published directive.';
+  if(!result.complianceMethod)result.complianceMethod=(complianceText.length>=5?complianceText:'See published directive.').slice(0,2000);
   if(!result.sourceReference)result.sourceReference=(htmlUrl||documentNumber||title).slice(0,200);
   if(!result.publishedAt&&publicationDate)result.publishedAt=publicationDate;
   if(!result.effectiveDate&&effectiveOn)result.effectiveDate=effectiveOn;

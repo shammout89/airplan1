@@ -5586,3 +5586,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** أضفت `tests/ad-federal-register-import.integration.mjs` (pull-preview + pull-import على دفعات of 50، 51 منشورًا، وإعادة تشغيل = 51 skipped). جميع الفحوصات pass.
 - **الاختبار:** test pass؛ `ad-federal-register.integration.mjs` 6 pass؛ `ad-official-feed-import.integration.mjs` 5 pass؛ `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — مراجعة adapter/batching + تغطية UI
+
+- **المراجعة:** تقوية fallback لـ `complianceMethod` (≥5 أحرف) في `mapFederalRegisterResult`.
+- **التغطية:** أضفت `tests/ad-feed-batching-ui.integration.mjs` (8 checks) للتحقق من تقطيع pull-import إلى 50 في الواجهة.
+- **الاختبار:** UI guard 8 pass؛ adapter 6 pass؛ `tsc --noEmit` exit 0.
+- `finalClosure=false`.
