@@ -5600,3 +5600,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** عدّلت mock pull-preview (51 new + 1 invalid) وأضفت assertions (2 requests, 50, 1) مع إبقاء assertion AD-FEED-1.
 - **الاختبار:** 161 checks pass؛ `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — التحقق من cron tick في الإنتاج
+
+- **البيئة:** حاوية `aeroplan-app-1` (aeroplan:0.72.0) على 127.0.0.1:8080.
+- **النتيجة:** tick مجدول ناجح في `settings_versions` (kind=ad_feed_state) at 2026-12-20T11:29:58.343Z — status ok, total 1, imported 0, skipped 1, failed 0.
+- **القيد:** tick من إصدار 0.72.0 (التحديثات الأحدث غير منشورة في الحاوية)؛ interval 24h لذا لم يُنشأ tick جديد при بدء الحاوية.
+- `finalClosure=false`.
