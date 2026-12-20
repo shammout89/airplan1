@@ -5572,3 +5572,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** `pullFeed('import')` في `app/components/AirworthinessDirectives.tsx` يقسم المنشورات إلى دفعات of 50 ويرسل `pull-import` لكل دفعة ويجمع النتائج. أُعيد حد 50 منشورًا و64 كيلوبايت لجسم JSON في `route.ts`.
 - **الاختبار:** `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — رفع حد حجم جسم pull-import إلى 4 ميجابايت
+
+- **الطلب:** ضمان استيراد موجز Federal Register بأكثر من 50 منشورًا (رفع/إزالة الحد of 50 و64 كيلوبايت أو تقطيع في الواجهة)، مع إبقاء الموجز غير محدود.
+- **التنفيذ:** رفعت حد `JSON.stringify(b).length` من 64000 إلى 4 ميجابايت، وأبقيت حد 50 منشورًا في الخادم، والواجهة تقطّع إلى دفعات of 50.
+- **الاختبار:** `tsc --noEmit` exit 0؛ `bun run build` exit 0.
+- `finalClosure=false`.

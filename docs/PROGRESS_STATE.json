@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T21:00:00.000Z",
+  "updatedAt": "2026-12-20T22:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6241,6 +6241,16 @@
       "command": "bun node_modules/typescript/bin/tsc --noEmit exit 0",
       "evidence": "app/components/AirworthinessDirectives.tsx; app/api/airworthiness-directives/publications/route.ts",
       "results": "AD import flow now sends pull-import in batches of 50; server cap (50) and 64 KB body limit restored to keep the server bounded.",
+      "limitations": "No live large-feed import exercised. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-import-body-limit-raised-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T22:00:00.000Z",
+      "command": "bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build exit 0",
+      "evidence": "app/api/airworthiness-directives/publications/route.ts; app/components/AirworthinessDirectives.tsx",
+      "results": "Raised pull-import request body limit to 4 MiB while keeping the 50-item server cap; UI already chunks into 50-item batches, so feeds over 50 import successfully.",
       "limitations": "No live large-feed import exercised. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }

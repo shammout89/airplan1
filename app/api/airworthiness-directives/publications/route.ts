@@ -121,7 +121,7 @@ export async function POST(req:Request){
       return Response.json({ok:failed.length===0,imported,skipped,failed});
     }
 
-    if(JSON.stringify(b).length>64000)throw Error('منشور AD كبير');
+    if(JSON.stringify(b).length>4*1024*1024)throw Error('منشور AD كبير');
     const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
     const {directive,publication}=normalizeAdPublication(b.publication??b,provenance||undefined);
     const match=matchAdPublication(directive,aircraft);
