@@ -4,7 +4,7 @@
 // single feed (kind='ad_feed', code='publications') is migrated once into the first
 // source. The server scheduler reads every enabled source independently; stored
 // directives are never duplicated because the directive number is the stored code.
-import {adFeedUrl,fetchAdPublicationCsvFeed,fetchAdPublicationFeed,normalizeAdPublication} from './ad-publications';
+import {adFeedUrl,fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchFederalRegisterFeed,isFederalRegisterFeedUrl,normalizeAdPublication} from './ad-publications';
 import {commitDomain,domainContext,domainLock} from './domain';
 import {currentSetting,saveSetting} from './settings';
 
@@ -186,9 +186,11 @@ async function syncFeed(db:D1Database,scope:string,provider:AdFeedProvider,{fetc
   let total=0,imported=0,skipped=0,failed=0,error:string|undefined;
   // Health/retry: a transient fetch failure is retried once before the run is
   // recorded as failed, so a single network blip does not mark the source down.
-  const fetchOnce=async()=>provider.format==='csv'
+    const fetchOnce=async()=>provider.format==='csv'
     ? (await fetchAdPublicationCsvFeed(provider.url,{fetcher})).map(item=>item.publication)
-    : await fetchAdPublicationFeed(provider.url,{fetcher});
+    : isFederalRegisterFeedUrl(provider.url)
+      ? await fetchFederalRegisterFeed(provider.url,{fetcher})
+      : await fetchAdPublicationFeed(provider.url,{fetcher});
   try{
     let list:unknown[];
     try{list=await fetchOnce()}

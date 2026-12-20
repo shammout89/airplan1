@@ -4,7 +4,7 @@ import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
-import {fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchAdPublicationSource,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
+import {fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchAdPublicationSource,fetchFederalRegisterFeed,isFederalRegisterFeedUrl,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
 import {adFeedProviderStatus,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig,saveLegacyAdFeed} from '../../../../lib/ad-publication-sync';
 
 export const dynamic='force-dynamic';
@@ -55,9 +55,11 @@ export async function POST(req:Request){
     // 0.70.x — pull a JSON publication feed (authority connector) without writing,
     // and match every valid publication against the operating fleet.
     if(action==='pull-preview'){
-      const list=String(b.format||'json')==='csv'
+            const list=String(b.format||'json')==='csv'
         ? (await fetchAdPublicationCsvFeed(b.feedUrl)).map(item=>item.publication)
-        : await fetchAdPublicationFeed(b.feedUrl);
+        : isFederalRegisterFeedUrl(b.feedUrl)
+          ? await fetchFederalRegisterFeed(b.feedUrl)
+          : await fetchAdPublicationFeed(b.feedUrl);
       const items=list.map((raw,index)=>{
         try{
           const {directive,publication}=normalizeAdPublication(raw);

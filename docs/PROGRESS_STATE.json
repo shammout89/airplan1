@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T14:00:00.000Z",
+  "updatedAt": "2026-12-20T15:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1012,6 +1012,14 @@
       "command": "bun tests/ad-feed-providers.integration.mjs=14 pass; bun tests/ad-publications.integration.mjs=15 pass; bun tests/ad-publications.test.mjs=27 pass; bun tests/ad-publications-csv.integration.mjs=47 pass; bun tests/ad-feed-schedule.integration.mjs=11 pass; bun tests/ad-sources-e2e.integration.mjs=5 pass; bun tests/airworthiness-directives-modal.integration.mjs=158 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; node scripts/run-framework.mjs build complete",
       "evidence": "tests/ad-feed-providers.integration.mjs; tests/ad-publications.integration.mjs; tests/ad-publications.test.mjs; tests/ad-publications-csv.integration.mjs; tests/ad-feed-schedule.integration.mjs; tests/ad-sources-e2e.integration.mjs; tests/airworthiness-directives-modal.integration.mjs; worker/index.ts; selfhost/server.mjs; lib/ad-publication-sync.ts",
       "results": "Operational acceptance verification (software side): CSV robustness 47 checks (preview/import, validation, permissions, duplicate skip, compliance export); permissions/audit 14 checks (GET manage_technical, mutations configure, origin check, audit insert on migration); production cron present in worker (Cloudflare scheduled trigger) and selfhost (15-min unref'd tick + startup tick) calling runAdFeedSchedules; schedule logic 11 checks (interval gating, per-workspace). SLO monitoring window 2026-12-20 -> 2026-12-27 in progress, no failures observed in current checks. Production company-data sign-off remains pending (synthetic dataset only: selfhost/seed-sample-data.mjs, 2 aircraft/3 tasks/2 certs). finalClosure remains false."
+    },
+    {
+      "id": "ad-sources-federal-register-adapter-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T15:00:00.000Z",
+      "command": "bun tests/ad-publications.test.mjs=27 pass; bun tests/ad-publications.integration.mjs=15 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; manual route pull-preview with Federal Register body -> 1 valid; fetchFederalRegisterFeed smoke test -> 1 mapped publication normalizes",
+      "evidence": "lib/ad-publications.ts; lib/ad-publication-sync.ts; app/api/airworthiness-directives/publications/route.ts",
+      "results": "Re-added minimal Federal Register adapter after fresh-eyes revert: fetchFederalRegisterFeed unwraps {results:[...]} and maps each document to the AD publication contract (authority prefers FAA among agencies; directiveNumber=document_number; issueDate=publication_date; subject=title; complianceMethod=abstract||title; sourceReference=html_url; effectiveDate=effective_on). Hostname auto-detect in route pull-preview and syncFeed selects the adapter for federalregister.gov URLs. No new format type, UI dropdown, or truncation metadata. Authority selection prefers FAA. finalClosure remains false (external acceptance pending)."
     }
   ],
   "pending": [
@@ -6141,6 +6149,16 @@
       "results": "Each directive imported by the scheduler now records which managed source produced it (sourceProviderId + sourceProviderName). Provenance survives backup/restore. Canonical backup match preserved because fields are written only when provided.",
       "limitations": "Provenance is recorded only for scheduled pulls; manual single-publication and CSV imports do not set it. No browser preview; finalClosure remains false.",
       "nextAction": "Continue with remaining follow-ups (production cron, health/retry polish, permissions/audit, CSV robustness) and operational acceptance. finalClosure=false."
+    },
+    {
+      "id": "ad-sources-federal-register-adapter-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T15:00:00.000Z",
+      "command": "bun tests/ad-publications.test.mjs=27 pass; bun tests/ad-publications.integration.mjs=15 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0",
+      "evidence": "lib/ad-publications.ts; lib/ad-publication-sync.ts; app/api/airworthiness-directives/publications/route.ts",
+      "results": "Federal Register provider works again: pull-preview returns valid items and scheduled sync uses adapter. Authority prefers FAA. No new format/UI/truncation.",
+      "limitations": "Federal Register documents are imported as shells (no MSN/model scope); applicability defaults to whole fleet. Network-dependent. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]
 }

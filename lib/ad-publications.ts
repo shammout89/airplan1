@@ -138,6 +138,52 @@ async function fetchJsonBody(url:URL,label:string,{fetcher=fetch,timeoutMs=20000
   }finally{clearTimeout(timer)}
 }
 
+export function isFederalRegisterFeedUrl(rawUrl:unknown):boolean{
+  try{
+    const host=new URL(String(rawUrl||'').trim()).hostname.toLowerCase();
+    return host==='federalregister.gov'||host==='www.federalregister.gov'||host.endsWith('.federalregister.gov');
+  }catch{return false}
+}
+
+/** Map one Federal Register document into the AD publication contract. The Federal
+ * Register API returns `{results:[{document_number,title,publication_date,
+ * abstract,html_url,agencies,effective_on,...}]}`, so the fields are translated to
+ * the directive contract with safe defaults; a missing value keeps the row invalid
+ * and reported, never silently fabricated beyond these fallbacks. */
+function mapFederalRegisterResult(raw:unknown):Record<string,unknown>{
+  const r=(raw&&typeof raw==='object'&&!Array.isArray(raw))?raw as Record<string,unknown>:{};
+  const agencies=Array.isArray(r.agencies)?r.agencies:[];
+  const agencyNames=agencies.map(a=>(a&&typeof a==='object'&&(a as Record<string,unknown>).name)?String((a as Record<string,unknown>).name).trim():'').filter(Boolean);
+  const agencyName=agencyNames.find(name=>/federal aviation administration|\bfaa\b/i.test(name))||agencyNames[0]||'';
+  const documentNumber=typeof r.document_number==='string'?r.document_number.trim():(typeof r.directiveNumber==='string'?r.directiveNumber.trim():'');
+  const title=typeof r.title==='string'?r.title.trim():(typeof r.subject==='string'?r.subject.trim():'');
+  const publicationDate=typeof r.publication_date==='string'?r.publication_date.trim():(typeof r.issueDate==='string'?r.issueDate.trim():'');
+  const abstract=typeof r.abstract==='string'?r.abstract.trim():'';
+  const htmlUrl=typeof r.html_url==='string'?r.html_url.trim():(typeof r.sourceReference==='string'?r.sourceReference.trim():'');
+  const effectiveOn=typeof r.effective_on==='string'?r.effective_on.trim():(typeof r.effectiveDate==='string'?r.effectiveDate.trim():'');
+  const result:Record<string,unknown>={...r};
+  if(!result.authority)result.authority=agencyName||'FAA';
+  if(!result.directiveNumber)result.directiveNumber=documentNumber||title;
+  if(!result.directiveType)result.directiveType='ad';
+  if(!result.issueDate)result.issueDate=publicationDate;
+  if(!result.subject)result.subject=title;
+  if(!result.complianceMethod)result.complianceMethod=(abstract||title||'See published directive.').slice(0,2000);
+  if(!result.sourceReference)result.sourceReference=(htmlUrl||documentNumber||title).slice(0,200);
+  if(!result.publishedAt&&publicationDate)result.publishedAt=publicationDate;
+  if(!result.effectiveDate&&effectiveOn)result.effectiveDate=effectiveOn;
+  return result;
+}
+
+export async function fetchFederalRegisterFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
+  const url=adFeedUrl(rawUrl);
+  await assertPublicTarget(url,'موجز المنشورات',{resolve});
+  const parsed=await fetchJsonBody(url,'موجز المنشورات',{fetcher,timeoutMs});
+  const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {results?:unknown}).results)?(parsed as {results:unknown[]}).results:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null)));
+  if(!list)throw Error('موجز المنشورات لا يطابق العقد (results)');
+  if(list.length>FEED_MAX_ITEMS)throw Error('الموجز أكبر من 50 منشورًا');
+  return list.map(mapFederalRegisterResult);
+}
+
 export async function fetchAdPublicationFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
   const url=adFeedUrl(rawUrl);
   await assertPublicTarget(url,'موجز المنشورات',{resolve});

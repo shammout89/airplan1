@@ -5522,3 +5522,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **SLO monitoring:** window 2026-12-20 → 2026-12-27 in progress; no failures observed in current checks.
 - **production company-data sign-off:** pending (synthetic dataset only: selfhost/seed-sample-data.mjs — 2 aircraft, 3 tasks, 2 certificates).
 - **finalClosure:** false (external acceptance remains).
+
+## 2026-12-20 — Federal Register adapter (minimal re-add)
+
+- **الطلب:** إعادة إضافة adapter مصغّر لـ Federal Register حتى يعمل provider FAA المُعدّ، مع hostname auto-detect في route و sync، بدون نوع صيغة جديد أو dropdown أو metadata truncation. تفضيل FAA عند اختيار authority. تحديث توثيق التقدم.
+- **التنفيذ:** `lib/ad-publications.ts` أضاف `isFederalRegisterFeedUrl` و `fetchFederalRegisterFeed` (unwrap `{results:[...]}` وتعيين حقول عقد AD، authority يفضّل FAA بين agencies). `lib/ad-publication-sync.ts` (`syncFeed`) و `app/api/.../publications/route.ts` (`pull-preview`) يختاران adapter تلقائياً لـ federalregister.gov.
+- **الفحوص:** `bun tests/ad-publications.test.mjs` → 27 pass; `bun tests/ad-publications.integration.mjs` → 15 pass; `bun node_modules/typescript/bin/tsc --noEmit` → exit 0; اختبار smoke لـ pull-preview بجسم Federal Register → 1 valid.
+- **القيود:** منشورات Federal Register تُستورد كأغلفة (بدون model/MSN scope → applies to whole fleet). معتمد على الشبكة. finalClosure remains false.
+- **التالي:** مراقب SLO حتى 2026-12-27 + توقيع بيانات الشركة الإنتاجي.
