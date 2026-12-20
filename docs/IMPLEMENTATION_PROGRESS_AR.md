@@ -5643,3 +5643,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** عرض fleet (المصفوفة مخفية افتراضيًا مع زر «عرض المصفوفة»)، عرض per-aircraft (قائمة ADs المنطبقة)، لوحة ملخص الأسطول.
 - **الاختبار:** build ok، modal 161 pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — اختبارات AMOS views
+
+- **الاختبار:** `tests/ad-amos-views.integration.mjs` = 9 checks pass؛ modal 161 checks pass.
+- `finalClosure=false`.
