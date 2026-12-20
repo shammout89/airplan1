@@ -5579,3 +5579,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** رفعت حد `JSON.stringify(b).length` من 64000 إلى 4 ميجابايت، وأبقيت حد 50 منشورًا في الخادم، والواجهة تقطّع إلى دفعات of 50.
 - **الاختبار:** `tsc --noEmit` exit 0؛ `bun run build` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — اختبار end-to-end لاستيراد موجز Federal Register (>50)
+
+- **الطلب:** تشغيل استيراد حقيقي end-to-end لموجز Federal Register بأكثر من 50 منشورًا وإضافة تغطية اختبارية؛ إصلاح أي فشل.
+- **التنفيذ:** أضفت `tests/ad-federal-register-import.integration.mjs` (pull-preview + pull-import على دفعات of 50، 51 منشورًا، وإعادة تشغيل = 51 skipped). جميع الفحوصات pass.
+- **الاختبار:** test pass؛ `ad-federal-register.integration.mjs` 6 pass؛ `ad-official-feed-import.integration.mjs` 5 pass؛ `tsc --noEmit` exit 0.
+- `finalClosure=false`.

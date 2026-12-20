@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T22:00:00.000Z",
+  "updatedAt": "2026-12-20T23:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6252,6 +6252,16 @@
       "evidence": "app/api/airworthiness-directives/publications/route.ts; app/components/AirworthinessDirectives.tsx",
       "results": "Raised pull-import request body limit to 4 MiB while keeping the 50-item server cap; UI already chunks into 50-item batches, so feeds over 50 import successfully.",
       "limitations": "No live large-feed import exercised. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-fr-e2e-import-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T23:00:00.000Z",
+      "command": "bun tests/ad-federal-register-import.integration.mjs = pass (51 imported, 51 skipped on rerun); bun tests/ad-federal-register.integration.mjs = 6 pass; bun tests/ad-official-feed-import.integration.mjs = 5 pass; tsc --noEmit exit 0",
+      "evidence": "tests/ad-federal-register-import.integration.mjs",
+      "results": "Added end-to-end integration coverage importing a Federal Register feed with 51 items via pull-preview + batched pull-import; all checks pass.",
+      "limitations": "Uses recorded response and in-memory DB; no live network or production cron. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]
