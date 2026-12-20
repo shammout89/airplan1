@@ -5654,3 +5654,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** دمج `adViewMode` + `showAdMatrix` في حالة واحدة (`fleet`/`aircraft`/`matrix`).
 - **الاختبار:** build ok، 9 + 161 pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — إعادة نشر 0.72.0
+
+- **النتيجة:** `/healthz` status ok (buildFingerprint `02e521b8…`).
+- `finalClosure=false`.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T17:45:00.000Z",
+  "updatedAt": "2026-12-20T18:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6371,6 +6371,16 @@
       "command": "npm run build; bun tests/ad-amos-views.integration.mjs = 9 pass; bun tests/airworthiness-directives-modal.integration.mjs = 161 pass",
       "evidence": "app/components/AirworthinessDirectives.tsx",
       "results": "Simplified AD view state: replaced adViewMode+showAdMatrix with a single adViewMode ('fleet'|'aircraft'|'matrix'). Removed toggle button; matrix is now a view mode. Tests pass.",
+      "limitations": "finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "container-redeploy-0.72.0-2026-12-20",
+      "status": "verified",
+      "at": "2026-12-20T18:00:00.000Z",
+      "command": "docker stop/rm/run aeroplan-app-1 image aeroplan:0.72.0; curl healthz (Host localhost:8080)",
+      "evidence": "aeroplan-app-1, buildFingerprint 02e521b80b11e6e5f1e556073ae29509f59738f59d3d39f27c2a49dd6f279110",
+      "results": "Redeployed container with image aeroplan:0.72.0. healthz status ok.",
       "limitations": "finalClosure remains false.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
