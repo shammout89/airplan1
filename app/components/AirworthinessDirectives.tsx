@@ -1872,12 +1872,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <form onSubmit={saveCompliance}><fieldset disabled={busy||!can}>
 
+ <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><ShieldCheck size={13}/></span>{t(lang,"ad.ui.applicabilitySection","الانطباق والامتثال")}</p>
  <div className="formgrid">
 
   <label>{t(lang,"ad.applicabilityDecision","قرار الانطباق")}<select value={complianceModal.applicability} onChange={e=>setComplianceModal({...complianceModal,applicability:e.target.value})}><option value="pending">{t(lang,"ad.pendingAssessment","بانتظار التقييم")}</option><option value="applicable">{t(lang,"ad.applicableFull","منطبق (Applicable)")}</option><option value="not_applicable">{t(lang,"ad.notApplicableFull","غير منطبق (Not Applicable)")}</option></select></label>
 
  </div>
 
+ <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><CheckCircle2 size={13}/></span>{t(lang,"ad.ui.statusSection","الحالة والتواريخ")}</p>
  <div className="formgrid">
 
   <label>{t(lang,"p6487b53c","حالة الامتثال *")}<select value={complianceModal.status} onChange={e=>setComplianceModal({...complianceModal,status:e.target.value})}>{states.map(st=><option key={st.id} value={st.id}>{t(lang,st.label)}</option>)}</select></label>
@@ -1900,6 +1902,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  التلميح يعرض عدادات الطائرة الحالية كمرجع؛ القراءات المحفوظة لا تُحذف من النموذج — التصحيح عبر الإجراء المعتمد. */}
 
+ <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><Clock size={13}/></span>{t(lang,"ad.ui.countersSection","العدادات")}</p>
  <div className="formgrid">
 
   <label><span>{t(lang,"p8660b2f6","ساعات الطائرة عند الامتثال")} {complianceModal.intervalHours!=null&&<span className="required-mark" aria-hidden="true"> *</span>}</span><input type="number" min={0} max={1000000000} step={0.5} value={complianceModal.complianceHours} onChange={e=>setComplianceModal({...complianceModal,complianceHours:e.target.value})} placeholder={complianceModal.aircraftHours?t(lang,"p42c1033f","الطائرة الآن: ")+complianceModal.aircraftHours:t(lang,"pb03b0c2b","قراءة العداد عند الامتثال")}/></label>
@@ -1912,6 +1915,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
 
+ <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileCheck2 size={13}/></span>{t(lang,"ad.ui.referencesSection","المراجع والتوثيق")}</p>
  <div className="formgrid">
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
@@ -1925,6 +1929,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  </div>
 
  <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/><a href={"/api/documents?version="+encodeURIComponent(v.versionId)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{marginInlineStart:4,textDecoration:"underline"}}>{v.docCode} / {v.revision}</a> — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
+ <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileText size={13}/></span>{t(lang,"ad.ui.notesSection","الملاحظات والأدلة")}</p>
  <div className="formgrid">
   <label className="ad-wide">{t(lang,"p48065634","ملاحظات")}<textarea value={complianceModal.notes} onChange={e=>setComplianceModal({...complianceModal,notes:e.target.value})} maxLength={2000} style={{minHeight:80}}/></label>
   <label className="ad-wide">{t(lang,"ad.accomplishedParts","الأجزاء المنجزة (مفصولة بفواصل)")}<textarea value={(complianceModal.accomplishedParts||[]).join(', ')} onChange={e=>setComplianceModal({...complianceModal,accomplishedParts:e.target.value.split(',').map(s=>s.trim()).filter(Boolean)})} maxLength={4000} style={{minHeight:60}}/></label>
