@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T07:35:02.482Z",
+  "updatedAt": "2026-12-20T07:36:59.418Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5199,6 +5199,16 @@
       "results": "New focused backup validator regression passes: valid component_compliance, lessor_portal_token, ad_compliance_history and component_compliance_history rows validate; stored autoPlanned:true is preserved by normalizeCompliance and accepted by validateSnapshot; tampered autoPlanned, invalid token hash, missing directive/component refs and missing complianceId are rejected. All 5 related suites passed. Changes pushed to main.",
       "limitations": "Synthetic test data only; Bun used because node is not on PATH; browser/NVDA, production company-data sign-off and 7-day SLO remain pending; finalClosure=false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "fleet-advanced-panels-i18n-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:36:59.418Z",
+      "command": "Added missing ag.advancedPanels key to Arabic and English dictionaries in lib/i18n.ts; bun tests/i18n-english.test.mjs = 4271 wrapped strings resolve, 0 failures (exit 0); bun node_modules/typescript/bin/tsc --noEmit = exit 0",
+      "evidence": "lib/i18n.ts; app/page.tsx line 261 uses t(lang,\"ag.advancedPanels\",Arabic default)",
+      "results": "The aircraft screen advanced-panels summary now renders in English when English is selected: \"Advanced panels (Aircraft configuration / Hangar planning)\". Arabic dictionary keeps the original Arabic text. i18n English check passes with 0 failures.",
+      "limitations": "Not viewed in a browser after the change; synthetic data only; finalClosure remains false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -5954,6 +5964,16 @@
       "evidence": "tests/backup-validator-compliance.test.mjs",
       "results": "New focused backup validator regression passes: valid component_compliance, lessor_portal_token, ad_compliance_history and component_compliance_history rows validate; stored autoPlanned:true is preserved by normalizeCompliance and accepted by validateSnapshot; tampered autoPlanned, invalid token hash, missing directive/component refs and missing complianceId are rejected. All 5 related suites passed. Changes pushed to main.",
       "limitations": "Synthetic test data only; Bun used because node is not on PATH; browser/NVDA, production company-data sign-off and 7-day SLO remain pending; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "fleet-advanced-panels-i18n-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:36:59.418Z",
+      "command": "Added missing ag.advancedPanels key to Arabic and English dictionaries in lib/i18n.ts; bun tests/i18n-english.test.mjs = 4271 wrapped strings resolve, 0 failures (exit 0); bun node_modules/typescript/bin/tsc --noEmit = exit 0",
+      "evidence": "lib/i18n.ts; app/page.tsx line 261 uses t(lang,\"ag.advancedPanels\",Arabic default)",
+      "results": "The aircraft screen advanced-panels summary now renders in English when English is selected: \"Advanced panels (Aircraft configuration / Hangar planning)\". Arabic dictionary keeps the original Arabic text. i18n English check passes with 0 failures.",
+      "limitations": "Not viewed in a browser after the change; synthetic data only; finalClosure remains false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
     }
   ]
