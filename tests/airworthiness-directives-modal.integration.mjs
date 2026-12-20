@@ -134,6 +134,8 @@ try{
  await act(async()=>{
   root.render(React.createElement(AirworthinessDirectives,{permissions:['read','manage_technical'],onChanged:async()=>{}}));
  });
+ const showMatrixBtn=[...win.document.querySelectorAll('button')].find(b=>(b.textContent||'').includes('عرض المصفوفة'));
+ if(showMatrixBtn) fireEvent.click(showMatrixBtn);
  await waitFor(()=>win.document.body.textContent.includes('SYN-AD-DOC'),'matrix loads');
 
  // 1) Matrix: attachment link only on the directive carrying a source file

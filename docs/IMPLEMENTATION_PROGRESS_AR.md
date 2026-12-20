@@ -5637,3 +5637,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** حذف `tests/ad-feed-batching-ui.integration.mjs`؛ اختبار modal runtime يتحقق من 50+1 pull-import.
 - **الاختبار:** modal 161 pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — شاشة AD بأسلوب AMOS
+
+- **التنفيذ:** عرض fleet (المصفوفة مخفية افتراضيًا مع زر «عرض المصفوفة»)، عرض per-aircraft (قائمة ADs المنطبقة)، لوحة ملخص الأسطول.
+- **الاختبار:** build ok، modal 161 pass.
+- `finalClosure=false`.

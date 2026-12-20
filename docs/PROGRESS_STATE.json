@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T16:40:00.000Z",
+  "updatedAt": "2026-12-20T17:10:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6343,6 +6343,16 @@
       "results": "Removed source-text guard tests/ad-feed-batching-ui.integration.mjs; runtime modal test already verifies 50+1 pull-import batching.",
       "limitations": "None. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
+    },
+    {
+      "id": "ad-amos-style-view-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T17:10:00.000Z",
+      "command": "npm run build; bun tests/airworthiness-directives-modal.integration.mjs = 161 pass",
+      "evidence": "app/components/AirworthinessDirectives.tsx; tests/airworthiness-directives-modal.integration.mjs",
+      "results": "Implemented AMOS-style AD screen: fleet view default (matrix collapsed behind toggle), per-aircraft view with applicable AD list, fleet summary panel. Matrix remains available as drill-down.",
+      "limitations": "finalClosure remains false. Company-data sign-off still pending. SLO window to 2026-12-27.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ]
 }
