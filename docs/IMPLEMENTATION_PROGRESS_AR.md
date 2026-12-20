@@ -1,3 +1,36 @@
+# 2026-12-20 — اختبار انحدار لمدقق النسخ والامتثال ثم الرفع
+
+- **الطلب:** إضافة اختبار انحدار مركّز لمدقق النسخ يغطي أنواع الامتداد الجديدة والحفاظ على `autoPlanned`، تشغيل الاختبارات المرتبطة، ثم رفع التحديث.
+- **ما نُفِّذ:** أُضيف `tests/backup-validator-compliance.test.mjs`: يبني نسخة مصغّرة صالحة ويؤكد قبول `component_compliance` و`lessor_portal_token` و`ad_compliance_history` و`component_compliance_history` والحفاظ على `autoPlanned: true` عبر `normalizeCompliance`؛ ويرفض بصمة رمز بوابة غير صالحة، ومرجع توجيه/مكوّن مفقودًا، وسجل تاريخ بلا `complianceId`، وعلامة `autoPlanned` معدّلة.
+- **الأوامر والنتائج (Bun):** `tests/backup-validator-compliance.test.mjs` = 7 فحوص ناجحة (exit 0)؛ `tests/ad-directive-recompute.integration.mjs` = OK (exit 0)؛ `tests/ad-compliance-post.integration.mjs` = 79 (exit 0)؛ `tests/component-compliance.integration.mjs` = 35 (exit 0)؛ `tests/lessor-portal-public.integration.mjs` = 1 (exit 0)؛ `tests/aircraft.test.mjs` = 70 (exit 0).
+- **الرفع:** رُفعت التغييرات في هذه الدفعة إلى `main`.
+- **القيود:** بيانات اختبار اصطناعية فقط؛ Bun بدل node لعدم توفره في PATH؛ NVDA و7 أيام SLO وتوقيع بيانات الشركة الإنتاجي ما زالوا معلقين؛ `finalClosure=false`.
+- **التالي:** إبقاء مراقب SLO حتى 2026-12-27T06:44Z وتصدير الدليل؛ استلام توقيع بيانات الشركة الإنتاجي؛ `finalClosure=false`.
+
+# 2026-12-20 — مراجعة إصلاحات النسخ الاحتياطي والامتثال وفحوص المضيف
+
+- **المراجعة:** فُحصت تغييرات `lib/backup-format.ts` (إضافة `component_compliance` و`lessor_portal_token` و`ad_compliance_history`/`component_compliance_history`) و`lib/fleet-compliance.ts` (الحفاظ على `autoPlanned`) و`selfhost/http.test.mjs`. الإضافات الأربع هي الحد الأدنى المطلوب ولا يوجد كود زائد؛ صُحّحت قيمة تجريبية فقط: `validityMonths` أصبحت 41 لتطابق 2025-01-01 حتى 2028-06-01.
+- **الفحوص (المضيف، Bun):**
+  - `bun node_modules/typescript/bin/tsc --noEmit` = 0 أخطاء.
+  - اختبارات التكامل: `ad-directive-recompute`، `ad-compliance-post` (79)، `component-compliance` (35)، `airworthiness-directives`، `airworthiness-directives-modal` (147)، `certificates` (281)، `ad-directive-field-parity` (4)، `lessor-portal-public` (1) — كلها exit 0.
+  - أُعيد بناء حزمة المضيف `bun selfhost/build.mjs` = exit 0، ثم `AEROPLAN_TEST_STORAGE=local bun selfhost/http.test.mjs` = 313 فحص HTTP إنتاجي ناجح (exit 0). أول تشغيل فشل لأن `dist-node` كان قديمًا وأنكر `ad_compliance_history`؛ نجح بعد البناء.
+- **الحدود:** `selfhost/full-backup.test.mjs` تحت Bun توقف بخطأ EBUSY في حذف مجلد مؤقت على Windows قبل الوصول إلى التحقق (وهو لا يغطي `lib/backup-format.ts`)؛ فحوص المضيف نُفذت بـ Bun لعدم توفر node في PATH؛ NVDA و7 أيام SLO وتوقيع بيانات الشركة ما زالوا معلقين؛ `finalClosure=false`.
+- **التالي:** إبقاء مراقب SLO حتى 2026-12-27T06:44Z وتصدير الدليل؛ استلام توقيع بيانات الشركة الإنتاجي؛ `finalClosure=false`.
+
+# 2026-12-20 — إعادة تشغيل مراقب SLO وقبول Docker على الصورة المعاد بناؤها
+
+- **الطلب:** إعادة تشغيل مراقب SLO لمدة 7 أيام وتشغيل قبول Docker على الصورة المعاد بناؤها، ثم تسجيل النتيجتين في ملفي التقدم.
+- **إعادة تشغيل SLO:** كانت الحاوية `aeroplan-current` متوقفة (604 فحوص HTTP 200 من 2026-12-19T15:44:38Z إلى 2026-12-20T01:50:05Z ثم 77 خطأ من 01:51:14Z إلى 03:07:14Z). أُعيد تشغيل الحاوية (`/healthz`=200) والمراقب في الخلفية (PID 26828) بالأمر `SLO_URL=http://127.0.0.1:8095/healthz SLO_LOG=C:/tmp/slo-monitor.log bun scripts/slo-monitor.mjs`. منذ 2026-12-20T06:44:27Z حتى 07:06:27Z: 23 فحصًا كلها HTTP 200 (أدنى 4ms، أعلى 42ms، متوسط 8.4ms). نافذة 7 أيام قيد التنفيذ (الهدف 2026-12-27T06:44Z) وغير مكتملة.
+- **قبول Docker على الصورة المعاد بناؤها:**
+  - `docker build -t aeroplan:acceptance .` = exit 0 (الصورة `sha256:a6f6bf5d709cba50fc138d87a383c14e5acba5b19b07d21adcaa219adc6949cc`).
+  - `AEROPLAN_HTTP_DOCKER=1 AEROPLAN_DOCKER_IMAGE=aeroplan:acceptance bun selfhost/http.test.mjs` = 316 فحص HTTP إنتاجي ناجح (exit 0): مصادقة محلية، منع الانتحال/CSRF، أدوار، اعتماد مستقل، تكامل ملفات، نسخ/استعادة، إبطال جلسات، استمرارية بعد إعادة التشغيل.
+  - حاوية جديدة (read-only، cap-drop ALL، حجم مؤقت): تهيئة المدير ثم `/healthz`=200؛ فحوص smoke 1-7 ناجحة عبر API الإنتاج: تسجيل دخول، مساحة عمل، إنشاء طائرة SYN-ACC، مهمة submit/review/approve بحسابات منفصلة، حزمة الإرجاع JSON، رمز بوابة المؤجر + GET عام، الصيانة التنبؤية (طائرة واحدة، score 94).
+  - نسخ احتياطي مشفر كامل: capture/verify/restore ناجح؛ تطابق العدادات بين الحي والمستعاد (records 2، extension_items 137، members 4، audit 14، approval_bindings 4، _local_users 4).
+  - **إصلاحات كشفها القبول:** `lib/backup-format.ts` يقبل `ad_compliance_history` و`component_compliance_history` و`component_compliance` و`lessor_portal_token` (كان `/api/recovery` يفشل بالأنواع الجديدة)؛ `lib/fleet-compliance.ts` يحفظ علامة `autoPlanned` المخزّنة عند إعادة التسوية لتطابق مدقق النسخ؛ `selfhost/http.test.mjs` حُدِّثت بيانات الشهادات للحقول الإلزامية الجديدة (مكان الإصدار، المرجع التنظيمي، مدة الصلاحية، تاريخ السريان) وإصدار ملف جديد لكل رفع.
+- **الأدلة:** `docs/proof/operational-acceptance-2026-12-20/` و`C:/tmp/slo-monitor.log`.
+- **القيود:** بيانات اصطناعية فقط؛ فحوص smoke عبر HTTP وليس واجهة المتصفح؛ NVDA متنازل عنه (غير منفذ)؛ توقيع بيانات الشركة الإنتاجي و7 أيام SLO ما زالا معلقين؛ `finalClosure=false`.
+- **التالي:** إبقاء مراقب SLO حتى 2026-12-27T06:44Z وتصدير الدليل؛ استلام توقيع بيانات الشركة الإنتاجي؛ `finalClosure=false`.
+
 # 2026-12-19 — مراجعة P0-4 وتبسيط مركز التحكم ثم الرفع
 
 - **الطلب:** مراجعة تغيير P0-4 غير المرفوع بعين جديدة: تبسيط lib/dashboard.ts وDashboardControlCentre.tsx وحذف أي كود زائد، ثم رفع التغييرات بعد التأكد من الفحوص.

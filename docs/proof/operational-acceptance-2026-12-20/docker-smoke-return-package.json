@@ -1,0 +1,92 @@
+{
+  "ok": true,
+  "signed": false,
+  "package": {
+    "format": "AeroPlan-return-package-v1",
+    "aircraftId": "0ebea8f0-38f5-4a26-a83e-02eddfd1033b",
+    "aircraftName": "SYN-ACC",
+    "generatedAt": "2026-12-20T07:04:50.615Z",
+    "leaseContractId": null,
+    "sections": [
+      {
+        "kind": "ad_compliance",
+        "label": "امتثال التوجيهات الإلزامية",
+        "count": 0,
+        "items": []
+      },
+      {
+        "kind": "components",
+        "label": "حالة المكوّنات",
+        "count": 0,
+        "items": []
+      },
+      {
+        "kind": "maintenance_reserve",
+        "label": "احتياطي الصيانة (MR)",
+        "count": 0,
+        "items": []
+      },
+      {
+        "kind": "evidence",
+        "label": "الشواهد المنشورة",
+        "count": 0,
+        "items": []
+      }
+    ],
+    "totals": {
+      "adApplicable": 0,
+      "adCompliant": 0,
+      "adOverdue": 0,
+      "adDueSoon": 0,
+      "adPending": 0,
+      "components": 0,
+      "componentsExpired": 0,
+      "componentsCritical": 0,
+      "reserveAccrued": null,
+      "reserveProjectedAtRedelivery": null,
+      "reserveOutstanding": null,
+      "evidencePublished": 0
+    },
+    "readiness": {
+      "ready": false,
+      "blockers": [
+        "لا شواهد منشورة",
+        "لا عقد إيجار معتمد"
+      ],
+      "checks": [
+        {
+          "key": "ad_compliance",
+          "ok": true,
+          "detail": "لا توجيهات متجاوزة"
+        },
+        {
+          "key": "components",
+          "ok": true,
+          "detail": "لا مكونات بلغت الحد"
+        },
+        {
+          "key": "evidence",
+          "ok": false,
+          "detail": "لا شواهد منشورة"
+        },
+        {
+          "key": "lease_contract",
+          "ok": false,
+          "detail": "لا عقد إيجار معتمد"
+        },
+        {
+          "key": "reserve",
+          "ok": true,
+          "detail": "لا بيانات احتياطي"
+        }
+      ]
+    },
+    "assumptions": [
+      "امتثال التوجيهات مشتق من سجلات الامتثال المسجلة ومن انطباق النطاق والطراز وMSN؛ لا يُصدر حكمًا نيابة عن السلطة.",
+      "حالة المكوّنات مشتقة من العدادات والحدود المسجلة في سجل المكوّن والطائرة.",
+      "احتياطي الصيانة يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي تراكم سابق مُدخل يدويًا.",
+      "الشواهد المدرجة هي إصدارات منشورة ومرتبطة بهذه الطائرة أو مكوّناتها أو أعطالها أو عقدها."
+    ],
+    "digest": "0a8370a45739db4cf95ce9e81d3b094ff5ef1df285d69d6e08cfd4be5b125a69"
+  }
+}

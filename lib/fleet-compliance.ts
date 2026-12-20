@@ -387,6 +387,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
   if(dueDate===''&&computed.dueDate)dueDate=computed.dueDate;
   if((plannedDate&&computed.plannedDate)||(dueDate&&computed.dueDate))result.autoPlanned=true;
  }
+ if(raw.autoPlanned===true)result.autoPlanned=true;
  if(hadPlanned||plannedDate)result.plannedDate=plannedDate;
  if(hadDue||dueDate)result.dueDate=dueDate;
  // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)

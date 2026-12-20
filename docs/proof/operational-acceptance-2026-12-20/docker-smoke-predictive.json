@@ -1,0 +1,21 @@
+{
+  "summary": {
+    "aircraft": 1,
+    "healthy": 1,
+    "watch": 0,
+    "attentionCount": 0,
+    "averageScore": 94,
+    "medianDefectRate": null,
+    "totalOpenDefects": 0,
+    "belowThreshold": 0,
+    "attention": [],
+    "totalComponentsAtRisk": 0,
+    "totalPredictedDefects": 0
+  },
+  "aircraft": [
+    {
+      "aircraftId": "0ebea8f0-38f5-4a26-a83e-02eddfd1033b",
+      "score": 94
+    }
+  ]
+}

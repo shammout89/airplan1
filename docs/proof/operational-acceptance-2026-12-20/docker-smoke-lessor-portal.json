@@ -1,0 +1,19 @@
+{
+  "ok": true,
+  "aircraftId": "0ebea8f0-38f5-4a26-a83e-02eddfd1033b",
+  "totals": {
+    "adApplicable": 0,
+    "adCompliant": 0,
+    "adOverdue": 0,
+    "adDueSoon": 0,
+    "adPending": 0,
+    "components": 0,
+    "componentsExpired": 0,
+    "componentsCritical": 0,
+    "reserveAccrued": null,
+    "reserveProjectedAtRedelivery": null,
+    "reserveOutstanding": null,
+    "evidencePublished": 0
+  },
+  "tokenPrefix": "lp_"
+}

@@ -1,0 +1,8 @@
+PASS smoke 1: login (admin) and session cookie
+PASS smoke 2: open workspace: دائرة تخطيط صيانة الطائرات
+PASS smoke 3: create aircraft SYN-ACC (0ebea8f0-38f5-4a26-a83e-02eddfd1033b)
+PASS smoke 4: task submit/review/approve (76b73313-d332-4048-803f-c73b1b79af94)
+PASS smoke 5: return package generate + JSON download (signed=false)
+PASS smoke 6: lessor portal issue token + public GET (token prefix lp_)
+PASS smoke 7: predictive maintenance (1 aircraft, score 94, band undefined)
+ALL SMOKE 1-7 PASS

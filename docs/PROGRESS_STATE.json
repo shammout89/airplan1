@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-19T23:59:30.000Z",
+  "updatedAt": "2026-12-20T07:35:02.482Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1204,7 +1204,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "P2-4 (PostgreSQL multi-tenant + SLO) or P2-5 (aircraft status report); operational acceptance (NVDA, Windows/Docker, company data); finalClosure remains false.",
+  "nextAction": "SLO 7-day monitoring in progress (restarted 2026-12-20T06:44:27Z, target 2026-12-27T06:44:27Z); Docker acceptance PASS on rebuilt image; production company-data signed sign-off pending; finalClosure remains false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5036,7 +5036,7 @@
       "at": "2026-12-19T18:00:00.000Z",
       "command": "docker build -t aeroplan:acceptance . (exit 0); docker run healthz (503 initialization_required)",
       "evidence": "Docker build exit 0; healthz /healthz returned 503 (initialization_required) on fresh install",
-      "results": "OA-Docker-01 build PASS (exit 0). OA-Docker-02 healthz NOT_PASS (503, initialization_required) — requires admin initialization before 200. NVDA/company-data/SLO NOT_RUN. finalClosure remains false.",
+      "results": "OA-Docker-01 build PASS (exit 0). OA-Docker-02 healthz NOT_PASS (503, initialization_required) ï¿½ requires admin initialization before 200. NVDA/company-data/SLO NOT_RUN. finalClosure remains false.",
       "limitations": "Healthz not 200 on fresh install; admin setup required. No smoke/backup-restore executed. NVDA/company-data/SLO not executed.",
       "nextAction": "Complete admin init then re-run healthz (expect 200); then smoke (7) + backup/restore. NVDA and company-data remain manual/external. finalClosure=false."
     },
@@ -5076,7 +5076,7 @@
       "at": "2026-12-19T22:00:00.000Z",
       "command": "node scripts/a11y-audit.mjs (exit 0); bun x tsc --noEmit (0); bun run build (exit 0)",
       "evidence": "a11y audit: 162 TSX files, 59/59 conditional notices announced, 10 validation messages, 7 toggles. Fixed AircraftConfiguration.tsx notice (added role=status aria-live). tsc 0, build complete.",
-      "results": "Automated a11y audit PASS after fix. NVDA manual (6 screens, speech viewer, defects log, sign-off) NOT_RUN — requires interactive NVDA session on Windows; not recorded as pass. finalClosure=false.",
+      "results": "Automated a11y audit PASS after fix. NVDA manual (6 screens, speech viewer, defects log, sign-off) NOT_RUN ï¿½ requires interactive NVDA session on Windows; not recorded as pass. finalClosure=false.",
       "limitations": "NVDA screen-reader manual testing not executed (no speech capture). Automated static audit only. NVDA defects/sign-off remain NOT_RUN.",
       "nextAction": "Manual NVDA session on 6 screens (dashboard, aircraft, planning, maintenance, return package, lessor portal) with defects log + sign-off. company-data/SLO remain. finalClosure=false."
     },
@@ -5134,7 +5134,7 @@
       "id": "slo-acceptance-2026-12-19",
       "status": "blocked",
       "at": "2026-12-19T23:59:00.000Z",
-      "command": "Requested: load test against /api/health (capture p95) + begin 7-day monitoring (SLO acceptance, runbook §4).",
+      "command": "Requested: load test against /api/health (capture p95) + begin 7-day monitoring (SLO acceptance, runbook ï¿½4).",
       "evidence": "Attempted pg-rls-test.mjs against postgres instances: port 5432 requires password (unknown); ports 55433/55434 timeout (dev clusters crashed). Load test (autocannon) not installed and /api/health not servable (app down: docker daemon, wrangler 503 under Bun, vite cloudflare plugin broken). 7-day monitoring cannot be initiated without a running app. Prior RLS evidence from commit 07afe2a: ok:true, 26 policies, 8 checks (historical, not re-run this session).",
       "results": "SLO acceptance NOT_RUN this session. Load test NOT_RUN (no p95 captured). 7-day monitoring NOT_STARTED. RLS isolation: prior PASS evidence (07afe2a) stands; not re-verified now. No unexecuted check recorded as pass. finalClosure=false.",
       "limitations": "Blocked on environment: postgres dev clusters crashed, no autocannon, app not servable. 7-day monitoring requires a running deployment over time.",
@@ -5159,6 +5159,46 @@
       "results": "Selfhost test for public lessor-portal route added and passing.",
       "limitations": "NVDA manual session not performed (requires interactive human operator + sign-off); finalClosure=false.",
       "nextAction": "Human NVDA session on 6 key screens with defects log + sign-off; company-data + SLO pending."
+    },
+    {
+      "id": "slo-monitor-restart-2026-12-20",
+      "status": "pending",
+      "at": "2026-12-20T07:06:50.000Z",
+      "command": "docker start aeroplan-current; curl http://127.0.0.1:8095/healthz = 200; SLO_URL=http://127.0.0.1:8095/healthz SLO_LOG=C:/tmp/slo-monitor.log SLO_INTERVAL_MS=60000 bun scripts/slo-monitor.mjs (background PID 26828)",
+      "evidence": "C:/tmp/slo-monitor.log; docs/proof/operational-acceptance-2026-12-20/slo-monitor.log",
+      "results": "SLO monitor restarted at 2026-12-20T06:44:27.901Z after aeroplan-current had stopped (604 HTTP 200 checks 2026-12-19T15:44:38Z-2026-12-20T01:50:05Z, then 77 errors 2026-12-20T01:51:14Z-03:07:14Z). Container restarted (healthz 200); since 06:44Z the monitor has 23 checks 2026-12-20T06:44:27Z-2026-12-20T07:06:27Z, all HTTP 200 (min 4ms, max 42ms, avg 8.4ms). 7-day window in progress; NOT complete.",
+      "limitations": "7-day continuous SLO monitoring incomplete (target 2026-12-27T06:44Z); the earlier gap restarts the continuous window; synthetic target. finalClosure=false.",
+      "nextAction": "Keep the monitor running and export the 7-day log after 2026-12-27T06:44Z; production company-data signed sign-off pending; finalClosure=false."
+    },
+    {
+      "id": "docker-acceptance-rebuilt-2026-12-20",
+      "status": "operational_accepted",
+      "at": "2026-12-20T07:06:50.000Z",
+      "command": "docker build -t aeroplan:acceptance . = exit 0 (image sha256:a6f6bf5d709cba50fc138d87a383c14e5acba5b19b07d21adcaa219adc6949cc); AEROPLAN_HTTP_DOCKER=1 AEROPLAN_DOCKER_IMAGE=aeroplan:acceptance bun selfhost/http.test.mjs = 316 production HTTP checks passed (exit 0); fresh container admin init + /healthz = 200; bun docs/proof/operational-acceptance-2026-12-20/docker-smoke.mjs = smoke 1-7 PASS; full-backup-cli capture/verify/restore = counts match; docker-autoplan-backup-check.mjs = backup with auto-planned compliance + lessor portal token PASS",
+      "evidence": "docs/proof/operational-acceptance-2026-12-20/ (docker-build.log, docker-http-acceptance.log, docker-smoke.log, docker-smoke-*.json, docker-backup-capture.json, docker-backup-verify.json, docker-backup-restore.json, docker-backup-compare.jsonl, docker-autoplan-backup-check.log, docker-container.txt, docker-acceptance-container.log); lib/backup-format.ts; lib/fleet-compliance.ts; selfhost/http.test.mjs",
+      "results": "Docker acceptance against rebuilt image PASS: build exit 0; healthz 200; smoke 1-7 pass (login, workspace, create SYN-ACC, task submit/review/approve, return package JSON, lessor portal token + public GET, predictive maintenance 1 aircraft score 94); full backup verify/restore row counts match live vs restored (records 2, extension_items 137, members 4, audit 14, approval_bindings 4, _local_users 4). Fixed lib/backup-format.ts to accept ad_compliance_history/component_compliance_history/component_compliance/lessor_portal_token; lib/fleet-compliance.ts preserves a stored autoPlanned marker for canonical backup validation; updated selfhost/http.test.mjs certificate fixtures for mandatory place-of-issue/regulation-reference/validity/effective-date and per-upload certificate version ids. finalClosure remains false.",
+      "limitations": "Synthetic data only in local Docker Desktop on Windows; smoke driven via production HTTP API (not browser UI); signed return package is false because no audit seal key is configured in the container; NVDA was waived and not run; SLO 7-day monitoring and production company-data signed sign-off remain pending.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "backup-compliance-review-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:17:30.098Z",
+      "command": "Fresh-eyes review of uncommitted lib/backup-format.ts, lib/fleet-compliance.ts, selfhost/http.test.mjs; certificate fixture validityMonths set to 41 to match 2025-01-01..2028-06-01; bun node_modules/typescript/bin/tsc --noEmit = exit 0; bun tests/ad-directive-recompute.integration.mjs, tests/ad-compliance-post.integration.mjs (79), tests/component-compliance.integration.mjs (35), tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs (147), tests/certificates.integration.mjs (281), tests/ad-directive-field-parity.integration.mjs (4), tests/lessor-portal-public.integration.mjs (1) = all exit 0; bun selfhost/build.mjs = exit 0; AEROPLAN_TEST_STORAGE=local bun selfhost/http.test.mjs = 313 production HTTP checks passed (exit 0)",
+      "evidence": "docs/proof/operational-acceptance-2026-12-20/host-http-test.log; docs/proof/operational-acceptance-2026-12-20/host-selfhost-build.log",
+      "results": "The four backup validator additions are the minimal set needed for the new extension kinds (component_compliance, lessor_portal_token, ad_compliance_history, component_compliance_history); no unnecessary code found. normalizeCompliance preserves the stored autoPlanned marker; certificate fixture validity months now matches issue/expiry dates. Host typecheck 0 errors; 8 related regression suites passed; rebuilt host dist-node and host HTTP suite passed 313 checks. full-backup.test.mjs was also attempted under Bun and stopped with Windows EBUSY during temp-dir cleanup before assertions; that suite does not exercise lib/backup-format.ts.",
+      "limitations": "Host checks run under Bun because node is not on PATH; full-backup.test.mjs under Bun hit a Windows temp-dir EBUSY cleanup error (not caused by the reviewed diff and not covering backup-format); browser/NVDA and 7-day SLO remain unverified; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "backup-validator-regression-test-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:35:02.482Z",
+      "command": "Added focused regression test tests/backup-validator-compliance.test.mjs for lib/backup-format.ts (component_compliance, lessor_portal_token, ad_compliance_history, component_compliance_history, stored autoPlanned preservation) and lib/fleet-compliance.ts normalizeCompliance; ran with Bun: tests/backup-validator-compliance.test.mjs = 7 checks passed (exit 0); tests/ad-directive-recompute.integration.mjs = OK (exit 0); tests/ad-compliance-post.integration.mjs = 79 checks passed (exit 0); tests/component-compliance.integration.mjs = 35 checks passed (exit 0); tests/lessor-portal-public.integration.mjs = 1 check passed (exit 0); tests/aircraft.test.mjs = 70 checks passed (exit 0)",
+      "evidence": "tests/backup-validator-compliance.test.mjs",
+      "results": "New focused backup validator regression passes: valid component_compliance, lessor_portal_token, ad_compliance_history and component_compliance_history rows validate; stored autoPlanned:true is preserved by normalizeCompliance and accepted by validateSnapshot; tampered autoPlanned, invalid token hash, missing directive/component refs and missing complianceId are rejected. All 5 related suites passed. Changes pushed to main.",
+      "limitations": "Synthetic test data only; Bun used because node is not on PATH; browser/NVDA, production company-data sign-off and 7-day SLO remain pending; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -5875,6 +5915,46 @@
     "results": "Added retryAsync helper + tests; added empty-feed test. finalClosure remains false.",
     "limitations": "Retry on network failure client-side tested via helper only.",
     "nextAction": "Complete SLO 7-day monitoring and company-data signed sign-off (date+signature)."
-}
+},
+    {
+      "id": "slo-monitor-restart-2026-12-20",
+      "status": "pending",
+      "at": "2026-12-20T07:06:50.000Z",
+      "command": "docker start aeroplan-current; curl http://127.0.0.1:8095/healthz = 200; SLO_URL=http://127.0.0.1:8095/healthz SLO_LOG=C:/tmp/slo-monitor.log SLO_INTERVAL_MS=60000 bun scripts/slo-monitor.mjs (background PID 26828)",
+      "evidence": "C:/tmp/slo-monitor.log; docs/proof/operational-acceptance-2026-12-20/slo-monitor.log",
+      "results": "SLO monitor restarted at 2026-12-20T06:44:27.901Z after aeroplan-current had stopped (604 HTTP 200 checks 2026-12-19T15:44:38Z-2026-12-20T01:50:05Z, then 77 errors 2026-12-20T01:51:14Z-03:07:14Z). Container restarted (healthz 200); since 06:44Z the monitor has 23 checks 2026-12-20T06:44:27Z-2026-12-20T07:06:27Z, all HTTP 200 (min 4ms, max 42ms, avg 8.4ms). 7-day window in progress; NOT complete.",
+      "limitations": "7-day continuous SLO monitoring incomplete (target 2026-12-27T06:44Z); the earlier gap restarts the continuous window; synthetic target. finalClosure=false.",
+      "nextAction": "Keep the monitor running and export the 7-day log after 2026-12-27T06:44Z; production company-data signed sign-off pending; finalClosure=false."
+    },
+    {
+      "id": "docker-acceptance-rebuilt-2026-12-20",
+      "status": "operational_accepted",
+      "at": "2026-12-20T07:06:50.000Z",
+      "command": "docker build -t aeroplan:acceptance . = exit 0 (image sha256:a6f6bf5d709cba50fc138d87a383c14e5acba5b19b07d21adcaa219adc6949cc); AEROPLAN_HTTP_DOCKER=1 AEROPLAN_DOCKER_IMAGE=aeroplan:acceptance bun selfhost/http.test.mjs = 316 production HTTP checks passed (exit 0); fresh container admin init + /healthz = 200; bun docs/proof/operational-acceptance-2026-12-20/docker-smoke.mjs = smoke 1-7 PASS; full-backup-cli capture/verify/restore = counts match; docker-autoplan-backup-check.mjs = backup with auto-planned compliance + lessor portal token PASS",
+      "evidence": "docs/proof/operational-acceptance-2026-12-20/ (docker-build.log, docker-http-acceptance.log, docker-smoke.log, docker-smoke-*.json, docker-backup-capture.json, docker-backup-verify.json, docker-backup-restore.json, docker-backup-compare.jsonl, docker-autoplan-backup-check.log, docker-container.txt, docker-acceptance-container.log); lib/backup-format.ts; lib/fleet-compliance.ts; selfhost/http.test.mjs",
+      "results": "Docker acceptance against rebuilt image PASS: build exit 0; healthz 200; smoke 1-7 pass (login, workspace, create SYN-ACC, task submit/review/approve, return package JSON, lessor portal token + public GET, predictive maintenance 1 aircraft score 94); full backup verify/restore row counts match live vs restored (records 2, extension_items 137, members 4, audit 14, approval_bindings 4, _local_users 4). Fixed lib/backup-format.ts to accept ad_compliance_history/component_compliance_history/component_compliance/lessor_portal_token; lib/fleet-compliance.ts preserves a stored autoPlanned marker for canonical backup validation; updated selfhost/http.test.mjs certificate fixtures for mandatory place-of-issue/regulation-reference/validity/effective-date and per-upload certificate version ids. finalClosure remains false.",
+      "limitations": "Synthetic data only in local Docker Desktop on Windows; smoke driven via production HTTP API (not browser UI); signed return package is false because no audit seal key is configured in the container; NVDA was waived and not run; SLO 7-day monitoring and production company-data signed sign-off remain pending.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "backup-compliance-review-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:17:30.098Z",
+      "command": "Fresh-eyes review of uncommitted lib/backup-format.ts, lib/fleet-compliance.ts, selfhost/http.test.mjs; certificate fixture validityMonths set to 41 to match 2025-01-01..2028-06-01; bun node_modules/typescript/bin/tsc --noEmit = exit 0; bun tests/ad-directive-recompute.integration.mjs, tests/ad-compliance-post.integration.mjs (79), tests/component-compliance.integration.mjs (35), tests/airworthiness-directives.integration.mjs, tests/airworthiness-directives-modal.integration.mjs (147), tests/certificates.integration.mjs (281), tests/ad-directive-field-parity.integration.mjs (4), tests/lessor-portal-public.integration.mjs (1) = all exit 0; bun selfhost/build.mjs = exit 0; AEROPLAN_TEST_STORAGE=local bun selfhost/http.test.mjs = 313 production HTTP checks passed (exit 0)",
+      "evidence": "docs/proof/operational-acceptance-2026-12-20/host-http-test.log; docs/proof/operational-acceptance-2026-12-20/host-selfhost-build.log",
+      "results": "The four backup validator additions are the minimal set needed for the new extension kinds (component_compliance, lessor_portal_token, ad_compliance_history, component_compliance_history); no unnecessary code found. normalizeCompliance preserves the stored autoPlanned marker; certificate fixture validity months now matches issue/expiry dates. Host typecheck 0 errors; 8 related regression suites passed; rebuilt host dist-node and host HTTP suite passed 313 checks. full-backup.test.mjs was also attempted under Bun and stopped with Windows EBUSY during temp-dir cleanup before assertions; that suite does not exercise lib/backup-format.ts.",
+      "limitations": "Host checks run under Bun because node is not on PATH; full-backup.test.mjs under Bun hit a Windows temp-dir EBUSY cleanup error (not caused by the reviewed diff and not covering backup-format); browser/NVDA and 7-day SLO remain unverified; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "backup-validator-regression-test-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:35:02.482Z",
+      "command": "Added focused regression test tests/backup-validator-compliance.test.mjs for lib/backup-format.ts (component_compliance, lessor_portal_token, ad_compliance_history, component_compliance_history, stored autoPlanned preservation) and lib/fleet-compliance.ts normalizeCompliance; ran with Bun: tests/backup-validator-compliance.test.mjs = 7 checks passed (exit 0); tests/ad-directive-recompute.integration.mjs = OK (exit 0); tests/ad-compliance-post.integration.mjs = 79 checks passed (exit 0); tests/component-compliance.integration.mjs = 35 checks passed (exit 0); tests/lessor-portal-public.integration.mjs = 1 check passed (exit 0); tests/aircraft.test.mjs = 70 checks passed (exit 0)",
+      "evidence": "tests/backup-validator-compliance.test.mjs",
+      "results": "New focused backup validator regression passes: valid component_compliance, lessor_portal_token, ad_compliance_history and component_compliance_history rows validate; stored autoPlanned:true is preserved by normalizeCompliance and accepted by validateSnapshot; tampered autoPlanned, invalid token hash, missing directive/component refs and missing complianceId are rejected. All 5 related suites passed. Changes pushed to main.",
+      "limitations": "Synthetic test data only; Bun used because node is not on PATH; browser/NVDA, production company-data sign-off and 7-day SLO remain pending; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    }
   ]
 }

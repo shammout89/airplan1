@@ -1,0 +1,426 @@
+[34m[1/5] analyze client references...[39m
+[36mvite v8.4.1 [32mbuilding rsc environment for production...[36m[39m
+transforming...
+✓ 720 modules transformed.
+rendering chunks...
+[32m✓ built in 4.87s[39m
+[33m[PLUGIN_TIMINGS] JavaScript callbacks ran for 4.4s of the 4.8s build (93%).
+
+  total  %build  calls  avg  max  callback
+      -       -   2982    -    -  plugin rsc:virtual-client-package · resolveId
+      -       -   3057    -    -  plugin alias · resolveId
+      -       -   2959    -    -  plugin vinext:og-inline-fetch-assets · resolveId
+  … and 5 more callbacks without a time
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+[39m
+[34m[2/5] analyze server references...[39m
+[36mvite v8.4.1 [32mbuilding ssr environment for production...[36m[39m
+transforming...
+✓ 1853 modules transformed.
+rendering chunks...
+[32m✓ built in 5.19s[39m
+[33m[PLUGIN_TIMINGS] JavaScript callbacks ran for 4.8s of the 5.2s build (93%).
+
+  total  %build  calls  avg  max  callback
+      -       -   7137    -    -  plugin vinext:og-inline-fetch-assets · resolveId
+      -       -   8045    -    -  plugin alias · resolveId
+      -       -   1265    -    -  plugin vinext:optimize-imports · transform
+  … and 1 more callback without a time
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+[39m
+[34m[3/5] build rsc environment...[39m
+[36mvite v8.4.1 [32mbuilding rsc environment for production...[36m[39m
+transforming...
+✓ 704 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-node/server/__vinext_cacheability_manifest.js                                                                                                0.02 kB
+dist-node/server/__vinext_cacheability_request_projection.js                                                                                      0.02 kB
+dist-node/server/__vinext_pregenerated_concrete_paths.js                                                                                          0.05 kB
+dist-node/server/_next/static/css/uaCBMBQ6.css                                                                                                  129.23 kB │ gzip:  24.09 kB
+dist-node/server/_next/static/websocket-upgrade-response-Br6dDtPT.js                                                                              0.06 kB │ gzip:   0.08 kB
+dist-node/server/_next/static/work-unit-async-storage-Czf4ILLE.js                                                                                 0.14 kB │ gzip:   0.13 kB
+dist-node/server/_next/static/page-B8sOEW0x.js                                                                                                    0.18 kB │ gzip:   0.16 kB
+dist-node/server/_next/static/page-CL0RiRac.js                                                                                                    0.18 kB │ gzip:   0.16 kB
+dist-node/server/_next/static/lessor-portal-BF3C_SQl.js                                                                                           0.28 kB │ gzip:   0.23 kB
+dist-node/server/_next/static/fetch-forbidden-method-C69Yvqmq.js                                                                                  0.29 kB │ gzip:   0.21 kB
+dist-node/server/_next/static/route-CxfFWGYU.js                                                                                                   0.29 kB │ gzip:   0.23 kB
+dist-node/server/_next/static/client-trace-metadata-DUR2PiYt.js                                                                                   0.34 kB │ gzip:   0.21 kB
+dist-node/server/_next/static/route-DPI2DVe4.js                                                                                                   0.36 kB │ gzip:   0.27 kB
+dist-node/server/_next/static/base-path-DhuerTYQ.js                                                                                               0.37 kB │ gzip:   0.24 kB
+dist-node/server/_next/static/isolate-shared-promise-BrB9Y-mX.js                                                                                  0.38 kB │ gzip:   0.26 kB
+dist-node/server/_next/static/excel-reader-gLY-_OR6.js                                                                                            0.38 kB │ gzip:   0.27 kB
+dist-node/server/_next/static/design-tokens-m3Jd8OZU.js                                                                                           0.48 kB │ gzip:   0.30 kB
+dist-node/server/_next/static/request-context-DI-LYLyA.js                                                                                         0.55 kB │ gzip:   0.36 kB
+dist-node/server/_next/static/schedule-evidence-DMBYAz9R.js                                                                                       0.56 kB │ gzip:   0.44 kB
+dist-node/server/_next/static/route-BGF4U334.js                                                                                                   0.58 kB │ gzip:   0.37 kB
+dist-node/server/_next/static/route-YXc3IGr0.js                                                                                                   0.59 kB │ gzip:   0.39 kB
+dist-node/server/_next/static/server-DPyhhw3l.js                                                                                                  0.60 kB │ gzip:   0.40 kB
+dist-node/server/_next/static/config-headers-rgEP7qe1.js                                                                                          0.64 kB │ gzip:   0.41 kB
+dist-node/server/_next/static/route-CPnfnQEk.js                                                                                                   0.70 kB │ gzip:   0.41 kB
+dist-node/server/_next/static/route-HrHq0HNZ.js                                                                                                   0.74 kB │ gzip:   0.47 kB
+dist-node/server/_next/static/route-BwUszTd1.js                                                                                                   0.74 kB │ gzip:   0.42 kB
+dist-node/server/_next/static/isr-decision-VCMFszge.js                                                                                            0.77 kB │ gzip:   0.37 kB
+dist-node/server/_next/static/route-Ca2wLLEs.js                                                                                                   0.79 kB │ gzip:   0.48 kB
+dist-node/server/_next/static/root-params-jfxttinI.js                                                                                             0.82 kB │ gzip:   0.47 kB
+dist-node/server/_next/static/route-PcU72RZX.js                                                                                                   0.83 kB │ gzip:   0.52 kB
+dist-node/server/_next/static/rolldown-runtime-CrAhms6H.js                                                                                        0.85 kB │ gzip:   0.48 kB
+dist-node/server/_next/static/route-BGuNM6us.js                                                                                                   0.85 kB │ gzip:   0.50 kB
+dist-node/server/_next/static/route-BH9OC0L0.js                                                                                                   0.86 kB │ gzip:   0.46 kB
+dist-node/server/_next/static/route-CvHjZn9z.js                                                                                                   0.89 kB │ gzip:   0.47 kB
+dist-node/server/_next/static/app-static-generation-BX8cz43B.js                                                                                   0.91 kB │ gzip:   0.51 kB
+dist-node/server/_next/static/route-BqaDhWF2.js                                                                                                   0.92 kB │ gzip:   0.63 kB
+dist-node/server/_next/static/route-CKvvedEb.js                                                                                                   0.94 kB │ gzip:   0.56 kB
+dist-node/server/_next/static/http-error-responses-B2gV-Vqb.js                                                                                    0.95 kB │ gzip:   0.42 kB
+dist-node/server/_next/static/route-Bop4LeCp.js                                                                                                   1.15 kB │ gzip:   0.65 kB
+dist-node/server/_next/static/write-gate-CDBlZ-sV.js                                                                                              1.18 kB │ gzip:   0.68 kB
+dist-node/server/_next/static/cdn-cache-B5zBarrU.js                                                                                               1.18 kB │ gzip:   0.64 kB
+dist-node/server/_next/static/airports-CFL9AshA.js                                                                                                1.21 kB │ gzip:   0.59 kB
+dist-node/server/_next/static/implicit-tags-BNfI1Fdz.js                                                                                           1.25 kB │ gzip:   0.63 kB
+dist-node/server/_next/static/route-qeAmUT88.js                                                                                                   1.26 kB │ gzip:   0.73 kB
+dist-node/server/_next/static/route-Cy0vAIpV.js                                                                                                   1.33 kB │ gzip:   0.75 kB
+dist-node/server/_next/static/utils-5zyXML2H.js                                                                                                   1.34 kB │ gzip:   0.59 kB
+dist-node/server/_next/static/route-xjYehgiC.js                                                                                                   1.38 kB │ gzip:   0.79 kB
+dist-node/server/_next/static/route-BRjiKSrh.js                                                                                                   1.52 kB │ gzip:   0.83 kB
+dist-node/server/_next/static/route-DjA__map.js                                                                                                   1.74 kB │ gzip:   0.86 kB
+dist-node/server/_next/static/cacheability-request-BKkfnbt5.js                                                                                    1.84 kB │ gzip:   0.90 kB
+dist-node/server/_next/static/route-CU3reGKy.js                                                                                                   1.88 kB │ gzip:   1.03 kB
+dist-node/server/_next/static/component-obligations-CCKd-xh8.js                                                                                   1.89 kB │ gzip:   0.87 kB
+dist-node/server/_next/static/route-DuHTCPak.js                                                                                                   1.97 kB │ gzip:   1.06 kB
+dist-node/server/_next/static/route-CUBAz27b.js                                                                                                   1.99 kB │ gzip:   1.14 kB
+dist-node/server/_next/static/route-DTW-CTkl.js                                                                                                   2.02 kB │ gzip:   0.92 kB
+dist-node/server/_next/static/route-DLCsz4-W.js                                                                                                   2.17 kB │ gzip:   1.06 kB
+dist-node/server/_next/static/route-BEGAP1TW.js                                                                                                   2.19 kB │ gzip:   1.10 kB
+dist-node/server/_next/static/headers-CHMeTyU5.js                                                                                                 2.30 kB │ gzip:   0.98 kB
+dist-node/server/_next/static/component-status-BSCeST82.js                                                                                        2.31 kB │ gzip:   1.13 kB
+dist-node/server/_next/static/compliance-workflow-DtESBU9n.js                                                                                     2.38 kB │ gzip:   1.17 kB
+dist-node/server/_next/static/route-DFeiIUrl.js                                                                                                   2.53 kB │ gzip:   1.29 kB
+dist-node/server/_next/static/route-BNai9iIC.js                                                                                                   2.76 kB │ gzip:   1.38 kB
+dist-node/server/_next/static/route-DmoQ2emN.js                                                                                                   2.94 kB │ gzip:   1.42 kB
+dist-node/server/_next/static/route-CUknpnGV.js                                                                                                   3.00 kB │ gzip:   1.60 kB
+dist-node/server/_next/static/route-DaOiWiI1.js                                                                                                   3.22 kB │ gzip:   1.44 kB
+dist-node/server/_next/static/route-TfRm76C8.js                                                                                                   3.23 kB │ gzip:   1.65 kB
+dist-node/server/_next/static/app-page-cache-render-C4Vl7F-Q.js                                                                                   3.38 kB │ gzip:   1.50 kB
+dist-node/server/_next/static/route-BeDGFbnl.js                                                                                                   3.40 kB │ gzip:   1.59 kB
+dist-node/server/_next/static/app-prerender-endpoints-6GhpVWdi.js                                                                                 3.47 kB │ gzip:   1.31 kB
+dist-node/server/_next/static/insights-CEUgLksK.js                                                                                                3.50 kB │ gzip:   1.34 kB
+dist-node/server/_next/static/route-CPWtON_C.js                                                                                                   3.55 kB │ gzip:   1.64 kB
+dist-node/server/_next/static/route-BNv18HPL.js                                                                                                   3.71 kB │ gzip:   1.37 kB
+dist-node/server/_next/static/seed-cache-CajQXgL3.js                                                                                              3.75 kB │ gzip:   1.61 kB
+dist-node/server/_next/static/route-C5d3QVLJ.js                                                                                                   3.76 kB │ gzip:   1.72 kB
+dist-node/server/_next/static/route-QPaIzrZp.js                                                                                                   3.88 kB │ gzip:   1.63 kB
+dist-node/server/_next/static/route-BaFH7laN.js                                                                                                   3.89 kB │ gzip:   1.79 kB
+dist-node/server/_next/static/route-CZ2o_bwO.js                                                                                                   3.91 kB │ gzip:   1.47 kB
+dist-node/server/_next/static/route-6xrBnmTP.js                                                                                                   3.95 kB │ gzip:   1.79 kB
+dist-node/server/_next/static/route-DRfkbz5W.js                                                                                                   4.09 kB │ gzip:   1.84 kB
+dist-node/server/_next/static/route-CBMVJITF.js                                                                                                   4.10 kB │ gzip:   1.65 kB
+dist-node/server/_next/static/work-cost-Cg97gP27.js                                                                                               4.29 kB │ gzip:   1.77 kB
+dist-node/server/_next/static/cache-handler-Dw2iBwnx.js                                                                                           4.49 kB │ gzip:   1.66 kB
+dist-node/server/_next/static/isr-cache-DSjuhNjT.js                                                                                               4.51 kB │ gzip:   2.15 kB
+dist-node/server/_next/static/route-BdEAUsEH.js                                                                                                   4.65 kB │ gzip:   2.08 kB
+dist-node/server/_next/static/route-Bl2JoVRG.js                                                                                                   4.85 kB │ gzip:   2.20 kB
+dist-node/server/_next/static/route-DCwOU4hS.js                                                                                                   4.91 kB │ gzip:   1.97 kB
+dist-node/server/_next/static/route-ChfQzxtn.js                                                                                                   4.97 kB │ gzip:   2.44 kB
+dist-node/server/_next/static/attachment-categories-DU6jIePx.js                                                                                   5.01 kB │ gzip:   2.03 kB
+dist-node/server/_next/static/route-CBtTToOu.js                                                                                                   5.30 kB │ gzip:   2.60 kB
+dist-node/server/_next/static/middleware-response-headers-DD7PT1Df.js                                                                             5.31 kB │ gzip:   2.12 kB
+dist-node/server/_next/static/unified-request-context-fOzZKqXp.js                                                                                 5.56 kB │ gzip:   2.17 kB
+dist-node/server/_next/static/field-protocol-_sFIz_tL.js                                                                                          5.59 kB │ gzip:   2.45 kB
+dist-node/server/_next/static/framework~index~layout~page~page~seed-cache~app-rsc-response-stage~app-route-handler-dispat~cwr8no2m-ad2kAlqN.js    5.71 kB │ gzip:   2.35 kB
+dist-node/server/_next/static/request-pipeline-RrtwZLs2.js                                                                                        5.72 kB │ gzip:   2.31 kB
+dist-node/server/_next/static/route-DOZLCbTL.js                                                                                                   5.75 kB │ gzip:   2.49 kB
+dist-node/server/_next/static/route-Cxw-V8sS.js                                                                                                   6.35 kB │ gzip:   2.41 kB
+dist-node/server/_next/static/task-approval-store-C1gPCgdl.js                                                                                     6.42 kB │ gzip:   2.54 kB
+dist-node/server/_next/static/route-DO49W-2J.js                                                                                                   6.50 kB │ gzip:   2.20 kB
+dist-node/server/_next/static/route-Bgzorl04.js                                                                                                   6.63 kB │ gzip:   2.65 kB
+dist-node/server/_next/static/route-X0Z42TfP.js                                                                                                   6.72 kB │ gzip:   2.89 kB
+dist-node/server/_next/static/route-38J0ZSR9.js                                                                                                   6.73 kB │ gzip:   2.74 kB
+dist-node/server/_next/static/route-D-6CmWOW.js                                                                                                   6.77 kB │ gzip:   2.82 kB
+dist-node/server/_next/static/route-75gZsdfc.js                                                                                                   6.89 kB │ gzip:   2.61 kB
+dist-node/server/_next/static/route-OJbX628T.js                                                                                                   7.34 kB │ gzip:   2.75 kB
+dist-node/server/_next/static/health-trends-Eu_NGzFL.js                                                                                           7.36 kB │ gzip:   3.29 kB
+dist-node/server/_next/static/flight-post-Bc1lAl4q.js                                                                                             7.37 kB │ gzip:   2.86 kB
+dist-node/server/_next/static/route-CZ3oOZ8u.js                                                                                                   7.42 kB │ gzip:   3.04 kB
+dist-node/server/_next/static/route-BVg55K96.js                                                                                                   7.51 kB │ gzip:   3.22 kB
+dist-node/server/_next/static/route-BaSvuHG5.js                                                                                                   7.62 kB │ gzip:   2.76 kB
+dist-node/server/_next/static/app-rsc-response-stage-PNPr0n2C.js                                                                                  7.68 kB │ gzip:   2.68 kB
+dist-node/server/_next/static/route-4fa3Xy5Z.js                                                                                                   7.75 kB │ gzip:   2.95 kB
+dist-node/server/_next/static/route-BwaVOxGZ.js                                                                                                   7.92 kB │ gzip:   3.05 kB
+dist-node/server/_next/static/route-DrxZX7QD.js                                                                                                   7.98 kB │ gzip:   3.19 kB
+dist-node/server/_next/static/integrations-D3DUIiZK.js                                                                                            8.03 kB │ gzip:   3.00 kB
+dist-node/server/_next/static/request-error-log-B9n1O31X.js                                                                                       8.07 kB │ gzip:   3.13 kB
+dist-node/server/_next/static/backup-engine-D4y8HShR.js                                                                                           8.21 kB │ gzip:   3.03 kB
+dist-node/server/_next/static/app-segment-config-JuztpvhW.js                                                                                      8.26 kB │ gzip:   2.78 kB
+dist-node/server/_next/static/route-DsMiTx6C.js                                                                                                   8.30 kB │ gzip:   3.19 kB
+dist-node/server/_next/static/app-page-cache-D9Rkm38Z.js                                                                                          8.59 kB │ gzip:   3.04 kB
+dist-node/server/_next/static/return-package-C3DBClfy.js                                                                                          8.67 kB │ gzip:   3.72 kB
+dist-node/server/_next/static/acars-CeA0AGVY.js                                                                                                   8.81 kB │ gzip:   3.48 kB
+dist-node/server/_next/static/field-sync-B1bQMUGA.js                                                                                              9.20 kB │ gzip:   3.41 kB
+dist-node/server/_next/static/route-BDgwEOzz.js                                                                                                  10.31 kB │ gzip:   4.24 kB
+dist-node/server/_next/static/route-DX3V9Pfo.js                                                                                                  10.39 kB │ gzip:   4.13 kB
+dist-node/server/_next/static/fleet-simulation-CY26hF4_.js                                                                                       10.40 kB │ gzip:   3.94 kB
+dist-node/server/_next/static/notifications-BdCbGPcc.js                                                                                          11.36 kB │ gzip:   3.62 kB
+dist-node/server/_next/static/route-Xy-VLEQC.js                                                                                                  11.46 kB │ gzip:   4.37 kB
+dist-node/server/_next/static/route-D6R3qE9K.js                                                                                                  11.66 kB │ gzip:   4.16 kB
+dist-node/server/_next/static/config-matchers-CuzA2_dF.js                                                                                        11.81 kB │ gzip:   4.68 kB
+dist-node/server/_next/static/headers-C-bTI33G.js                                                                                                11.83 kB │ gzip:   4.11 kB
+dist-node/server/_next/static/route-TLkRsvWi.js                                                                                                  12.26 kB │ gzip:   4.08 kB
+dist-node/server/_next/static/route-D-AemEi8.js                                                                                                  12.93 kB │ gzip:   4.72 kB
+dist-node/server/_next/static/route-6ipopWEW.js                                                                                                  13.05 kB │ gzip:   4.67 kB
+dist-node/server/_next/static/navigation-signal-F0ZGPHav.js                                                                                      13.99 kB │ gzip:   4.98 kB
+dist-node/server/_next/static/route-BYHRW3BU.js                                                                                                  14.52 kB │ gzip:   4.84 kB
+dist-node/server/_next/static/approval-policy-DnbMYd4M.js                                                                                        15.99 kB │ gzip:   4.46 kB
+dist-node/server/_next/static/planning-context-6jW5KIYD.js                                                                                       16.68 kB │ gzip:   5.27 kB
+dist-node/server/_next/static/oooi-planned-oy3aCpMd.js                                                                                           17.17 kB │ gzip:   6.27 kB
+dist-node/server/_next/static/route-M5gPeE_A.js                                                                                                  18.76 kB │ gzip:   6.73 kB
+dist-node/server/_next/static/app-page-static-generation-status-CrwjBP--.js                                                                      22.18 kB │ gzip:   7.03 kB
+dist-node/server/_next/static/route-D-BN308i.js                                                                                                  24.34 kB │ gzip:   8.52 kB
+dist-node/server/_next/static/fetch-cache-0G8vaHvq.js                                                                                            25.27 kB │ gzip:   8.79 kB
+dist-node/server/_next/static/route-C_L1Cklv.js                                                                                                  31.27 kB │ gzip:   9.97 kB
+dist-node/server/_next/static/aircraft-B0lDxvVt.js                                                                                               32.03 kB │ gzip:  10.62 kB
+dist-node/server/_next/static/fleet-compliance-DSCLr9PI.js                                                                                       39.78 kB │ gzip:  11.20 kB
+dist-node/server/_next/static/route-CcfT9sC0.js                                                                                                  49.29 kB │ gzip:  14.20 kB
+dist-node/server/_next/static/framework~index~layout~page~page-CwLu9Mnh.js                                                                       56.31 kB │ gzip:  17.18 kB
+dist-node/server/_next/static/framework~index-BcMWGH2i.js                                                                                        56.97 kB │ gzip:  17.85 kB
+dist-node/server/_next/static/app-route-handler-dispatch-DIBYxbtN.js                                                                             59.44 kB │ gzip:  20.72 kB
+dist-node/server/_next/static/payload-BEiqXE3g.js                                                                                                86.82 kB │ gzip:  25.04 kB
+dist-node/server/_next/static/backup-format-D9i4Vu9g.js                                                                                         304.89 kB │ gzip:  84.68 kB
+dist-node/server/index.js                                                                                                                       429.72 kB │ gzip:  96.57 kB
+dist-node/server/_next/static/access-Cy133ZSd.js                                                                                                510.00 kB │ gzip: 150.73 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] app/layout.tsx is dynamically imported by \0virtual:vinext-rsc-entry but also statically imported by \0virtual:vinext-rsc-entry, dynamic import will not move module into another chunk.
+[39m
+[32m✓ built in 2.99s[39m
+[34m[4/5] build client environment...[39m
+[36mvite v8.4.1 [32mbuilding client environment for production...[36m[39m
+[33m`output.codeSplitting.groups[0].name` is a function. Set `output.codeSplitting.groups[0].debugName` so the bundler timing report can identify this group.[39m
+[33m`output.codeSplitting.groups[1].name` is a function. Set `output.codeSplitting.groups[1].debugName` so the bundler timing report can identify this group.[39m
+[33m`output.codeSplitting.groups[2].name` is a function. Set `output.codeSplitting.groups[2].debugName` so the bundler timing report can identify this group.[39m
+transforming...
+✓ 4141 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-node/client/.vite/vinext-client-reference-sources.json    0.22 kB │ gzip:   0.15 kB
+dist-node/client/vinext-client-entry-manifest.json             1.40 kB │ gzip:   0.42 kB
+dist-node/client/.vite/manifest.json                          29.41 kB │ gzip:   3.55 kB
+dist-node/client/_next/static/css/uaCBMBQ6.css               129.23 kB │ gzip:  24.09 kB
+dist-node/client/_next/static/chunks/CtyExisH.js               0.14 kB │ gzip:   0.15 kB
+dist-node/client/_next/static/chunks/D-yOC4T4.js               0.15 kB │ gzip:   0.15 kB
+dist-node/client/_next/static/chunks/B_V5SBYY.js               0.15 kB │ gzip:   0.15 kB
+dist-node/client/_next/static/chunks/CSeELiBy.js               0.15 kB │ gzip:   0.15 kB
+dist-node/client/_next/static/chunks/C3uV0azH.js               0.17 kB │ gzip:   0.16 kB
+dist-node/client/_next/static/chunks/BxNmH6Se.js               0.18 kB │ gzip:   0.16 kB
+dist-node/client/_next/static/chunks/Byo_-qon.js               0.19 kB │ gzip:   0.18 kB
+dist-node/client/_next/static/chunks/C-lSMlnK.js               0.22 kB │ gzip:   0.19 kB
+dist-node/client/_next/static/chunks/CTMUmvWS.js               0.25 kB │ gzip:   0.22 kB
+dist-node/client/_next/static/chunks/BG7h0sBG.js               0.28 kB │ gzip:   0.22 kB
+dist-node/client/_next/static/chunks/CHTnUAG2.js               0.32 kB │ gzip:   0.23 kB
+dist-node/client/_next/static/chunks/gxQ6GsTH.js               0.32 kB │ gzip:   0.24 kB
+dist-node/client/_next/static/chunks/DhWEjOPp.js               0.34 kB │ gzip:   0.25 kB
+dist-node/client/_next/static/chunks/BYPPx0yz.js               0.34 kB │ gzip:   0.25 kB
+dist-node/client/_next/static/chunks/D5ET8PrW.js               0.34 kB │ gzip:   0.24 kB
+dist-node/client/_next/static/chunks/C1D_I1O3.js               0.41 kB │ gzip:   0.27 kB
+dist-node/client/_next/static/chunks/CgH4oGXo.js               0.42 kB │ gzip:   0.29 kB
+dist-node/client/_next/static/chunks/BnxcWscx.js               0.46 kB │ gzip:   0.32 kB
+dist-node/client/_next/static/chunks/m3Jd8OZU.js               0.48 kB │ gzip:   0.30 kB
+dist-node/client/_next/static/chunks/IS0cXCgu.js               0.52 kB │ gzip:   0.37 kB
+dist-node/client/_next/static/chunks/CtGxl0v4.js               0.56 kB │ gzip:   0.34 kB
+dist-node/client/_next/static/chunks/Vka0Mb-R.js               0.56 kB │ gzip:   0.34 kB
+dist-node/client/_next/static/chunks/C102ZiNx.js               0.66 kB │ gzip:   0.32 kB
+dist-node/client/_next/static/chunks/D1LBcbs1.js               0.80 kB │ gzip:   0.47 kB
+dist-node/client/_next/static/chunks/CDv9VF9P.js               1.01 kB │ gzip:   0.39 kB
+dist-node/client/_next/static/chunks/DmDPTLLZ.js               1.16 kB │ gzip:   0.65 kB
+dist-node/client/_next/static/chunks/B0gQ6iVx.js               1.82 kB │ gzip:   0.92 kB
+dist-node/client/_next/static/chunks/Dg9Q_UGh.js               1.86 kB │ gzip:   0.73 kB
+dist-node/client/_next/static/chunks/Bz264BiE.js               2.21 kB │ gzip:   0.98 kB
+dist-node/client/_next/static/chunks/C-5J5wk7.js               2.21 kB │ gzip:   1.09 kB
+dist-node/client/_next/static/chunks/DxhQweM7.js               2.97 kB │ gzip:   1.17 kB
+dist-node/client/_next/static/chunks/AqVE8Qy6.js               3.25 kB │ gzip:   1.56 kB
+dist-node/client/_next/static/chunks/DNXXEYa7.js               3.29 kB │ gzip:   1.23 kB
+dist-node/client/_next/static/chunks/BY_goSrS.js               3.31 kB │ gzip:   1.59 kB
+dist-node/client/_next/static/chunks/CqEJ443Z.js               3.41 kB │ gzip:   1.58 kB
+dist-node/client/_next/static/chunks/BSCUqR5G.js               3.94 kB │ gzip:   1.89 kB
+dist-node/client/_next/static/chunks/Duujy3kQ.js               3.97 kB │ gzip:   1.53 kB
+dist-node/client/_next/static/chunks/Cx4MmR8M.js               4.21 kB │ gzip:   1.66 kB
+dist-node/client/_next/static/chunks/2HnNZPQd.js               4.57 kB │ gzip:   1.81 kB
+dist-node/client/_next/static/chunks/BX1VIyls.js               4.71 kB │ gzip:   1.81 kB
+dist-node/client/_next/static/chunks/BnhEd0I4.js               4.77 kB │ gzip:   1.90 kB
+dist-node/client/_next/static/chunks/DSjEGeI2.js               4.87 kB │ gzip:   2.20 kB
+dist-node/client/_next/static/chunks/a0KreG-h.js               4.93 kB │ gzip:   1.64 kB
+dist-node/client/_next/static/chunks/DfOSnp-G.js               5.82 kB │ gzip:   2.35 kB
+dist-node/client/_next/static/chunks/Jrs1Ye7W.js               6.25 kB │ gzip:   2.17 kB
+dist-node/client/_next/static/chunks/54ogM5hC.js               6.29 kB │ gzip:   1.93 kB
+dist-node/client/_next/static/chunks/BKG_ZTNj.js               6.62 kB │ gzip:   2.55 kB
+dist-node/client/_next/static/chunks/DVHAIhec.js               7.02 kB │ gzip:   2.86 kB
+dist-node/client/_next/static/chunks/CZPQ7PhT.js               8.05 kB │ gzip:   3.35 kB
+dist-node/client/_next/static/chunks/C0CiMyON.js               8.31 kB │ gzip:   2.99 kB
+dist-node/client/_next/static/chunks/C5R8wkzs.js               8.31 kB │ gzip:   3.39 kB
+dist-node/client/_next/static/chunks/4l0duUqH.js               8.38 kB │ gzip:   3.24 kB
+dist-node/client/_next/static/chunks/CaLZtvCK.js               8.70 kB │ gzip:   2.64 kB
+dist-node/client/_next/static/chunks/B3mG1jcZ.js               8.82 kB │ gzip:   2.94 kB
+dist-node/client/_next/static/chunks/DCSytwJK.js               8.86 kB │ gzip:   3.24 kB
+dist-node/client/_next/static/chunks/NWongOrU.js               9.06 kB │ gzip:   3.10 kB
+dist-node/client/_next/static/chunks/DbUlY_OG.js               9.48 kB │ gzip:   3.42 kB
+dist-node/client/_next/static/chunks/BUb8GNoc.js               9.54 kB │ gzip:   4.69 kB
+dist-node/client/_next/static/chunks/DBDarsIw.js               9.87 kB │ gzip:   3.66 kB
+dist-node/client/_next/static/chunks/DKfrienx.js              10.17 kB │ gzip:   3.19 kB
+dist-node/client/_next/static/chunks/KY6OHtYr.js              10.67 kB │ gzip:   3.97 kB
+dist-node/client/_next/static/chunks/D5rsh7os.js              10.97 kB │ gzip:   3.83 kB
+dist-node/client/_next/static/chunks/CqPzBDrA.js              11.06 kB │ gzip:   4.68 kB
+dist-node/client/_next/static/chunks/DSDW85fY.js              11.08 kB │ gzip:   3.81 kB
+dist-node/client/_next/static/chunks/HpufIH93.js              11.22 kB │ gzip:   4.36 kB
+dist-node/client/_next/static/chunks/DgSSDQWw.js              11.56 kB │ gzip:   2.98 kB
+dist-node/client/_next/static/chunks/Cbdzuxg-.js              11.74 kB │ gzip:   3.79 kB
+dist-node/client/_next/static/chunks/DzGmmvZZ.js              12.54 kB │ gzip:   5.23 kB
+dist-node/client/_next/static/chunks/D3CFPEke.js              13.37 kB │ gzip:   4.73 kB
+dist-node/client/_next/static/chunks/D7zHn10g.js              16.82 kB │ gzip:   5.95 kB
+dist-node/client/_next/static/chunks/DuK3eN5l.js              16.98 kB │ gzip:   4.63 kB
+dist-node/client/_next/static/chunks/KbdEzXUF.js              17.89 kB │ gzip:   5.19 kB
+dist-node/client/_next/static/chunks/C4gDgrqj.js              22.69 kB │ gzip:   6.90 kB
+dist-node/client/_next/static/chunks/CcqlmcPG.js              24.02 kB │ gzip:   7.78 kB
+dist-node/client/_next/static/chunks/Dadz1HOj.js              24.79 kB │ gzip:   7.84 kB
+dist-node/client/_next/static/chunks/XWjRbFtI.js              33.41 kB │ gzip:  11.32 kB
+dist-node/client/_next/static/chunks/CdH546FT.js              34.26 kB │ gzip:   8.41 kB
+dist-node/client/_next/static/chunks/CazuNphE.js              35.99 kB │ gzip:  10.85 kB
+dist-node/client/_next/static/chunks/D5lEcXLY.js              36.32 kB │ gzip:  10.64 kB
+dist-node/client/_next/static/chunks/D_5z-o2O.js              36.44 kB │ gzip:  11.34 kB
+dist-node/client/_next/static/chunks/CHr96Po8.js              37.50 kB │ gzip:  10.51 kB
+dist-node/client/_next/static/chunks/CGfqEDqv.js              40.93 kB │ gzip:  11.25 kB
+dist-node/client/_next/static/chunks/Dlq-ytOe.js              42.87 kB │ gzip:  13.48 kB
+dist-node/client/_next/static/chunks/DJKTPGmO.js              49.20 kB │ gzip:  14.61 kB
+dist-node/client/_next/static/chunks/DSiNVdFm.js              59.02 kB │ gzip:  13.92 kB
+dist-node/client/_next/static/chunks/CLFgS9de.js              94.04 kB │ gzip:  24.24 kB
+dist-node/client/_next/static/chunks/J33_3gN7.js             100.76 kB │ gzip:  21.42 kB
+dist-node/client/_next/static/chunks/CPjCcTnI.js             105.25 kB │ gzip:  24.64 kB
+dist-node/client/_next/static/chunks/DSfEMgw2.js             116.36 kB │ gzip:  35.00 kB
+dist-node/client/_next/static/chunks/Df7d_FSr.js             136.66 kB │ gzip:  37.64 kB
+dist-node/client/_next/static/chunks/DblJCwoM.js             154.20 kB │ gzip:  46.97 kB
+dist-node/client/_next/static/chunks/DJwgMQOg.js             218.75 kB │ gzip:  68.30 kB
+dist-node/client/_next/static/chunks/o2HsnGv7.js             336.79 kB │ gzip: 108.07 kB
+dist-node/client/_next/static/chunks/BLIwfmAn.js             392.96 kB │ gzip: 111.80 kB
+dist-node/client/_next/static/chunks/DmbDnR0u.js             398.18 kB │ gzip: 118.97 kB
+
+[32m✓ built in 7.92s[39m
+[34m[5/5] build ssr environment...[39m
+[36mvite v8.4.1 [32mbuilding ssr environment for production...[36m[39m
+transforming...
+✓ 1848 modules transformed.
+rendering chunks...
+computing gzip size...
+dist-node/server/ssr/_next/static/app-nav-failure-handler-BW2-CIfV.js       0.07 kB │ gzip:   0.07 kB
+dist-node/server/ssr/_next/static/PwaRegister-MRKALHM0.js                   0.09 kB │ gzip:   0.10 kB
+dist-node/server/ssr/_next/static/chevron-left-CQ43hqu-.js                  0.15 kB │ gzip:   0.16 kB
+dist-node/server/ssr/_next/static/chevron-right-Ds41AZPq.js                 0.15 kB │ gzip:   0.15 kB
+dist-node/server/ssr/_next/static/executionStates-BxNmH6Se.js               0.18 kB │ gzip:   0.16 kB
+dist-node/server/ssr/_next/static/clock-4VPJJ-PU.js                         0.19 kB │ gzip:   0.18 kB
+dist-node/server/ssr/_next/static/copy-BG7QhsYI.js                          0.26 kB │ gzip:   0.22 kB
+dist-node/server/ssr/_next/static/send-z7Hxrp0m.js                          0.29 kB │ gzip:   0.22 kB
+dist-node/server/ssr/_next/static/circle-exclamation-point-CvoROXdU.js      0.33 kB │ gzip:   0.23 kB
+dist-node/server/ssr/_next/static/users-CnS5r2m7.js                         0.33 kB │ gzip:   0.24 kB
+dist-node/server/ssr/_next/static/printer-Cg7ceTzV.js                       0.34 kB │ gzip:   0.25 kB
+dist-node/server/ssr/_next/static/refresh-cw-CgFtBrz9.js                    0.35 kB │ gzip:   0.24 kB
+dist-node/server/ssr/_next/static/triangle-exclamation-point-DZsyene1.js    0.35 kB │ gzip:   0.25 kB
+dist-node/server/ssr/_next/static/layout-segment-context-DW0DRSCM.js        0.38 kB │ gzip:   0.27 kB
+dist-node/server/ssr/_next/static/calendar-clock-CLiq5sXb.js                0.41 kB │ gzip:   0.28 kB
+dist-node/server/ssr/_next/static/hybrid-client-route-owner-3h9kLhmj.js     0.42 kB │ gzip:   0.27 kB
+dist-node/server/ssr/_next/static/lessors-CpT0SJM6.js                       0.47 kB │ gzip:   0.34 kB
+dist-node/server/ssr/_next/static/design-tokens-m3Jd8OZU.js                 0.48 kB │ gzip:   0.30 kB
+dist-node/server/ssr/_next/static/planning-B24xm3_X.js                      0.52 kB │ gzip:   0.38 kB
+dist-node/server/ssr/_next/static/git-branch-BOxMZQHJ.js                    0.57 kB │ gzip:   0.35 kB
+dist-node/server/ssr/_next/static/LanguageProvider-CN_eJUjA.js              0.62 kB │ gzip:   0.36 kB
+dist-node/server/ssr/_next/static/streamed-icons-D2p1hUS_.js                0.65 kB │ gzip:   0.42 kB
+dist-node/server/ssr/_next/static/client-page-root-3KAyYYXv.js              0.79 kB │ gzip:   0.48 kB
+dist-node/server/ssr/_next/static/route-fonts-CL8mkPRh.js                   1.02 kB │ gzip:   0.52 kB
+dist-node/server/ssr/_next/static/app-router-scroll-state-Chjrq4uf.js       1.07 kB │ gzip:   0.55 kB
+dist-node/server/ssr/_next/static/certificate-types-CtrzKVM4.js             1.26 kB │ gzip:   0.59 kB
+dist-node/server/ssr/_next/static/navigation-BbWKAv_h.js                    1.46 kB │ gzip:   0.70 kB
+dist-node/server/ssr/_next/static/TaskLifecycleBar-DrPOiDWu.js              1.76 kB │ gzip:   0.78 kB
+dist-node/server/ssr/_next/static/ProgramDefinitionPicker-KQVJEFT9.js       2.09 kB │ gzip:   1.11 kB
+dist-node/server/ssr/_next/static/app-router-scroll-BoV_A9mv.js             2.36 kB │ gzip:   1.06 kB
+dist-node/server/ssr/_next/static/control-types-DxhQweM7.js                 2.97 kB │ gzip:   1.17 kB
+dist-node/server/ssr/_next/static/page-FHI91AoH.js                          2.98 kB │ gzip:   1.23 kB
+dist-node/server/ssr/_next/static/ArabicValidationMessages-iPcfVFiA.js      2.99 kB │ gzip:   1.23 kB
+dist-node/server/ssr/_next/static/SettingsHub-CKy4IiLB.js                   3.22 kB │ gzip:   1.58 kB
+dist-node/server/ssr/_next/static/DataExport-CPl140rF.js                    3.23 kB │ gzip:   1.61 kB
+dist-node/server/ssr/_next/static/ActionInbox-CNrVdc33.js                   3.74 kB │ gzip:   1.55 kB
+dist-node/server/ssr/_next/static/Insights-C_KPNiir.js                      3.91 kB │ gzip:   1.66 kB
+dist-node/server/ssr/_next/static/ExecutionList-Bfk4rThq.js                 4.36 kB │ gzip:   1.83 kB
+dist-node/server/ssr/_next/static/HangarPlanning-2j57FgNP.js                4.50 kB │ gzip:   1.64 kB
+dist-node/server/ssr/_next/static/OperationalForm-B1ghq11U.js               4.53 kB │ gzip:   1.92 kB
+dist-node/server/ssr/_next/static/flexibility-DSjEGeI2.js                   4.87 kB │ gzip:   2.20 kB
+dist-node/server/ssr/_next/static/SchedulePolicyEditor-ChZs70_-.js          5.51 kB │ gzip:   2.34 kB
+dist-node/server/ssr/_next/static/AircraftGrid-syHvyU0a.js                  5.89 kB │ gzip:   2.19 kB
+dist-node/server/ssr/_next/static/correction-documents-F5AjuP1T.js          6.10 kB │ gzip:   1.84 kB
+dist-node/server/ssr/_next/static/error-boundary-DK3iglab.js                6.25 kB │ gzip:   1.91 kB
+dist-node/server/ssr/_next/static/TaskApprovalPolicy-BVdYU3Qu.js            6.58 kB │ gzip:   2.86 kB
+dist-node/server/ssr/_next/static/fleet-compliance-CmraJ36T.js              6.64 kB │ gzip:   2.56 kB
+dist-node/server/ssr/_next/static/settings-b6If4yEc.js                      7.25 kB │ gzip:   3.07 kB
+dist-node/server/ssr/_next/static/Inventory-Dwarr_v7.js                     7.65 kB │ gzip:   2.99 kB
+dist-node/server/ssr/_next/static/AircraftConfiguration-DkmnE_C2.js         7.89 kB │ gzip:   2.62 kB
+dist-node/server/ssr/_next/static/ForecastPanel-sHN-LUeX.js                 8.05 kB │ gzip:   3.35 kB
+dist-node/server/ssr/_next/static/Recovery-oi-7GMMz.js                      8.16 kB │ gzip:   2.92 kB
+dist-node/server/ssr/_next/static/ReturnToLessorPackage-BgP3J_l8.js         8.36 kB │ gzip:   3.09 kB
+dist-node/server/ssr/_next/static/CompanySetup-BVZGexsX.js                  8.45 kB │ gzip:   3.25 kB
+dist-node/server/ssr/_next/static/AircraftReferences-CZRH8jla.js            8.77 kB │ gzip:   3.40 kB
+dist-node/server/ssr/_next/static/Documents-emsFaFCJ.js                     9.20 kB │ gzip:   3.64 kB
+dist-node/server/ssr/_next/static/Webhooks-Bgb3nYjb.js                      9.42 kB │ gzip:   3.18 kB
+dist-node/server/ssr/_next/static/excel-reader-BXTAn0hK.js                  9.66 kB │ gzip:   4.78 kB
+dist-node/server/ssr/_next/static/TaskFormWizard-qOca0TIN.js               10.31 kB │ gzip:   3.83 kB
+dist-node/server/ssr/_next/static/TaskTable-DPVXegFg.js                    10.42 kB │ gzip:   3.80 kB
+dist-node/server/ssr/_next/static/UnitTasks-bjvbyyJe.js                    10.83 kB │ gzip:   4.21 kB
+dist-node/server/ssr/_next/static/Acceptance-DbKARvJQ.js                   10.88 kB │ gzip:   3.75 kB
+dist-node/server/ssr/_next/static/task-workflow-guide-CxDFzEU8.js          11.56 kB │ gzip:   2.99 kB
+dist-node/server/ssr/_next/static/Imports-DhkVQSg5.js                      12.00 kB │ gzip:   5.23 kB
+dist-node/server/ssr/_next/static/ElectronicTechnicalLog-BOseriYO.js       12.50 kB │ gzip:   4.61 kB
+dist-node/server/ssr/_next/static/FleetPlanning-SOLEF7xG.js                15.08 kB │ gzip:   4.60 kB
+dist-node/server/ssr/_next/static/TaskApprovalDialog-_jxPCaBN.js           15.81 kB │ gzip:   5.98 kB
+dist-node/server/ssr/_next/static/Team-DzgIEJfh.js                         16.49 kB │ gzip:   5.19 kB
+dist-node/server/ssr/_next/static/Technical-B5V9j5ls.js                    21.11 kB │ gzip:   6.86 kB
+dist-node/server/ssr/_next/static/PowerUnits-lGWFyw32.js                   22.88 kB │ gzip:   7.80 kB
+dist-node/server/ssr/_next/static/Defects-BnpMnpj4.js                      24.08 kB │ gzip:   7.83 kB
+dist-node/server/ssr/_next/static/RepairPools-BFHFDrMp.js                  32.46 kB │ gzip:   8.76 kB
+dist-node/server/ssr/_next/static/DashboardControlCentre-DCTmcznj.js       33.03 kB │ gzip:  11.44 kB
+dist-node/server/ssr/_next/static/Programs-DAZ-pdaQ.js                     33.59 kB │ gzip:  10.59 kB
+dist-node/server/ssr/_next/static/Execution-DYGeQkiY.js                    34.91 kB │ gzip:  10.40 kB
+dist-node/server/ssr/_next/static/Reliability-DU-qPd-k.js                  35.19 kB │ gzip:  11.40 kB
+dist-node/server/ssr/_next/static/FieldWork-CM9z4s6L.js                    37.38 kB │ gzip:  12.21 kB
+dist-node/server/ssr/_next/static/AircraftCertificates-DF5SvvsO.js         39.96 kB │ gzip:  11.58 kB
+dist-node/server/ssr/_next/static/Registers-f4fA7rEK.js                    41.74 kB │ gzip:  13.49 kB
+dist-node/server/ssr/_next/static/IngestTokens-B0KJOIWZ.js                 42.39 kB │ gzip:  13.48 kB
+dist-node/server/ssr/_next/static/app-router-navigation-CDzvwx5e.js        53.79 kB │ gzip:  15.46 kB
+dist-node/server/ssr/_next/static/Configuration-CROvDG-W.js                55.42 kB │ gzip:  13.83 kB
+dist-node/server/ssr/_next/static/Operations-CJy74Olv.js                   87.76 kB │ gzip:  24.11 kB
+dist-node/server/ssr/_next/static/Leasing-Dbsqtheg.js                      96.07 kB │ gzip:  22.32 kB
+dist-node/server/ssr/_next/static/AirworthinessDirectives-ClqTCDWo.js      99.38 kB │ gzip:  24.48 kB
+dist-node/server/ssr/index.js                                             116.81 kB │ gzip:  38.81 kB
+dist-node/server/ssr/_next/static/Planning-CnnCAwOi.js                    128.17 kB │ gzip:  37.13 kB
+dist-node/server/ssr/_next/static/page-ZyIY2mH7.js                        344.84 kB │ gzip: 114.46 kB
+dist-node/server/ssr/_next/static/Tooltip-4uSmZiZw.js                     389.50 kB │ gzip: 111.53 kB
+dist-node/server/ssr/_next/static/i18n-DpxMzBoK.js                        397.58 kB │ gzip: 118.69 kB
+
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] node_modules/vinext/dist/shims/slot.js is dynamically imported by \0virtual:vite-rsc/client-references but also statically imported by node_modules/vinext/dist/server/app-route-tree.js, node_modules/vinext/dist/server/app-ssr-entry.js, node_modules/vinext/dist/shims/client-page-root.js, dynamic import will not move module into another chunk.
+[39m
+[33m[INEFFECTIVE_DYNAMIC_IMPORT] node_modules/vinext/dist/shims/default-global-error.js is dynamically imported by \0virtual:vite-rsc/client-references but also statically imported by node_modules/vinext/dist/server/app-ssr-entry.js, node_modules/vinext/dist/shims/error-boundary.js, dynamic import will not move module into another chunk.
+[39m
+[32m✓ built in 4.27s[39m
+[33m[PLUGIN_TIMINGS] JavaScript callbacks ran for 3.1s of the 4.2s build (74%).
+
+  total  %build  calls  avg  max  callback
+      -       -   7084    -    -  plugin vinext:og-inline-fetch-assets · resolveId
+      -       -   7992    -    -  plugin alias · resolveId
+      -       -   1258    -    -  plugin vinext:optimize-imports · transform
+  … and 1 more callback without a time
+
+A "-" means calls of that hook overlapped, so their times include other work.
+To see how much CPU time that hook uses, run the build with `node --cpu-prof`.
+
+Learn more at https://rolldown.rs/reference/InputOptions.checks#bundlertimings
+[39m
