@@ -184,10 +184,19 @@ export async function importAdPublications(db:D1Database,{scope,actor,list,note}
 // (workspace, kind, code), so a stored number can never be written twice.
 async function syncFeed(db:D1Database,scope:string,provider:AdFeedProvider,{fetcher,now}:{fetcher?:typeof fetch;now:Date}):Promise<AdFeedRun>{
   let total=0,imported=0,skipped=0,failed=0,error:string|undefined;
+  // Health/retry: a transient fetch failure is retried once before the run is
+  // recorded as failed, so a single network blip does not mark the source down.
+  const fetchOnce=async()=>provider.format==='csv'
+    ? (await fetchAdPublicationCsvFeed(provider.url,{fetcher})).map(item=>item.publication)
+    : await fetchAdPublicationFeed(provider.url,{fetcher});
   try{
-    const list=provider.format==='csv'
-      ? (await fetchAdPublicationCsvFeed(provider.url,{fetcher})).map(item=>item.publication)
-      : await fetchAdPublicationFeed(provider.url,{fetcher});
+    let list:unknown[];
+    try{list=await fetchOnce()}
+    catch(firstError){
+      await new Promise(resolve=>setTimeout(resolve,250));
+      try{list=await fetchOnce()}
+      catch{throw firstError}
+    }
     total=list.length;
     const run=await importAdPublications(db,{scope,actor:{userId:actor,email:actor},list,note:(directive,publication)=>`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — ${provider.name} — جدولة الخادم`});
     imported=run.imported.length;skipped=run.skipped.length;failed=run.failed.length;
