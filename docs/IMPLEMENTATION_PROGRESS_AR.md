@@ -5665,3 +5665,8 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** اختيار أول طائرة تلقائيًا عند الانتقال إلى «عرض طائرة».
 - **الاختبار:** build ok، 9 + 161 pass، معاينة متصفح: fleet/per-aircraft/matrix تعمل.
 - `finalClosure=false`.
+
+## 2026-12-20 — إعادة نشر بعد i18n
+
+- **النتيجة:** `/healthz` status ok (buildFingerprint `9b85274c…`).
+- `finalClosure=false`.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T18:30:00.000Z",
+  "updatedAt": "2026-12-20T19:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6392,6 +6392,16 @@
       "evidence": "app/components/AirworthinessDirectives.tsx",
       "results": "Auto-select first aircraft when switching to per-aircraft view. Verified all three views in running preview (dev data has 0 directives, so lists show empty state).",
       "limitations": "finalClosure remains false. i18n: view buttons fall back to Arabic in English UI.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "container-redeploy-0.72.0-2026-12-20b",
+      "status": "verified",
+      "at": "2026-12-20T19:00:00.000Z",
+      "command": "docker build -t aeroplan:0.72.0 .; docker stop/rm/run aeroplan-app-1; curl healthz (Host localhost:8080)",
+      "evidence": "aeroplan-app-1, buildFingerprint 9b85274ca4fa458bb0f35e98ccb40d1664778aece338cb78eaef61d01512a03b",
+      "results": "Rebuilt image from current main and redeployed. healthz status ok.",
+      "limitations": "finalClosure remains false.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ]
