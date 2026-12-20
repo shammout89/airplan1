@@ -5625,3 +5625,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **المراجعة:** `mapFederalRegisterResult` يبني كائن منشور نظيف (بدون spread للحقول الخام)؛ إزالة فحص حجم الجسم المكرر (readWriteBody يفرض 4 ميجابايت).
 - **الاختبار:** adapter 6 pass، import e2e pass، modal 161 pass، `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — إعادة نشر الحاوية من main
+
+- **البيئة:** `docker build -t aeroplan:latest .` ثم إعادة إنشاء `aeroplan-app-1`.
+- **النتيجة:** `/healthz` status ok، buildFingerprint `9c5b6ced…`. آخر tick مجدول (ad_feed_state) remains status ok at 2026-12-20T11:29:58Z (skipped 1, failed 0); interval 24h so no new row on redeploy.
+- `finalClosure=false`.
