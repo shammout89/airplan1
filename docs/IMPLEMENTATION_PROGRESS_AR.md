@@ -5544,3 +5544,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التنفيذ:** `fetchFederalRegisterFeed` يطرح خطأ واضح (العدد الفعلي + الحد 50 + توجيه لإضافة filters/per_page) بدلاً من slice. المعاينة والإدراج يعرضان الخطأ. اختبار محدّث (6 فحوص).
 - **الفحوص:** `bun tests/ad-federal-register.integration.mjs` → 6 pass; tsc 0.
 - **finalClosure** يبقى false.
+
+## 2026-12-20 — Federal Register auto date filter
+
+- **الطلب:** توثيق أو إضافة فلاتر تاريخ تلقائياً لروابط Federal Register provider حتى تبقى الاستيرادات ذات صلة.
+- **التنفيذ:** `fetchFederalRegisterFeed` يضيف تلقائياً `conditions[publication_date][gte]=<90 days ago>` و `order=newest` إذا لم يضبط المستخدم فلتر تاريخ/ترتيب. الفلاتر الصريحة تُحفظ.
+- **الفحوص:** smoke حي → 20 منشور، الأحدث أولاً; `bun tests/ad-federal-register.integration.mjs` → 6 pass; tsc 0.
+- **finalClosure** يبقى false.

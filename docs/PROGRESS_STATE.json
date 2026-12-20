@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T17:00:00.000Z",
+  "updatedAt": "2026-12-20T18:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -1036,6 +1036,14 @@
       "command": "bun tests/ad-federal-register.integration.mjs=6 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0",
       "evidence": "lib/ad-publications.ts; tests/ad-federal-register.integration.mjs",
       "results": "Replaced silent slicing in fetchFederalRegisterFeed with a clear error when a feed has more than 50 publications (message includes actual count and the 50 limit, with guidance to add filters/per_page). Preview and import surface the message instead of truncating. Test updated to expect the refusal and to accept exactly 50."
+    },
+    {
+      "id": "ad-sources-federal-register-date-filter-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T18:00:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs=6 pass; live smoke: 20 items, newest first; bun node_modules/typescript/bin/tsc --noEmit exit 0",
+      "evidence": "lib/ad-publications.ts",
+      "results": "Federal Register fetches now auto-add a publication_date >= 90 days filter and order=newest when the caller did not set them, so imports stay relevant and bounded. Existing explicit filters are preserved."
     }
   ],
   "pending": [
@@ -6194,6 +6202,16 @@
       "evidence": "lib/ad-publications.ts; tests/ad-federal-register.integration.mjs",
       "results": "Clear message instead of silent slicing for >50 Federal Register publications.",
       "limitations": "Uses recorded response; live network not exercised. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-sources-federal-register-date-filter-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T18:00:00.000Z",
+      "command": "bun tests/ad-federal-register.integration.mjs=6 pass; live smoke 20 items",
+      "evidence": "lib/ad-publications.ts",
+      "results": "Auto date filter and newest-first ordering for Federal Register imports.",
+      "limitations": "Live smoke only; finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]

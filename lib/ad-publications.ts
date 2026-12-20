@@ -176,6 +176,14 @@ function mapFederalRegisterResult(raw:unknown):Record<string,unknown>{
 
 export async function fetchFederalRegisterFeed(rawUrl:unknown,{fetcher=fetch,timeoutMs=20000,resolve}:{fetcher?:typeof fetch;timeoutMs?:number;resolve?:FeedResolver}={}):Promise<unknown[]>{
   const url=adFeedUrl(rawUrl);
+  // Keep imports relevant and bounded: when the caller did not set a publication-date
+  // filter, default to the last 90 days, newest first.
+  const hasDateFilter=[...url.searchParams.keys()].some(key=>key.startsWith('conditions[publication_date]'));
+  if(!hasDateFilter){
+    const since=new Date(Date.now()-90*24*60*60*1000).toISOString().slice(0,10);
+    url.searchParams.set('conditions[publication_date][gte]',since);
+  }
+  if(!url.searchParams.has('order'))url.searchParams.set('order','newest');
   await assertPublicTarget(url,'موجز المنشورات',{resolve});
   const parsed=await fetchJsonBody(url,'موجز المنشورات',{fetcher,timeoutMs});
   const list=Array.isArray(parsed)?parsed:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {results?:unknown}).results)?(parsed as {results:unknown[]}).results:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {publications?:unknown}).publications)?(parsed as {publications:unknown[]}).publications:(parsed&&typeof parsed==='object'&&Array.isArray((parsed as {items?:unknown}).items)?(parsed as {items:unknown[]}).items:null)));
