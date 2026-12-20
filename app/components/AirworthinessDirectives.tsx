@@ -504,9 +504,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
  const [chainModal,setChainModal]=useState<{id:string}|null>(null);
- const [adViewMode,setAdViewMode]=useState<'fleet'|'aircraft'>('fleet');
+ const [adViewMode,setAdViewMode]=useState<'fleet'|'aircraft'|'matrix'>('fleet');
  const [adAircraftViewId,setAdAircraftViewId]=useState(focusAircraftId||'');
- const [showAdMatrix,setShowAdMatrix]=useState(false);
 
  // 0.70.x — استيراد منشور AD وسحب موجز السلطة (JSON) من الشاشة
 
@@ -1604,8 +1603,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <div className="ad-viewbar" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'8px 0'}}>
   <button type="button" className={adViewMode==='fleet'?'primary':'secondary'} onClick={()=>setAdViewMode('fleet')}>{t(lang,"ad.ui.fleetView","عرض الأسطول")}</button>
   <button type="button" className={adViewMode==='aircraft'?'primary':'secondary'} onClick={()=>setAdViewMode('aircraft')}>{t(lang,"ad.ui.aircraftView","عرض طائرة")}</button>
+  <button type="button" className={adViewMode==='matrix'?'primary':'secondary'} onClick={()=>setAdViewMode('matrix')}>{t(lang,"ad.ui.matrixView","عرض المصفوفة")}</button>
   {adViewMode==='aircraft'&&<select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={adAircraftViewId} onChange={e=>setAdAircraftViewId(e.target.value)}><option value="">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>}
-  {adViewMode==='fleet'&&<button type="button" className="secondary" onClick={()=>setShowAdMatrix(v=>!v)}>{showAdMatrix?t(lang,"ad.ui.hideMatrix","إخفاء المصفوفة"):t(lang,"ad.ui.showMatrix","عرض المصفوفة")}</button>}
  </div>
  <div className="ad-resultbar"><span role="status" aria-live="polite">{t(lang,"ad.ui.resultsCount","عرض {a} من {b} توجيه",{a:filteredMatrix.length,b:matrix.length})}</span><a className="ad-export" href="/api/airworthiness-directives/compliance?format=csv">{t(lang,"adCsv.exportMatrix","تصدير المصفوفة CSV")}</a></div>{showArchived&&!!archived.length&&<div className="tablewrap ad-archive" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
 
@@ -1613,7 +1612,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  </tbody></table></div>}
 
- {(adViewMode==='aircraft'||!showAdMatrix)?null:(!filteredMatrix.length?<div className="empty ad-empty"><FileText size={36}/><h3>{matrix.length?t(lang,"p8cd6f0e5","لا نتائج مطابقة للتصفية"):t(lang,"pf48b4c45","لا توجد توجيهات بعد")}</h3><p>{matrix.length?t(lang,"pbc4c6f6e","عدّل البحث أو الفلاتر لعرض التوجيهات."):t(lang,"p9b0a4594","أضف أول توجيه إلزامي لبدء تتبّع الامتثال.")}</p></div>:
+ {adViewMode!=='matrix'?null:(!filteredMatrix.length?<div className="empty ad-empty"><FileText size={36}/><h3>{matrix.length?t(lang,"p8cd6f0e5","لا نتائج مطابقة للتصفية"):t(lang,"pf48b4c45","لا توجد توجيهات بعد")}</h3><p>{matrix.length?t(lang,"pbc4c6f6e","عدّل البحث أو الفلاتر لعرض التوجيهات."):t(lang,"p9b0a4594","أضف أول توجيه إلزامي لبدء تتبّع الامتثال.")}</p></div>:
 
  <div className="tablewrap ad-matrix-wrap"><table className="ad-matrix"><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p03362615","النوع")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"p59de6a8f","الفئة")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pd74fa27f","الموعد")}</th><th>{t(lang,"pf2e9e646","الاستحقاق القادم")}</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
 
@@ -1665,7 +1664,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   </div>
  )}
 
- {adViewMode==='fleet' && !showAdMatrix && (
+ {adViewMode==='fleet' && (
   <div className="ad-fleet-summary" style={{margin:'12px 0',padding:12,border:'1px solid var(--border,#e5e7eb)',borderRadius:8}}>
    <p style={{margin:0}}><strong>{t(lang,"ad.ui.fleetSummary","ملخص الأسطول")}</strong></p>
    <p style={{margin:'4px 0 0',fontSize:13}}>{t(lang,"ad.ui.fleetSummaryCounts","{a} توجيه · {b} منطبق · {c} ممتثل · {d} مستحق · {e} متأخر",{a:matrix.length,b:summary.total,c:summary.compliant,d:summary.dueSoon,e:summary.overdue})}</p>

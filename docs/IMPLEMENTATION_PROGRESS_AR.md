@@ -5648,3 +5648,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **الاختبار:** `tests/ad-amos-views.integration.mjs` = 9 checks pass؛ modal 161 checks pass.
 - `finalClosure=false`.
+
+## 2026-12-20 — تبسيط حالة عرض AD
+
+- **الإجراء:** دمج `adViewMode` + `showAdMatrix` في حالة واحدة (`fleet`/`aircraft`/`matrix`).
+- **الاختبار:** build ok، 9 + 161 pass.
+- `finalClosure=false`.
