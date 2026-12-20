@@ -769,6 +769,29 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   return out;
  },[adViewMode,adAircraftViewId,filteredMatrix]);
 
+ // 0.73.x — قائمة إجراءات: توجيهات مستحقة/متأخرة (overdue/due_soon) تتطلب إجراءً.
+ const actionQueue=useMemo(()=>{
+  const items:{row:MatrixRow;cell:any;due:string}[]=[];
+  for(const row of matrix){
+   for(const cell of row.aircraft){
+    if(cell.scope?.applicable===false)continue;
+    const status=cell.compliance?.status||'';
+    const due=cell.forecast?.dueState||'';
+    if(status==='overdue'||due==='overdue'||due==='due_soon'){
+     items.push({row,cell,due:due||status});
+    }
+   }
+  }
+  items.sort((a,b)=>{
+   const ra=a.due==='overdue'?0:1,rb=b.due==='overdue'?0:1;
+   if(ra!==rb)return ra-rb;
+   const da=a.cell.forecast?.nextDueDate||a.cell.compliance?.dueDate||'9999-12-31';
+   const db=b.cell.forecast?.nextDueDate||b.cell.compliance?.dueDate||'9999-12-31';
+   return da<db?-1:da>db?1:0;
+  });
+  return items.slice(0,10);
+ },[matrix]);
+
 
 
 
@@ -1579,6 +1602,19 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  </div>
  </div>
+
+ {actionQueue.length>0&&<div className="ad-action-queue" style={{margin:'12px 0',padding:12,border:'1px solid var(--border,#e5e7eb)',borderRadius:8,background:'var(--surface,#fff)'}}>
+  <p style={{margin:'0 0 8px',display:'flex',alignItems:'center',gap:6}}><strong>{t(lang,"ad.ui.actionQueue","قائمة الإجراءات")}</strong><span className="badge" style={{fontSize:10}}>{actionQueue.length}</span></p>
+  <ul style={{margin:0,paddingInlineStart:18,fontSize:13}}>
+   {actionQueue.map(({row,cell,due})=>{const d=row.directive.data;const name=cell.aircraft.data?.name||cell.aircraft.id;const next=cell.forecast?.nextDueDate||cell.compliance?.dueDate||'';return <li key={row.directive.id+'-'+cell.aircraft.id} style={{marginBottom:4,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+    <span style={{color:due==='overdue'?'var(--danger,#dc2626)':'var(--warning,#d97706)',fontWeight:700,fontSize:11}}>{due==='overdue'?t(lang,"pb8556a0b","متجاوز الموعد"):t(lang,"pd101e4a1","قريب الاستحقاق")}</span>
+    <strong className="mono" style={{fontSize:12}}>{d.directiveNumber}</strong>
+    <span style={{fontSize:12}}>{d.subject}</span>
+    <span style={{fontSize:11,color:'var(--muted,#6b7280)'}}>· {name}{next?' · '+next:''}</span>
+    {can&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} style={{padding:2}}><FileCheck2 size={14}/></button>}
+   </li>})}
+  </ul>
+ </div>}
 
  <div className="toolbar ad-toolbar" aria-label={t(lang,"p942f89b1","تصفية التوجيهات")}>
   <div className="ad-search"><Search size={15} aria-hidden="true"/><input ref={searchRef} placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
