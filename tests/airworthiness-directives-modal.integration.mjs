@@ -117,7 +117,7 @@ globalThis.fetch=async(url,init={})=>{
   const body=JSON.parse(String(init.body||'{}'));
   if(body.action==='preview')return Response.json({ok:true,publication:{},directive:{directiveNumber:'AD-NEW'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
   if(body.action==='import')return Response.json({ok:true,id:'ad-imported'});
-  if(body.action==='pull-preview')return Response.json({ok:true,items:[{ok:true,index:0,directiveNumber:'AD-FEED-1',directive:{directiveNumber:'AD-FEED-1'},publication:{authority:'EASA',revision:'R2'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0}},duplicate:null},{ok:false,index:1,error:'منشور غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
+  if(body.action==='pull-preview'){const nums=[...Array.from({length:50},(_,i)=>i+2),1];const items=[...nums.map((n,i)=>({ok:true,index:i,directiveNumber:'AD-FEED-'+n,directive:{directiveNumber:'AD-FEED-'+n},publication:{authority:'EASA',revision:'R2'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0}},duplicate:null})),{ok:false,index:51,error:'منشور غير صالح'}];return Response.json({ok:true,items,counts:{total:52,valid:51,invalid:1,duplicates:0,new:51}});}
   if(body.action==='fetch-publication')return Response.json({ok:true,payload:{authority:'FAA',directiveNumber:'AD-FETCH-1'},publication:{},directive:{directiveNumber:'AD-FETCH-1'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
   if(body.action==='pull-import')return Response.json({ok:true,imported:[{id:'ad-feed',directiveNumber:'AD-FEED-1'}],skipped:[],failed:[]});
  }
@@ -530,7 +530,11 @@ try{
  ok(feedImport&&!feedImport.disabled,'new publications can be inserted');
  await act(async()=>{fireEvent.click(feedImport)});
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('feed modal still open')},'feed dialog closes after batch insert');
- const batchPost=posts.filter(p=>p.body?.action==='pull-import').at(-1);
+ const batchPosts=posts.filter(p=>p.body?.action==='pull-import');
+ ok(batchPosts.length===2,'51 new publications are imported in two pull-import requests');
+ ok(batchPosts[0].body.publications.length===50,'first pull-import batch carries 50 publications');
+ ok(batchPosts[1].body.publications.length===1,'second pull-import batch carries the remaining 1 publication');
+ const batchPost=batchPosts.at(-1);
  ok(batchPost&&batchPost.body.publications.length===1&&batchPost.body.publications[0].directiveNumber==='AD-FEED-1','batch insert sends only the new publication');
 
  console.log(`Airworthiness directive modal contract checks passed (owner-locked 0.57.0): ${checks} checks — matrix attachment link with legacy fallback, certificate-style upload drop zone with no text/link field, client-side type/size rejection and mandatory-attachment gate, drag-and-drop attach, multipart save payload (payload+file) with the file-name reference, JSON edit preserving the stored file link, legacy text-only edit unchanged, the compliance modal's own text/link field untouched, recurring counter dimensions (hours/cycles intervals with the at-least-one-dimension gate), per-tail compliance readings with basis-aware mandatory stars, the mandatory settings-managed authority select (legacy out-of-list values preserved), and the explicit «كل الأسطول» fleet-model multi-select chips.`, 'counterDueLabel', counterDueLabel({hours:1200}));

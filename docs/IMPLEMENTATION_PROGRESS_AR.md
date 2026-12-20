@@ -5593,3 +5593,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التغطية:** أضفت `tests/ad-feed-batching-ui.integration.mjs` (8 checks) للتحقق من تقطيع pull-import إلى 50 في الواجهة.
 - **الاختبار:** UI guard 8 pass؛ adapter 6 pass؛ `tsc --noEmit` exit 0.
 - `finalClosure=false`.
+
+## 2026-12-20 — تغطية batching في اختبار modal
+
+- **الطلب:** توسيع اختبار modal integration ليُرجع الموجز 51 منشورًا جديدًا، والتحقق من طلبي pull-import (50 + 1)، مع إبقاء assertion منشور واحد.
+- **التنفيذ:** عدّلت mock pull-preview (51 new + 1 invalid) وأضفت assertions (2 requests, 50, 1) مع إبقاء assertion AD-FEED-1.
+- **الاختبار:** 161 checks pass؛ `tsc --noEmit` exit 0.
+- `finalClosure=false`.

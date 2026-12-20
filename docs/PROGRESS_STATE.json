@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T23:30:00.000Z",
+  "updatedAt": "2026-12-20T23:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6272,6 +6272,16 @@
       "evidence": "tests/ad-feed-batching-ui.integration.mjs; lib/ad-publications.ts",
       "results": "Reviewed adapter and batching; hardened complianceMethod fallback to at least 5 chars; added source-level UI batching guard (8 checks).",
       "limitations": "Source-level guard only; no runtime browser test. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
+    },
+    {
+      "id": "ad-modal-batching-coverage-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T23:45:00.000Z",
+      "command": "bun tests/airworthiness-directives-modal.integration.mjs = 161 checks pass; tsc --noEmit exit 0",
+      "evidence": "tests/airworthiness-directives-modal.integration.mjs",
+      "results": "Extended modal integration test: mocked feed preview now returns 51 new publications; asserts two pull-import requests (50 + 1) while keeping single-publication assertion.",
+      "limitations": "jsdom runtime; no browser. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain production company-data sign-off."
     }
   ]
