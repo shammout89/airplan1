@@ -5495,3 +5495,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **القيود:** لا معاينة متصفح؛ اختبار يعتمد على الشبكة (GitHub raw). مراقب SLO 7 أيام وتوقيع بيانات الشركة الإنتاجي لا يزالان pending.
 - **finalClosure** يبقى false.
 - **التالي:** إبقاء مراقب SLO حتى 2026-12-27، واستلام توقيع بيانات الشركة الإنتاجي، وإنهاء قبول التشغيل.
+
+## 2026-12-20 — AD sources provenance tracking
+
+- **الطلب:** إضافة تتبع provenance لاستيرادات AD المجدولة: تخزين معرّف واسم مصدر المنشور على كل توجيه مستورد.
+- **التنفيذ:** `lib/fleet-compliance.ts` (`normalizeDirective` يخزن `sourceProviderId`/`sourceProviderName` فقط عند توفرهما، للحفاظ على canonical backup match)، `lib/ad-publications.ts` (`normalizeAdPublication` يقبل `provenance`)، `lib/ad-publication-sync.ts` (`importAdPublications` يمرّر provenance؛ `syncFeed` يمرّر `{id,name}` للمصدر). اختبار E2E يتحقق من provenance بعد الاستيراد وبعد restore.
+- **الفحوص:** E2E 5، providers 14، schedule 11، publications 15، tsc 0.
+- **القيود:** provenance يُسجَّل فقط للسحب المجدول؛ manual/CSV لا تضبطه. finalClosure remains false.
+- **التالي:** متابعات أخرى (cron إنتاج، permissions/audit، CSV robustness) + قبول تشغيل.
