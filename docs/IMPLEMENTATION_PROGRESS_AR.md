@@ -5631,3 +5631,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **البيئة:** `docker build -t aeroplan:latest .` ثم إعادة إنشاء `aeroplan-app-1`.
 - **النتيجة:** `/healthz` status ok، buildFingerprint `9c5b6ced…`. آخر tick مجدول (ad_feed_state) remains status ok at 2026-12-20T11:29:58Z (skipped 1, failed 0); interval 24h so no new row on redeploy.
 - `finalClosure=false`.
+
+## 2026-12-20 — إزالة source-text guard للـ batching
+
+- **الإجراء:** حذف `tests/ad-feed-batching-ui.integration.mjs`؛ اختبار modal runtime يتحقق من 50+1 pull-import.
+- **الاختبار:** modal 161 pass.
+- `finalClosure=false`.

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T16:30:00.000Z",
+  "updatedAt": "2026-12-20T16:40:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -6332,6 +6332,16 @@
       "evidence": "aeroplan-app-1, buildFingerprint 9c5b6cedb14bf67776b6366026d25d8e4da531db9db06f9c29846c044f8426a5; latest ad_feed_state created 2026-12-20T11:29:58.343Z status ok",
       "results": "Rebuilt from latest main and redeployed. healthz status ok. Latest scheduled AD feed tick remains status ok (1 skipped, 0 failed); no new row because the 24h interval is not yet due.",
       "limitations": "No new cron tick created on redeploy; interval gating unchanged. finalClosure remains false.",
+      "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
+    },
+    {
+      "id": "remove-ui-batching-guard-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T16:40:00.000Z",
+      "command": "rm tests/ad-feed-batching-ui.integration.mjs; bun tests/airworthiness-directives-modal.integration.mjs = 161 pass",
+      "evidence": "tests/airworthiness-directives-modal.integration.mjs",
+      "results": "Removed source-text guard tests/ad-feed-batching-ui.integration.mjs; runtime modal test already verifies 50+1 pull-import batching.",
+      "limitations": "None. finalClosure remains false.",
       "nextAction": "Continue SLO monitoring to 2026-12-27 and obtain real company-data sign-off."
     }
   ]
