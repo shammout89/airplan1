@@ -64,7 +64,7 @@ try{
  await act(async()=>{
   root.render(React.createElement(Operations,{
    mode:'usage',
-   aircraft:[{id:'plane-1',data:{name:'JY-TEST',hours:121.5,cycles:46,counterConfirmed:true,fleetStatus:'in_service'}}],
+   aircraft:[{id:'plane-1',data:{name:'JY-TEST',profileStatus:'verified',hours:121.5,cycles:46,counterConfirmed:true,fleetStatus:'in_service'}},{id:'plane-draft',data:{name:'JY-DRAFT',profileStatus:'draft',hours:0,cycles:0}}],
    flights:[flight],
    corrections:[],
    entries:[],
@@ -74,6 +74,8 @@ try{
   }));
  });
 
+ assert(win.document.body.textContent.includes('JY-TEST'),'verified aircraft appears on usage screen');
+ assert(!win.document.body.textContent.includes('JY-DRAFT'),'draft (not activated) aircraft is hidden on usage screen');
  const viewBtn=getByRole(win.document,'button',{name:/عرض/});
  assert.equal(queryByRole(win.document,'dialog'),null);
 

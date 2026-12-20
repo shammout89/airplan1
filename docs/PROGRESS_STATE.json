@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T07:36:59.418Z",
+  "updatedAt": "2026-12-20T07:41:25.100Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5209,6 +5209,16 @@
       "results": "The aircraft screen advanced-panels summary now renders in English when English is selected: \"Advanced panels (Aircraft configuration / Hangar planning)\". Arabic dictionary keeps the original Arabic text. i18n English check passes with 0 failures.",
       "limitations": "Not viewed in a browser after the change; synthetic data only; finalClosure remains false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "usage-hide-inactive-aircraft-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:41:25.100Z",
+      "command": "Filters aircraft with profileStatus==='verified' in app/components/Operations.tsx for the Usage plane filter, balance cards, correction aircraft filter, and the Documented correction request Target record options; added regression assertions in tests/correction-request-modal.integration.mjs and tests/flight-detail-modal.integration.mjs. Checks: bun tests/correction-request-modal.integration.mjs = pass (exit 0); bun tests/flight-detail-modal.integration.mjs = 12 checks passed (exit 0); bun tests/flight-posting-modal.integration.mjs = 22 checks passed (exit 0); bun node_modules/typescript/bin/tsc --noEmit = exit 0; bun run build = Build complete (exit 0)",
+      "evidence": "app/components/Operations.tsx; tests/correction-request-modal.integration.mjs; tests/flight-detail-modal.integration.mjs",
+      "results": "Draft (not activated) aircraft no longer appear in the Usage screen aircraft filter, balance cards, corrections aircraft filter, or the Documented correction request Target record list. Verified aircraft still appear; the correction modal test confirms JY-DRAFT is excluded and JY-TEST is present.",
+      "limitations": "Checked with DOM-simulation tests, typecheck and production build only; the screens were not viewed in a browser. Synthetic data only; NVDA, 7-day SLO and production company-data sign-off remain pending; finalClosure=false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -5974,6 +5984,16 @@
       "evidence": "lib/i18n.ts; app/page.tsx line 261 uses t(lang,\"ag.advancedPanels\",Arabic default)",
       "results": "The aircraft screen advanced-panels summary now renders in English when English is selected: \"Advanced panels (Aircraft configuration / Hangar planning)\". Arabic dictionary keeps the original Arabic text. i18n English check passes with 0 failures.",
       "limitations": "Not viewed in a browser after the change; synthetic data only; finalClosure remains false.",
+      "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
+    },
+    {
+      "id": "usage-hide-inactive-aircraft-2026-12-20",
+      "status": "software_verified",
+      "at": "2026-12-20T07:41:25.100Z",
+      "command": "Filters aircraft with profileStatus==='verified' in app/components/Operations.tsx for the Usage plane filter, balance cards, correction aircraft filter, and the Documented correction request Target record options; added regression assertions in tests/correction-request-modal.integration.mjs and tests/flight-detail-modal.integration.mjs. Checks: bun tests/correction-request-modal.integration.mjs = pass (exit 0); bun tests/flight-detail-modal.integration.mjs = 12 checks passed (exit 0); bun tests/flight-posting-modal.integration.mjs = 22 checks passed (exit 0); bun node_modules/typescript/bin/tsc --noEmit = exit 0; bun run build = Build complete (exit 0)",
+      "evidence": "app/components/Operations.tsx; tests/correction-request-modal.integration.mjs; tests/flight-detail-modal.integration.mjs",
+      "results": "Draft (not activated) aircraft no longer appear in the Usage screen aircraft filter, balance cards, corrections aircraft filter, or the Documented correction request Target record list. Verified aircraft still appear; the correction modal test confirms JY-DRAFT is excluded and JY-TEST is present.",
+      "limitations": "Checked with DOM-simulation tests, typecheck and production build only; the screens were not viewed in a browser. Synthetic data only; NVDA, 7-day SLO and production company-data sign-off remain pending; finalClosure=false.",
       "nextAction": "Keep the SLO monitor running through 2026-12-27 and collect 7-day evidence; obtain production company-data signed sign-off; finalClosure=false."
     }
   ]

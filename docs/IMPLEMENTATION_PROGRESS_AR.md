@@ -1,3 +1,12 @@
+# 2026-12-20 — إخفاء الطائرات غير المفعّلة من شاشة الاستخدام ونموذج طلب التصحيح
+
+- **الطلب:** إخفاء الطائرات التي لم تُسجّل وتُفعّل من شاشة `usage`، وكذلك من حقل `Target record` في نموذج `Documented correction request`.
+- **ما نُفِّذ:** في `app/components/Operations.tsx` أُضيفت قائمة `activeAircraft` التي تُبقي الطائرات ذات `profileStatus === 'verified' ` فقط، واستُخدمت في: مرشّح الطائرات لشاشة الاستخدام، بطاقات الأرصدة، مرشّح طائرات التصحيحات، وقائمة `Target record` للتصحيحات من نوع عدادات/هوية الطائرة. المسودات لا تظهر الآن في أي منها.
+- **الاختبارات:** أُضيفت طائرة مسودة `JY-DRAFT` إلى تجهيزة اختبار `correction-request-modal` مع تأكيد وجود `JY-TEST` المفعّلة واستبعاد `JY-DRAFT` من خيارات `Target record`؛ وأُضيف في `flight-detail-modal` تأكيد إخفاء `JY-DRAFT` من شاشة الاستخدام.
+- **الفحوص:** `tests/correction-request-modal.integration.mjs` = ناجح (exit 0)؛ `tests/flight-detail-modal.integration.mjs` = 12 فحصًا (exit 0)؛ `tests/flight-posting-modal.integration.mjs` = 22 فحصًا (exit 0)؛ `tsc --noEmit` = 0 أخطاء؛ `bun run build` = Build complete (exit 0).
+- **الحدود:** فُحصت بالاختبارات المحلية والبناء فقط دون معاينة في المتصفح؛ بيانات اصطناعية فقط؛ NVDA و7 أيام SLO وتوقيع بيانات الشركة الإنتاجي ما زالوا معلقين؛ `finalClosure=false`.
+- **التالي:** إبقاء مراقب SLO حتى 2026-12-27T06:44Z وتصدير الدليل؛ استلام توقيع بيانات الشركة الإنتاجي؛ `finalClosure=false`.
+
 # 2026-12-20 — إصلاح نص عربي في شاشة الطائرات عند اختيار الإنجليزية
 
 - **المشكلة:** نص «لوحات متقدمة (إعدادات الطائرة / تخطيط المظلة)» في `app/page.tsx` كان يظهر بالعربية مع اختيار الإنجليزية لأن المفتاح `ag.advancedPanels` غير موجود في قاموسي i18n.

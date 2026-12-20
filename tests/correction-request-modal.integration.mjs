@@ -38,7 +38,8 @@ for(const name of ['window','document','navigator','HTMLElement','HTMLInputEleme
 }
 globalThis.IS_REACT_ACT_ENVIRONMENT=true;
 
-const aircraft={id:'plane-1',data:{name:'JY-TEST',hours:121.5,cycles:46,counterConfirmed:true,fleetStatus:'in_service',counterAsOf:'2026-11-22T08:00:00.000Z'}};
+const aircraft={id:'plane-1',data:{name:'JY-TEST',profileStatus:'verified',hours:121.5,cycles:46,counterConfirmed:true,fleetStatus:'in_service',counterAsOf:'2026-11-22T08:00:00.000Z'}};
+const draftAircraft={id:'plane-draft',data:{name:'JY-DRAFT',profileStatus:'draft',hours:0,cycles:0}};
 const correction={
  id:'corr-1',kind:'counters',state:'submitted',etag:'e1',target_id:'plane-1',
  data:{
@@ -71,7 +72,7 @@ try{
  await act(async()=>{
   root.render(React.createElement(Operations,{
    mode:'corrections',
-   aircraft:[aircraft],
+   aircraft:[aircraft,draftAircraft],
    flights:[],
    corrections:[correction,legacyCorrection],
    entries:[],
@@ -132,6 +133,8 @@ try{
  // 3) Live delta chips while editing proposed values — select target explicitly first (no auto-pick)
  const targetSelect=[...getAllByRole(win.document,'combobox')].find(s=>s.options?.[0]?.textContent==='اختر السجل…');
  assert(targetSelect,'target select rendered with empty placeholder');
+ assert([...targetSelect.options].some(o=>o.textContent==='JY-TEST'),'verified aircraft appears in Target record options');
+ assert(![...targetSelect.options].some(o=>o.textContent==='JY-DRAFT'),'draft (not activated) aircraft is excluded from Target record options');
  await act(async()=>{fireEvent.change(targetSelect,{target:{value:'plane-1'}})});
  await waitFor(()=>dialog.textContent.includes('الطائرة المستهدفة'),'target card appears after explicit selection');
  assert(dialog.textContent.includes('121.5 FH · 46 FC'),'current balance shown in target card after selection');
@@ -196,7 +199,7 @@ try{
  };
  await act(async()=>root.unmount());
  root=createRoot(win.document.getElementById('root'));
- await act(async()=>{root.render(React.createElement(Operations,{mode:'corrections',aircraft:[aircraft],flights:[],corrections:[camoCorrection,correction,legacyCorrection],entries:[],records:[],permissions:['read','request_correction','submit','review','approve'],onChanged:async()=>{}}))});
+ await act(async()=>{root.render(React.createElement(Operations,{mode:'corrections',aircraft:[aircraft,draftAircraft],flights:[],corrections:[camoCorrection,correction,legacyCorrection],entries:[],records:[],permissions:['read','request_correction','submit','review','approve'],onChanged:async()=>{}}))});
  await waitFor(()=>win.document.body.textContent.includes('انقطاع بيانات ACARS — قرار دائرة الكاموا'),'configured CAMO label loads from settings into requests table');
  await act(async()=>{fireEvent.click(getAllByRole(win.document,'button',{name:/عرض القيم والأثر/})[0])});
  await waitFor(()=>win.document.querySelector('.corr-steps'));
