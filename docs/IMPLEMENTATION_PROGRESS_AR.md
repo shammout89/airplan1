@@ -5692,3 +5692,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** في `app/api/airworthiness-directives/compliance/route.ts` صارت مصفوفة الطائرات (matrix + قائمة aircraft) تشمل فقط الطائرات ذات `profileStatus === 'verified'`، متسقة مع leasing/certificates/repair-pools/etl.
 - **الاختبار:** tsc (bun) ok؛ `ad-amos-views` 9 pass؛ `airworthiness-directives-modal` 161 pass؛ `ad-compliance-post` 79 pass. إعادة نشر (buildFingerprint `f2eff354…`).
 - `finalClosure=false`.
+
+## 2026-12-20 — إعادة ترتيب/تنسيق شاشة AD (قائمة إجراءات)
+
+- **الإجراء:** إضافة «قائمة الإجراءات» (overdue/due_soon) في أعلى شاشة AD، مرتبة حسب الإلحاح، مع وصول سريع لتسجيل الامتثال. إعادة ترتيب الأقسام (KPIs → قائمة الإجراءات → فلاتر → عروض).
+- **الاختبار:** 9 + 161 pass. إعادة نشر (buildFingerprint `a3235516…`).
+- `finalClosure=false`.
