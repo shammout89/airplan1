@@ -134,6 +134,20 @@ try {
   assert.ok(storedBatch&&JSON.parse(String(storedBatch.data)).applicableModels.includes('A321'));
   checks++;
 
+  // 10a. a CSV feed source uses the CSV reader and returns the same preview shape.
+  globalThis.fetch = async (url, init) => {
+    assert.equal(String(url), 'https://authority.example/ad-feed.csv');
+    assert.match(String(init.headers.Accept), /text\/csv/);
+    return new Response('authority,directiveNumber,directiveType,issueDate,subject,applicableModels,complianceMethod,sourceReference,revision\r\nFAA,AD-CSV-FEED-1,AD,2026-11-20,CSV feed publication,A320,Inspect per feed,AD-CSV-FEED-1,R1\r\n', { status: 200, headers: { 'Content-Type': 'text/csv' } });
+  };
+  const csvFeed = await post({ action: 'pull-preview', feedUrl: 'https://authority.example/ad-feed.csv', format: 'csv' });
+  assert.equal(csvFeed.counts.total, 1);
+  assert.equal(csvFeed.counts.valid, 1);
+  assert.equal(csvFeed.counts.new, 1);
+  assert.equal(csvFeed.items[0].directiveNumber, 'AD-CSV-FEED-1');
+  assert.equal(csvFeed.items[0].publication.authority, 'FAA');
+  checks++;
+
   // 10b. a single publication URL is fetched over HTTPS, previewed per tail and
   // refused for a non-HTTPS or internal target.
   globalThis.fetch = async (url, init) => {

@@ -108,6 +108,11 @@ globalThis.fetch=async(url,init={})=>{
   {id:'var-a318',effectiveActive:false,data:{type:'variant',name:'A318',parentId:'fam-a318'}}
  ]});
  if(u.pathname==='/api/airworthiness-directives/compliance'&&init.method!=='POST')return Response.json(payload);
+ if(u.pathname==='/api/ad-feed-providers'&&init.method!=='POST')return Response.json({ok:true,id:'providers-1',providers:[
+  {id:'prov-json',name:'EASA AD feed',authority:'EASA',url:'https://authority.example/easa.json',enabled:true,intervalHours:24,format:'json',state:{at:'2026-12-20T08:00:00Z',status:'ok',total:2,imported:1,skipped:1,failed:0}},
+  {id:'prov-csv',name:'FAA CSV feed',authority:'FAA',url:'https://authority.example/faa.csv',enabled:true,intervalHours:12,format:'csv',state:null},
+  {id:'prov-off',name:'Disabled feed',authority:'',url:'https://authority.example/off.json',enabled:false,intervalHours:24,format:'json',state:null}
+ ]});
  if(u.pathname==='/api/airworthiness-directives/publications'){
   const body=JSON.parse(String(init.body||'{}'));
   if(body.action==='preview')return Response.json({ok:true,publication:{},directive:{directiveNumber:'AD-NEW'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
@@ -464,6 +469,12 @@ try{
  // screen: JSON preview + insert, and a controlled JSON feed pull with batch insert.
  ok(![...win.document.querySelectorAll('button')].some(b=>b.textContent.includes('تصدير CSV')),'CSV export button is removed from the screen');
  ok(![...win.document.querySelectorAll('button')].some(b=>b.textContent.trim()==='طباعة'),'Print button is removed from the screen');
+ // Phase 3 simplification: extra filters stay collapsed and the toolbar has one import action.
+ const moreFilters=win.document.querySelector('.ad-more-filters');
+ ok(moreFilters&&!moreFilters.open,'extra filters are collapsed by default');
+ ok(moreFilters.querySelector('summary').textContent.includes('مرشحات إضافية'),'extra filters summary is labelled');
+ ok(![...win.document.querySelectorAll('button')].some(b=>b.textContent.includes('استيراد AD لجميع الطائرات')),'duplicate toolbar import button is removed');
+ ok(win.document.querySelector('.ad-resultbar a.ad-export')?.getAttribute('href')==='/api/airworthiness-directives/compliance?format=csv','CSV export link moved to the result bar');
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
  const importDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  ok(importDialog.textContent.includes('استيراد منشور AD'),'import publication dialog opens');
@@ -491,8 +502,27 @@ try{
  await waitFor(()=>{if(!getByLabelText(feedDialog,'بيانات المنشور (JSON)').value.includes('AD-FETCH-1'))throw Error('fetched publication not filled')},'fetched publication fills the JSON box');
  ok(feedDialog.textContent.includes('JY-TEST'),'fetched publication previews the fleet effectivity');
  ok(posts.some(p=>p.body?.action==='fetch-publication'&&p.body?.publicationUrl==='https://authority.example/ad-2026-019.json'),'fetch sends the publication URL to the server');
- await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'رابط موجز المنشورات (JSON)'),{target:{value:'https://authority.example/ad-feed.json'}})});
+ // Phase 3: the feed section is now a picker over enabled Settings-managed sources.
+ const sourceSelect=getByLabelText(feedDialog,'مصدر منشورات AD');
+ ok(sourceSelect&&sourceSelect.tagName==='SELECT'&&sourceSelect.value==='prov-json','source picker defaults to the first enabled managed source');
+ ok([...sourceSelect.querySelectorAll('option')].some(o=>o.value==='prov-csv')&&![...sourceSelect.querySelectorAll('option')].some(o=>o.value==='prov-off'),'source picker lists enabled sources only');
+ ok(feedDialog.textContent.includes('2026-12-20 08:00')&&feedDialog.textContent.includes('EASA'),'selected source shows authority and last scheduled run');
+ ok(!feedDialog.textContent.includes('حفظ الجدولة')&&!feedDialog.textContent.includes('سحب دوري على الخادم'),'old manual scheduling controls are removed from the AD screen');
  await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='سحب ومعاينة'))});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='pull-preview'&&p.body?.feedUrl==='https://authority.example/easa.json'))throw Error('source preview not posted')},'source preview posted');
+ ok(posts.filter(p=>p.body?.action==='pull-preview').at(-1).body.format==='json','JSON source preview sends format json');
+ await act(async()=>{fireEvent.change(sourceSelect,{target:{value:'prov-csv'}})});
+ await waitFor(()=>{if(!feedDialog.querySelector('.ad-provider-actions'))throw Error('source actions missing')});
+ await act(async()=>{fireEvent.click(feedDialog.querySelector('.ad-provider-actions .secondary'))});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='pull-preview'&&p.body?.feedUrl==='https://authority.example/faa.csv'))throw Error('csv source preview not posted')},'csv source preview posted');
+ ok(posts.filter(p=>p.body?.action==='pull-preview').at(-1).body.format==='csv','CSV source preview sends format csv');
+ await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'رابط موجز المنشورات (JSON)'),{target:{value:'https://authority.example/ad-feed.json'}})});
+ await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='معاينة الرابط اليدوي'))});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='pull-preview'&&p.body?.feedUrl==='https://authority.example/ad-feed.json'))throw Error('manual feed preview not posted')},'manual feed preview posted');
+ ok(posts.filter(p=>p.body?.action==='pull-preview').at(-1).body.format==='json','manual feed fallback sends format json');
+ await act(async()=>{fireEvent.change(sourceSelect,{target:{value:'prov-json'}})});
+ await waitFor(()=>{if(!feedDialog.textContent.includes('EASA AD feed'))throw Error('source picker not ready')});
+ await act(async()=>{fireEvent.click(feedDialog.querySelector('.ad-provider-actions .secondary'))});
  await waitFor(()=>{if(!feedDialog.textContent.includes('AD-FEED-1'))throw Error('feed rows not rendered')},'feed preview renders');
  ok(feedDialog.textContent.includes('جديد')&&feedDialog.textContent.includes('غير صالح'),'feed preview separates new and invalid rows');
  ok(feedDialog.textContent.includes('EASA')&&feedDialog.textContent.includes('R2')&&feedDialog.textContent.includes('منطبق 1'),'feed preview shows the fetched authority, revision and effectivity summary');

@@ -10,7 +10,7 @@ import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,type LucideIcon} from 'lucide-react';
 
 import {apiFetch} from '../client-fetch';
-import {retryAsync} from '../../lib/retry';
+
 
 
 import {useApprovalAccess,usePendingApproval} from './ApprovalAccess';
@@ -220,6 +220,8 @@ type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:num
 // 0.71.0 — آخر سحب مجدول على الخادم: الوقت والنتيجة والأعداد والخطأ إن وُجد.
 
 type FeedState={at?:string;status?:string;total?:number;imported?:number;skipped?:number;failed?:number;error?:string};
+
+type FeedProvider={id:string;name:string;authority:string;url:string;enabled:boolean;intervalHours:number;format:'json'|'csv';state?:FeedState|null};
 
 // 0.59.0 — سجل سلسلة الإصدارات: صف المصفوفة أو صف الأرشيف بالشكل نفسه الذي يقرأه buildChain.
 
@@ -513,11 +515,17 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  const [importError,setImportError]=useState('');
 
- const [feedUrl,setFeedUrl]=useState('');
+ const [feedManualUrl,setFeedManualUrl]=useState('');
 
  const [pubUrl,setPubUrl]=useState('');
 
  const [feedPreview,setFeedPreview]=useState<FeedPreview|null>(null);
+
+ // مصادر منشورات AD المُدارة من الإعدادات ← مصادر منشورات AD
+
+ const [providers,setProviders]=useState<FeedProvider[]|null>(null);
+ const [providersError,setProvidersError]=useState('');
+ const [providerId,setProviderId]=useState('');
 
  // P1-1 — حزمة منشورات CSV (FAA/EASA): معاينة صفوف ومرشحو انطباق ثم إدراج.
 
@@ -525,21 +533,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  const [csvPreview,setCsvPreview]=useState<{items:{ok:boolean;row:number;directiveNumber?:string;error?:string;duplicate?:{id:string}|null;match?:{counts:{applicable:number;notApplicable:number;unverified:number}};directive?:{directiveType?:string}}[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}}|null>(null);
 
- // 0.71.0 — جدولة الخادم لموجز AD: الرابط والفاصل والتفعيل وحالة آخر سحب
-
- const [feedConfigId,setFeedConfigId]=useState<string|null>(null);
-
- const [feedEnabled,setFeedEnabled]=useState(true);
-
- const [feedInterval,setFeedInterval]=useState('24');
-
- const [feedState,setFeedState]=useState<FeedState|null>(null);
-
  // 0.57.0 — الجهة المصدرة: قائمة تهيئة النظام المُزامنة (الإعدادات ← الجهات المصدرة للتوجيهات)
 
  const [authorities,setAuthorities]=useState<{id?:string;name:string}[]>([]);
 
  async function loadAuthorities(){try{const r=await apiFetch('/api/directive-authorities');const j=await r.json() as {authorities?:{id:string;data?:{name?:string}}[]};if(r.ok)setAuthorities((j.authorities||[]).map((x)=>({id:x.id,name:String(x.data?.name||'').trim()})).filter((x:{name:string})=>x.name))}catch{/* عند الفشل تبقى القائمة الأخيرة المعروفة */}}
+
+ async function loadProviders(){try{const r=await apiFetch('/api/ad-feed-providers');const j=await r.json() as {providers?:FeedProvider[];error?:string};if(!r.ok)throw Error(j.error||t(currentLang(),"ad.sourceFailed","تعذر تحميل مصادر منشورات AD"));const list=Array.isArray(j.providers)?j.providers:[];setProviders(list);setProvidersError('');setProviderId(cur=>cur&&list.some(p=>p.id===cur&&p.enabled)?cur:(list.find(p=>p.enabled)?.id||''))}catch(e){setProvidersError(e instanceof Error?e.message:String(e));setProviders([])}}
 
  // 0.69.x — الطرازات المنطبقة من البيانات الأساسية المُدارة (نفس الكتالوج الذي
 
@@ -562,6 +562,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const openerRef=useRef<HTMLElement|null>(null);
 
  const can=permissions.includes('manage_technical'),canAct=useApprovalAccess(permissions),pending=usePendingApproval(),canApprove=permissions.includes('approve');
+ const enabledProviders=(providers||[]).filter(p=>p.enabled);
+ const selectedProvider=enabledProviders.find(p=>p.id===providerId)||null;
 
 
 
@@ -587,32 +589,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  }
 
- useEffect(()=>{void load();void loadAuthorities();void loadModelCatalog()},[]);
+ useEffect(()=>{void load();void loadAuthorities();void loadModelCatalog();void loadProviders()},[]);
  useEffect(()=>{if(focusAircraftId&&onFocusAircraftConsumed)onFocusAircraftConsumed()},[]);
-
- type FeedStatus={id?:string|null;config?:{url:string;enabled:boolean;intervalHours:number}|null;state?:FeedState|null};
-
- function applyFeedStatus(j:FeedStatus){
-
-  setFeedConfigId(j.id||null);setFeedState(j.state||null);
-
-  if(j.config){setFeedUrl(j.config.url);setFeedEnabled(j.config.enabled);setFeedInterval(String(j.config.intervalHours))}
-
- }
-
- // 0.71.0 — الجدولة صارت على الخادم: تقرأ الشاشة الرابط وحالة آخر سحب دوري،
-
- // ولا يسحب المتصفح الموجز من نفسه.
-
- async function refreshFeedStatus(){try{
-
-  const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})});
-
-  if(r.ok)applyFeedStatus(await r.json() as FeedStatus);
-
- }catch{/* يبقى السحب اليدوي متاحًا */}}
-
- useEffect(()=>{void (async()=>{try{await refreshFeedStatus()}catch{/* يبقى السحب اليدوي متاحًا */}})()},[]);
 
  useEffect(()=>{
 
@@ -1412,7 +1390,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
 
 
- async function pullFeed(mode:'preview'|'import'){const lang=currentLang();
+ async function pullFeed(mode:'preview'|'import',urlArg?:string,format:'json'|'csv'='json'){const lang=currentLang();
 
   setBusy(true);setImportError('');
 
@@ -1420,11 +1398,11 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    if(mode==='preview'){
 
-    const url=feedUrl.trim();
+    const url=(urlArg??(selectedProvider?.url||'')).trim();
 
     if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
 
-    const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url})});
+    const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url,format})});
 
     const j=await r.json() as FeedPreview&{error?:string};
 
@@ -1450,65 +1428,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    setFeedPreview(null);setImportOpen(false);
 
-   await load();await onChanged();
+   await load();await onChanged();void loadProviders();
 
    setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:j.imported?.length||0,b:j.skipped?.length||0,c:j.failed?.length||0}));setTimeout(()=>setToast(''),3000);
-
-  }catch(e){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
-
- }
-
-
-
- // One-click import from the configured official feed: fetch, preview, and insert new publications.
- async function importFromOfficialFeed(){const lang=currentLang();
-  setBusy(true);setImportError('');
-  try{
-   // 1. Pre-check: stored feed config must exist.
-   const cfgRes=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-config'})}));
-   const cfg=await cfgRes.json() as FeedStatus&{error?:string};
-   if(!cfgRes.ok)throw Error(cfg.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
-   applyFeedStatus(cfg);
-   const url=String(cfg.config?.url||'').trim();
-   if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
-   // 2. Preview with retry.
-   const r=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-preview',feedUrl:url})}));
-   const j=await r.json() as FeedPreview&{error?:string};
-   if(!r.ok)throw Error(j.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
-   const publications=(j.items||[]).filter(i=>i.ok&&!i.duplicate).map(i=>i.directive).filter(Boolean);
-   if(!publications.length){setToast(t(lang,"adFeed.noNew","لا توجد منشورات جديدة للإدراج"));setTimeout(()=>setToast(''),2000);return}
-   // 3. Import with retry.
-   const ir=await retryAsync(()=>apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'pull-import',publications})}));
-   const ij=await ir.json() as {error?:string;imported?:unknown[];skipped?:unknown[];failed?:{directiveNumber?:string;error?:string}[]};
-   if(!ir.ok)throw Error(ij.error||t(lang,"adFeed.failed","تعذر قراءة الموجز"));
-   setFeedPreview(null);setImportOpen(false);
-   await load();await onChanged();
-   await refreshFeedStatus();
-   setToast(t(lang,"adFeed.imported","أُدرج {a} منشورًا؛ تُخطّي {b} مكررًا؛ فشل {c}.",{a:ij.imported?.length||0,b:ij.skipped?.length||0,c:(ij.failed||[]).length}));setTimeout(()=>setToast(''),4000);
-  }catch(e){const msg=e instanceof Error?e.message:String(e);setImportError(msg);setToast(msg);setTimeout(()=>setToast(''),4000)}finally{setBusy(false)}}
-
-
- // 0.71.0 — حفظ جدولة الخادم: الرابط + الفاصل + التفعيل، مع التحقق من السابق لتجنب الكتابة فوق تغيير أحدث.
-
- async function saveFeedSchedule(){const lang=currentLang();
-
-  setBusy(true);setImportError('');
-
-  try{
-
-   const url=feedUrl.trim();
-
-   if(!url)throw Error(t(lang,"adFeed.url","رابط موجز المنشورات (JSON)"));
-
-   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'feed-save',feed:{url,enabled:feedEnabled,intervalHours:Number(feedInterval)},previousId:feedConfigId})});
-
-   const j=await r.json() as FeedStatus&{error?:string};
-
-   if(!r.ok)throw Error(j.error||t(lang,"adFeed.saveFailed","تعذر حفظ جدولة الموجز"));
-
-   applyFeedStatus(j);
-
-   setToast(t(lang,"adFeed.saved","حُفظت جدولة الموجز على الخادم"));setTimeout(()=>setToast(''),2000);
 
   }catch(e){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
 
@@ -1641,35 +1563,27 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  </div>
 
  <div className="toolbar ad-toolbar" aria-label={t(lang,"p942f89b1","تصفية التوجيهات")}>
-
   <div className="ad-search"><Search size={15} aria-hidden="true"/><input ref={searchRef} placeholder={t(lang,"pac05fbee","بحث برقم التوجيه أو الموضوع أو الجهة…")} aria-label={t(lang,"p96ae8ac0","بحث في التوجيهات")} value={query} onChange={e=>setQuery(e.target.value)}/></div>
  <div className="ad-filters">
-
-  <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
-
   <select aria-label={t(lang,"p86d5cb88","تصفية الحالة")} value={stateFilter} onChange={e=>setStateFilter(e.target.value)}>
-
-      <option value="all">{t(lang,"p8029f660","كل الحالات")}</option>
+   <option value="all">{t(lang,"p8029f660","كل الحالات")}</option>
    <option value="compliant">{t(lang,"pd62df742","ممتثل")}</option><option value="partially_complied">{t(lang,"ad.partiallyComplied","ممتثل جزئياً")}</option><option value="in_progress">{t(lang,"p6fcdf0ed","قيد التنفيذ")}</option><option value="overdue">{t(lang,"pb8556a0b","متجاوز الموعد")}</option><option value="due_soon">{t(lang,"pd101e4a1","قريب الاستحقاق")}</option><option value="not_applicable">{t(lang,"p1001325d","غير منطبق")}</option><option value="pending">{t(lang,"p49e5a47f","بانتظار التصنيف")}</option>
-
   </select>
-
-  <select aria-label={t(lang,"pcf89294e","تصفية الانطباق")} value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">{t(lang,"p11c05a3b","كل الانطباقات")}</option><option value="in">{t(lang,"p47f2fcbd","داخل النطاق")}</option><option value="out">{t(lang,"pb55f394f","خارج النطاق")}</option><option value="unverified">{t(lang,"pc6749bfb","MSN غير مسجل")}</option></select>
-
-  <select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={aircraftFilter} onChange={e=>{setAircraftFilter(e.target.value)}}><option value="all">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
-
-  <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
-
+  <details className="ad-more-filters">
+   <summary>{t(lang,"ad.moreFilters","مرشحات إضافية")}</summary>
+   <div className="ad-more-grid">
+    <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
+    <select aria-label={t(lang,"pcf89294e","تصفية الانطباق")} value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">{t(lang,"p11c05a3b","كل الانطباقات")}</option><option value="in">{t(lang,"p47f2fcbd","داخل النطاق")}</option><option value="out">{t(lang,"pb55f394f","خارج النطاق")}</option><option value="unverified">{t(lang,"pc6749bfb","MSN غير مسجل")}</option></select>
+    <select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={aircraftFilter} onChange={e=>{setAircraftFilter(e.target.value)}}><option value="all">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
+    <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
+   </div>
+  </details>
   {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
-  {can&&<button type="button" className="secondary" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void refreshFeedStatus()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
-   {can&&<button type="button" className="primary" disabled={busy} onClick={()=>void importFromOfficialFeed()}><Upload size={15}/> {t(lang,"adImport.officialFeedAll","استيراد AD لجميع الطائرات")}</button>}
-   {feedState&&<small className="ad-feed-state" style={{display:'block',marginTop:4,color:COLORS.muted,fontSize:11}}>{feedState.at?t(lang,"adFeed.lastRun","آخر سحب: {a} — إدراج {b}، تخطي {c}، فشل {d}.",{a:feedState.at.slice(0,16),b:feedState.imported||0,c:feedState.skipped||0,d:feedState.failed||0}):t(lang,"adFeed.never","لم يُجرَ سحب مجدول بعد.")}{feedState.status?` (${feedState.status})`:''}{feedState.error?` — ${feedState.error}`:''}</small>}
-   <a className="secondary" href="/api/airworthiness-directives/compliance?format=csv">{t(lang,"adCsv.exportMatrix","تصدير المصفوفة CSV")}</a>
-
+  {can&&<button type="button" className="primary ad-import-open" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void loadProviders()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
  </div>
  </div>
 
- <div className="ad-resultbar"><span role="status" aria-live="polite">{t(lang,"ad.ui.resultsCount","عرض {a} من {b} توجيه",{a:filteredMatrix.length,b:matrix.length})}</span></div>{showArchived&&!!archived.length&&<div className="tablewrap ad-archive" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
+ <div className="ad-resultbar"><span role="status" aria-live="polite">{t(lang,"ad.ui.resultsCount","عرض {a} من {b} توجيه",{a:filteredMatrix.length,b:matrix.length})}</span><a className="ad-export" href="/api/airworthiness-directives/compliance?format=csv">{t(lang,"adCsv.exportMatrix","تصدير المصفوفة CSV")}</a></div>{showArchived&&!!archived.length&&<div className="tablewrap ad-archive" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
 
   {archived.map(d=><tr key={d.id}><td><strong className="mono">{d.data.directiveNumber}</strong></td><td>{d.data.subject}</td><td><span className="badge">{stateLabels(lang)[d.state]||d.state}</span></td><td className="mono">{d.updated?d.updated.slice(0,10):'—'}</td><td>{can&&<button type="button" className="iconbutton" onClick={()=>void restoreDirective(d)} aria-label={t(lang,"p8d6d81b2","إعادة تفعيل التوجيه {a}",{a:String(d.data.directiveNumber)})} title={t(lang,"p5d41ca25","إعادة التوجيه إلى ساري")} style={{padding:2}}><ArchiveRestore size={14}/></button>}</td></tr>)}
 
@@ -1954,32 +1868,47 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <div className="modalfoot"><button type="button" className="secondary" onClick={()=>setChainModal(null)}>{t(lang,"p5bf826c5","إغلاق")}</button></div></section></div>})()}
 
  {importOpen&&<div className="overlay" role="presentation" onClick={e=>{if(e.target===e.currentTarget&&!busy){setImportOpen(false);setImportError('')}}}><section className="modal ad-import-modal" role="dialog" aria-modal="true" aria-label={t(lang,"adImport.open","استيراد منشور AD")}>
-
-  <div className="sectionhead"><div><h2>{t(lang,"adImport.open","استيراد منشور AD")}</h2><p className="hint">{t(lang,"adImport.hint","ألصق منشور الجهة (JSON)؛ يُتحقق من العقد ثم يُطابق تلقائيًا مع الطراز وMSN لكل طائرة قبل الإدراج.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setImportOpen(false);setImportError('')}}><X/></button></div>
+  <div className="sectionhead"><div><h2>{t(lang,"adImport.open","استيراد منشور AD")}</h2><p className="hint">{t(lang,"ad.importHint","اختر مصدر منشورات مسجلًا واسحب المنشورات لمعاينتها، أو افتح الاستيراد اليدوي المتقدم.")}</p></div><button type="button" className="iconbutton" aria-label={t(lang,"p5bf826c5","إغلاق")} onClick={()=>{setImportOpen(false);setImportError('')}}><X/></button></div>
 
   {importError&&<p className="error" role="alert">{importError}</p>}
+
+  <div className="formgrid ad-source-pick">
+   <label className="ad-wide">{t(lang,"ad.pickSource","مصدر منشورات AD")}<select aria-label={t(lang,"ad.pickSource","مصدر منشورات AD")} value={providerId} onChange={e=>{setProviderId(e.target.value);setFeedPreview(null)}}><option value="">{t(lang,"ad.chooseSource","— اختر المصدر —")}</option>{enabledProviders.map(p=><option key={p.id} value={p.id}>{p.name}{p.authority?' — '+p.authority:''} ({p.format.toUpperCase()})</option>)}</select><small style={{display:'block',color:COLORS.muted}}>{t(lang,"ad.sourceHint","تُدار المصادر من الإعدادات ← تهيئة النظام ← مصادر منشورات AD. تظهر المصادر المفعّلة فقط.")}</small></label>
+   {selectedProvider&&<p className="ad-wide hint" role="status">{t(lang,"ad.sourceMeta","الجهة: {a} · الصيغة: {b} · كل {c} ساعة",{a:selectedProvider.authority||'—',b:selectedProvider.format.toUpperCase(),c:selectedProvider.intervalHours})}</p>}
+  </div>
+  {providersError&&<p className="error" role="alert">{providersError}</p>}
+  {!providers&&!providersError&&<p role="status">{t(lang,"common.loading","جارٍ التحميل…")}</p>}
+  {providers&&!enabledProviders.length&&<p className="notice" role="status">{t(lang,"ad.noSources","لا توجد مصادر مفعّلة. أضف مصدرًا من الإعدادات ← تهيئة النظام ← مصادر منشورات AD.")} <a href="/?settings=field&topic=ad_feed_providers">{t(lang,"ad.manageSources","فتح مصادر منشورات AD")}</a></p>}
+  {selectedProvider?.state&&<p className="hint" role="status">{selectedProvider.state.at?t(lang,"adFeed.lastRun","آخر سحب: {a} — إدراج {b}، تخطي {c}، فشل {d}.",{a:selectedProvider.state.at.slice(0,16).replace('T',' '),b:selectedProvider.state.imported||0,c:selectedProvider.state.skipped||0,d:selectedProvider.state.failed||0}):t(lang,"adFeed.never","لم يُجرَ سحب مجدول بعد.")}{selectedProvider.state.error?' — '+selectedProvider.state.error:''}</p>}
+
+  {feedPreview&&<div className="stats" aria-label={t(lang,"adFeed.pulled","تم فحص الموجز")}>
+   <div className="stat"><div>{t(lang,"adFeed.total","إجمالي")}</div><strong>{String(feedPreview.counts.total).padStart(2,'0')}</strong></div>
+   <div className="stat"><div>{t(lang,"adFeed.new","جديد")}<span className="statdot green"/></div><strong>{String(feedPreview.counts.new).padStart(2,'0')}</strong></div>
+   <div className="stat"><div>{t(lang,"adFeed.duplicates","مكرر")}<span className="statdot gray"/></div><strong>{String(feedPreview.counts.duplicates).padStart(2,'0')}</strong></div>
+   <div className="stat"><div>{t(lang,"adFeed.invalid","غير صالح")}<span className="statdot amber"/></div><strong>{String(feedPreview.counts.invalid).padStart(2,'0')}</strong></div>
+  </div>}
+
+  {feedPreview&&!!feedPreview.items.length&&<div className="tablewrap"><table aria-label={t(lang,"adFeed.pulled","تم فحص الموجز")}><thead><tr><th>#</th><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"adImport.revision","الإصدار")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adImport.verdict","الانطباق")}</th><th>{t(lang,"adImport.status","الحالة")}</th></tr></thead><tbody>{feedPreview.items.map(item=><tr key={item.index}><td className="mono">{item.index+1}</td><td className="mono">{item.directiveNumber||'—'}</td><td className="mono">{item.publication?.revision||item.duplicate?.revision||'—'}</td><td>{item.publication?.authority||'—'}</td><td>{item.match?t(lang,"adImport.matchSummary","منطبق {a} · غير منطبق {b} · MSN غير مسجل {c}",{a:item.match.counts.applicable,b:item.match.counts.notApplicable,c:item.match.counts.unverified}):'—'}</td><td>{!item.ok?<span className="badge overdue">{t(lang,"adFeed.invalid","غير صالح")} — {item.error}</span>:item.duplicate?<span className="badge soon">{t(lang,"adFeed.duplicate","مكرر")} {item.duplicate.revision||''}</span>:<span className="badge ok">{t(lang,"adFeed.new","جديد")}</span>}</td></tr>)}</tbody></table></div>}
+
+  <div className="modalfoot ad-provider-actions"><button type="button" className="secondary" disabled={busy||!selectedProvider} onClick={()=>selectedProvider&&void pullFeed('preview',selectedProvider.url,selectedProvider.format)}>{t(lang,"adFeed.pull","سحب ومعاينة")}</button><button type="button" className="primary" disabled={busy||!feedPreview||!feedPreview.counts.new} onClick={()=>void pullFeed('import')}>{t(lang,"adFeed.import","إدراج المنشورات الجديدة")}</button></div>
 
   <details className="ad-advanced ad-wide">
     <summary className="ad-advanced-summary">{t(lang,"adImport.manualAdvanced","استيراد يدوي (متقدم)")}</summary>
     <div className="ad-card-grid">
+  <div className="formgrid"><label className="ad-wide">{t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")} value={feedManualUrl} onChange={e=>{setFeedManualUrl(e.target.value);setFeedPreview(null)}} placeholder="https://authority.example/ad-feed.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.urlHint","موجز HTTPS بصيغة JSON (publications أو items) بعقد المنشور نفسه. لا يقرأ النظام صفحات HTML.")}</small></label><div className="ad-wide" style={{display:'flex',justifyContent:'flex-end'}}><button type="button" className="secondary" disabled={busy||!feedManualUrl.trim()} onClick={()=>void pullFeed('preview',feedManualUrl.trim(),'json')}>{t(lang,"ad.manualPreview","معاينة الرابط اليدوي")}</button></div></div>
+
   <div className="formgrid"><label className="ad-wide">{t(lang,"adImport.url","رابط منشور AD (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adImport.url","رابط منشور AD (JSON)")} value={pubUrl} onChange={e=>setPubUrl(e.target.value)} placeholder="https://authority.example/ad-2026-014.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adImport.urlHint","رابط HTTPS مباشر لملف منشور واحد بصيغة JSON (كائن أو {publication})؛ يُجلب على الخادم ثم يُعبَّأ أدناه للمراجعة.")}</small></label><div className="ad-wide" style={{display:'flex',justifyContent:'flex-end'}}><button type="button" className="secondary" disabled={busy||!pubUrl.trim()} onClick={()=>void fetchPublication()}>{t(lang,"adImport.fetch","جلب المنشور")}</button></div></div>
 
   <div className="formgrid"><label className="ad-wide">{t(lang,"adImport.payload","بيانات المنشور (JSON)")}<textarea className="mono" style={{minHeight:150}} value={importText} onChange={e=>{setImportText(e.target.value);setImportPreview(null)}} placeholder={'{"authority":"EASA","directiveNumber":"AD-2026-014","revision":"R1","issueDate":"2026-11-20","subject":"…","applicableModels":["A320"],"msnFrom":1000,"msnTo":2000,"complianceMethod":"…"}'}/></label></div>
 
   {importPreview?.match&&<div className="stats ad-import-stats" role="status" aria-label={t(lang,"adImport.verdict","الانطباق")}>
-
    <div className="stat"><div>{t(lang,"adImport.applicable","منطبق")}<span className="statdot green"/></div><strong>{String(importPreview.match.counts.applicable).padStart(2,'0')}</strong></div>
-
    <div className="stat"><div>{t(lang,"adImport.notApplicable","غير منطبق")}<span className="statdot gray"/></div><strong>{String(importPreview.match.counts.notApplicable).padStart(2,'0')}</strong></div>
-
    <div className="stat"><div>{t(lang,"adImport.unverified","MSN غير مسجل")}<span className="statdot amber"/></div><strong>{String(importPreview.match.counts.unverified).padStart(2,'0')}</strong></div>
-
   </div>}
 
   {importPreview?.duplicate&&<p className="notice" role="status">{t(lang,"adImport.duplicate","سبق استيراد هذا الرقم ({a})؛ أضف الإصدار من شاشة التوجيهات ليربط السابق.",{a:importPreview.duplicate.revision||'—'})}</p>}
-
   {importPreview?.match&&!importPreview.match.counts.total&&<p className="notice" role="status">{t(lang,"adImport.noFleet","لا طائرات في الأسطول العامل؛ لا يمكن إثبات الانطباق تلقائيًا.")}</p>}
-
   {importPreview?.match&&!!importPreview.match.counts.total&&<div className="tablewrap"><table aria-label={t(lang,"adImport.verdict","الانطباق")}><thead><tr><th>{t(lang,"adImport.tail","الطائرة")}</th><th>{t(lang,"adImport.model","الطراز")}</th><th>MSN</th><th>{t(lang,"adImport.verdict","الانطباق")}</th></tr></thead><tbody>{[...importPreview.match.unverified,...importPreview.match.applicable,...importPreview.match.notApplicable].map(tail=><tr key={tail.id}><td>{tail.name}</td><td className="mono">{tail.model||'—'}</td><td className="mono">{tail.msn||'—'}</td><td>{tail.unverified?<span className="badge soon">{t(lang,"adImport.unverified","MSN غير مسجل")} — {tail.reason?t(lang,tail.reason,AD_REASON_FALLBACK[tail.reason]||tail.reason,tail.reasonVars):''}</span>:tail.applicable?<span className="badge ok">{t(lang,"adImport.applicable","منطبق")}</span>:<span className="badge overdue">{t(lang,"adImport.notApplicable","غير منطبق")} — {tail.reason?t(lang,tail.reason,AD_REASON_FALLBACK[tail.reason]||tail.reason,tail.reasonVars):''}</span>}</td></tr>)}</tbody></table></div>}
 
   <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!importText.trim()} onClick={()=>void importPublication('preview')}>{t(lang,"adImport.preview","مراجعة الانطباق")}</button><button type="button" className="primary" disabled={busy||!importPreview||!!importPreview.duplicate} onClick={()=>void importPublication('import')}>{t(lang,"adImport.confirm","إدراج المنشور")}</button><button type="button" className="secondary" disabled={busy} onClick={()=>{setImportOpen(false);setImportError('')}}>{t(lang,"pe776b020","إلغاء")}</button></div>
@@ -1987,41 +1916,11 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <div className="formgrid"><label className="ad-wide">{t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")}<textarea className="mono" style={{minHeight:110}} value={csvText} onChange={e=>{setCsvText(e.target.value);setCsvPreview(null)}} aria-label={t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")} placeholder="authority,directiveNumber,directiveType,issueDate,subject,applicableModels,msnFrom,msnTo,complianceMethod,sourceReference"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adCsv.hint","صف لكل منشور؛ النوع AD أو SB، والطرازات مفصولة بفاصلة منقوطة أو شرطة عمودية. يُتحقق من كل صف ثم يُطابق عبر النموذج وMSN.")}</small></label></div>
 
   {csvPreview&&<div className="notice" role="status">{t(lang,"adCsv.summary","الإجمالي {a} · صالح {b} · غير صالح {c} · مكرر {d} · جديد {e}",{a:csvPreview.counts.total,b:csvPreview.counts.valid,c:csvPreview.counts.invalid,d:csvPreview.counts.duplicates,e:csvPreview.counts.new})}</div>}
-
-  {csvPreview&&csvPreview.items.length>0&&<div className="tablewrap"><table aria-label={t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")}><thead><tr><th>{t(lang,"adCsv.row","الصف")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adCsv.status","الحالة")}</th></tr></thead><tbody>{csvPreview.items.map(i=><tr key={i.row}><td className="mono">{i.row}</td><td className="mono">{i.directiveNumber||'—'}</td><td>{!i.ok?<span className="badge overdue">{i.error||t(lang,"adCsv.invalid","غير صالح")}</span>:i.duplicate?<span className="badge soon">{t(lang,"adCsv.duplicate","مكرر — يُتخطى")}</span>:<span className="badge ok">{t(lang,"adCsv.new","جديد")}{i.match?` · ${t(lang,"adImport.applicable","منطبق")} ${i.match.counts.applicable} · ${t(lang,"adImport.notApplicable","غير منطبق")} ${i.match.counts.notApplicable} · ${t(lang,"adImport.unverified","MSN غير مسجل")} ${i.match.counts.unverified}`:''}</span>}</td></tr>)}</tbody></table></div>}
+  {csvPreview&&csvPreview.items.length>0&&<div className="tablewrap"><table aria-label={t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")}><thead><tr><th>{t(lang,"adCsv.row","الصف")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adCsv.status","الحالة")}</th></tr></thead><tbody>{csvPreview.items.map(i=><tr key={i.row}><td className="mono">{i.row}</td><td className="mono">{i.directiveNumber||'—'}</td><td>{!i.ok?<span className="badge overdue">{i.error||t(lang,"adCsv.invalid","غير صالح")}</span>:i.duplicate?<span className="badge soon">{t(lang,"adCsv.duplicate","مكرر — يُتخطى")}</span>:<span className="badge ok">{t(lang,"adCsv.new","جديد")}{i.match?' · '+t(lang,"adImport.applicable","منطبق")+' '+i.match.counts.applicable+' · '+t(lang,"adImport.notApplicable","غير منطبق")+' '+i.match.counts.notApplicable+' · '+t(lang,"adImport.unverified","MSN غير مسجل")+' '+i.match.counts.unverified:''}</span>}</td></tr>)}</tbody></table></div>}
 
   <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!csvText.trim()} onClick={()=>void csvImport('csv-preview')}>{t(lang,"adCsv.preview","مراجعة CSV")}</button><button type="button" className="primary" disabled={busy||!csvText.trim()} onClick={()=>void csvImport('csv-import')}>{t(lang,"adCsv.import","إدراج CSV")}</button></div>
     </div>
   </details>
-
-  <hr style={{margin:'14px 0',border:0,borderTop:'1px solid var(--color-border)'}}/>
-
-  <div className="formgrid"><label className="ad-wide">{t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")}<input className="mono" inputMode="url" aria-label={t(lang,"adFeed.url","رابط موجز المنشورات (JSON)")} value={feedUrl} onChange={e=>{setFeedUrl(e.target.value);setFeedPreview(null)}} placeholder="https://authority.example/ad-feed.json"/><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.urlHint","موجز HTTPS بصيغة JSON (publications أو items) بعقد المنشور نفسه. لا يقرأ النظام صفحات HTML.")}</small><small style={{display:'block',color:COLORS.muted}}>{t(lang,"adFeed.saveHint","يقرأ الخادم هذا الموجز وفق جدولته ويُدرج المنشورات الجديدة فقط؛ الرقم المسجل يُتخطى.")}</small></label>
-
-  <label>{t(lang,"adFeed.interval","فاصل السحب (ساعات)")}<input type="number" min={1} max={168} value={feedInterval} onChange={e=>setFeedInterval(e.target.value)}/></label>
-
-  <label style={{display:'flex',flexDirection:'row',alignItems:'center',gap:8}}><input type="checkbox" checked={feedEnabled} onChange={e=>setFeedEnabled(e.target.checked)}/>{t(lang,"adFeed.enabled","سحب دوري على الخادم")}</label></div>
-
-  <p className="hint" role="status">{feedState?.at?t(lang,"adFeed.lastRun","آخر سحب على الخادم: {a} — أُدرج {b}، تُخطّي {c}، فشل {d}.",{a:feedState.at.slice(0,16).replace('T',' '),b:feedState.imported||0,c:feedState.skipped||0,d:feedState.failed||0}):t(lang,"adFeed.never","لم يُنفَّذ سحب مجدول بعد.")}{feedState?.at&&!feedEnabled?' — '+t(lang,"adFeed.disabled","الجدولة متوقفة؛ استخدم السحب اليدوي أدناه."):''}{feedState?.error?' — '+feedState.error:''}</p>
-
-  <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!feedUrl.trim()} onClick={()=>void saveFeedSchedule()}>{t(lang,"adFeed.save","حفظ الجدولة")}</button></div>
-
-  {feedPreview&&<div className="stats" aria-label={t(lang,"adFeed.pulled","تم فحص الموجز")}>
-
-   <div className="stat"><div>{t(lang,"adFeed.total","إجمالي")}</div><strong>{String(feedPreview.counts.total).padStart(2,'0')}</strong></div>
-
-   <div className="stat"><div>{t(lang,"adFeed.new","جديد")}<span className="statdot green"/></div><strong>{String(feedPreview.counts.new).padStart(2,'0')}</strong></div>
-
-   <div className="stat"><div>{t(lang,"adFeed.duplicates","مكرر")}<span className="statdot gray"/></div><strong>{String(feedPreview.counts.duplicates).padStart(2,'0')}</strong></div>
-
-   <div className="stat"><div>{t(lang,"adFeed.invalid","غير صالح")}<span className="statdot amber"/></div><strong>{String(feedPreview.counts.invalid).padStart(2,'0')}</strong></div>
-
-  </div>}
-
-  {feedPreview&&!!feedPreview.items.length&&<div className="tablewrap"><table aria-label={t(lang,"adFeed.pulled","تم فحص الموجز")}><thead><tr><th>#</th><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"adImport.revision","الإصدار")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adImport.verdict","الانطباق")}</th><th>{t(lang,"adImport.status","الحالة")}</th></tr></thead><tbody>{feedPreview.items.map(item=><tr key={item.index}><td className="mono">{item.index+1}</td><td className="mono">{item.directiveNumber||'—'}</td><td className="mono">{item.publication?.revision||item.duplicate?.revision||'—'}</td><td>{item.publication?.authority||'—'}</td><td>{item.match?t(lang,"adImport.matchSummary","منطبق {a} · غير منطبق {b} · MSN غير مسجل {c}",{a:item.match.counts.applicable,b:item.match.counts.notApplicable,c:item.match.counts.unverified}):'—'}</td><td>{!item.ok?<span className="badge overdue">{t(lang,"adFeed.invalid","غير صالح")} — {item.error}</span>:item.duplicate?<span className="badge soon">{t(lang,"adFeed.duplicate","مكرر")} {item.duplicate.revision||''}</span>:<span className="badge ok">{t(lang,"adFeed.new","جديد")}</span>}</td></tr>)}</tbody></table></div>}
-
-  <div className="modalfoot"><button type="button" className="secondary" disabled={busy||!feedUrl.trim()} onClick={()=>void pullFeed('preview')}>{t(lang,"adFeed.pull","سحب ومعاينة")}</button><button type="button" className="primary" disabled={busy||!feedPreview||!feedPreview.counts.new} onClick={()=>void pullFeed('import')}>{t(lang,"adFeed.import","إدراج المنشورات الجديدة")}</button></div>
-
  </section></div>}
 
  </div>;
