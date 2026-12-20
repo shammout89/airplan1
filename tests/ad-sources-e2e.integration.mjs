@@ -63,29 +63,37 @@ try {
   const T0 = new Date('2026-12-10T00:00:00.000Z');
   const run = await sync.runAdFeedSchedules(db, { now: T0 });
   assert.equal(run.ran, 2, 'both sources should run');
-  assert.equal(run.imported, 2, 'one directive per feed');
-  assert.equal(await directiveRows(), 2);
-  assert.deepEqual(await directiveNumbers(), ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
+  assert.equal(run.imported, 6, 'three directives per feed');
+  assert.equal(await directiveRows(), 6);
+  assert.deepEqual(await directiveNumbers(), ['EASA-AD-2026-0014', 'EASA-AD-2026-0015', 'EASA-AD-2026-0016', 'EASA-AD-2026-0017', 'EASA-AD-2026-0018', 'EASA-AD-2026-0019']);
   // Provenance: each imported directive records which source feed produced it.
   const provRows = (await db.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)));
   const byNumber = Object.fromEntries(provRows.map(r => [r.directiveNumber, r]));
   assert.equal(byNumber['EASA-AD-2026-0014'].sourceProviderId, jsonId);
   assert.equal(byNumber['EASA-AD-2026-0014'].sourceProviderName, 'EASA JSON real');
+  assert.equal(byNumber['EASA-AD-2026-0016'].sourceProviderId, jsonId);
+  assert.equal(byNumber['EASA-AD-2026-0016'].sourceProviderName, 'EASA JSON real');
+  assert.equal(byNumber['EASA-AD-2026-0017'].sourceProviderId, jsonId);
+  assert.equal(byNumber['EASA-AD-2026-0017'].sourceProviderName, 'EASA JSON real');
   assert.equal(byNumber['EASA-AD-2026-0015'].sourceProviderId, csvId);
   assert.equal(byNumber['EASA-AD-2026-0015'].sourceProviderName, 'EASA CSV real');
+  assert.equal(byNumber['EASA-AD-2026-0018'].sourceProviderId, csvId);
+  assert.equal(byNumber['EASA-AD-2026-0018'].sourceProviderName, 'EASA CSV real');
+  assert.equal(byNumber['EASA-AD-2026-0019'].sourceProviderId, csvId);
+  assert.equal(byNumber['EASA-AD-2026-0019'].sourceProviderName, 'EASA CSV real');
   const providerStatus = await sync.adFeedProviderStatus(db, ws);
   const jsonState = providerStatus.providers.find(p => p.id === jsonId).state;
   const csvState = providerStatus.providers.find(p => p.id === csvId).state;
   assert.equal(jsonState.status, 'ok');
-  assert.equal(jsonState.total, 1);
+  assert.equal(jsonState.total, 3);
   assert.equal(csvState.status, 'ok');
-  assert.equal(csvState.total, 1);
+  assert.equal(csvState.total, 3);
   checks++;
 
   // 3. A second scheduled run within the interval reads nothing.
   const early = await sync.runAdFeedSchedules(db, { now: new Date(T0.getTime() + 30 * 60000) });
   assert.equal(early.ran, 0);
-  assert.equal(await directiveRows(), 2);
+  assert.equal(await directiveRows(), 6);
   checks++;
 
   // 4. Backup the database.
@@ -101,10 +109,10 @@ try {
   const restoredDb = new LocalDatabase(path.join(restoredDir, 'aeroplan.sqlite'));
   try {
     const restoredDirectives = await restoredDb.prepare("SELECT COUNT(*) AS n FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).first();
-    assert.equal(Number(restoredDirectives.n), 2);
+    assert.equal(Number(restoredDirectives.n), 6);
     const restoredRows = (await restoredDb.prepare("SELECT data FROM extension_items WHERE workspace_id=? AND kind='ad_directive'").bind(ws).all()).results.map(r => JSON.parse(String(r.data)));
     const restoredNumbers = restoredRows.map(r => r.directiveNumber).sort();
-    assert.deepEqual(restoredNumbers, ['EASA-AD-2026-0014', 'EASA-AD-2026-0015']);
+    assert.deepEqual(restoredNumbers, ['EASA-AD-2026-0014', 'EASA-AD-2026-0015', 'EASA-AD-2026-0016', 'EASA-AD-2026-0017', 'EASA-AD-2026-0018', 'EASA-AD-2026-0019']);
     assert.ok(restoredRows.every(r => r.sourceProviderId && r.sourceProviderName));
     const restoredProviders = await restoredDb.prepare("SELECT data FROM settings_versions WHERE workspace_id=? AND kind='ad_feed' AND code='providers' ORDER BY rowid DESC LIMIT 1").bind(ws).first();
     assert.ok(restoredProviders);
