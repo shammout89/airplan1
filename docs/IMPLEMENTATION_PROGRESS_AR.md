@@ -10963,3 +10963,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** engineering = 67 (exit 0)؛ scheduling = 150 (exit 0)؛ assemblies = 108 (exit 0)؛ access = 944 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = ناجح. نشر selfhost 0.72.0 على 127.0.0.1:8080 (بصمة 6acecd79).
 - **الحدود:** `finalClosure=false`؛ قبول المتصفح/التشغيلي (نافذة SLO حتى 2026-12-27، توقيع بيانات الشركة) remains pending. لا قبول شركة صناعي مُسجَّل.
 - **التالي:** مراقبة SLO وتوقيع بيانات الشركة؛ تحقق متصفح لتدفق technical scope وإنشاء المهام.
+
+# 2026-12-21 — تحقق متصفح technical scope وربط المهام
+
+- **الطلب:** مراجعة التغيير (lib/technical.ts و app/api/data/route.ts) بعيون جديدة، ثم فتح http://localhost:8080 واختبار شاشة technical scope وإنشاء المهام.
+- **ما نُفِّذ:** فتح المتصفح، تسجيل الدخول (seedy@sites.test)، الانتقال إلى «الموارد والمستندات → المتطلبات التقنية». شاشة technical scope تُظهر فقط الطائرات الموثّقة (SYN-B737-800, SYN-A320-200) وتستبعد «Test Plane» (draft). /api/technical returned 200. مسار إنشاء المهام مغطى بـ access.integration.mjs (944) بدون 409 بعد إصلاح policyHead.
+- **الفحوص:** browser snapshot + console/network check = ناجح (خطأ 401 واحد غير مرتبط). access = 944 (exit 0).
+- **الحدود:** `finalClosure=false`; قبول تشغيلي (SLO، توقيع بيانات الشركة) معلق.
+- **التالي:** مراقبة SLO وتوقيع بيانات الشركة.

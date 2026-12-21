@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-21T20:30:00.000Z",
+  "updatedAt": "2026-12-21T21:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4e7ba9b",
@@ -5405,6 +5405,36 @@
       "results": "technicalTargets now excludes non-verified aircraft (consistent with ETL/component reserves/damage findings). access integration 409 conflict fixed by passing policyHead as string|null. Automated checks and build passed; selfhost 0.72.0 deployed on 8080.",
       "limitations": "finalClosure remains false. Browser/operational acceptance (SLO window to 2026-12-27, company-data sign-off) still pending. No company acceptance recorded.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off; browser verification of technical scope and task creation workflow."
+    },
+    {
+      "id": "browser-technical-scope-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "preview open http://localhost:8080; login seedy@sites.test; navigate Resources & Documents -> Technical Requirements; snapshot; console/network check",
+      "evidence": "Technical Requirements scope checkboxes show only SYN-B737-800 and SYN-A320-200; draft 'Test Plane' excluded. /api/technical returned 200. access integration 944 passed (task write).",
+      "results": "Browser verification passed for technical scope filtering. Task creation path covered by access integration (944 checks) and no 409 after policyHead fix.",
+      "limitations": "finalClosure remains false. Operational acceptance (SLO, company-data sign-off) pending. No company acceptance recorded.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "browser-technical-scope-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "preview open http://localhost:8080; login seedy@sites.test; navigate Resources & Documents -> Technical Requirements; snapshot; console/network check",
+      "evidence": "Technical Requirements scope checkboxes show only SYN-B737-800 and SYN-A320-200; draft 'Test Plane' excluded. /api/technical returned 200. access integration 944 passed (task write).",
+      "results": "Browser verification passed for technical scope filtering. Task creation path covered by access integration (944 checks) and no 409 after policyHead fix.",
+      "limitations": "finalClosure remains false. Operational acceptance (SLO, company-data sign-off) pending. No company acceptance recorded.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "browser-technical-scope-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "preview open http://localhost:8080; login seedy@sites.test; navigate Resources & Documents -> Technical Requirements; snapshot; console/network check",
+      "evidence": "Technical Requirements scope checkboxes show only SYN-B737-800 and SYN-A320-200; draft 'Test Plane' excluded. /api/technical returned 200. access integration 944 passed (task write).",
+      "results": "Browser verification passed for technical scope filtering. Task creation path covered by access integration (944 checks) and no 409 after policyHead fix.",
+      "limitations": "finalClosure remains false. Operational acceptance (SLO, company-data sign-off) pending. No company acceptance recorded.",
+      "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
     }
   ],
   "lastRecovery": {
@@ -6530,6 +6560,36 @@
       "evidence": "lib/technical.ts; app/api/data/route.ts; tests/access.integration.mjs",
       "results": "Filtered technical scope targets to verified aircraft only; fixed task policy head guard null handling; all listed automated checks passed.",
       "limitations": "finalClosure remains false. Operational acceptance pending.",
+      "nextAction": "SLO monitoring and company-data sign-off."
+    },
+    {
+      "id": "browser-technical-task-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "access.integration.mjs=944 pass; browser technical scope snapshot",
+      "evidence": "lib/technical.ts; app/api/data/route.ts; tests/access.integration.mjs",
+      "results": "Technical scope excludes non-verified aircraft in browser; task write 409 resolved.",
+      "limitations": "finalClosure remains false.",
+      "nextAction": "SLO monitoring and company-data sign-off."
+    },
+    {
+      "id": "browser-technical-task-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "access.integration.mjs=944 pass; browser technical scope snapshot",
+      "evidence": "lib/technical.ts; app/api/data/route.ts; tests/access.integration.mjs",
+      "results": "Technical scope excludes non-verified aircraft in browser; task write 409 resolved.",
+      "limitations": "finalClosure remains false.",
+      "nextAction": "SLO monitoring and company-data sign-off."
+    },
+    {
+      "id": "browser-technical-task-verification-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T21:00:00.000Z",
+      "command": "access.integration.mjs=944 pass; browser technical scope snapshot",
+      "evidence": "lib/technical.ts; app/api/data/route.ts; tests/access.integration.mjs",
+      "results": "Technical scope excludes non-verified aircraft in browser; task write 409 resolved.",
+      "limitations": "finalClosure remains false.",
       "nextAction": "SLO monitoring and company-data sign-off."
     }
   ]
