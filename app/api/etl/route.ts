@@ -4,7 +4,7 @@ import {AccessError,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeEtlEntry,validateEtlLinks,etlKind,signRts} from '../../../lib/etl';
-import {policyGate} from '../../../lib/approval-policy';
+import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
 import {emitWebhookEvent} from '../../../lib/webhooks';
 export const dynamic='force-dynamic';
@@ -75,7 +75,7 @@ export async function POST(req:Request){
           valid.data.rts = base;
         }
       }
-      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,linkDeps(valid.data),w=>extra,`etl ${b.action}: ${valid.data.flightReference}`);
+      const out=await commitDomain(db,a,lock,old,etlKind,valid.code,valid.data,state,actors,linkDeps(valid.data),w=>[...policyWrites(db,a,pending,w.id,w.token),...extra],`etl ${b.action}: ${valid.data.flightReference}`);
       let webhookQueued=false;
       if(state==='approved'){
         try{webhookQueued=(await emitWebhookEvent(db,a.scope,'etl.approved',{id:out.id,aircraftId:valid.data.aircraftId,flightReference:valid.data.flightReference,flightDate:valid.data.flightDate,rtsSigned:!!valid.data.rts?.signature})).queued>0;}catch{webhookQueued=false;}
