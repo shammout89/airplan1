@@ -1,6 +1,6 @@
 import {newDependencies} from './domain';
 import {componentAircraftId} from './component-tree';
-import {repairOrderReasons,repairOutcomes,currencies,maxRepairScope} from './pool-labels';
+import {repairOrderReasons,repairOutcomes,currencies,maxRepairScope,componentConditions} from './pool-labels';
 
 // External repair orders and their return receipts, plus the derived status of
 // each order. Nothing here writes counters or tasks: an order is a controlled
@@ -44,6 +44,7 @@ export function validateRepairOrderData(raw:any){
  const currency=String(cost.currency||'USD');
  if(!currencies[currency])throw Error('عملة التكلفة غير مدعومة');
  const costEstimate={amount:amount(cost.amount,'التكلفة التقديرية'),currency};
+ if(!componentConditions[raw.conditionAtSend||'serviceable'])throw Error('حدد conditionAtSend');
  const warrantyMonths=Number(raw.warrantyMonths??0);
  if(!Number.isFinite(warrantyMonths)||warrantyMonths<0||warrantyMonths>120)throw Error('تحقق من مدة الضمان بالأشهر (0–120)');
  return {
@@ -53,6 +54,7 @@ export function validateRepairOrderData(raw:any){
   scope:text(raw.scope,'نطاق العمل المطلوب',maxRepairScope),
   costEstimate,
   warrantyMonths:Math.round(warrantyMonths),
+  conditionAtSend:raw.conditionAtSend||'serviceable',
   shippingReference:text(raw.shippingReference||'','مرجع الشحن',100,false),
   notes:text(raw.notes||'','ملاحظات',2000,false),
  };
@@ -82,6 +84,7 @@ export function validateRepairReceiptData(raw:any){
  const orderId=text(raw.orderId,'أمر الإصلاح',100);
  const receivedDate=day(raw.receivedDate,'تاريخ الاستلام');
  if(!repairOutcomes[raw.outcome])throw Error('حدد نتيجة استلام الوحدة');
+ if(raw.conditionAtReceive!==undefined&&!componentConditions[raw.conditionAtReceive])throw Error('حدد conditionAtReceive');
  const certificateRef=text(raw.certificateRef,'مرجع شهادة الإفراج',120);
  const cost=raw.costActual??{};
  const currency=String(cost.currency||'USD');
@@ -92,6 +95,7 @@ export function validateRepairReceiptData(raw:any){
  if(cycles!==null&&(!Number.isFinite(cycles)||cycles<0||cycles>1e9))throw Error('تحقق من الدورات عند الاستلام');
  return {
   orderId,receivedDate,outcome:raw.outcome,certificateRef,
+  conditionAtReceive:raw.conditionAtReceive||null,
   workPerformed:text(raw.workPerformed||'','العمل المنفذ',2000,false),
   hours:hours===null?null:round(hours),cycles:cycles===null?null:Math.round(cycles),
   costActual:{amount:amount(cost.amount,'التكلفة الفعلية'),currency},
@@ -110,7 +114,7 @@ export function normalizeRepairReceipt(raw:any,old:any,c:any){
  if(duplicate)throw Error('يوجد استلام مسجل لأمر الإصلاح: '+duplicate.code);
  if(old&&old.data.orderId!==order.id)throw Error('أمر الإصلاح ثابت بعد إنشاء الاستلام');
  if(raw.evidenceVersionIds!==undefined&&!Array.isArray(raw.evidenceVersionIds))throw Error('أدلة الاستلام غير صالحة');
- return {checks:dep.checks,data:{...data,orderId:order.id,aircraftId:order.data.aircraftId,componentId:order.data.componentId||'',evidenceVersionIds:Array.isArray(raw.evidenceVersionIds)?raw.evidenceVersionIds:[]}};
+ return {checks:dep.checks,data:{...data,orderId:order.id,aircraftId:order.data.aircraftId,componentId:order.data.componentId||'',conditionAtReceive:data.conditionAtReceive||null,evidenceVersionIds:Array.isArray(raw.evidenceVersionIds)?raw.evidenceVersionIds:[]}};
 }
 
 // Derived status: a receipt settles the order; otherwise the expected return date
@@ -135,7 +139,8 @@ export function repairOrderStatus(order:any,receipts:any[],now=Date.now()){
   daysLate:late,
   state,
   approvalState:order.state,
-  receipt:receipt?{receiptId:receipt.id,receivedDate:receipt.data.receivedDate,outcome:receipt.data.outcome,certificateRef:receipt.data.certificateRef,hours:receipt.data.hours,cycles:receipt.data.cycles,costActual:receipt.data.costActual,newSerialNumber:receipt.data.newSerialNumber||''}:null,
+  receipt:receipt?{receiptId:receipt.id,receivedDate:receipt.data.receivedDate,outcome:receipt.data.outcome,certificateRef:receipt.data.certificateRef,hours:receipt.data.hours,cycles:receipt.data.cycles,costActual:receipt.data.costActual,newSerialNumber:receipt.data.newSerialNumber||'',conditionAtReceive:receipt.data.conditionAtReceive||null}:null,
+  conditionAtSend:order.data.conditionAtSend||'serviceable',
   costEstimate:order.data.costEstimate||{amount:null,currency:'USD'},
   costActual:receipt?.data?.costActual||null,
  };
