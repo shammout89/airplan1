@@ -5817,3 +5817,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** `seedDefaultComplianceApprovalPolicies` في `selfhost/migrate.mjs` (ad_compliance, component_compliance) بسياسة افتراضية (reviewer: admin/reviewer, approver: admin/approver, three_person)، تُستدعى في `bootstrapWorkspace`.
 - **الفحوص:** `ad-compliance-post` = 90 (exit 0)؛ `component-compliance` = 35 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
 - **الحدود:** الإنتاج (Docker) يُبذر عند إعادة التشغيل؛ `finalClosure=false`.
+
+# 2026-12-21 — رفع جميع التحديثات (push)
+
+- **الطلب:** ارفع جميع التحديثات إلى المستودع.
+- **ما نُفِّذ:** commit `lib/approval-labels.ts` (labels ad_compliance/component_compliance) + تحديثات progress.
+- **الرفع:** commit/push main.
+- **الحدود:** `finalClosure=false`; SLO 7 أيام وتوقيع بيانات الشركة remains pending.
