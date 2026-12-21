@@ -5810,3 +5810,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** في `lib/approval-policy.ts`، لكيانات `ad_compliance`/`component_compliance`: إلزام وجود إعداد (لا fallback)، وإزالة `requirePermission(a,action)` (الاعتماد يعتمد على أدوار السياسة). إضافة الكيانين إلى `lib/settings.ts` (validation). تحديث الاختبارات لإدراج سياسة اعتماد.
 - **الفحوص:** `ad-compliance-post.integration.mjs` = 90 (exit 0)؛ `component-compliance.integration.mjs` = 35 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
 - **الحدود:** fallback يبقى لبقية الموديولات؛ `finalClosure=false`.
+
+# 2026-12-21 — بذر سياسات اعتماد امتثال افتراضية
+
+- **الطلب:** Seed default compliance approval policies so existing workspaces can still submit/review/approve after fallback removal.
+- **ما نُفِّذ:** `seedDefaultComplianceApprovalPolicies` في `selfhost/migrate.mjs` (ad_compliance, component_compliance) بسياسة افتراضية (reviewer: admin/reviewer, approver: admin/approver, three_person)، تُستدعى في `bootstrapWorkspace`.
+- **الفحوص:** `ad-compliance-post` = 90 (exit 0)؛ `component-compliance` = 35 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
+- **الحدود:** الإنتاج (Docker) يُبذر عند إعادة التشغيل؛ `finalClosure=false`.
