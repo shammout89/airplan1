@@ -48,6 +48,7 @@ export async function runComplianceWorkflow(opts:{db:D1Database;a:AccessContext;
   data={...data,rejectedBy:a.userId,rejectedReason:reason};
   actors.submitted=null;actors.reviewed=null;actors.approved=null;
  } else {
+  if((action==='review'||action==='approve')&&!old.submitted_by)throw new AccessError('السجل لم يُرسل بعد',409);
   pending=await policyGate(db,a,kind,old,action);
   if(action==='submit')requirePermission(a,managePerm);
   const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},action,a.userId,a.role,((((pending as Record<string,unknown>)?.policy as {mode?:unknown})?.mode) as 'two_person'|'three_person'),((((pending as Record<string,unknown>)?.policy as {approvers?:unknown})?.approvers) as string[] | undefined));

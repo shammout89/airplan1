@@ -217,7 +217,7 @@ type FeedItem={ok:boolean;index:number;directiveNumber?:string;directive?:Record
 
 type EvidenceDocsPayload={documents?:{id:string;code:string}[];versions?:{id:string;document_id:string;published?:boolean;file_name:string;revision:string}[]};
 
-type CompliancePayload={directiveId:string;aircraftId:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;workOrderReference?:string;crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
+type CompliancePayload={directiveId:string;aircraftId:string;id?:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;workOrderReference?:string;crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
 
 type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}};
 
@@ -1005,11 +1005,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
 
  function complianceAction(action:string){if(!complianceModal)return;const reason=String(complianceModal.rejectionReason||'').trim();
-
+  if(busy)return;
   if(action==='return'&&reason.length<5){setModalError(t(lang,"ad.wfReturnReason","سبب الإعادة (5 أحرف على الأقل)"));return}
-
-  void postCompliance({directiveId:complianceModal.directiveId,aircraftId:complianceModal.aircraftId,action,...(action==='return'?{rejectionReason:reason}:{})});
-
+  void postCompliance({directiveId:complianceModal.directiveId,aircraftId:complianceModal.aircraftId,action,id:complianceModal.id,...(action==='return'?{rejectionReason:reason}:{})});
  }
 
 
