@@ -9,6 +9,7 @@ export const phraseEn: Record<string,string> = {
   "ad.any": "Any limit (OR)",
   "ad.applicabilityDecision": "Applicability decision",
   "ad.ui.actionQueue": "Action queue",
+  "ad.autoPreliminary": "Auto-classified — pending review",
   "ad.backfillObligations": "Backfill missing obligations",
   "ad.backfillDone": "Created {a} obligation(s) for applicable aircraft",
   "ad.backfillError": "Could not create the obligations. Try again.",

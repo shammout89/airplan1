@@ -162,6 +162,17 @@ try{
   eq(bf.inserted,0,'no verified aircraft => nothing to backfill');
   eq(typeof bf.directives,'number','backfill reports directives count');
 
+  // 3c. preliminary auto-classification is confirmed by the first engineer save:
+  // the assessor is linked and the preliminary marker is cleared.
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('ad-prelim',scope,'ad_directive','AD-PRELIM','active',JSON.stringify({directiveNumber:'AD-PRELIM',subject:'preliminary classification',applicableModels:['A320'],msnFrom:100,msnTo:200}),'ep','owner',now,now).run();
+  await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind('prelim-row',scope,'ad_compliance','ad-prelim|plane-1','draft',JSON.stringify({directiveId:'ad-prelim',aircraftId:'plane-1',status:'pending',applicability:'unverified',applicabilityReason:'MSN غير مسجل — تحقق من الانطباق يدوياً',preliminary:true,complianceDate:'',complianceReference:'',evidenceVersionId:'',notes:''}),'epr','admin',now,now).run();
+  const prelimRow=await db.prepare("SELECT * FROM extension_items WHERE id='prelim-row'").first();
+  await call('planner',{directiveId:'ad-prelim',aircraftId:'plane-1',status:'pending',applicability:'unverified',applicabilityReason:'MSN غير مسجل — تحقق من الانطباق يدوياً',id:'prelim-row',etag:prelimRow.etag});
+  const confirmed=JSON.parse((await db.prepare("SELECT data FROM extension_items WHERE id='prelim-row'").first()).data);
+  eq(confirmed.applicability,'unverified','engineer confirmation keeps the unverified classification');
+  eq(confirmed.preliminary,undefined,'engineer confirmation clears the preliminary marker');
+  eq(confirmed.assessedBy,'planner@example.test','engineer confirmation links the assessor');
+
   // 4. invalid action
   rec=await row();
   await call('planner',{id:rec.id,etag:rec.etag,action:'frobnicate'},400);

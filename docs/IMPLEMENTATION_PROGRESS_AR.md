@@ -5760,3 +5760,17 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الاختبار:** `tests/ad-aircraft-obligations.integration.mjs` (وُسّع) = 25 pass (يشمل تعبئة توجيه ساري قديم، استثناء غير المتحقق/خارج النطاق/المسودة، canonical، والنداء الثاني inserted=0)؛ `tests/ad-compliance-post.integration.mjs` = 86 pass (يشمل إجراء backfill)؛ `tests/i18n-english.test.mjs` = 4326 نصاً 0 فشل؛ `tests/airworthiness-directives.integration.mjs` pass؛ `tests/airworthiness-directives-modal.integration.mjs` 161 pass؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete.
 - **ملاحظة:** لم يُفحص الزر بصرياً في المتصفح. التعبئة لا تعدّل أي سجل موجود ولا تنشئ التزامات لطائرة غير محقَّقة أو غير منطبقة.
 - finalClosure=false.
+
+## 2026-12-21 — إعادة بناء ونشر حاوية Docker بعد تحديثات AD + Program
+
+- **الإجراء:** نُسخت الملفات المعدّلة (app/ وlib/) إلى مجلد النشر C:\Users\Administrator\Downloads\airplan1-main، ثم docker compose build (الصورة aeroplan:0.72.0) وdocker compose up -d (إعادة إنشاء الحاوية مع الحفاظ على الحجم aeroplan_aeroplan_data).
+- **التحقق:** الحاوية aeroplan-app-1 تعمل healthy على 127.0.0.1:8080؛ /healthz = {status: ok, version: 0.72.0, buildFingerprint: 7bfd888b…}؛ /readyz = ready؛ السجلات بلا أخطاء.
+- **ملاحظة:** لم يُفحص تغيير الواجهة بصرياً في المتصفح بعد النشر. finalClosure=false.
+
+## 2026-12-21 — تصنيف آلي أولي لكل AD لكل طائرة محقَّقة
+
+- **التغيير:** `aircraftComplianceObligations` أصبحت تنشئ صف `ad_compliance` مسودة لكل طائرة `profileStatus=verified`: منطبق (pending مع تواريخ الخطة)، غير منطبق (not_applicable مع السبب)، غير متحقق (unverified مع سبب MSN غير مسجل). كل صف آلي يحمل `preliminary:true`.
+- **تأكيد المهندس:** أول حفظ بشري (المودال أو القائمة السريعة) يربط `assessedBy/assessedAt` ويزيل `preliminary`؛ `normalizeCompliance` يقبل الحقل ويحافظ على الشكل القانوني للنسخ الاحتياطي.
+- **الواجهة:** تلميح شارة الانطباق يظهر «تصنيف آلي — بانتظار المراجعة» عند `preliminary`؛ تغيير الحالة السريع يرسل applicability/reason للحفاظ عليهما.
+- **الاختبارات:** ad-aircraft-obligations 46 ✅، ad-compliance-post 90 ✅، i18n-english 4327/0 ✅، airworthiness-directives ✅، backup-validator-compliance ✅، field-parity ✅، ad-amos-views ✅، tsc=0، build ✅.
+- **التوثيق والنشر:** حُدّثت ملفات التقدم؛ أُعيد بناء الصورة aeroplan:0.72.0 ونُشرت الحاوية بعد التغيير. finalClosure=false.

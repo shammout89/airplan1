@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-21T08:07:40.000Z",
+  "updatedAt": "2026-12-21T08:37:59.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5357,6 +5357,26 @@
       "results": "Operators can backfill missing aircraft AD obligations for current active directives safely and repeatedly. Existing records are never modified or duplicated; unverified, out-of-scope and draft aircraft are skipped. Backfill is exposed through an API action and a UI button and covered by integration tests including idempotency and canonical backup-shape validation. All checks and production build pass.",
       "limitations": "UI button not visually verified in a browser. Backfill inserts draft obligations with the directive's planned/due dates only; no retroactive assessment or evidence is fabricated.",
       "nextAction": "Operational acceptance: SLO window closes 2026-12-27T06:44Z; company-data sign-off; finalClosure remains false until external acceptance completes."
+    },
+    {
+      "id": "docker-redeploy-ad-program-2026-12-21",
+      "status": "deployed",
+      "at": "2026-12-21T08:26:22.000Z",
+      "command": "Copied modified app/ and lib/ files to C:\\Users\\Administrator\\Downloads\\airplan1-main; docker compose build (image aeroplan:0.72.0, build sha256:178df405…); docker compose up -d (container aeroplan-app-1 recreated, volume aeroplan_aeroplan_data preserved). Checks: docker ps healthy; http://localhost:8080/healthz 200 {status:ok,version:0.72.0,buildFingerprint:7bfd888b2d9a57f84e903f84048a8355b9c89769ba2618a897fa9b914fdb0265}; /readyz 200 ready; docker logs no errors.",
+      "evidence": "C:\\Users\\Administrator\\Downloads\\airplan1-main; container aeroplan-app-1; http://localhost:8080/healthz",
+      "results": "Deployed container rebuilt (aeroplan:0.72.0) with the AD approval-cycle improvements, aircraft obligations backfill, advanced-panels tab move and approval/control label localization. Health and readiness endpoints return 200 and the container is healthy; data volume was preserved.",
+      "limitations": "UI not visually verified in the browser after deployment. finalClosure remains false.",
+      "nextAction": "Operational acceptance: browser check after deploy; SLO window closes 2026-12-27T06:44Z; company-data sign-off; finalClosure remains false."
+    },
+    {
+      "id": "ad-auto-preliminary-classification-2026-12-21",
+      "status": "implemented",
+      "at": "2026-12-21T08:37:59.000Z",
+      "command": "bun node_modules/typescript/bin/tsc --noEmit; bun tests/ad-aircraft-obligations.integration.mjs; bun tests/ad-compliance-post.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/airworthiness-directives.integration.mjs; bun tests/backup-validator-compliance.test.mjs; bun tests/ad-directive-field-parity.integration.mjs; bun tests/ad-amos-views.integration.mjs; bun run build",
+      "evidence": "tests/ad-aircraft-obligations.integration.mjs (46 checks); tests/ad-compliance-post.integration.mjs (90 checks); i18n-english 4327/0; tsc 0; build complete",
+      "results": "Active AD directives now auto-create a draft ad_compliance classification row for every verified aircraft: applicable (pending with plan dates), not_applicable (with reason), unverified (missing MSN, with reason). Rows carry preliminary:true; the first engineer save links assessedBy/assessedAt and clears the marker. Backfill uses the same logic. Matrix badge tooltip shows the pending-review note and quick status changes keep applicability/reason.",
+      "limitations": "UI not visually verified in the browser; preliminary rows still need engineer confirmation to become final. finalClosure remains false.",
+      "nextAction": "Push to main; rebuild/redeploy container; browser check; SLO window closes 2026-12-27T06:44Z; finalClosure remains false."
     }
   ],
   "lastRecovery": {

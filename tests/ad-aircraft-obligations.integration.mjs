@@ -1,7 +1,9 @@
-// Automatic aircraft-level AD obligations: when an active directive is saved, a draft
-// ad_compliance record is created for every verified aircraft where adEffectivity says
-// applicable (not unverified, not out of scope, not a draft aircraft). Re-saving is
-// idempotent, and the stored shape is canonical under normalizeCompliance.
+// Automatic aircraft-level AD classification: when an active directive is saved, a draft
+// ad_compliance record is created for every verified aircraft with the preliminary
+// adEffectivity verdict: applicable (pending obligation with plan dates), not_applicable
+// (with its reason) or unverified (missing MSN, with its reason). Each row carries
+// preliminary:true until an engineer confirms it. Draft aircraft are skipped. Re-saving
+// and backfill are idempotent, and every stored shape is canonical under normalizeCompliance.
 process.env.AEROPLAN_OWNER_EMAIL = 'owner@example.test';
 import assert from 'node:assert/strict';
 import { build } from 'esbuild';
@@ -51,58 +53,93 @@ try {
   const created = await call({ state: 'active', data: base });
   const rows = () => db.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='ad_compliance' ORDER BY code").bind(scope).all().then(r => r.results || []);
   let list = await rows();
-  eq(list.length, 1, 'one obligation created: only the verified, in-scope, non-unverified aircraft');
-  const row = list[0];
-  const data = JSON.parse(row.data);
-  eq(row.code, created.id + '|plane-ok', 'obligation code is directive|aircraft');
-  eq(row.state, 'draft', 'auto obligation starts as a draft');
+  eq(list.length, 3, 'classification rows created for every verified aircraft: applicable, unverified, not applicable');
+  const byCode = (c) => list.find(r => r.code === c);
+  const rowOk = byCode(created.id + '|plane-ok');
+  const rowUnv = byCode(created.id + '|plane-unverified');
+  const rowOut = byCode(created.id + '|plane-out');
+  assert.ok(rowOk && rowUnv && rowOut, 'one row per verified aircraft');
+  checks++;
+  assert.ok(!byCode(created.id + '|plane-draft'), 'no row for the draft aircraft');
+  checks++;
+
+  const data = JSON.parse(rowOk.data);
+  eq(rowOk.state, 'draft', 'auto obligation starts as a draft');
   eq(data.aircraftId, 'plane-ok', 'obligation targets the applicable verified aircraft');
   eq(data.applicability, 'applicable', 'obligation applicability is applicable');
   eq(data.status, 'pending', 'obligation compliance status starts pending');
+  eq(data.preliminary, true, 'auto row carries the preliminary marker');
   eq(data.plannedDate, '2026-01-31', 'planned date derives from the directive initial limit');
   eq(data.dueDate, '2026-01-31', 'due date derives from the directive initial limit');
   eq(data.autoPlanned, true, 'auto-planned marker is set');
 
-  // Canonical shape (backup validator contract): normalizeCompliance(stored) === stored.
-  const dirRow = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(created.id).first();
-  const planeRow = await db.prepare("SELECT * FROM records WHERE id='plane-ok'").first();
-  const norm = normalizeCompliance(data, { state: row.state }, { id: created.id, data: JSON.parse(dirRow.data) }, { id: planeRow.id, data: JSON.parse(planeRow.data) });
-  eq(norm, data, 'stored obligation is canonical under normalizeCompliance');
+  const dUnv = JSON.parse(rowUnv.data);
+  eq(rowUnv.state, 'draft', 'unverified row starts as a draft');
+  eq(dUnv.applicability, 'unverified', 'missing MSN aircraft is classified unverified');
+  eq(dUnv.status, 'pending', 'unverified status is pending review');
+  eq(dUnv.preliminary, true, 'unverified row is preliminary');
+  assert.ok(String(dUnv.applicabilityReason).includes('MSN'), 'unverified reason mentions the missing MSN');
+  checks++;
 
-  // Re-saving the same directive is idempotent (no duplicate obligation).
+  const dOut = JSON.parse(rowOut.data);
+  eq(rowOut.state, 'draft', 'not-applicable row starts as a draft');
+  eq(dOut.applicability, 'not_applicable', 'out-of-range aircraft is classified not applicable');
+  eq(dOut.status, 'not_applicable', 'not-applicable status follows applicability');
+  eq(dOut.preliminary, true, 'not-applicable row is preliminary');
+  assert.ok(String(dOut.applicabilityReason).includes('999'), 'not-applicable reason includes the out-of-range MSN');
+  checks++;
+
+  // Canonical shape (backup validator contract) for every preliminary row.
+  const dirRow = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(created.id).first();
+  const dir = { id: created.id, data: JSON.parse(dirRow.data) };
+  for (const [row, planeId] of [[rowOk, 'plane-ok'], [rowUnv, 'plane-unverified'], [rowOut, 'plane-out']]) {
+    const planeRow = await db.prepare('SELECT * FROM records WHERE id=?').bind(planeId).first();
+    const norm = normalizeCompliance(JSON.parse(row.data), { state: row.state }, dir, { id: planeRow.id, data: JSON.parse(planeRow.data) });
+    eq(norm, JSON.parse(row.data), `stored ${planeId} classification is canonical under normalizeCompliance`);
+  }
+
+  // Re-saving the same directive is idempotent (no duplicate rows).
   const resave = await call({ id: created.id, etag: dirRow.etag, state: 'active', data: { ...JSON.parse(dirRow.data), subject: 'توجيه تجريبي لإنشاء الالتزامات (محدث)' } });
   assert.ok(resave.id);
   list = await rows();
-  eq(list.length, 1, 're-saving the directive does not duplicate the obligation');
+  eq(list.length, 3, 're-saving the directive does not duplicate the classification rows');
 
-  // Idempotent backfill for pre-existing active directives (inserted directly: no obligations).
+  // Idempotent backfill for pre-existing active directives (inserted directly: no rows).
   const legacyId = 'ad-legacy';
   await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(legacyId, scope, 'ad_directive', 'AD-LEGACY-001', 'active', JSON.stringify({ directiveNumber: 'AD-LEGACY-001', directiveType: 'ad', issueDate: '2026-01-01', effectiveDate: '2026-01-01', deadline: '2026-03-01', subject: 'توجيه ساري قديم للتعبئة الرجعية', authority: 'FAA', applicableModels: ['A320'], msnFrom: 100, msnTo: 200, complianceMethod: 'فحص غير إتلافي', sourceReference: 'FAA AD 2026-09', initialComplianceDays: 20 }), 'el', 'admin', at, at).run();
   const first = await backfillAircraftCompliance(db, scope, 'admin', at);
-  eq(first.inserted, 1, 'backfill creates the missing obligation for the applicable verified aircraft');
-  eq(first.directives, 1, 'backfill reports one directive that received new obligations');
+  eq(first.inserted, 3, 'backfill classifies every verified aircraft for the legacy directive');
+  eq(first.directives, 1, 'backfill reports one directive that received new rows');
   eq(first.aircraft, 4, 'backfill evaluates all aircraft records');
   list = await rows();
-  eq(list.length, 2, 'backfill adds only the missing obligation');
-  const legacyRow = list.find(r => r.code === legacyId + '|plane-ok');
-  assert.ok(legacyRow, 'legacy directive obligation created');
-  const ld = JSON.parse(legacyRow.data);
-  eq(legacyRow.state, 'draft', 'backfilled obligation is draft');
+  eq(list.length, 6, 'backfill adds only the missing rows');
+  const legacyOk = list.find(r => r.code === legacyId + '|plane-ok');
+  const legacyUnv = list.find(r => r.code === legacyId + '|plane-unverified');
+  const legacyOut = list.find(r => r.code === legacyId + '|plane-out');
+  assert.ok(legacyOk && legacyUnv && legacyOut, 'legacy directive classification rows created');
+  checks++;
+  const ld = JSON.parse(legacyOk.data);
+  eq(legacyOk.state, 'draft', 'backfilled obligation is draft');
   eq(ld.applicability, 'applicable', 'backfilled applicability is applicable');
   eq(ld.status, 'pending', 'backfilled compliance status is pending');
+  eq(ld.preliminary, true, 'backfilled row is preliminary');
   eq(ld.plannedDate, '2026-01-21', 'backfilled planned date derives from the directive limit');
-  assert.ok(!list.some(r => r.code.startsWith(legacyId + '|plane-unverified')), 'no obligation for the unverified aircraft');
-  assert.ok(!list.some(r => r.code.startsWith(legacyId + '|plane-out')), 'no obligation for the out-of-scope aircraft');
-  assert.ok(!list.some(r => r.code.startsWith(legacyId + '|plane-draft')), 'no obligation for the draft aircraft');
+  eq(JSON.parse(legacyUnv.data).applicability, 'unverified', 'backfilled unverified row is unverified');
+  eq(JSON.parse(legacyOut.data).applicability, 'not_applicable', 'backfilled out-of-scope row is not applicable');
+  assert.ok(!list.some(r => r.code.startsWith(legacyId + '|plane-draft')), 'no row for the draft aircraft');
+  checks++;
   const ldirRow = await db.prepare('SELECT * FROM extension_items WHERE id=?').bind(legacyId).first();
-  const lnorm = normalizeCompliance(ld, { state: legacyRow.state }, { id: legacyId, data: JSON.parse(ldirRow.data) }, { id: 'plane-ok', data: JSON.parse(planeRow.data) });
-  eq(lnorm, ld, 'backfilled obligation is canonical under normalizeCompliance');
+  for (const [row, planeId] of [[legacyOk, 'plane-ok'], [legacyUnv, 'plane-unverified'], [legacyOut, 'plane-out']]) {
+    const planeRow = await db.prepare('SELECT * FROM records WHERE id=?').bind(planeId).first();
+    const lnorm = normalizeCompliance(JSON.parse(row.data), { state: row.state }, { id: legacyId, data: JSON.parse(ldirRow.data) }, { id: planeRow.id, data: JSON.parse(planeRow.data) });
+    eq(lnorm, JSON.parse(row.data), `backfilled ${planeId} row is canonical under normalizeCompliance`);
+  }
   const second = await backfillAircraftCompliance(db, scope, 'admin', at);
   eq(second.inserted, 0, 'second backfill run inserts nothing');
   eq(second.directives, 0, 'second backfill run touches no directive');
-  eq((await rows()).length, 2, 'second backfill run leaves rows unchanged');
+  eq((await rows()).length, 6, 'second backfill run leaves rows unchanged');
 
-  console.log(`${checks} AD aircraft auto-obligation checks passed.`);
+  console.log(`${checks} AD aircraft auto-classification checks passed.`);
 } finally {
   db.close();
   try { await rm(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 }); } catch { /* Windows may hold the temp dir briefly */ }

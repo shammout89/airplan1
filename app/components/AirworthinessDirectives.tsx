@@ -145,6 +145,8 @@ interface ComplianceRecord{
 
  applicabilityReason?:string;
 
+ preliminary?:boolean;
+
  assessedBy?:string;
 
  assessedAt?:string;
@@ -1224,7 +1226,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    aircraftId:cell.aircraft.id,
 
-   status:newStatus,
+   applicability:cell.compliance?.applicability,applicabilityReason:cell.compliance?.applicabilityReason||'',status:newStatus,
 
    complianceDate:cell.compliance?.complianceDate||'',
 
@@ -1689,7 +1691,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
     </select>:<Icon size={16} color={color}/>}
 
-    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):cell.compliance.applicability==='unverified'?t(lang,"ad.unverified","غير متحقق"):t(lang,"ad.pending","بانتظار")}</span>}
+    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.preliminary?t(lang,"ad.autoPreliminary","تصنيف آلي — بانتظار المراجعة"):'',cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):cell.compliance.applicability==='unverified'?t(lang,"ad.unverified","غير متحقق"):t(lang,"ad.pending","بانتظار")}</span>}
 
     {inScope&&scope.unverified&&<span title={scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''} aria-label={t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{t(lang,"p05636733","MSN؟")}</span>}
 

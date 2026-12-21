@@ -401,6 +401,7 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  else if(reasonRaw){if(!text(reasonRaw,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=reasonRaw}
  if(typeof raw.assessedBy==='string'){const ab=raw.assessedBy.trim();if(ab&&!text(ab,1,150))throw Error('المسؤول عن التقييم غير صالح');result.assessedBy=ab}
  if(typeof raw.assessedAt==='string'){const aa=raw.assessedAt.trim();if(aa&&!validIsoDate(aa))throw Error('تاريخ التقييم غير صالح');result.assessedAt=aa}
+ if(raw.preliminary===true)result.preliminary=true;
  // 0.73.0 — Phase 1: applicability/compliance invariants (§4.0.1)
  const ap=typeof result.applicability==='string'?result.applicability:'';
  if(ap==='not_applicable')result.status='not_applicable';

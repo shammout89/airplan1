@@ -1,4 +1,4 @@
-import {adComponentApplicability,adEffectivity,adPlanDates} from './fleet-compliance';
+import {adComponentApplicability,adEffectivity,adPlanDates,AD_REASON_FALLBACK} from './fleet-compliance';
 
 export async function componentComplianceInserts(db:any,scope:string,userId:string,now:string,directive:any):Promise<any[]>{
  const comps=(await db.prepare("SELECT * FROM planning_items WHERE workspace_id=? AND kind='component' AND state='approved'").bind(scope).all()).results||[];
@@ -54,13 +54,19 @@ export function componentComplianceObligations(c:any,component:any,aircraft:any,
  return rows;
 }
 
+function effectivityReasonText(v:{reason:string,reasonVars?:Record<string,any>}):string{
+ const base=AD_REASON_FALLBACK[v.reason]||v.reason||'';
+ return base.replace(/\{(\w+)\}/g,(_m,k)=>v.reasonVars&&v.reasonVars[k]!=null?String(v.reasonVars[k]):'');
+}
+
 /**
- * Build the open aircraft-level AD obligations for every verified aircraft where the
- * directive's auto-effectivity verdict is applicable (not unverified: a missing MSN is
- * left for the engineer's review, not turned into an obligation). Rows are inserted
- * idempotently by code (`{directiveId}|{aircraftId}`), so re-saving a directive never
- * duplicates a compliance record. The shape is canonical under normalizeCompliance so
- * backup validation keeps matching.
+ * Build the preliminary aircraft-level AD classification for every verified aircraft,
+ * based on adEffectivity: applicable -> pending obligation; not applicable -> recorded
+ * not_applicable with its reason; unverified (missing MSN) -> recorded unverified with
+ * its reason. Rows carry preliminary:true and stay drafts until an engineer confirms
+ * them in the compliance modal. Rows are inserted idempotently by code
+ * (`{directiveId}|{aircraftId}`), so re-saving a directive never duplicates a record,
+ * and the shape is canonical under normalizeCompliance so backup validation matches.
  */
 export function aircraftComplianceObligations(directive:any,aircraft:any[]){
  const rows:any[]=[];
@@ -68,11 +74,17 @@ export function aircraftComplianceObligations(directive:any,aircraft:any[]){
   const data=plane?.data||plane||{};
   if(data.profileStatus!=='verified')continue;
   const verdict=adEffectivity(directive,plane);
-  if(!verdict.applicable||verdict.unverified)continue;
-  const rec:any={directiveId:directive.id,aircraftId:plane.id,status:'pending',complianceDate:'',complianceReference:'',evidenceVersionId:'',notes:'',state:'draft',code:directive.id+'|'+plane.id,applicability:'applicable'};
-  const plan=adPlanDates(directive);
-  if(plan.plannedDate){rec.plannedDate=plan.plannedDate;rec.autoPlanned=true}
-  if(plan.dueDate){rec.dueDate=plan.dueDate;rec.autoPlanned=true}
+  const rec:any={directiveId:directive.id,aircraftId:plane.id,status:'pending',complianceDate:'',complianceReference:'',evidenceVersionId:'',notes:'',state:'draft',code:directive.id+'|'+plane.id,preliminary:true};
+  if(!verdict.applicable){
+   rec.applicability='not_applicable';rec.status='not_applicable';rec.applicabilityReason=effectivityReasonText(verdict)||'خارج نطاق التوجيه';
+  } else if(verdict.unverified){
+   rec.applicability='unverified';rec.status='pending';rec.applicabilityReason=effectivityReasonText(verdict)||'MSN غير مسجل — تحقق من الانطباق يدوياً';
+  } else {
+   rec.applicability='applicable';
+   const plan=adPlanDates(directive);
+   if(plan.plannedDate){rec.plannedDate=plan.plannedDate;rec.autoPlanned=true}
+   if(plan.dueDate){rec.dueDate=plan.dueDate;rec.autoPlanned=true}
+  }
   rows.push({code:rec.code,data:rec});
  }
  return rows;
@@ -91,8 +103,8 @@ export async function aircraftComplianceInserts(db:any,scope:string,userId:strin
 
 /**
  * Idempotent backfill of aircraft-level AD obligations for active directives.
- * Creates a draft ad_compliance row for every verified aircraft where each active
- * directive's effectivity verdict is applicable (not unverified/out-of-scope/draft).
+ * Creates a draft ad_compliance classification row for every verified aircraft (applicable,
+ * not applicable, or unverified with its reason; draft aircraft are skipped).
  * Uses the same `{directiveId}|{aircraftId}` code guard as the live path, so existing
  * records (including applied/approved ones) are never touched or duplicated.
  */
