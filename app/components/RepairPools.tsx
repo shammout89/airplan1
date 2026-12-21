@@ -122,7 +122,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
      <div><small>{t(lang,"p3a403b7f","الحالة التشغيلية")}</small><strong>{t(lang,repairOrderStateLabels[detail.state])||detail.state}</strong><small>{detail.daysOpen}  {t(lang,"pc91f6299","يومًا منذ الإرسال")}</small></div>
      <div><small>{t(lang,"p09b786e8","العودة المتوقعة")}</small><strong>{detail.expectedReturnDate||'—'}</strong><small>{detail.daysLate>0?t(lang,"p724561ea","متأخر {a} يومًا",{a:String(detail.daysLate)}):t(lang,"pf8692a48","لا تأخير مسجل")}</small></div>
      <div><small>{t(lang,"p9e1bcb22","الضمان")}</small><strong>{activeOrder.data.warrantyMonths}  {t(lang,"p2ec99ebd","شهرًا")}</strong><small>{activeOrder.data.shippingReference||t(lang,"p18f3c8b9","بلا مرجع شحن")}</small></div>
-     <div><small>{t(lang,"pconditionsend","حالة الوحدة عند الإرسال")}</small><strong>{t(lang,componentConditions[detail.conditionAtSend||'serviceable'])||detail.conditionAtSend}</strong></div>
+     <div><small>{t(lang,"pconditionsend","Unit condition at send")}</small><strong>{t(lang,componentConditions[detail.conditionAtSend||'serviceable'])||detail.conditionAtSend}</strong></div>
      <div><small>{t(lang,"p18e4d8f4","التكلفة التقديرية")}</small><strong>{fmt(detail.costEstimate.amount)} {detail.costEstimate.currency}</strong><small>{detail.costActual?t(lang,"p8ab2265a","الفعلي: {a} {b}",{a:String(fmt(detail.costActual.amount)),b:String(detail.costActual.currency)}):t(lang,"pbaa81cae","لم يُسجل استلام")}</small></div>
     </div>
     {detail.receipt?<div className="pool-receipt">
@@ -133,7 +133,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
       <div><small>{t(lang,"p58055460","شهادة الإفراج")}</small><strong className="mono">{detail.receipt.certificateRef}</strong></div>
       <div><small>{t(lang,"pc49f0378","العداد عند الاستلام")}</small><strong>{fmt(detail.receipt.hours)} FH · {fmt(detail.receipt.cycles)} FC</strong></div>
       <div><small>{t(lang,"p8c19557c","الرقم التسلسلي الجديد")}</small><strong className="mono">{detail.receipt.newSerialNumber||'—'}</strong></div>
-      <div><small>{t(lang,"pconditionrecv","حالة الوحدة عند الاستلام")}</small><strong>{t(lang,componentConditions[detail.receipt.conditionAtReceive||'serviceable'])||detail.receipt.conditionAtReceive}</strong></div>
+      <div><small>{t(lang,"pconditionrecv","Unit condition at receive")}</small><strong>{t(lang,componentConditions[detail.receipt.conditionAtReceive||'serviceable'])||detail.receipt.conditionAtReceive}</strong></div>
      </div>
     </div>:<div className="notice">{activeOrder.state==='approved'?(canOrder?t(lang,"p26cbceee","سجّل الاستلام عند عودة الوحدة مع شهادة الإفراج."):<>{t(lang,"p078d632c","بانتظار تسجيل الاستلام من فريق الصيانة.")}</>):t(lang,"p5bac0938","يُسجل الاستلام بعد اعتماد أمر الإصلاح.")}{activeOrder.state==='approved'&&canOrder&&<button type="button" className="primary" disabled={busy} onClick={()=>openReceipt(activeOrder)}>{t(lang,"p0517bbed","تسجيل الاستلام")}</button>}</div>}
    </>:<div className="notice">{t(lang,"p08066b3c","تظهر الحالة التشغيلية بعد اعتماد أمر الإصلاح.")}</div>}
@@ -175,7 +175,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
      <label>{t(lang,"pf94dd6bf","ورشة الإصلاح")}<input required maxLength={150} value={form.data.vendor} onChange={e=>set('vendor',e.target.value)}/></label>
      <label>{t(lang,"p53db4688","رقم أمر الإصلاح")}<input required maxLength={80} readOnly={!!form.id} value={form.data.orderNumber} onChange={e=>set('orderNumber',e.target.value)}/></label>
      <label>{t(lang,"pa2e93da9","السبب")}<select value={form.data.reason} onChange={e=>set('reason',e.target.value)}>{Object.entries(repairOrderReasons).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>{t(lang,"pconditionsend","حالة الوحدة عند الإرسال")}<select value={form.data.conditionAtSend||'serviceable'} onChange={e=>set('conditionAtSend',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"pconditionsend","Unit condition at send")}<select value={form.data.conditionAtSend||'serviceable'} onChange={e=>set('conditionAtSend',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
      <label>{t(lang,"p2123d7a7","تاريخ الإرسال")}<input type="date" required value={form.data.sentDate} onChange={e=>set('sentDate',e.target.value)}/></label>
      <label>{t(lang,"p09b786e8","العودة المتوقعة")}<input type="date" value={form.data.expectedReturnDate} onChange={e=>set('expectedReturnDate',e.target.value)}/></label>
      <label>{t(lang,"p35e8482e","مدة الضمان (أشهر)")}<input type="number" min={0} max={120} value={form.data.warrantyMonths} onChange={e=>set('warrantyMonths',e.target.value)}/></label>
@@ -218,7 +218,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     {form.type==='receipt'&&<div className="formgrid">
      <label>{t(lang,"pdfcba0da","تاريخ الاستلام")}<input type="date" required value={form.data.receivedDate} onChange={e=>set('receivedDate',e.target.value)}/></label>
      <label>{t(lang,"p09336069","النتيجة")}<select value={form.data.outcome} onChange={e=>set('outcome',e.target.value)}>{Object.entries(repairOutcomes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>{t(lang,"pconditionrecv","حالة الوحدة عند الاستلام")}<select value={form.data.conditionAtReceive||'serviceable'} onChange={e=>set('conditionAtReceive',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"pconditionrecv","Unit condition at receive")}<select value={form.data.conditionAtReceive||'serviceable'} onChange={e=>set('conditionAtReceive',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
      <label>{t(lang,"pbc95cc2a","مرجع شهادة الإفراج (Form 1 / 8130-3)")}<input required maxLength={120} value={form.data.certificateRef} onChange={e=>set('certificateRef',e.target.value)}/></label>
      <label>{t(lang,"p6aec0112","الساعات عند الاستلام")}<input type="number" min={0} step="any" value={form.data.hours} onChange={e=>set('hours',e.target.value)}/></label>
      <label>{t(lang,"pf6979e20","الدورات عند الاستلام")}<input type="number" min={0} value={form.data.cycles} onChange={e=>set('cycles',e.target.value)}/></label>
