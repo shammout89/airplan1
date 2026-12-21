@@ -4,7 +4,7 @@ import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {normalizeDirective,adDirectiveTypes,adDirectiveStates,adComplianceCategories,validateCertFile,adPlanDates} from '../../../lib/fleet-compliance';
-import {componentComplianceInserts} from '../../../lib/component-obligations';
+import {componentComplianceInserts,aircraftComplianceInserts} from '../../../lib/component-obligations';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(){try{
@@ -101,7 +101,7 @@ const db=env.DB!;let b:DirectiveWriteBody;let dirFile:{name:string;type:string;s
   valid.sourceReference=sanitized;valid.fileVersionId=versionId;valid.file=fileMeta;
  }
  const state=valid.state;
- const obligationStmts=state==='active'?await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:valid}):[];
+ const obligationStmts=state==='active'?[...await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:valid}),...await aircraftComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:valid})]:[];
  const result=await commitDomain(db,a,lock,old,'ad_directive',recordCode,valid,state,{modified:a.userId},[],(w:any)=>[...(dvStmt?[dvStmt]:[]),...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND "+w.proof).bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,...w.proofArgs)]:[]),...obligationStmts],'AD directive: '+valid.directiveNumber+' - '+valid.subject.slice(0,80)+(state!=='active'?' / state: '+(adDirectiveStates.find((s:any)=>s.id===state)?.label||state):''),id);
  // Intervals / due-date recompute on directive changes: when an existing directive is
  // updated, recompute plannedDate/dueDate for every compliance record that points at

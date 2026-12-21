@@ -6,6 +6,7 @@ import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {normalizeCompliance,adComplianceStates,adDirectiveTypes,adComplianceCategories,complianceForecast,adMatrixSummary,adEffectivity,adComponentApplicability,adMatrixCsv} from '../../../../lib/fleet-compliance';
 import {currentSetting} from '../../../../lib/settings';
 import {readWriteBody} from '../../../../lib/payload';
+import {backfillAircraftCompliance} from '../../../../lib/component-obligations';
 export const dynamic='force-dynamic';
 
 type DomainRow={id:string;kind:string;code?:string;state:string;data:Record<string,unknown>;etag?:string;updated?:string;modified_by?:string;submitted_by?:string;reviewed_by?:string;approved_by?:string};
@@ -62,6 +63,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);
  const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
  if(JSON.stringify(b).length>12000)throw Error('حجم السجل كبير');
+ if(b.action==='backfillObligations'){requirePermission(a,'manage_technical');const result=await backfillAircraftCompliance(db,a.scope,a.userId,new Date().toISOString());await releaseWrite(lease);lease=null;return Response.json({ok:true,...result});}
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const isComponent=!!b.componentId;
  const kind=isComponent?'component_compliance':'ad_compliance';
@@ -111,6 +113,11 @@ export async function POST(req:Request){let lease:string|null=null;try{
   if(old){data.evidenceVersionId=old.data?.evidenceVersionId||'';data.evidenceVersionIds=Array.isArray(old.data?.evidenceVersionIds)?old.data.evidenceVersionIds:[];}
   else {data.evidenceVersionId='';data.evidenceVersionIds=[];}
  }
+ // 0.75 — assessedBy linked to the signed-in user: record who assessed applicability.
+ const oldData=(old?.data&&typeof old.data==='object')?old.data as Record<string,unknown>:{};
+ const appChanged=!old||String(oldData.applicability||'')!==String(data.applicability||'')||String(oldData.applicabilityReason||'')!==String(data.applicabilityReason||'');
+ if(appChanged||!oldData.assessedBy){data.assessedBy=a.email||a.userId||'';data.assessedAt=new Date().toISOString().slice(0,10);}
+ else{data.assessedBy=oldData.assessedBy;if(oldData.assessedAt)data.assessedAt=oldData.assessedAt;}
  const code=isComponent?String(b.directiveId)+'|'+String(b.componentId):String(b.directiveId)+'|'+String(b.aircraftId);
  const state=old?(old.state||'draft'):'draft';
  data.state=state;

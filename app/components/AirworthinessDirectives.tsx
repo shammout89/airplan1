@@ -377,6 +377,8 @@ interface ComplianceModalState{
 
  directiveId:string;
 
+ methodOptions?:string[];
+
  directiveNumber:string;
 
  aircraftId:string;
@@ -435,6 +437,7 @@ interface ComplianceModalState{
 
 
 
+function complianceMethodOptions(d:DirectiveData){const out:string[]=[];const add=(v:any)=>{const s=String(v??'').trim();if(s&&s.length<=200&&!out.includes(s))out.push(s)};for(const part of String(d.complianceMethod||'').split(/[\r\n;؛،]+/))add(part);if(d.amoc)add(d.amoc);return out.slice(0,20)}
 const statusIcons:Record<string,LucideIcon>={compliant:Check,partially_complied:CheckCircle2,in_progress:Clock,overdue:AlertTriangle,pending:Hourglass,not_applicable:MinusCircle};
 const statusColors:Record<string,string>={compliant:COLORS.success,partially_complied:COLORS.warning,in_progress:COLORS.info,overdue:COLORS.danger,pending:COLORS.neutral,not_applicable:COLORS.neutral};
 
@@ -1031,7 +1034,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    status:overrideStatus||comp?.status||'not_applicable',
 
-   applicability:comp?.applicability||'applicable',
+   applicability:comp?.applicability||'applicable',methodOptions:complianceMethodOptions(d),
 
    applicabilityReason:comp?.applicabilityReason||'',
 
@@ -1266,6 +1269,12 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   if(complianceModal.applicability==='not_applicable' && !complianceModal.applicabilityReason.trim()){
 
    setModalError(t(lang,"ad.applicabilityReasonRequired","مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»"));return;
+
+  }
+
+  if(complianceModal.applicability==='unverified' && !complianceModal.applicabilityReason.trim()){
+
+   setModalError(t(lang,"ad.unverifiedReasonRequired","مبرر عدم التحقق مطلوب عند اختيار «غير متحقق»"));return;
 
   }
 
@@ -1582,6 +1591,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   {!!archived.length&&<button type="button" className="secondary" aria-expanded={showArchived} onClick={()=>setShowArchived(v=>!v)}>{showArchived?<ArchiveRestore size={15}/>:<Archive size={15}/>}{showArchived?t(lang,"p1336d641","إخفاء الأرشيف"):t(lang,"pefe785ad","الأرشيف (")+archived.length+')'}</button>}
 
   {can&&<button type="button" className="primary" onClick={()=>{setModalError('');setAdFile(null);setAdDrag(false);setModal(emptyDirective());void loadAuthorities();void loadModelCatalog()}}><Plus size={16}/> {t(lang,"p9e4af59c","إضافة توجيه")}</button>}
+  {can&&<button type="button" className="secondary" disabled={busy} onClick={async()=>{if(busy)return;setBusy(true);try{const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'backfillObligations'})});const j:any=await r.json();if(!r.ok)throw Error(j.error||t(lang,"ad.backfillError","تعذر إنشاء الالتزامات. أعد المحاولة."));setToast(t(lang,"ad.backfillDone","أُنشئت {a} التزامًا للطائرات المنطبقة",{a:String(j.inserted??0)}));await load()}catch(e:any){setToast(e.message||'')}finally{setBusy(false)}}}>{t(lang,"ad.backfillObligations","تعبئة الالتزامات الناقصة")}</button>}
 
  </div></div>
 
@@ -1679,7 +1689,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
     </select>:<Icon size={16} color={color}/>}
 
-    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):t(lang,"ad.pending","بانتظار")}</span>}
+    {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):cell.compliance.applicability==='unverified'?t(lang,"ad.unverified","غير متحقق"):t(lang,"ad.pending","بانتظار")}</span>}
 
     {inScope&&scope.unverified&&<span title={scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''} aria-label={t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{t(lang,"p05636733","MSN؟")}</span>}
 
@@ -1877,7 +1887,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><ShieldCheck size={13}/></span>{t(lang,"ad.ui.applicabilitySection","الانطباق والامتثال")}</p>
  <div className="ad-card ad-wide"><div className="ad-card-grid">
 
-  <label>{t(lang,"ad.applicabilityDecision","قرار الانطباق")}<select value={complianceModal.applicability} onChange={e=>setComplianceModal({...complianceModal,applicability:e.target.value})}><option value="pending">{t(lang,"ad.pendingAssessment","بانتظار التقييم")}</option><option value="applicable">{t(lang,"ad.applicableFull","منطبق (Applicable)")}</option><option value="not_applicable">{t(lang,"ad.notApplicableFull","غير منطبق (Not Applicable)")}</option></select></label>
+  <label>{t(lang,"ad.applicabilityDecision","قرار الانطباق")}<select value={complianceModal.applicability} onChange={e=>setComplianceModal({...complianceModal,applicability:e.target.value})}><option value="pending">{t(lang,"ad.pendingAssessment","بانتظار المراجعة (Pending Review)")}</option><option value="applicable">{t(lang,"ad.applicableFull","منطبق (Applicable)")}</option><option value="not_applicable">{t(lang,"ad.notApplicableFull","غير منطبق (Not Applicable)")}</option><option value="unverified">{t(lang,"ad.unverifiedFull","غير متحقق (Unverified)")}</option></select></label>
+  {complianceModal.applicability==='applicable'&&complianceModal.methodOptions&&complianceModal.methodOptions.length>0&&<label>{t(lang,"ad.complianceMethodSelect","طريقة الامتثال (من التوجيه)")}<select value={complianceModal.methodOptions.includes(complianceModal.complianceMethodUsed)?complianceModal.complianceMethodUsed:''} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})}><option value="">{t(lang,"ad.chooseMethod","— اختر طريقة —")}</option>{complianceModal.methodOptions.map(m=><option key={m} value={m}>{m}</option>)}</select></label>}
 
  </div></div>
 

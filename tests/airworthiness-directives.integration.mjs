@@ -90,6 +90,13 @@ const appComp2=normalizeCompliance({status:'compliant',complianceDate:'2026-11-2
 assert.equal(appComp2.applicability,'applicable');
 assert.throws(()=>normalizeCompliance({status:'in_progress',applicability:'bogus'},null,{id:'ad-1'},{id:'plane-1'}),/قرار الانطباق غير صالح/);
 assert.throws(()=>normalizeCompliance({status:'in_progress',applicability:'not_applicable',applicabilityReason:'x'},null,{id:'ad-1'},{id:'plane-1'}),/مبرر عدم الانطباق مطلوب/);
+// unverified is a stored applicability decision: reason required and status forced to pending
+const appUnv=normalizeCompliance({status:'in_progress',applicability:'unverified',applicabilityReason:'MSN غير مسجل على بطاقة الطائرة'},null,{id:'ad-1'},{id:'plane-1'});
+assert.equal(appUnv.applicability,'unverified');
+assert.equal(appUnv.applicabilityReason,'MSN غير مسجل على بطاقة الطائرة');
+assert.equal(appUnv.status,'pending');
+assert.throws(()=>normalizeCompliance({status:'pending',applicability:'unverified'},null,{id:'ad-1'},{id:'plane-1'}),/مبرر عدم التحقق مطلوب/);
+assert.throws(()=>normalizeCompliance({status:'in_progress',applicability:'unverified',applicabilityReason:'x'},null,{id:'ad-1'},{id:'plane-1'}),/مبرر عدم التحقق مطلوب/);
 assert.throws(()=>normalizeCompliance({status:'in_progress',assessedBy:'x'.repeat(200)},null,{id:'ad-1'},{id:'plane-1'}),/المسؤول عن التقييم غير صالح/);
 assert.throws(()=>normalizeCompliance({status:'in_progress',assessedAt:'13/11/2026'},null,{id:'ad-1'},{id:'plane-1'}),/تاريخ التقييم غير صالح/);
 // pending default when applicability omitted
@@ -476,6 +483,10 @@ try{
  assert(win.document.body.textContent.includes('قريب الاستحقاق'));
  assert(win.document.body.textContent.includes('متجاوز الموعد'));
 
+ // Fleet summary is the default view; switch to the matrix before touching a cell status.
+ const matrixBtn=[...win.document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='عرض المصفوفة');
+ assert.ok(matrixBtn,'matrix view toggle present');
+ await act(async()=>{fireEvent.click(matrixBtn)});
  // Quick change to in_progress -> posts directly without modal
  const statusSelect=getByLabelText(win.document,'حالة امتثال AD-2026-01 للطائرة JY-TEST');
  await act(async()=>{fireEvent.change(statusSelect,{target:{value:'in_progress'}})});
@@ -565,19 +576,21 @@ try{
  assert.equal(sbPost.body.payload.data.sourceReference,'sb-source.pdf');
 
  
-// 0.18.0: search filter hides the non-matching directive row
- const searchInput=getByLabelText(win.document,'بحث في التوجيهات');
- await act(async()=>{fireEvent.change(searchInput,{target:{value:'SB-2026-07'}})});
- assert(!win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
- await act(async()=>{fireEvent.change(searchInput,{target:{value:''}})});
- assert(win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
+// 0.18.0: search filter hides the non-matching directive row (scope to matrix rows:
+// the action queue above the table still surfaces due directives by subject).
+const matrixRowsText=()=>[...win.document.querySelectorAll('table tbody tr')].map(r=>r.textContent||'').join(' ');
+const searchInput=getByLabelText(win.document,'بحث في التوجيهات');
+await act(async()=>{fireEvent.change(searchInput,{target:{value:'SB-2026-07'}})});
+assert(!matrixRowsText().includes('فحص هيكل الجناح الرئيسي'));
+await act(async()=>{fireEvent.change(searchInput,{target:{value:''}})});
+assert(matrixRowsText().includes('فحص هيكل الجناح الرئيسي'));
 
- // 0.18.0: type filter
- const typeFilter=getByLabelText(win.document,'تصفية النوع');
- await act(async()=>{fireEvent.change(typeFilter,{target:{value:'sb_mandatory'}})});
- assert(!win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
- await act(async()=>{fireEvent.change(typeFilter,{target:{value:'all'}})});
- assert(win.document.body.textContent.includes('فحص هيكل الجناح الرئيسي'));
+// 0.18.0: type filter
+const typeFilter=getByLabelText(win.document,'تصفية النوع');
+await act(async()=>{fireEvent.change(typeFilter,{target:{value:'sb_mandatory'}})});
+assert(!matrixRowsText().includes('فحص هيكل الجناح الرئيسي'));
+await act(async()=>{fireEvent.change(typeFilter,{target:{value:'all'}})});
+assert(matrixRowsText().includes('فحص هيكل الجناح الرئيسي'));
 
  
 // 0.18.0: edit directive — new revision metadata and lifecycle (supersede → archive → restore)
@@ -619,7 +632,9 @@ try{
    onChanged:async()=>{}
   }));
  });
- assert.equal(win.document.querySelector('button.primary'),null);
+ // The active view toggle is styled primary; read-only must show no add action.
+assert.equal(win.document.querySelector('.ad-hero-actions button.primary'),null);
+assert(![...win.document.querySelectorAll('button')].some(b=>b.textContent?.trim()==='إضافة توجيه'),'read-only user sees no add-directive button');
  const detailsBtn=getByLabelText(win.document,'تفاصيل الامتثال AD-2026-01 للطائرة JY-TEST');
  await act(async()=>{fireEvent.click(detailsBtn)});
  const roDialog=await waitFor(()=>getByRole(win.document,'dialog'));

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-20T20:45:00.000Z",
+  "updatedAt": "2026-12-21T08:07:40.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5327,6 +5327,36 @@
       "results": "Each directive imported by the scheduler now records which managed source produced it (sourceProviderId + sourceProviderName). Provenance survives backup/restore. Canonical backup match preserved because fields are written only when provided.",
       "limitations": "Provenance is recorded only for scheduled pulls; manual single-publication and CSV imports do not set it. No browser preview; finalClosure remains false.",
       "nextAction": "Continue with remaining follow-ups (production cron, health/retry polish, permissions/audit, CSV robustness) and operational acceptance. finalClosure=false."
+    },
+    {
+      "id": "move-advanced-panels-to-program-tab-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T07:12:19.000Z",
+      "command": "Moved the <details> advanced-panels block (ag.advancedPanels summary containing <AircraftConfiguration/> and <HangarPlanning/>) from tab==='aircraft' to tab==='program' in app/page.tsx, placed right after <Programs/>; kept the summary key/styling and collapse behavior. Removed the block from the aircraft tab. Checks: bun install (752 packages); bun run build = Build complete (exit 0).",
+      "evidence": "app/page.tsx",
+      "results": "The Advanced panels (Aircraft configuration / Hangar planning) collapsible panel now renders in the Program tab after the Programs list, and no longer renders in the Aircraft tab. Title text (ag.advancedPanels) and collapse behavior unchanged. Production build passes.",
+      "limitations": "Not visually verified in a browser. No new automated regression test was added; existing tests unchanged.",
+      "nextAction": "Operational acceptance: SLO window closes 2026-12-27T06:44Z; obtain production company-data sign-off; verify production cron tick; finalClosure remains false until external acceptance completes."
+    },
+    {
+      "id": "ad-approval-cycle-improvements-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T07:58:57.000Z",
+      "command": "Implemented AD approval-cycle improvements: (1) unverified as a stored applicability decision (lib/fleet-compliance.ts requires a 3-2000 char reason and forces compliance status pending; modal adds the option and reason gate); (2) assessedBy/assessedAt linked to the signed-in user in app/api/airworthiness-directives/compliance/route.ts (set on first assessment or when applicability/reason changes, preserved otherwise); (3) compliance method options derived from directive complianceMethod/amoc shown when applicability=applicable in the compliance modal; (4) automatic draft ad_compliance obligations for verified applicable aircraft via aircraftComplianceInserts in lib/component-obligations.ts called from the directive POST route (skips unverified/out-of-scope/draft aircraft, idempotent by code, canonical under normalizeCompliance); i18n phrases added; fixed leftover controlLabels usages in Registers/UnitTasks. Checks: bun tests/airworthiness-directives.integration.mjs pass; bun tests/ad-compliance-post.integration.mjs 82 pass; bun tests/ad-aircraft-obligations.integration.mjs 13 pass; bun tests/ad-directive-recompute.integration.mjs pass; bun tests/airworthiness-directives-modal.integration.mjs 161 pass; bun tests/ad-amos-views.integration.mjs 9 pass; bun tests/ad-directive-field-parity.integration.mjs pass; bun tests/i18n-english.test.mjs 4323 strings 0 failures; bun tests/backup-validator-compliance.test.mjs 7 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build Build complete.",
+      "evidence": "lib/fleet-compliance.ts; lib/component-obligations.ts; app/api/airworthiness-directives/route.ts; app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx; lib/i18n-phrases.ts; tests/ad-aircraft-obligations.integration.mjs; tests/airworthiness-directives.integration.mjs; tests/ad-compliance-post.integration.mjs",
+      "results": "Unverified is stored as an independent applicability decision with a mandatory justification and forces compliance status to pending. Compliance records record the signed-in assessor (assessedBy/assessedAt) and preserve the prior assessor when applicability is unchanged. When applicability is applicable, the modal shows compliance methods extracted from the directive. Saving an active directive creates draft ad_compliance obligations for verified applicable aircraft only, idempotently and in the backup-validated canonical shape. All targeted integration tests, i18n check, strict TypeScript and production build pass.",
+      "limitations": "Not visually verified in a browser. No migration needed (new applicability value and optional fields are additive; existing records validate unchanged). Auto obligations only run when an active directive is saved through the API; existing active directives are not retroactively backfilled.",
+      "nextAction": "Optional browser check of the AD modal and matrix; operational acceptance: SLO window closes 2026-12-27T06:44Z; company-data sign-off; finalClosure remains false until external acceptance completes."
+    },
+    {
+      "id": "ad-aircraft-obligations-backfill-2026-12-21",
+      "status": "software_verified",
+      "at": "2026-12-21T08:07:40.000Z",
+      "command": "Added idempotent backfill for aircraft-level AD obligations: backfillAircraftCompliance in lib/component-obligations.ts (inserts missing draft ad_compliance rows for active directives x verified applicable aircraft via WHERE NOT EXISTS on code {directiveId}|{aircraftId}; skips unverified/out-of-scope/draft aircraft); POST /api/airworthiness-directives/compliance {action:'backfillObligations'} gated by manage_technical; hero button in AirworthinessDirectives.tsx; i18n keys. Checks: bun tests/ad-aircraft-obligations.integration.mjs 25 pass; bun tests/ad-compliance-post.integration.mjs 86 pass; bun tests/i18n-english.test.mjs 4326 strings 0 failures; bun tests/airworthiness-directives.integration.mjs pass; bun tests/airworthiness-directives-modal.integration.mjs 161 pass; bun node_modules/typescript/bin/tsc --noEmit exit 0; bun run build Build complete.",
+      "evidence": "lib/component-obligations.ts; app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx; lib/i18n-phrases.ts; tests/ad-aircraft-obligations.integration.mjs; tests/ad-compliance-post.integration.mjs",
+      "results": "Operators can backfill missing aircraft AD obligations for current active directives safely and repeatedly. Existing records are never modified or duplicated; unverified, out-of-scope and draft aircraft are skipped. Backfill is exposed through an API action and a UI button and covered by integration tests including idempotency and canonical backup-shape validation. All checks and production build pass.",
+      "limitations": "UI button not visually verified in a browser. Backfill inserts draft obligations with the directive's planned/due dates only; no retroactive assessment or evidence is fabricated.",
+      "nextAction": "Operational acceptance: SLO window closes 2026-12-27T06:44Z; company-data sign-off; finalClosure remains false until external acceptance completes."
     }
   ],
   "lastRecovery": {

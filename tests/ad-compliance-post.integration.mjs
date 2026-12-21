@@ -32,7 +32,7 @@ try{
   async function call(who,body={},status=200){
     const b=await fixtureRequest(db,scope,'comp',body);
     globalThis.__headers=new Headers({'oai-authenticated-user-id':who,'oai-authenticated-user-email':who+'@example.test'});
-    const isWf=!!b.action;
+    const isWf=!!b.action&&b.action!=='backfillObligations';
     const fn=isWf?api.wf:api.comp;
     const url=isWf?'https://test.local/api/airworthiness-directives/compliance/workflow':'https://test.local/api/airworthiness-directives/compliance';
     const r=await fn(new Request(url,{method:'POST',headers:{origin:'https://test.local','Content-Type':'application/json'},body:JSON.stringify(b)})),j=await r.json();
@@ -51,6 +51,8 @@ try{
   const data=JSON.parse(rec.data);
   eq(data.status,'compliant','status stored');
   eq(data.complianceReference,'WO-1','reference stored');
+  eq(data.assessedBy,'planner@example.test','assessedBy is linked to the signed-in user');
+  eq(typeof data.assessedAt,'string','assessedAt is recorded with the assessment');
   const auditAfterCreate=(await db.prepare('SELECT COUNT(*) AS n FROM audit WHERE owner=?').bind(scope).first()).n;
   eq(auditAfterCreate,1,'audit entry written on upsert create');
 
@@ -95,6 +97,7 @@ try{
   eq(r2.ok,true,'valid component save ok');
   const cData=JSON.parse((await compRow()).data);
   eq(cData.status,'in_progress','component status stored');
+  eq(cData.assessedBy,'planner@example.test','component assessedBy is linked to the signed-in user');
   eq(cData.plannedDate,'2026-02-01','component save keeps the validated planned date');
   eq(cData.workOrderReference,'WO-C-1','component save keeps the validated work order reference');
   eq(cData.verifiedBy,'inspector','component save keeps the validated verifier');
@@ -152,6 +155,12 @@ try{
   eq(recOk.state,'applied','apply with a valid recurring reading succeeds');
   eq(recOkData.status,'compliant','apply stores compliant');
   eq(recOkData.complianceHours,900,'apply stores the counter reading');
+
+  // 3b. aircraft-obligation backfill action is wired and idempotent (no verified aircraft here)
+  let bf=await call('planner',{action:'backfillObligations'});
+  eq(bf.ok,true,'backfillObligations action ok');
+  eq(bf.inserted,0,'no verified aircraft => nothing to backfill');
+  eq(typeof bf.directives,'number','backfill reports directives count');
 
   // 4. invalid action
   rec=await row();

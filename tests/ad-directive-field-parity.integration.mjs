@@ -153,6 +153,11 @@ try{
  assert.deepEqual(normalizedAdd.gracePeriod,[{value:5,unit:'days',source:'AMC 20-2'}],'server keeps the UI grace period');
  await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('add modal still open')},'add modal closes');
 
+ // Fleet summary is the default view; open the matrix to reach the row edit button.
+ const matrixToggle=[...win.document.querySelectorAll('button')].find(b=>b.textContent?.trim()==='عرض المصفوفة');
+ assert.ok(matrixToggle,'matrix view toggle present');
+ await act(async()=>{fireEvent.click(matrixToggle)});
+
  // Edit: the stored scope/category/level/grace are preloaded and kept on save.
  await act(async()=>{fireEvent.click(getByLabelText(win.document,'تعديل التوجيه AD-SCOPE'))});
  const editDialog=await waitFor(()=>getByRole(win.document,'dialog'));

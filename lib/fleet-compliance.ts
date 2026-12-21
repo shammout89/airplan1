@@ -394,16 +394,17 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  if(hadPlanned||plannedDate)result.plannedDate=plannedDate;
  if(hadDue||dueDate)result.dueDate=dueDate;
  // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)
- if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
+ if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending','unverified'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
  const reasonRaw=typeof raw.applicabilityReason==='string'?raw.applicabilityReason.trim():'';
  if(result.applicability==='not_applicable'){if(!text(reasonRaw,3,2000))throw Error('مبرر عدم الانطباق مطلوب (3-2000 حرف) عند اختيار «غير منطبق»');result.applicabilityReason=reasonRaw}
+ else if(result.applicability==='unverified'){if(!text(reasonRaw,3,2000))throw Error('مبرر عدم التحقق مطلوب (3-2000 حرف) عند اختيار «غير متحقق»');result.applicabilityReason=reasonRaw}
  else if(reasonRaw){if(!text(reasonRaw,3,2000))throw Error('مبرر عدم الانطباق غير صالح (3-2000 حرف)');result.applicabilityReason=reasonRaw}
  if(typeof raw.assessedBy==='string'){const ab=raw.assessedBy.trim();if(ab&&!text(ab,1,150))throw Error('المسؤول عن التقييم غير صالح');result.assessedBy=ab}
  if(typeof raw.assessedAt==='string'){const aa=raw.assessedAt.trim();if(aa&&!validIsoDate(aa))throw Error('تاريخ التقييم غير صالح');result.assessedAt=aa}
  // 0.73.0 — Phase 1: applicability/compliance invariants (§4.0.1)
  const ap=typeof result.applicability==='string'?result.applicability:'';
  if(ap==='not_applicable')result.status='not_applicable';
- if(ap==='pending')result.status='pending';
+ if(ap==='pending'||ap==='unverified')result.status='pending';
  if(ap==='applicable'&&result.status==='not_applicable')throw Error('تعارض: انطباق=منطبق مع حالة=غير منطبق');
  // 0.73.0 — Phase 1 new compliance fields
  const complianceMethodUsed=(typeof raw.complianceMethodUsed==='string'?raw.complianceMethodUsed.trim():'');

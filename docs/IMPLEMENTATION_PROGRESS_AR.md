@@ -5729,3 +5729,34 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** إضافة lang إلى AccessContext (من هيدر X-AeroPlan-Lang)، إرسال الهيدر من client-fetch.ts، تمرير lang في postCompliance، وتحديث approvalStepWrite/policyWrites لاستخدام a.lang في approvalEntityLabel وعناوين الإشعارات (اعتماد مطلوب/تمت المراجعة/تم الاعتماد/تم الرفض/تحديث).
 - **الاختبار:** Build ok.
 - finalClosure=false.
+
+## 2026-12-21 — نقل لوحات متقدمة إلى تبويب program
+
+- **الإجراء:** نقل بلوك `<details>` بعنوان «لوحات متقدمة (إعدادات الطائرة / تخطيط المظلة)» الذي يضم `<AircraftConfiguration/>` و`<HangarPlanning/>` من تبويب `aircraft` إلى تبويب `program` في `app/page.tsx`، بعد `<Programs/>` مباشرةً. بقي العنوان (المفتاح `ag.advancedPanels`) والطي كما هما، وحُذف البلوك من تبويب `aircraft` بالكامل.
+- **الاختبار:** `bun run build` = Build complete (exit 0) بعد تثبيت الحزم بـ `bun install`.
+- **ملاحظة:** لم يُجرَ فحص متصفح بصري لهذا التغيير.
+- finalClosure=false.
+
+## 2026-12-21 — تحسين دورة اعتماد AD (Unverified + assessedBy + طرق الامتثال + التزامات تلقائية)
+
+- **الإجراء:**
+  - `lib/fleet-compliance.ts`: إضافة `unverified` كقرار انطباق محفوظ مستقل (مبرر إلزامي 3–2000 حرف، ويفرض حالة الامتثال `pending`).
+  - `app/api/airworthiness-directives/compliance/route.ts`: ربط `assessedBy`/`assessedAt` بالمستخدم المسجّل عند أول تقييم أو تغيّر قرار الانطباق/مبرره، مع الحفاظ على المقيّم السابق عند عدم تغيّر القرار.
+  - `lib/component-obligations.ts` + `app/api/airworthiness-directives/route.ts`: إنشاء التزامات `ad_compliance` (مسودة) تلقائياً لكل طائرة محقَّقة منطبق عليها التوجيه (تُستثنى غير المتحققة وخارج النطاق والمسودات)، idempotent وبشكل canonical لمدقق النسخ الاحتياطي.
+  - `app/components/AirworthinessDirectives.tsx`: خيار Unverified ومبرره، قائمة طرق الامتثال المستخرجة من التوجيه تظهر عند applicability=applicable، وشارة «غير متحقق» في المصفوفة.
+  - `lib/i18n-phrases.ts`: مفاتيح إنجليزية جديدة + `ad.ui.actionQueue`.
+  - إصلاح استخدام `controlLabels` المتبقي في Registers/UnitTasks إلى `controlLabel(code, lang)` (كشفه tsc).
+- **الاختبار:** airworthiness-directives.integration.mjs pass؛ ad-compliance-post 82 pass؛ ad-aircraft-obligations.integration.mjs (جديد) 13 pass؛ ad-directive-recompute pass؛ airworthiness-directives-modal 161 pass؛ ad-amos-views 9 pass؛ ad-directive-field-parity pass؛ i18n-english 4323 wrapped strings 0 failures؛ backup-validator-compliance 7 pass؛ tsc --noEmit exit 0؛ bun run build = Build complete.
+- **ملاحظة:** لم يُجرَ فحص بصري في المتصفح. عُدّلت اختبارات قديمة لتتوافق مع عرض الأسطول الافتراضي/تبديل العرض وقائمة الإجراءات القائمة مسبقاً.
+- finalClosure=false.
+
+## 2026-12-21 — تعبئة رجعية idempotent لالتزامات الطائرات المنطبقة
+
+- **الإجراء:**
+  - `lib/component-obligations.ts`: دالة `backfillAircraftCompliance(db, scope, userId, now)` تقرأ التوجيهات السارية الحالية والطائرات المحقَّقة، وتنشئ التزامات `ad_compliance` (مسودة) الناقصة فقط لكل طائرة منطبق عليها (تستثني غير المتحققة وخارج النطاق والمسودات) باستخدام حارس `WHERE NOT EXISTS` على الرمز `{directiveId}|{aircraftId}`، وتعيد `{inserted, directives, aircraft}`.
+  - `app/api/airworthiness-directives/compliance/route.ts`: إجراء `POST {action:'backfillObligations'}` بصلاحية `manage_technical`، يعيد `{ok, inserted, directives, aircraft}`.
+  - `app/components/AirworthinessDirectives.tsx`: زر «تعبئة الالتزامات الناقصة» في رأس الشاشة لمن يملك `manage_technical`، يعرض عدد الالتزامات المُنشأة ثم يعيد تحميل المصفوفة.
+  - `lib/i18n-phrases.ts`: مفاتيح `ad.backfillObligations` و`ad.backfillDone` و`ad.backfillError`.
+- **الاختبار:** `tests/ad-aircraft-obligations.integration.mjs` (وُسّع) = 25 pass (يشمل تعبئة توجيه ساري قديم، استثناء غير المتحقق/خارج النطاق/المسودة، canonical، والنداء الثاني inserted=0)؛ `tests/ad-compliance-post.integration.mjs` = 86 pass (يشمل إجراء backfill)؛ `tests/i18n-english.test.mjs` = 4326 نصاً 0 فشل؛ `tests/airworthiness-directives.integration.mjs` pass؛ `tests/airworthiness-directives-modal.integration.mjs` 161 pass؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete.
+- **ملاحظة:** لم يُفحص الزر بصرياً في المتصفح. التعبئة لا تعدّل أي سجل موجود ولا تنشئ التزامات لطائرة غير محقَّقة أو غير منطبقة.
+- finalClosure=false.
