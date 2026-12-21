@@ -5780,3 +5780,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإجراء:** إيقاف الحاوية مؤقتاً، أخذ نسخة احتياطية `aeroplan.sqlite.pre-ad-purge-2026-12-21T08-46-09-287Z` في مجلد backups داخل الحجم، ثم حذف: `ad_directive` (81)، `ad_compliance` (7)، `ad_compliance_history` (14)، وربط اعتماد واحد في `approval_bindings` (entity=ad_compliance). `component_compliance` و`component_compliance_history` = 0. لم تُحذف إعدادات التغذية/الجهات ولا بيانات الطائرات أو أي كيان آخر.
 - **التحقق:** `PRAGMA integrity_check` = ok؛ `remainingAdKinds` = []؛ `adBindingsLeft` = 0؛ `extension_items` المتبقية 210؛ الحاوية healthy و`/healthz` و`/readyz` يعيدان 200.
 - **ملاحظة:** نسخة `ad-snap.sqlite` المؤقتة أُزيلت. ملفات الكائنات (objects) غير المرتبطة لم تُحذف. finalClosure=false.
+
+## 2026-12-21 — ربط التصنيف الآلي بمسار الجلب + تعبئة رجعية
+
+- **التغيير:** `importAdPublications` (في `lib/ad-publication-sync.ts`) ومسار الاستيراد المنفرد في `app/api/airworthiness-directives/publications/route.ts` ينشئان الآن صفوف `ad_compliance` و`component_compliance` (عبر `componentComplianceInserts`/`aircraftComplianceInserts`) مع نفس `id` و`recordId` في `commitDomain`، exactly like حفظ التوجيه. `tsc --noEmit`=0، `bun run build` ✅.
+- **النشر:** نُسخ الملفان المعدّلان إلى `C:\Users\Administrator\Downloads\airplan1-main`، `docker compose build` (aeroplan:0.72.0) و`docker compose up -d`؛ الحاوية healthy.
+- **التعبئة الرجعية:** `POST .../compliance {"action":"backfillObligations"}` → `{inserted:79, directives:79, aircraft:2}`؛ `ad_directive`=79، `ad_compliance`=79، `component_compliance`=0.
+- **finalClosure=false.**

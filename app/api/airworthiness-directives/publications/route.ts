@@ -5,6 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchAdPublicationSource,fetchFederalRegisterFeed,isFederalRegisterFeedUrl,matchAdPublication,normalizeAdPublication,parseAdPublicationCsv} from '../../../../lib/ad-publications';
+import {componentComplianceInserts,aircraftComplianceInserts} from '../../../../lib/component-obligations';
 import {adFeedProviderStatus,adFeedStatus,findStoredAdDirective,importAdPublications,normalizeAdFeedConfig,saveLegacyAdFeed} from '../../../../lib/ad-publication-sync';
 
 export const dynamic='force-dynamic';
@@ -129,7 +130,10 @@ export async function POST(req:Request){
     if(duplicate)throw new AccessError('رقم التوجيه مسجل بالفعل ('+(duplicate.data?.revision||'بلا إصدار')+')؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق',409);
     lease=await acquireWrite(a,req);
     const lock=await domainLock(db,a.scope);
-    const result=await commitDomain(db,a,lock,null,'ad_directive',String(directive.directiveNumber),directive,'active',{modified:a.userId},[],()=>[],`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`);
+    const id=crypto.randomUUID();
+    const now=new Date().toISOString();
+    const obligationStmts=[...await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:directive}),...await aircraftComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:directive})];
+    const result=await commitDomain(db,a,lock,null,'ad_directive',String(directive.directiveNumber),directive,'active',{modified:a.userId},[],()=>[...obligationStmts],`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`,id);
     return Response.json({ok:true,id:result.id,publication,directive,match});
   }catch(e){return failure(e)}
   finally{await releaseWrite(lease)}

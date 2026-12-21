@@ -7,6 +7,7 @@
 import {adFeedUrl,fetchAdPublicationCsvFeed,fetchAdPublicationFeed,fetchFederalRegisterFeed,isFederalRegisterFeedUrl,normalizeAdPublication} from './ad-publications';
 import {commitDomain,domainContext,domainLock} from './domain';
 import {currentSetting,saveSetting} from './settings';
+import {componentComplianceInserts,aircraftComplianceInserts} from './component-obligations';
 
 export const adFeedKind='ad_feed';
 export const adFeedCode='publications';
@@ -173,7 +174,10 @@ export async function importAdPublications(db:D1Database,{scope,actor,list,note,
       const duplicate=findStoredAdDirective(fresh.items||[],number);
       if(duplicate){result.skipped.push({directiveNumber:number,reason:'duplicate',revision:String((duplicate.data as Record<string,unknown>)?.revision||'')});continue}
       const lock=await domainLock(db,scope);
-      const saved=await commitDomain(db,{scope,userId:actor.userId,email:actor.email},lock,null,directiveKind,number,directive,'active',{modified:actor.userId},[],()=>[],note(directive,publication));
+      const id=crypto.randomUUID();
+      const now=new Date().toISOString();
+      const obligationStmts=[...await componentComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive}),...await aircraftComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive})];
+      const saved=await commitDomain(db,{scope,userId:actor.userId,email:actor.email},lock,null,directiveKind,number,directive,'active',{modified:actor.userId},[],()=>[...obligationStmts],note(directive,publication),id);
       result.imported.push({id:saved.id,directiveNumber:number});
     }catch(e){result.failed.push({directiveNumber:number,error:text(e)})}
   }
