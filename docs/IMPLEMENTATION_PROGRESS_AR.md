@@ -10955,3 +10955,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** تحويل شريط العرض (`ad-viewbar`) إلى segmented control: مجموعة أزرار (عرض الأسطول/طائرة/المصفوفة) مع أيقونات وحالة active (primary)، ومحدد طائرة منفصل، مع CSS (`.ad-viewbar`, `.ad-viewbar-group`, `.ad-viewbar-select`) وi18n key `ad.ui.viewMode`.
 - **الفحوص:** `ad-amos-views` = 9 (exit 0); `i18n-english` = 4328/0; `tsc --noEmit` = 0; `bun run build` = Build complete (exit 0).
 - **الحدود:** لم تُعاين في متصفح؛ `finalClosure=false`.
+
+# 2026-12-21 — فلترة أهداف technical scope للطائرات الموثّقة + إصلاح policyHead null
+
+- **الطلب:** فلترة الطائرات غير الموثّقة من `technicalTargets` في `lib/technical.ts`، وتصحيح فشل `access.integration.mjs` (409 conflict) في `app/api/data/route.ts`.
+- **ما نُفِّذ:** في `lib/technical.ts`، `technicalTargets` يفلتر `r.kind==='aircraft' && r.data?.profileStatus==='verified'`، متسقًا مع ETL وcomponent reserves وdamage findings. في `app/api/data/route.ts`، تمرير `taskPrepared.policyHead as string | null` (وليس `String(... || '')`) إلى `taskPolicyHeadGuard`.
+- **الفحوص:** engineering = 67 (exit 0)؛ scheduling = 150 (exit 0)؛ assemblies = 108 (exit 0)؛ access = 944 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = ناجح. نشر selfhost 0.72.0 على 127.0.0.1:8080 (بصمة 6acecd79).
+- **الحدود:** `finalClosure=false`؛ قبول المتصفح/التشغيلي (نافذة SLO حتى 2026-12-27، توقيع بيانات الشركة) remains pending. لا قبول شركة صناعي مُسجَّل.
+- **التالي:** مراقبة SLO وتوقيع بيانات الشركة؛ تحقق متصفح لتدفق technical scope وإنشاء المهام.
