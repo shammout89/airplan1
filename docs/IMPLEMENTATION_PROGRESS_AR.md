@@ -5774,3 +5774,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الواجهة:** تلميح شارة الانطباق يظهر «تصنيف آلي — بانتظار المراجعة» عند `preliminary`؛ تغيير الحالة السريع يرسل applicability/reason للحفاظ عليهما.
 - **الاختبارات:** ad-aircraft-obligations 46 ✅، ad-compliance-post 90 ✅، i18n-english 4327/0 ✅، airworthiness-directives ✅، backup-validator-compliance ✅، field-parity ✅، ad-amos-views ✅، tsc=0، build ✅.
 - **التوثيق والنشر:** حُدّثت ملفات التقدم؛ أُعيد بناء الصورة aeroplan:0.72.0 ونُشرت الحاوية بعد التغيير. finalClosure=false.
+
+## 2026-12-21 — حذف جميع بيانات شاشة Airworthiness directives (AD/SB) من قاعدة الإنتاج
+
+- **الإجراء:** إيقاف الحاوية مؤقتاً، أخذ نسخة احتياطية `aeroplan.sqlite.pre-ad-purge-2026-12-21T08-46-09-287Z` في مجلد backups داخل الحجم، ثم حذف: `ad_directive` (81)، `ad_compliance` (7)، `ad_compliance_history` (14)، وربط اعتماد واحد في `approval_bindings` (entity=ad_compliance). `component_compliance` و`component_compliance_history` = 0. لم تُحذف إعدادات التغذية/الجهات ولا بيانات الطائرات أو أي كيان آخر.
+- **التحقق:** `PRAGMA integrity_check` = ok؛ `remainingAdKinds` = []؛ `adBindingsLeft` = 0؛ `extension_items` المتبقية 210؛ الحاوية healthy و`/healthz` و`/readyz` يعيدان 200.
+- **ملاحظة:** نسخة `ad-snap.sqlite` المؤقتة أُزيلت. ملفات الكائنات (objects) غير المرتبطة لم تُحذف. finalClosure=false.

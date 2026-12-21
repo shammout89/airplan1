@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-21T08:37:59.000Z",
+  "updatedAt": "2026-12-21T08:47:41.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "9058dd6",
@@ -5377,6 +5377,16 @@
       "results": "Active AD directives now auto-create a draft ad_compliance classification row for every verified aircraft: applicable (pending with plan dates), not_applicable (with reason), unverified (missing MSN, with reason). Rows carry preliminary:true; the first engineer save links assessedBy/assessedAt and clears the marker. Backfill uses the same logic. Matrix badge tooltip shows the pending-review note and quick status changes keep applicability/reason.",
       "limitations": "UI not visually verified in the browser; preliminary rows still need engineer confirmation to become final. finalClosure remains false.",
       "nextAction": "Push to main; rebuild/redeploy container; browser check; SLO window closes 2026-12-27T06:44Z; finalClosure remains false."
+    },
+    {
+      "id": "ad-data-purge-2026-12-21",
+      "status": "data-change",
+      "at": "2026-12-21T08:47:41.000Z",
+      "command": "docker compose stop app; docker run --rm --user 1000:1000 -v aeroplan_aeroplan_data:/data -v <temp>:/work --entrypoint node aeroplan:0.72.0 /work/purge.cjs; docker compose up -d. Script backed up the DB via VACUUM INTO to /data/backups/aeroplan.sqlite.pre-ad-purge-2026-12-21T08-46-09-287Z, then deleted AD rows in one transaction and ran wal_checkpoint(TRUNCATE).",
+      "evidence": "/var/lib/aeroplan/backups/aeroplan.sqlite.pre-ad-purge-2026-12-21T08-46-09-287Z; purge output: deleted ad_directive=81, ad_compliance=7, ad_compliance_history=14, approval_bindings=1; integrity_check=ok; remainingAdKinds=[]; totalExtensionItems=210; docker ps healthy; /healthz 200; /readyz 200",
+      "results": "All AD/SB screen data was removed from the live Docker data volume: directives, aircraft/component compliance rows, compliance history, and one ad_compliance approval binding. No other entity data or AD feed/authority settings were touched. The app restarted cleanly and is healthy.",
+      "limitations": "Pre-purge backup exists at /var/lib/aeroplan/backups/aeroplan.sqlite.pre-ad-purge-2026-12-21T08-46-09-287Z. Orphan evidence objects were not removed. UI not visually re-checked after the purge. finalClosure remains false.",
+      "nextAction": "Push docs to main; optional browser check of the empty AD screen; SLO window closes 2026-12-27T06:44Z; finalClosure remains false."
     }
   ],
   "lastRecovery": {
