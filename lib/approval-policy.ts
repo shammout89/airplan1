@@ -26,9 +26,12 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  const state=row.state||source.reviewState||'draft';
  if(action==='submit'&&state==='draft'){
   requirePermission(a,action);
-  const setting=await currentSetting(db,a.scope,'approval',entity);
-  const policy=setting?.data||fallbackPolicy;
-  if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
+   const isComplianceEntity=entity==='ad_compliance'||entity==='component_compliance';
+  const setting=await currentSetting(db,a.scope,'approval',entity);
+  if(isComplianceEntity&&!setting)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
+  const policy=setting?.data||(isComplianceEntity?null:fallbackPolicy);
+  if(!policy)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
+  if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification','ad_compliance','component_compliance'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=(policy.mode==='two_person'||policy.mode==='three_person')?policy.mode:(entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person');
   const approvers=Array.isArray(policy.approvers)?policy.approvers:[];
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify:approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null};
@@ -46,10 +49,11 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
    for(const id of previous){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
    return {entity,action,policy:{...policy,mode:'three_person'},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
   }
-  requirePermission(a,action);
-  if((entity==='program'||entity==='correction')&&policy.mode==='two_person'&&action==='review')throw new AccessError('هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة',409);
-  const roles=action==='review'?policy.reviewerRoles:policy.approverRoles;
-  if(!roles.includes(a.role))throw new AccessError('دورك غير مؤهل حسب مسار الموافقة المثبت عند الإرسال');
+    const isComplianceEntity=entity==='ad_compliance'||entity==='component_compliance';
+  if(!isComplianceEntity)requirePermission(a,action);
+  if((entity==='program'||entity==='correction')&&policy.mode==='two_person'&&action==='review')throw new AccessError('هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة',409);
+  const roles=action==='review'?policy.reviewerRoles:policy.approverRoles;
+  if(!Array.isArray(roles)||!roles.includes(a.role))throw new AccessError('دورك غير مؤهل حسب مسار الموافقة المثبت عند الإرسال');
   return {entity,action,policy,settingId:policy.settingId||'default',notify:null};
  }
  if(action==='return'){

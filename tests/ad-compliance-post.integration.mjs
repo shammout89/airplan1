@@ -19,6 +19,7 @@ let checks=0;const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++};
 try{
   await migrate(db);
   await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(scope,'SYNTHETIC','owner',now).run();
+  await db.prepare('INSERT INTO settings_versions(id,workspace_id,kind,code,data,previous_id,created_by,created) VALUES(?,?,?,?,?,?,?,?)').bind('ap-ad',scope,'approval','ad_compliance',JSON.stringify({reviewerRoles:['reviewer'],approverRoles:['approver'],requireDocument:false,mode:'three_person',approvers:[]}),null,'owner',now).run();
   for(const [id,role] of [['planner','planner'],['reviewer','reviewer'],['approver','approver']])await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind(id,scope,id+'@example.test',id,role,'active',now,now).run();
   // aircraft record
   await db.prepare('INSERT INTO records(id,owner,kind,data,updated) VALUES(?,?,?,?,?)').bind('plane-1',scope,'aircraft',JSON.stringify({name:'Test Plane',model:'A320',hours:1000,cycles:500}),now).run();

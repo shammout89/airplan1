@@ -19,6 +19,7 @@ let checks=0;const eq=(a,b,msg)=>{assert.deepEqual(a,b,msg);checks++};
 try{
   await migrate(db);
   await db.prepare('INSERT INTO workspaces VALUES(?,?,?,?)').bind(scope,'SYNTHETIC','owner',now).run();
+  await db.prepare('INSERT INTO settings_versions(id,workspace_id,kind,code,data,previous_id,created_by,created) VALUES(?,?,?,?,?,?,?,?)').bind('ap-cc',scope,'approval','component_compliance',JSON.stringify({reviewerRoles:['reviewer'],approverRoles:['approver'],requireDocument:false,mode:'three_person',approvers:[]}),null,'owner',now).run();
   for(const [id,role] of [['planner','planner'],['reviewer','reviewer'],['approver','approver'],['viewer','viewer']])await db.prepare('INSERT INTO members VALUES(?,?,?,?,?,?,?,?)').bind(id,scope,id+'@example.test',id,role,'active',now,now).run();
   globalThis.__env={DB:db};
   const api=await import('../.sites-runtime/component-compliance-test.mjs');

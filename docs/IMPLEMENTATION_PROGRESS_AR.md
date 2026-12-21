@@ -5795,3 +5795,18 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** `tests/ad-publication-supersession.integration.mjs` = 3 (exit 0)؛ `tests/ad-publication-obligations.integration.mjs` = 4 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
 - **الحدود:** اختبارات اصطناعية فقط (SQLite)؛ لم تُعاين الشاشة في متصفح؛ `finalClosure=false`.
 - **التالي:** رفع التغييرات إلى `main`؛ مراقب SLO حتى 2026-12-27 وتوقيع بيانات الشركة الإنتاجي ما زالا معلقين.
+
+# 2026-12-21 — ربط امتثال AD/المكونات بنظام الموافقات الديناميكي
+
+- **الطلب:** تمكين تهيئة موافقات امتثال AD/المكونات من «الإعدادات → سياسة الاعتماد» (حذف الاعتماد الثابت).
+- **ما نُفِّذ:** إضافة `ad_compliance` و`component_compliance` إلى `lib/approval-labels.ts` (عربي/إنجليزي) و`approvalModuleCodes`، وإضافتهما إلى قائمة الكيانات التي تدعم `requireDocument` في `lib/approval-policy.ts`. `policyWrites` كان يدعمهما بالفعل.
+- **الفحوص:** `ad-compliance-post.integration.mjs` = 90 (exit 0)؛ `component-compliance.integration.mjs` = 35 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
+- **الحدود:** fallbackPolicy يبقى افتراضياً عند عدم تهيئة الإعداد (للاحتفاظ بالتوافق)؛ `finalClosure=false`.
+- **التالي:** commit/push عند الطلب؛ SLO وتوقيع بيانات الشركة ما زالا معلقين.
+
+# 2026-12-21 — إزالة fallback/role checks (امتثال AD/المكونات)
+
+- **الطلب:** Remove remaining hardcoded fallback and role checks in compliance approval path; run tsc/build and commit/push.
+- **ما نُفِّذ:** في `lib/approval-policy.ts`، لكيانات `ad_compliance`/`component_compliance`: إلزام وجود إعداد (لا fallback)، وإزالة `requirePermission(a,action)` (الاعتماد يعتمد على أدوار السياسة). إضافة الكيانين إلى `lib/settings.ts` (validation). تحديث الاختبارات لإدراج سياسة اعتماد.
+- **الفحوص:** `ad-compliance-post.integration.mjs` = 90 (exit 0)؛ `component-compliance.integration.mjs` = 35 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
+- **الحدود:** fallback يبقى لبقية الموديولات؛ `finalClosure=false`.
