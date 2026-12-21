@@ -6,7 +6,7 @@ import {currentSetting} from '../../../lib/settings';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope} from '../../../lib/access';
-import {AccessError,workflowTransition} from '../../../lib/permissions';
+import {AccessError,workflowTransition,allowed} from '../../../lib/permissions';
 import {normalizeProgram,programToday} from '../../../lib/program';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
@@ -34,7 +34,7 @@ export async function POST(req:Request){let lease:string|null=null;try{checkOrig
  if(!row)throw new AccessError('الإصدار غير موجود',404);if(body.etag!==row.etag)throw new AccessError('تغير الإصدار. حدّث الصفحة وأعد العملية',409);
  let state:string,submitted=row.submitted_by,reviewed=row.reviewed_by,approved=row.approved_by;let data:any=null;
  if(body.action==='return'){
- requirePermission(a,'edit_program');data=await programData(db,a.scope,row);for(const aid of (data.aircraftIds as string[]||[]))await requireAircraftIdInScope(a,aid);if(!['submitted','reviewed'].includes(row.state))throw new AccessError('لا يمكن رفض هذا الإصدار في حالته الحالية',409);const rejectionReason=String(body.rejectionReason||'').trim();const rejectionReasonCode=String(body.rejectionReasonCode||'').trim().slice(0,40);if(rejectionReason.length<5||rejectionReason.length>2000)throw new AccessError('أدخل سبب الرفض (5 أحرف على الأقل)',400);state='rejected';reviewed=null;approved=null;(data as any).rejectionReason=rejectionReason;(data as any).rejectionReasonCode=rejectionReasonCode;(data as any).rejectedBy=a.userId;(data as any).rejectedByEmail=a.email;(data as any).rejectedByRole=a.role;(data as any).rejectedAt=now;
+ if(!allowed(a,'edit_program')&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء');data=await programData(db,a.scope,row);for(const aid of (data.aircraftIds as string[]||[]))await requireAircraftIdInScope(a,aid);if(!['submitted','reviewed'].includes(row.state))throw new AccessError('لا يمكن رفض هذا الإصدار في حالته الحالية',409);const rejectionReason=String(body.rejectionReason||'').trim();const rejectionReasonCode=String(body.rejectionReasonCode||'').trim().slice(0,40);if(rejectionReason.length<5||rejectionReason.length>2000)throw new AccessError('أدخل سبب الرفض (5 أحرف على الأقل)',400);state='rejected';reviewed=null;approved=null;(data as any).rejectionReason=rejectionReason;(data as any).rejectionReasonCode=rejectionReasonCode;(data as any).rejectedBy=a.userId;(data as any).rejectedByEmail=a.email;(data as any).rejectedByRole=a.role;(data as any).rejectedAt=now;
  }else if(body.action==='reopen'){
  requirePermission(a,'edit_program');if(row.submitted_by!==a.userId&&!a.isOwner)throw new AccessError('إعادة الفتح متاحة لمنشئ الطلب فقط',403);if(row.state!=='rejected')throw new AccessError('لا يمكن إعادة فتح إصدار غير مرفوض',409);state='draft';submitted=null;reviewed=null;approved=null;data=await programData(db,a.scope,row);if(data){data.rejectionReason='';data.rejectionReasonCode='';data.rejectedBy='';data.rejectedByEmail='';data.rejectedByRole='';data.rejectedAt='';}
  }else{

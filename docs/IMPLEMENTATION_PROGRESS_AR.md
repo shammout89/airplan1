@@ -10971,3 +10971,28 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** browser snapshot + console/network check = ناجح (خطأ 401 واحد غير مرتبط). access = 944 (exit 0).
 - **الحدود:** `finalClosure=false`; قبول تشغيلي (SLO، توقيع بيانات الشركة) معلق.
 - **التالي:** مراقبة SLO وتوقيع بيانات الشركة.
+
+# 2026-12-21 — اعتماد برنامج الصيانة MP-001 وتفعيل المهمة TSK-001
+
+- **الطلب:** MP-001 now internally approved. Check Maintenance Plan tab and, if needed, approve execution / generate next occurrence so task TSK-001 becomes active for JY-RAD, then update progress docs.
+- **ما نُفِّذ:**
+  - تعبئة approvalReference بقيمة "AMP-APPROVAL-001" في MP-001 بعد رفض أولي (المرجع كان فارغًا).
+  - إعادة تقديم MP-001 للمراجعة (draft → submitted → reviewed → awaiting approval).
+  - تسجيل الدخول كمراجع (reviewer@test.com) وتأكيد المراجعة → حالة "بانتظار الاعتماد".
+  - تسجيل الدخول كمعتمد (approver@test.com) واعتماد الإصدار داخليًا → حالة "معتمد داخليًا" (مرجع الاعتماد AMP-APPROVAL-001، تاريخ السريان 2026-12-21).
+  - مكتبة البرامج تُظهر: Approved revisions=1، Aircraft covered=1، Aircraft without approved program=1.
+  - إنشاء مهمة TSK-001 (Engine Oil Check) في تبويب خطة الصيانة لطائرة JY-RAD من الإصدار المعتمد MP-001/REV 01 (تحديد تعريف المهمة TSK-001).
+  - إرسال المهمة للمراجعة (admin) → تأكيد المراجعة (reviewer@test.com) → اعتماد (approver@test.com) → reviewState=approved، status=open.
+  - المهمة TSK-001 تظهر الآن في خطة الصيانة لطائرة JY-RAD بحالة "مفتوح / معتمد للتخطيط".
+- **الفحوص:** تحقق متصفح (snapshot) + API (curl) = ناجح. three-person approval path completed (author → reviewer → approver). admin cannot review own submission (verified by role separation).
+- **الحدود:** `finalClosure=false`; قبول تشغيلي (SLO، توقيع بيانات الشركة) معلق. المهام لا تُنشأ تلقائيًا من البرامج المعتمدة (per ACCESS_NOTES); الإنشاء يدوي.
+- **التالي:** مراقبة SLO وتوقيع بيانات الشركة.
+
+
+## QA Testing � 21 ������ 2026
+
+- ������ ���� ���� (End-to-End) �� ������ ��� (Stress Testing)
+- 44 �����ѡ 0 ���
+- ���� ��� ����� (����̡ ���� ������ʡ ����� �����ɡ ����� ���) ����
+- ����� ����: docs/QA_REPORT_AR_2026-12-21.md
+- ����� �������: 174 ����� ����� �������

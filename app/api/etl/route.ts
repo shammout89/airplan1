@@ -55,7 +55,7 @@ export async function POST(req:Request){
       if(valid.data.aircraftId) await requireAircraftIdInScope(a,valid.data.aircraftId);
       validateEtlLinks(valid.data,c.items);
       pending=await policyGate(db,a,etlKind,old,b.action);
-      const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,undefined,pending?.policy?.approvers);
+      const next=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);
       state=next.reviewState;actors={modified:old.modified_by,submitted:next.submittedBy,reviewed:next.reviewedBy,approved:next.approvedBy};
       const extra:any[]=[];
       if(state==='approved'){
