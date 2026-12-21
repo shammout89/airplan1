@@ -7,7 +7,7 @@ import { t, currentLang , type Lang} from '../../lib/i18n';
 
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 
-import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,type LucideIcon} from 'lucide-react';
+import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,LayoutGrid,Plane,List,type LucideIcon} from 'lucide-react';
 
 import {apiFetch} from '../client-fetch';
 
@@ -1649,9 +1649,11 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  </div>
  </div>
 
- <div className="ad-viewbar" style={{display:'flex',gap:8,alignItems:'center',flexWrap:'wrap',margin:'8px 0'}}>
-  {[{id:'fleet',label:t(lang,"ad.ui.fleetView","عرض الأسطول")},{id:'aircraft',label:t(lang,"ad.ui.aircraftView","عرض طائرة")},{id:'matrix',label:t(lang,"ad.ui.matrixView","عرض المصفوفة")}].map(v=><button key={v.id} type="button" className={adViewMode===v.id?'primary':'secondary'} onClick={()=>{setAdViewMode(v.id as 'fleet'|'aircraft'|'matrix'); if(v.id==='aircraft' && !adAircraftViewId && aircraftList.length) setAdAircraftViewId(aircraftList[0].id)}}>{v.label}</button>)}
-  {adViewMode==='aircraft'&&<select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={adAircraftViewId} onChange={e=>setAdAircraftViewId(e.target.value)}><option value="">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>}
+ <div className="ad-viewbar" role="toolbar" aria-label={t(lang,"ad.ui.viewMode","وضع العرض")}>
+  <div className="ad-viewbar-group" role="group" aria-label={t(lang,"ad.ui.viewMode","وضع العرض")}>
+   {[{id:'fleet',label:t(lang,"ad.ui.fleetView","عرض الأسطول"),Icon:Building2},{id:'aircraft',label:t(lang,"ad.ui.aircraftView","عرض طائرة"),Icon:Plane},{id:'matrix',label:t(lang,"ad.ui.matrixView","عرض المصفوفة"),Icon:LayoutGrid}].map(v=>{const Icon=v.Icon;return <button key={v.id} type="button" className={adViewMode===v.id?'primary':'secondary'} aria-pressed={adViewMode===v.id} onClick={()=>{setAdViewMode(v.id as 'fleet'|'aircraft'|'matrix'); if(v.id==='aircraft' && !adAircraftViewId && aircraftList.length) setAdAircraftViewId(aircraftList[0].id)}}><Icon size={14} aria-hidden="true"/>{v.label}</button>})}
+  </div>
+  {adViewMode==='aircraft'&&<select className="ad-viewbar-select" aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={adAircraftViewId} onChange={e=>setAdAircraftViewId(e.target.value)}><option value="">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>}
  </div>
  <div className="ad-resultbar"><span role="status" aria-live="polite">{t(lang,"ad.ui.resultsCount","عرض {a} من {b} توجيه",{a:filteredMatrix.length,b:matrix.length})}</span><a className="ad-export" href="/api/airworthiness-directives/compliance?format=csv">{t(lang,"adCsv.exportMatrix","تصدير المصفوفة CSV")}</a></div>{showArchived&&!!archived.length&&<div className="tablewrap ad-archive" aria-label={t(lang,"p3e0802e2","أرشيف التوجيهات")}><table><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pd6370401","الحالة")}</th><th>{t(lang,"p2723fb0d","آخر تحديث")}</th><th></th></tr></thead><tbody>
 

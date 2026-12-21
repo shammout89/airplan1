@@ -118,6 +118,7 @@ export const phraseEn: Record<string,string> = {
   "ad.ui.fleetView": "Fleet view",
   "ad.ui.aircraftView": "Aircraft view",
   "ad.ui.matrixView": "Matrix view",
+  "ad.ui.viewMode": "View mode",
   "ad.ui.fleetSummary": "Fleet summary",
   "ad.ui.fleetSummaryCounts": "{a} directives · {b} applicable · {c} compliant · {d} due · {e} overdue",
   "ad.ui.fleetSummaryHint": "Use Aircraft view or Matrix view to see details.",

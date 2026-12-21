@@ -5824,3 +5824,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ما نُفِّذ:** commit `lib/approval-labels.ts` (labels ad_compliance/component_compliance) + تحديثات progress.
 - **الرفع:** commit/push main.
 - **الحدود:** `finalClosure=false`; SLO 7 أيام وتوقيع بيانات الشركة remains pending.
+
+# 2026-12-21 — إعادة ترتيب/تنسيق قسم «عرض المصفوفة» (UI/UX)
+
+- **الطلب:** As an expert in UI/UX, reorganize and professionally format the section for the Matrix view button.
+- **ما نُفِّذ:** تحويل شريط العرض (`ad-viewbar`) إلى segmented control: مجموعة أزرار (عرض الأسطول/طائرة/المصفوفة) مع أيقونات وحالة active (primary)، ومحدد طائرة منفصل، مع CSS (`.ad-viewbar`, `.ad-viewbar-group`, `.ad-viewbar-select`) وi18n key `ad.ui.viewMode`.
+- **الفحوص:** `ad-amos-views` = 9 (exit 0); `i18n-english` = 4328/0; `tsc --noEmit` = 0; `bun run build` = Build complete (exit 0).
+- **الحدود:** لم تُعاين في متصفح؛ `finalClosure=false`.
