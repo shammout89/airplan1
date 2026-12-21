@@ -10,7 +10,7 @@ import {adFeedProviderStatus,adFeedStatus,findStoredAdDirective,importAdPublicat
 
 export const dynamic='force-dynamic';
 
-type DomainRow={id:string;kind:string;state?:string;data?:{directiveNumber?:unknown;revision?:unknown}};
+type DomainRow={id:string;kind:string;state?:string;code?:string;updated?:string;created?:string;data?:{directiveNumber?:unknown;revision?:unknown;supersedesId?:unknown}};
 
 /** Resolve a stored AD publication source into a provenance pair. Returns null when
  * the id is missing or unknown, so provenance stays optional and backward compatible. */
@@ -127,14 +127,53 @@ export async function POST(req:Request){
     const match=matchAdPublication(directive,aircraft);
     const duplicate=duplicateOf(c.items as DomainRow[],String(String(directive.directiveNumber)));
     if(action==='preview')return Response.json({ok:true,publication,directive,match,duplicate:duplicate?{id:duplicate.id,revision:duplicate.data?.revision||'',state:duplicate.state}:null});
-    if(duplicate)throw new AccessError('رقم التوجيه مسجل بالفعل ('+(duplicate.data?.revision||'بلا إصدار')+')؛ أضف الإصدار الجديد من شاشة التوجيهات ليربط السابق',409);
+    // Auto-supersession: when a directive with the same number already exists and the
+    // imported publication carries a different (or new) revision, create a new revision
+    // linked to the latest active one instead of refusing the import. No manual linking.
+    let resolvedSupersedesId='';
+    const activeSame=(c.items as DomainRow[]).filter(r=>r.kind==='ad_directive'&&String(r.data?.directiveNumber||'')===String(directive.directiveNumber)&&r.state==='active');
+    const latestActive=activeSame.sort((a,b)=>String(b.updated||b.created||'').localeCompare(String(a.updated||a.created||'')))[0];
+    if(duplicate&&latestActive){
+      if(String(directive.revision||'').trim()&&String(directive.revision||'').trim()===String(latestActive.data?.revision||'').trim())throw new AccessError('نسخة التوجيه مسجلة بالفعل ('+(latestActive.data?.revision||'بلا إصدار')+')',409);
+      // cycle/branch guards: refuse if the latest already has an active successor
+      const hasSuccessor=(c.items as DomainRow[]).some(r=>r.kind==='ad_directive'&&r.data?.supersedesId===latestActive.id&&r.state==='active');
+      if(hasSuccessor)throw new AccessError('التوجيه المحدد له خليفة مسجّل بالفعل؛ راجع سلسلة الإصدارات',409);
+      resolvedSupersedesId=latestActive.id;
+      if(!String(directive.supersedesNumber||'').trim())directive.supersedesNumber=latestActive.data?.directiveNumber||String(directive.directiveNumber);
+      if(!String(directive.supersedesId||'').trim())directive.supersedesId=latestActive.id;
+      if(!String(directive.revision||'').trim()){
+        const existingRev=String(latestActive.data?.revision||'');
+        const m=existingRev.match(/(\d+)/);
+        directive.revision=existingRev?existingRev.replace(/(\d+)/,String(Number(m?m[1]:0)+1)):'R2';
+      }
+    }
     lease=await acquireWrite(a,req);
     const lock=await domainLock(db,a.scope);
     const id=crypto.randomUUID();
     const now=new Date().toISOString();
     const obligationStmts=[...await componentComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:directive}),...await aircraftComplianceInserts(db,a.scope,a.userId,now,{id,state:'active',data:directive})];
-    const result=await commitDomain(db,a,lock,null,'ad_directive',String(directive.directiveNumber),directive,'active',{modified:a.userId},[],()=>[...obligationStmts],`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`,id);
-    return Response.json({ok:true,id:result.id,publication,directive,match});
+    // record code: keep the directive number for a fresh directive; for a superseded
+    // revision use '{number} / {revision}' (with a numeric suffix on collision).
+    let recordCode=String(directive.directiveNumber);
+    const codeTaken=(code:string)=>(c.items as DomainRow[]).some(r=>r.kind==='ad_directive'&&r.code===code);
+    if(codeTaken(recordCode)){
+      if(resolvedSupersedesId){
+        const base=recordCode+' / '+(String(directive.revision||'').trim()||'R2');
+        let candidate=base,n=2;
+        while(codeTaken(candidate)){candidate=base+' ('+n+')';n++}
+        recordCode=candidate;
+      } else {
+        let candidate=recordCode+' (2)',n=2;
+        while(codeTaken(candidate)){n++;candidate=recordCode+' ('+n+')'}
+        recordCode=candidate;
+      }
+    }
+    const extras=(w:any)=>[
+      ...(resolvedSupersedesId?[db.prepare("UPDATE extension_items SET state='superseded',data=json_set(data,'$.state','superseded'),etag=?,updated=? WHERE id=? AND workspace_id=? AND state='active' AND EXISTS(SELECT 1 FROM extension_items WHERE id=? AND workspace_id=? AND etag=?)").bind(crypto.randomUUID(),w.now,resolvedSupersedesId,a.scope,w.id,a.scope,w.token)]:[]),
+      ...obligationStmts,
+    ];
+    const result=await commitDomain(db,a,lock,null,'ad_directive',recordCode,directive,'active',{modified:a.userId},[],extras,`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — منطبق ${match.counts.applicable} / غير منطبق ${match.counts.notApplicable} / MSN غير مسجل ${match.counts.unverified}`,id);
+    return Response.json({ok:true,id:result.id,publication,directive,match,superseded:resolvedSupersedesId||null});
   }catch(e){return failure(e)}
   finally{await releaseWrite(lease)}
 }

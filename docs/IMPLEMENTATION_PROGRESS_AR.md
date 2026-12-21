@@ -5787,3 +5787,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **النشر:** نُسخ الملفان المعدّلان إلى `C:\Users\Administrator\Downloads\airplan1-main`، `docker compose build` (aeroplan:0.72.0) و`docker compose up -d`؛ الحاوية healthy.
 - **التعبئة الرجعية:** `POST .../compliance {"action":"backfillObligations"}` → `{inserted:79, directives:79, aircraft:2}`؛ `ad_directive`=79، `ad_compliance`=79، `component_compliance`=0.
 - **finalClosure=false.**
+
+# 2026-12-21 — استيراد منشور AD: استبدال تلقائي (auto-supersession) + اختبار تكامل
+
+- **الطلب:** جعل «Import AD publication» ينشئ نسخة جديدة ومُستبدلة تلقائياً عند وجود توجيه بنفس الرقم، بدون تدخل يدوي، ثم إضافة اختبار تكامل مركّز وتشغيل tsc/build ورفع التحديثات.
+- **ما نُفِّذ:** في `app/api/airworthiness-directives/publications/route.ts` (مسار `import`)، عند وجود توجيه نشط بنفس الرقم: ربط `supersedesId`/`supersedesNumber`، تعيين `superseded` للسابق، اشتقاق إصدار جديد إن لم يُعطَ، حساب `recordCode` بصيغة `{number} / {revision}` مع لاحقة تصادم، وإنشاء صفوف امتثال preliminary. منع التفرّع ونسخ الإصدار المكرر بأخطاء 409. تمت إضافة `tests/ad-publication-supersession.integration.mjs` (3 فحوصات).
+- **الفحوص:** `tests/ad-publication-supersession.integration.mjs` = 3 (exit 0)؛ `tests/ad-publication-obligations.integration.mjs` = 4 (exit 0)؛ `tsc --noEmit` = 0؛ `bun run build` = Build complete (exit 0).
+- **الحدود:** اختبارات اصطناعية فقط (SQLite)؛ لم تُعاين الشاشة في متصفح؛ `finalClosure=false`.
+- **التالي:** رفع التغييرات إلى `main`؛ مراقب SLO حتى 2026-12-27 وتوقيع بيانات الشركة الإنتاجي ما زالا معلقين.
