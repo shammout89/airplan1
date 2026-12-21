@@ -22,7 +22,7 @@ const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin',
 
 async function eligibleMembers(db:any,scope:string,roles:any[]):Promise<string[]>{
  if(!Array.isArray(roles)||!roles.length)return [];
- const rows=await db.prepare(`SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL AND role IN (${roles.map(()=>'?').join(',')})`).bind(scope,...roles).all();
+ const rows=await db.prepare(`SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL AND role IN (${roles.map(()=>'?').join(',')}) ORDER BY user_id`).bind(scope,...roles).all();
  return [...new Set((rows.results||[]).map((m:any)=>String(m.user_id)).filter(Boolean))] as string[];
 }
 
