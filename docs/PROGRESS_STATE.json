@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Optionally verify the Due & execution modal in the browser in English mode, then continue pending operational acceptance items (SLO, company-data sign-off).",
+  "nextAction": "Continue pending operational acceptance items (SLO, company-data sign-off).",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5473,8 +5473,8 @@
       "command": "bun x tsc --noEmit; bun tests/i18n-english.test.mjs; bun test lib/task-workflow-guide.test.ts; bun tests/task-approval-ui.integration.mjs; agent-browser English-mode text scan of Maintenance Plan 3 task detail expansion and the Approval path and log dialog on aeroplan:0.72.15; docker build aeroplan:0.72.15",
       "evidence": "lib/task-workflow-guide.ts; lib/i18n-phrases.ts; app/components/TaskTable.tsx; app/components/TaskApprovalDialog.tsx; app/components/Execution.tsx; app/components/ManualExecution.tsx; Docker image aeroplan:0.72.15; browser session task-53ebaeb481c4 (agent-browser, English mode, planning@dimasqa.com)",
       "results": "computeTaskWorkflowGuide now accepts lang (default ar) and wraps all 88 Arabic literals with tr(lang, ...); 8 strings reuse existing phraseBySource entries and 80 new English entries were added to lib/i18n-phrases.ts. TaskTable, TaskApprovalDialog, Execution and ManualExecution pass lang. Also wrapped due-limit units and due reason in the task detail expansion with tr and added the missing ساعة/دورة/due-reason entries, and wrapped the policy procedureReference in TaskApprovalDialog (default POL-DEFAULT-002 text translated). Checks: tsc exit 0; i18n-english 4328 strings / 0 failures; task-workflow-guide.test.ts 5 pass; task-approval-ui.integration.mjs 68 checks; all 88 guide literals resolve in English with no Arabic left. Docker build aeroplan:0.72.15 ok, container aeroplan-app-1 healthy on 127.0.0.1:8080. English browser re-check: task detail expansion shows '364 day - 1,756.167 hours - 875 cycles' and Program/Approval/Assignment in English; Approval path and log dialog shows TaskLifecycleBar in English (Current task path, Waiting on The planner or system administrator, stage titles/details, Next step) and the action reference POL-DEFAULT-002 in English; only Arabic characters left are the workspace name شموط.",
-      "limitations": "finalClosure=false. The Due & execution modal (Execution.tsx/ManualExecution.tsx TaskLifecycleBar) was not re-checked in the browser because clicking 'Due & execution ↖' led to a browser error page in the agent-browser session; those callers pass lang to the same translated guide. Arabic mode behavior was kept (default lang='ar'); covered by unit tests, not re-scanned in the Arabic UI. Changes remain uncommitted and unpushed.",
-      "nextAction": "Optionally verify the Due & execution modal in the browser in English mode, then continue pending operational acceptance items (SLO, company-data sign-off)."
+      "limitations": "finalClosure=false. The Due & execution modal (Execution.tsx/ManualExecution.tsx TaskLifecycleBar) was re-checked in the browser in English mode on aeroplan:0.72.19 (agent-browser, shammout89@gmail.com): it opens without a crash and its TaskLifecycleBar shows fully English text (Current task path, Waiting on, stage titles/details, Next step); no Arabic UI text remains except the workspace name. Arabic mode behavior verified in the browser on aeroplan:0.72.19 (agent-browser, shammout89@gmail.com): task detail expansion, TaskLifecycleBar (Due & execution modal and approval dialog) and approval dialog all render Arabic text correctly. Covered by unit tests. Changes remain uncommitted and unpushed.",
+      "nextAction": "Continue pending operational acceptance items (SLO, company-data sign-off)."
     }
   ],
   "lastRecovery": {

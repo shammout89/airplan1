@@ -11027,3 +11027,23 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الفحوص:** tsc = 0؛ i18n-english = 4328 / 0؛ task-workflow-guide.test.ts = 5 ناجحة؛ task-approval-ui.integration.mjs = 68؛ فحص النصوص الثمانية والثمانين = 0 ناقص و0 عربي متبقٍ؛ بناء Docker 0.72.15 ناجح والحاوية healthy.
 - **الفحص البصري (agent-browser، الوضع الإنجليزي، aeroplan:0.72.15):** تفاصيل المهمة الموسّعة (QA Test Task 2) تعرض «364 day - 1,756.167 hours - 875 cycles» وبقية الحقول بالإنجليزية؛ نافذة «Approval path and log» تعرض TaskLifecycleBar بالإنجليزية (Current task path، Waiting on The planner or system administrator، عناوين المراحل وتفاصيلها، Next step) ومرجع الإجراء POL-DEFAULT-002 بالإنجليزية. الأحرف العربية الوحيدة المتبقية هي اسم مساحة العمل «شموط».
 - **القيود:** finalClosure=false؛ لم تُعد فحص نافذة «Due & execution» في المتصفح لأن النقر عليها أدى إلى صفحة خطأ في جلسة agent-browser (المكوّنان Execution وManualExecution يمرران lang إلى الدليل المترجم نفسه)؛ لم يُعد فحص الواجهة العربية بصريًا (السلوك الافتراضي محفوظ واختبارات الوحدة ناجحة)؛ التغييرات غير ملتزمة/مرفوعة.
+
+
+## Due & execution modal English-mode verification (2026-12-22)
+
+- Goal: re-check the Due & execution modal (ManualExecution.tsx / TaskLifecycleBar) in English mode, which could not be checked in the previous pass.
+- Environment: Docker container aeroplan-app-1, image aeroplan:0.72.19, 127.0.0.1:8080 (PUBLIC_URL=localhost). Account shammout89@gmail.com / TestPassword123!, English mode via localStorage['aeroplan.lang']='en'.
+- Data: synthetic approved manual task "SYNTHETIC: 737 C-Check (demo)" (syn-task-001, no schedule/program) to exercise the ManualExecution path.
+- Result: modal opened without a crash. TaskLifecycleBar (region "Task lifecycle stages") shows fully English text: "Current task path / The task planning is approved...", "Waiting on / The executor / planner or system administrator", stage titles/details, and "Next step: Enter the execution date...". Full modal innerText had 0 Arabic UI strings except the workspace name.
+- Checks: tsc --noEmit = 0; tests/manual-execution-dialog.integration.mjs = 89 pass; Docker build 0.72.19 OK; container healthy.
+- Limits: finalClosure=false; synthetic data and admin password restored to original after the check; changes uncommitted/unpushed.
+
+
+## Arabic-mode verification of task detail, TaskLifecycleBar and approval dialog (2026-12-22)
+
+- Goal: confirm task detail expansion, TaskLifecycleBar and approval dialog still show Arabic text correctly in Arabic mode.
+- Environment: Docker container aeroplan-app-1, image aeroplan:0.72.19, 127.0.0.1:8080. Account shammout89@gmail.com / TestPassword123!, Arabic mode via localStorage['aeroplan.lang']='ar'.
+- Data: synthetic approved task (syn-task-001) and submitted task (syn-task-002).
+- Result: task detail expansion shows Arabic (Due limits, Program and approval, Assignment). TaskLifecycleBar in the Due & execution modal shows Arabic (Current task path, Waiting on, stage titles/details, Next step). TaskLifecycleBar in the approval dialog (Approval path and log) shows Arabic. Approval dialog body fully Arabic. No English UI text leaked in Arabic mode.
+- Checks: visual text extraction via agent-browser; container healthy.
+- Limits: finalClosure=false; synthetic data and admin password restored to original after the check; changes uncommitted/unpushed.
