@@ -44,7 +44,7 @@ export function validateRepairOrderData(raw:any){
  const currency=String(cost.currency||'USD');
  if(!currencies[currency])throw Error('عملة التكلفة غير مدعومة');
  const costEstimate={amount:amount(cost.amount,'التكلفة التقديرية'),currency};
- if(!componentConditions[raw.conditionAtSend||'serviceable'])throw Error('حدد conditionAtSend');
+ if(!componentConditions[raw.conditionAtSend||'serviceable'])throw Error('حالة الوحدة عند الإرسال غير صحيحة');
  const warrantyMonths=Number(raw.warrantyMonths??0);
  if(!Number.isFinite(warrantyMonths)||warrantyMonths<0||warrantyMonths>120)throw Error('تحقق من مدة الضمان بالأشهر (0–120)');
  return {
@@ -84,7 +84,7 @@ export function validateRepairReceiptData(raw:any){
  const orderId=text(raw.orderId,'أمر الإصلاح',100);
  const receivedDate=day(raw.receivedDate,'تاريخ الاستلام');
  if(!repairOutcomes[raw.outcome])throw Error('حدد نتيجة استلام الوحدة');
- if(raw.conditionAtReceive!==undefined&&!componentConditions[raw.conditionAtReceive])throw Error('حدد conditionAtReceive');
+ const receiveCondition=raw.conditionAtReceive===undefined||raw.conditionAtReceive===null||raw.conditionAtReceive===''?null:String(raw.conditionAtReceive);if(receiveCondition!==null&&!componentConditions[receiveCondition])throw Error('حالة الوحدة عند الاستلام غير صحيحة');
  const certificateRef=text(raw.certificateRef,'مرجع شهادة الإفراج',120);
  const cost=raw.costActual??{};
  const currency=String(cost.currency||'USD');

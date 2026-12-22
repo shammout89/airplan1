@@ -4,6 +4,9 @@ import {componentForecast} from './planning';
 import {taskLimits} from './task-validation';
 import {programToday} from './program';
 import {aircraftPlanningBlock} from './aircraft';
+import type {Lang} from './i18n';
+
+const L=(lang:Lang|undefined,ar:string,en:string)=>lang==='en'?en:ar;
 
 /** Deterministic 5–10 year projection of due maintenance and component life. */
 export const simulationDefaults={years:5,hoursPerMonth:300,cyclesPerMonth:120,capacityManHours:0,heavy:{months:12,hours:1000,cycles:1000},manHours:{heavy:120,line:8,component:24}};
@@ -57,7 +60,7 @@ export function isHeavyInterval(repeat:any,heavy=simulationDefaults.heavy){
   return (repeat.monthEquivalent??0)>=heavy.months||(repeat.hours??0)>=heavy.hours||(repeat.cycles??0)>=heavy.cycles;
 }
 
-export function simulateFleet(c:any,rawOptions:any={},today=programToday()){
+export function simulateFleet(c:any,rawOptions:any={},today=programToday(),lang:Lang='ar'){
   const options=normalizeSimulationOptions(rawOptions),startMonth=today.slice(0,7),horizon=options.years*12;
   const planes=(c.records||[]).filter((r:any)=>r.kind==='aircraft'&&(!options.aircraftId||r.id===options.aircraftId)&&r.data?.fleetStatus!=='retired');
   if(options.aircraftId&&!planes.length)throw Error('الطائرة غير موجودة أو خارج الأسطول');
@@ -66,9 +69,9 @@ export function simulateFleet(c:any,rawOptions:any={},today=programToday()){
   for(const plane of planes){
     const observed=observedRates(c,plane.id,today),usesHistory=observed.source==='flights';
     const rates={hoursPerMonth:usesHistory&&observed.hoursPerMonth>0?observed.hoursPerMonth:options.hoursPerMonth,cyclesPerMonth:usesHistory&&observed.cyclesPerMonth>0?observed.cyclesPerMonth:options.cyclesPerMonth};
-    if(!usesHistory)warnings.push({code:'no_history',aircraftId:plane.id,message:plane.data?.name+' — لا رحلات مسجلة في آخر 12 شهرًا؛ استُخدم معدل السيناريو '+(rates.hoursPerMonth+' FH / '+rates.cyclesPerMonth+' FC شهريًا')});
-    else if(observed.shortHistory)warnings.push({code:'short_history',aircraftId:plane.id,message:plane.data?.name+' — سجل الرحلات يبدأ داخل نافذة الاثني عشر شهرًا؛ المعدل قد يكون أقل من الفعلي'});
-    const block=aircraftPlanningBlock(plane.data);if(block)warnings.push({code:'planning_block',aircraftId:plane.id,message:plane.data?.name+' — '+block});
+    if(!usesHistory)warnings.push({code:'no_history',aircraftId:plane.id,message:plane.data?.name+' — '+L(lang,'لا رحلات مسجلة في آخر 12 شهرًا؛ استُخدم معدل السيناريو '+(rates.hoursPerMonth+' FH / '+rates.cyclesPerMonth+' FC شهريًا'),'No flights recorded in the last 12 months; used the scenario rate '+rates.hoursPerMonth+' FH / '+rates.cyclesPerMonth+' FC per month')});
+    else if(observed.shortHistory)warnings.push({code:'short_history',aircraftId:plane.id,message:plane.data?.name+' — '+L(lang,'سجل الرحلات يبدأ داخل نافذة الاثني عشر شهرًا؛ المعدل قد يكون أقل من الفعلي','The flight record starts inside the 12-month window; the rate may be lower than actual')});
+    const block=aircraftPlanningBlock(plane.data,lang);if(block)warnings.push({code:'planning_block',aircraftId:plane.id,message:plane.data?.name+' — '+block});
     const ratesPerDay={hoursPerDay:round(rates.hoursPerMonth/monthDays,4),cyclesPerDay:round(rates.cyclesPerMonth/monthDays,4)};
     let manHours=0,heavyCount=0,backlog=0,firstHeavy:string|null=null,peak={label:'',manHours:0},skipped=0;
     const push=(event:any)=>{const index=monthIndex(startMonth,event.at);if(index>=horizon){skipped++;return false}const bucket=months[index];bucket.events++;bucket.manHours=round(bucket.manHours+event.manHours);if(event.heavy){bucket.heavy++;heavyCount++;if(!firstHeavy)firstHeavy=bucket.label}else if(event.type==='component'){bucket.components++}else{bucket.line++}if(event.overdue)backlog++;manHours=round(manHours+event.manHours);if(bucket.manHours>peak.manHours)peak={label:bucket.label,manHours:bucket.manHours};events.push(event);return true};
@@ -78,22 +81,22 @@ export function simulateFleet(c:any,rawOptions:any={},today=programToday()){
       let due:any={date:limits.date,hours:limits.hours,cycles:limits.cycles},occurrences=0;
       while(occurrences<200){
         let forecast:any;try{forecast=forecastOne(due,plane.data,ratesPerDay,today)}catch(e:any){warnings.push({code:'task_forecast',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': '+e.message});break}
-        if(!forecast.date){if(forecast.partial)warnings.push({code:'task_partial',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': تعذر توقع الاستحقاق بمعدل الاستخدام الحالي'});break}
+        if(!forecast.date){if(forecast.partial)warnings.push({code:'task_partial',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': '+L(lang,'تعذر توقع الاستحقاق بمعدل الاستخدام الحالي','Could not forecast the due date at the current utilisation rate')});break}
         const accepted=push({taskId:task.id,name:task.data?.name||task.code,aircraftId:plane.id,aircraft:plane.data?.name,type:'task',heavy,at:forecast.date,basis:forecast.basis,overdue:!!forecast.overdue,manHours:man});
         if(!repeat||!accepted)break;
         const nextDate=due.date&&repeat.days?addDays(due.date,repeat.days):due.date&&repeat.months?addMonths(due.date,repeat.months):'';
         due={date:nextDate,hours:due.hours!==''&&due.hours!=null&&repeat.hours?round(Number(due.hours)+repeat.hours,6):'',cycles:due.cycles!==''&&due.cycles!=null&&repeat.cycles?Number(due.cycles)+repeat.cycles:''};
-        if(!due.date&&due.hours===''&&due.cycles===''){warnings.push({code:'no_repeat_axis',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': التكرار لا يحدد أي محور يمكن متابعته'});break}
+        if(!due.date&&due.hours===''&&due.cycles===''){warnings.push({code:'no_repeat_axis',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': '+L(lang,'التكرار لا يحدد أي محور يمكن متابعته','The repeat rule does not define any trackable axis')});break}
         occurrences++;
       }
-      if(!repeat)warnings.push({code:'single_occurrence',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': بلا قاعدة تكرار؛ تُحسب مرة واحدة'});
+      if(!repeat)warnings.push({code:'single_occurrence',aircraftId:plane.id,message:plane.data?.name+' — '+(task.data?.name||task.code)+': '+L(lang,'بلا قاعدة تكرار؛ تُحسب مرة واحدة','No repeat rule; counted once')});
     }
     for(const unit of (c.planning||[]).filter((r:any)=>r.kind==='component'&&r.state==='approved')){
       let mounted:string|null=null,life:any=null;try{mounted=componentAircraftId(unit,c.planning)}catch(e:any){warnings.push({code:'component_tree',aircraftId:plane.id,message:plane.data?.name+' — '+unit.code+': '+e.message});continue}
       if(mounted!==plane.id)continue;
       try{life=resolvedComponentLife(unit,c.planning,c.records)}catch(e:any){warnings.push({code:'component_life',aircraftId:plane.id,message:plane.data?.name+' — '+unit.code+': '+e.message});continue}
       const forecast=componentForecast(unit.data,life,ratesPerDay,today);
-      if(!forecast.date){warnings.push({code:'component_no_limit',aircraftId:plane.id,message:plane.data?.name+' — '+unit.code+': لا حد عمر أو تاريخ انتهاء قابل للتوقع'});continue}
+      if(!forecast.date){warnings.push({code:'component_no_limit',aircraftId:plane.id,message:plane.data?.name+' — '+unit.code+': '+L(lang,'لا حد عمر أو تاريخ انتهاء قابل للتوقع','No life limit or expiry date that can be forecast')});continue}
       push({taskId:unit.id,name:unit.code,aircraftId:plane.id,aircraft:plane.data?.name,type:'component',heavy:false,at:forecast.date,basis:forecast.basis,overdue:!!forecast.overdue,manHours:options.manHours.component});
     }
     const mine=events.filter((e:any)=>e.aircraftId===plane.id);
@@ -103,5 +106,5 @@ export function simulateFleet(c:any,rawOptions:any={},today=programToday()){
   const years=[...new Set(months.map(m=>m.label.slice(0,4)))].map(year=>{const rows=months.filter(m=>m.label.startsWith(year));return {year,events:rows.reduce((n,m)=>n+m.events,0),heavy:rows.reduce((n,m)=>n+m.heavy,0),line:rows.reduce((n,m)=>n+m.line,0),components:rows.reduce((n,m)=>n+m.components,0),manHours:round(rows.reduce((n,m)=>n+m.manHours,0))}});
   const peak=months.reduce((best,m)=>m.manHours>best.manHours?m:best,months[0]);
   const aircraft=summaries.map((s:any)=>({...s,warnings:warnings.filter((w:any)=>w.aircraftId===s.aircraftId).map((w:any)=>w.code)})).sort((a:any,b:any)=>b.manHours-a.manHours||a.registration.localeCompare(b.registration));
-  return {asOf:today,horizonYears:options.years,horizonMonths:horizon,options:{...options},ratesBasis:'متوسط آخر 12 شهرًا من الرحلات المسجلة لكل طائرة، وإلا معدل السيناريو',months,years,aircraft,events,totals:{events:events.length,heavy:events.filter(e=>e.heavy).length,line:events.filter(e=>e.type==='task'&&!e.heavy).length,components:events.filter(e=>e.type==='component').length,manHours:round(events.reduce((n,e)=>n+e.manHours,0)),perMonth:round(events.reduce((n,e)=>n+e.manHours,0)/horizon),backlog:events.filter(e=>e.overdue).length,overloadMonths:months.filter(m=>m.overload).length,peakMonth:peak?.label||null,peakManHours:peak?.manHours||0,beyondHorizon:aircraft.reduce((n:number,a:any)=>n+a.beyondHorizon,0)},warnings,definitions:{heavy:`فحص ثقيل: مهمة متكررة بفاصل لا يقل عن ${options.heavy.months} شهرًا أو ${options.heavy.hours} FH أو ${options.heavy.cycles} FC؛ المهام بلا قاعدة تكرار تُحسب مرة واحدة وتُصنف عادية`,manHours:'ساعات عمل تقديرية لكل حدث (ثقيل / عادي / مكوّن) من مدخلات السيناريو، وليست قياسًا من الحزم الفعلية',capacity:'السعة الشهرية بالساعات العمل تُقارن بمجموع ساعات العمل المتوقعة؛ تجاوزها يعني شهرًا محمّلًا فوق السعة المعلنة',components:'أعمار المكونات المركبة تُحسب من حدود العمر والعمرة وتاريخ الانتهاء ومعدل استخدام الطائرة، وتُحسب مرة واحدة داخل الأفق'}};
+  return {asOf:today,horizonYears:options.years,horizonMonths:horizon,options:{...options},ratesBasis:L(lang,'متوسط آخر 12 شهرًا من الرحلات المسجلة لكل طائرة، وإلا معدل السيناريو','Average of the last 12 months of recorded flights for each aircraft; otherwise the scenario rate'),months,years,aircraft,events,totals:{events:events.length,heavy:events.filter(e=>e.heavy).length,line:events.filter(e=>e.type==='task'&&!e.heavy).length,components:events.filter(e=>e.type==='component').length,manHours:round(events.reduce((n,e)=>n+e.manHours,0)),perMonth:round(events.reduce((n,e)=>n+e.manHours,0)/horizon),backlog:events.filter(e=>e.overdue).length,overloadMonths:months.filter(m=>m.overload).length,peakMonth:peak?.label||null,peakManHours:peak?.manHours||0,beyondHorizon:aircraft.reduce((n:number,a:any)=>n+a.beyondHorizon,0)},warnings,definitions:{heavy:L(lang,`فحص ثقيل: مهمة متكررة بفاصل لا يقل عن ${options.heavy.months} شهرًا أو ${options.heavy.hours} FH أو ${options.heavy.cycles} FC؛ المهام بلا قاعدة تكرار تُحسب مرة واحدة وتُصنف عادية`,`Heavy check: a recurring task with an interval of at least ${options.heavy.months} months, ${options.heavy.hours} FH or ${options.heavy.cycles} FC; tasks without a repeat rule are counted once and classed as line`),manHours:L(lang,'ساعات عمل تقديرية لكل حدث (ثقيل / عادي / مكوّن) من مدخلات السيناريو، وليست قياسًا من الحزم الفعلية','Estimated man-hours per event (heavy / line / component) from the scenario inputs, not a measurement from actual work packages'),capacity:L(lang,'السعة الشهرية بالساعات العمل تُقارن بمجموع ساعات العمل المتوقعة؛ تجاوزها يعني شهرًا محمّلًا فوق السعة المعلنة','Monthly man-hour capacity is compared with total forecast man-hours; exceeding it means a month is loaded above declared capacity'),components:L(lang,'أعمار المكونات المركبة تُحسب من حدود العمر والعمرة وتاريخ الانتهاء ومعدل استخدام الطائرة، وتُحسب مرة واحدة داخل الأفق','Installed component ages are calculated from life limits, overhaul, expiry date and aircraft utilisation rate, and counted once inside the horizon')}};
 }

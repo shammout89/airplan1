@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-21T23:30:00.000Z",
+  "updatedAt": "2026-12-22T12:25:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4e7ba9b",
@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Task TSK-001 (Engine Oil Check) is now active in the Maintenance Plan for JY-RAD (approved, open). MP-001 internally approved (AMP-APPROVAL-001, effective 2026-12-21). Continue SLO monitoring and obtain company-data sign-off.",
+  "nextAction": "Optionally verify the Due & execution modal in the browser in English mode, then continue pending operational acceptance items (SLO, company-data sign-off).",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5445,6 +5445,36 @@
       "results": "Task TSK-001 is now active in the Maintenance Plan for JY-RAD. Program library shows 1 approved revision covering 1 aircraft. Task creation and approval workflow verified via API and browser.",
       "limitations": "finalClosure remains false. Operational acceptance (SLO, company-data sign-off) pending. No company acceptance recorded. Tasks are not auto-generated from approved programs; manual creation required per ACCESS_NOTES.",
       "nextAction": "Continue SLO monitoring and obtain company-data sign-off."
+    },
+    {
+      "id": "i18n-repairpools-planning-notification-e2e-2026-12-22",
+      "status": "software_verified",
+      "at": "2026-12-22T11:10:00.000Z",
+      "command": "i18n: added English phraseEn entries for pconditionsend/pconditionrecv/pmanufacturer/pmanufacturedate/pbatchnumber/ptsohours/ptsocycles/pc7d1fea4 and Arabic translations in lib/i18n.ts; translated raw option labels in RepairPools.tsx and Planning.tsx; Arabic backend labels/messages in lib/planning.ts and lib/repair-orders.ts now map through phraseBySource. Checks: bun x tsc --noEmit = 0; bun run build = Build complete; bun tests/i18n-english.test.mjs = 4328 strings, 0 failures; bun tests/repair-pools.test.mjs = 112; bun tests/repair-pools.integration.mjs = 62; bun tests/approval-policy-ordered.integration.mjs = 59; bun tests/approval-policy-module.integration.mjs = 71; bun tests/program-approval-policy.integration.mjs = 20. Docker: aeroplan:0.72.10 container aeroplan-app-1 on 127.0.0.1:8080, healthz ok. API E2E on local Docker: planner created/submitted two repair orders (NOTIF-E2E-140458-1/2), reviewer gm@ruminsurance.com inbox had 'اعتماد مطلوب: أمر إصلاح خارجي' for both; reviewer reviewed then approver gm@dimasqa.com approved order 1 (planner notices: 'تمت المراجعة' then 'تم الاعتماد'); reviewer returned order 2 (state draft) and planner inbox got 'تم الرفض: أمر إصلاح خارجي (gm@ruminsurance.com)'.",
+      "evidence": "lib/i18n.ts; lib/i18n-phrases.ts; app/components/RepairPools.tsx; app/components/Planning.tsx; lib/planning.ts; lib/repair-orders.ts; app/api/control/route.ts; lib/approval-policy.ts; tests/i18n-english.test.mjs; tests/repair-pools.integration.mjs; tests/approval-policy-ordered.integration.mjs; tests/approval-policy-module.integration.mjs; tests/program-approval-policy.integration.mjs; /tmp/e2e_notif.py (temporary test script); Docker image aeroplan:0.72.10",
+      "results": "All seven new labels resolve in English and Arabic; select option labels no longer display raw Arabic in English UI. Role-based approval steps now create in-app notifications for every eligible member of the required role (ordered approver steps still notify only the named next approver). Control return/reject actions accept review/approve permissions and send a rejection notification to the requester. Fixed null conditionAtReceive failing submit re-validation in lib/repair-orders.ts. End-to-end notification test passed on local Docker app.",
+      "limitations": "finalClosure=false. No browser/visual check of the English screens after these edits; verification is API, build and automated tests only. Test records were left in the Docker data volume: repair orders NOTIF-140217-1/2, NOTIF-E2E-140217-11/21, NOTIF-E2E-140458-1/2 plus one published document NOTIF-EVID served as evidence. Changes not committed or pushed in this turn.",
+      "nextAction": "Optionally review the RepairPools and Planning screens in the browser in English mode; continue pending operational acceptance items (SLO, company-data sign-off)."
+    },
+    {
+      "id": "english-ui-browser-check-repairpools-planning-2026-12-22",
+      "status": "software_verified",
+      "at": "2026-12-22T11:40:00.000Z",
+      "command": "agent-browser English-mode text scan of Repair Orders & Pools, Components & Life and the Maintenance Plan tabs on aeroplan:0.72.12; bun x tsc --noEmit; bun tests/i18n-english.test.mjs; bun tests/component-status.test.mjs; bun tests/component-fleet-dom.integration.mjs; bun tests/fleet-simulation.test.mjs; bun tests/health-trends.test.mjs; bun tests/predictive-maintenance.integration.mjs",
+      "evidence": "lib/component-status.ts; app/components/Planning.tsx; lib/fleet-simulation.ts; lib/health-trends.ts; lib/predictive-maintenance.ts; app/api/simulation/route.ts; app/api/health/route.ts; app/api/predictive-maintenance/route.ts; app/components/FleetPlanning.tsx; app/components/TaskApprovalDialog.tsx; lib/i18n-phrases.ts; Docker images aeroplan:0.72.11 and aeroplan:0.72.12; browser session task-53ebaeb481c4 (agent-browser, English mode, planning@dimasqa.com)",
+      "results": "tsc exit 0; i18n-english 4328 strings / 0 failures; component-status 271 checks; component-fleet-dom 242 checks; fleet-simulation 65 checks; health-trends 53 checks; predictive-maintenance 20 checks. Docker build aeroplan:0.72.12 ok, container aeroplan-app-1 healthy on 127.0.0.1:8080. English browser scan: Repair Orders & Pools list and New repair order form show Unit condition at send options (Serviceable, Unserviceable, Repairable, Scrapped) in English; unit receipt modal shows Unit condition at receive options in English; Component record form shows Manufacturer, Manufacture date, Batch number, TSO hours, TSO cycles and the BTB checkbox in English, and its preview/warnings are English after values are entered. Fixed pre-existing Arabic leaks in the component record modal, component detail/status strings, task review labels, Fleet Simulation & Health warnings/data quality/drivers/definitions/band labels, and the approval-mode line in TaskApprovalDialog. Fixed p667f4332 which showed a literal backslash-u2014 instead of an em dash. All scanned screens contain no Arabic UI text; the only remaining Arabic characters are the workspace name 'شموط' (stored company data).",
+      "limitations": "finalClosure=false. Task lifecycle guide text from lib/task-workflow-guide.ts (TaskLifecycleBar, task detail expansion, approval dialog guidance) was not translated in this pass and can still show Arabic in English mode when opened. Screens outside Repair Orders & Pools, Components & Life and the six Maintenance Plan tabs were not re-scanned in this pass. Changes remain uncommitted and unpushed.",
+      "nextAction": "Optionally translate lib/task-workflow-guide.ts strings for English mode and run a full English-mode scan of dialogs and remaining screens; then continue pending operational acceptance items."
+    },
+    {
+      "id": "task-workflow-guide-english-translation-2026-12-22",
+      "status": "software_verified",
+      "at": "2026-12-22T12:25:00.000Z",
+      "command": "bun x tsc --noEmit; bun tests/i18n-english.test.mjs; bun test lib/task-workflow-guide.test.ts; bun tests/task-approval-ui.integration.mjs; agent-browser English-mode text scan of Maintenance Plan 3 task detail expansion and the Approval path and log dialog on aeroplan:0.72.15; docker build aeroplan:0.72.15",
+      "evidence": "lib/task-workflow-guide.ts; lib/i18n-phrases.ts; app/components/TaskTable.tsx; app/components/TaskApprovalDialog.tsx; app/components/Execution.tsx; app/components/ManualExecution.tsx; Docker image aeroplan:0.72.15; browser session task-53ebaeb481c4 (agent-browser, English mode, planning@dimasqa.com)",
+      "results": "computeTaskWorkflowGuide now accepts lang (default ar) and wraps all 88 Arabic literals with tr(lang, ...); 8 strings reuse existing phraseBySource entries and 80 new English entries were added to lib/i18n-phrases.ts. TaskTable, TaskApprovalDialog, Execution and ManualExecution pass lang. Also wrapped due-limit units and due reason in the task detail expansion with tr and added the missing ساعة/دورة/due-reason entries, and wrapped the policy procedureReference in TaskApprovalDialog (default POL-DEFAULT-002 text translated). Checks: tsc exit 0; i18n-english 4328 strings / 0 failures; task-workflow-guide.test.ts 5 pass; task-approval-ui.integration.mjs 68 checks; all 88 guide literals resolve in English with no Arabic left. Docker build aeroplan:0.72.15 ok, container aeroplan-app-1 healthy on 127.0.0.1:8080. English browser re-check: task detail expansion shows '364 day - 1,756.167 hours - 875 cycles' and Program/Approval/Assignment in English; Approval path and log dialog shows TaskLifecycleBar in English (Current task path, Waiting on The planner or system administrator, stage titles/details, Next step) and the action reference POL-DEFAULT-002 in English; only Arabic characters left are the workspace name شموط.",
+      "limitations": "finalClosure=false. The Due & execution modal (Execution.tsx/ManualExecution.tsx TaskLifecycleBar) was not re-checked in the browser because clicking 'Due & execution ↖' led to a browser error page in the agent-browser session; those callers pass lang to the same translated guide. Arabic mode behavior was kept (default lang='ar'); covered by unit tests, not re-scanned in the Arabic UI. Changes remain uncommitted and unpushed.",
+      "nextAction": "Optionally verify the Due & execution modal in the browser in English mode, then continue pending operational acceptance items (SLO, company-data sign-off)."
     }
   ],
   "lastRecovery": {
@@ -6601,6 +6631,16 @@
       "results": "Technical scope excludes non-verified aircraft in browser; task write 409 resolved.",
       "limitations": "finalClosure remains false.",
       "nextAction": "SLO monitoring and company-data sign-off."
+    },
+    {
+      "id": "i18n-repairpools-planning-notification-e2e-2026-12-22",
+      "status": "software_verified",
+      "at": "2026-12-22T11:10:00.000Z",
+      "command": "i18n: added English phraseEn entries for pconditionsend/pconditionrecv/pmanufacturer/pmanufacturedate/pbatchnumber/ptsohours/ptsocycles/pc7d1fea4 and Arabic translations in lib/i18n.ts; translated raw option labels in RepairPools.tsx and Planning.tsx; Arabic backend labels/messages in lib/planning.ts and lib/repair-orders.ts now map through phraseBySource. Checks: bun x tsc --noEmit = 0; bun run build = Build complete; bun tests/i18n-english.test.mjs = 4328 strings, 0 failures; bun tests/repair-pools.test.mjs = 112; bun tests/repair-pools.integration.mjs = 62; bun tests/approval-policy-ordered.integration.mjs = 59; bun tests/approval-policy-module.integration.mjs = 71; bun tests/program-approval-policy.integration.mjs = 20. Docker: aeroplan:0.72.10 container aeroplan-app-1 on 127.0.0.1:8080, healthz ok. API E2E on local Docker: planner created/submitted two repair orders (NOTIF-E2E-140458-1/2), reviewer gm@ruminsurance.com inbox had 'اعتماد مطلوب: أمر إصلاح خارجي' for both; reviewer reviewed then approver gm@dimasqa.com approved order 1 (planner notices: 'تمت المراجعة' then 'تم الاعتماد'); reviewer returned order 2 (state draft) and planner inbox got 'تم الرفض: أمر إصلاح خارجي (gm@ruminsurance.com)'.",
+      "evidence": "lib/i18n.ts; lib/i18n-phrases.ts; app/components/RepairPools.tsx; app/components/Planning.tsx; lib/planning.ts; lib/repair-orders.ts; app/api/control/route.ts; lib/approval-policy.ts; tests/i18n-english.test.mjs; tests/repair-pools.integration.mjs; tests/approval-policy-ordered.integration.mjs; tests/approval-policy-module.integration.mjs; tests/program-approval-policy.integration.mjs; /tmp/e2e_notif.py (temporary test script); Docker image aeroplan:0.72.10",
+      "results": "All seven new labels resolve in English and Arabic; select option labels no longer display raw Arabic in English UI. Role-based approval steps now create in-app notifications for every eligible member of the required role (ordered approver steps still notify only the named next approver). Control return/reject actions accept review/approve permissions and send a rejection notification to the requester. Fixed null conditionAtReceive failing submit re-validation in lib/repair-orders.ts. End-to-end notification test passed on local Docker app.",
+      "limitations": "finalClosure=false. No browser/visual check of the English screens after these edits; verification is API, build and automated tests only. Test records were left in the Docker data volume: repair orders NOTIF-140217-1/2, NOTIF-E2E-140217-11/21, NOTIF-E2E-140458-1/2 plus one published document NOTIF-EVID served as evidence. Changes not committed or pushed in this turn.",
+      "nextAction": "Optionally review the RepairPools and Planning screens in the browser in English mode; continue pending operational acceptance items (SLO, company-data sign-off)."
     }
   ]
 }

@@ -1,6 +1,6 @@
 import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope,scopedAircraftSet} from '../../../lib/access';
-import {AccessError,workflowTransition} from '../../../lib/permissions';
+import {AccessError,allowed,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
@@ -128,8 +128,20 @@ export async function POST(req:Request){let lease:string|null=null;try{
   // 0.58.0 — الجهة المؤجرة تُقبل من القائمة المفعّلة في الإعدادات بعد تهيئتها، وتُقبل
   // القيمة المحفوظة في السجل نفسه (تحرير عقد قديم أو جهة عُطّلت) فلا تنكسر العقود السابقة.
   if(kind==='lease_contract'){const lessorError=lessorWriteError(String(valid.data?.lessor||''),lessorItemsFromSetting(await currentSetting(db,a.scope,'lessors','list')||undefined),old?.data?.lessor);if(lessorError)throw new AccessError(lessorError,400);}}
- else if(b.action==='return'){requirePermission(a,controlPermission(kind));if(!old||!['submitted','reviewed'].includes(state))throw Error('لا يمكن إعادة السجل');state='draft';valid={data:old.data,checks:[]};}
- else if(b.action==='reject'){requirePermission(a,controlPermission(kind));if(!old||!['submitted','reviewed','draft'].includes(state))throw Error('لا يمكن رفض السجل في حالته الحالية');state='rejected';valid={data:old.data,checks:[]};actors={modified:old.modified_by,reviewed:a.userId,approved:old.approved_by};}
+ else if(b.action==='return'){
+  if(!allowed(a,controlPermission(kind))&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء');
+  if(!old||!['submitted','reviewed'].includes(state))throw Error('لا يمكن إعادة السجل');
+  pending=await policyGate(db,a,kind,old,'return');
+  if(pending?.notify){const reason=String(b.rejectionReason||'').trim().slice(0,2000),code=String(b.rejectionReasonCode||'').trim().slice(0,40);(pending.notify as any).rejectionReason=code&&reason?`${code}: ${reason}`:(reason||code||null);}
+  state='draft';valid={data:old.data,checks:[]};
+ }
+ else if(b.action==='reject'){
+  if(!allowed(a,controlPermission(kind))&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء');
+  if(!old||!['submitted','reviewed','draft'].includes(state))throw Error('لا يمكن رفض السجل في حالته الحالية');
+  pending=await policyGate(db,a,kind,old,'return');
+  if(pending?.notify){const reason=String(b.rejectionReason||'').trim().slice(0,2000),code=String(b.rejectionReasonCode||'').trim().slice(0,40);(pending.notify as any).rejectionReason=code&&reason?`${code}: ${reason}`:(reason||code||null);}
+  state='rejected';valid={data:old.data,checks:[]};actors={modified:old.modified_by,reviewed:a.userId,approved:old.approved_by};
+ }
  else if(b.action==='pay'){requirePermission(a,controlPermission(kind));if(kind==='lease_invoice'){if(!old||old.state!=='approved')throw Error('الدفع يُسجل على فاتورة معتمدة فقط');const merged=validateLeaseInvoicePayment(b.data||{},old,Date.now());const snap=validateLeaseInvoiceData(merged);valid={checks:[],data:{...merged,payments:snap.payments,paid:snap.paid,balance:snap.balance}};}else{if(!old||old.state!=='approved')throw Error('الدفع يُسجل على تسوية معتمدة فقط');const merged={...old.data,credited:b.data?.credited??old.data.credited};valid=await normalizeLeaseSettlement(merged,old,c);}state='approved';actors={modified:old?.modified_by,submitted:old?.submitted_by,reviewed:old?.reviewed_by,approved:old?.approved_by};}
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}
  const targetIds=controlAircraftIds(kind,valid.data,c);

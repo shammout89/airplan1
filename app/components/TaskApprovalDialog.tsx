@@ -1,6 +1,6 @@
 'use client';
 import {useLanguage} from './LanguageProvider';
-import { t, currentLang , type Lang} from '../../lib/i18n';
+import { t, tr, currentLang , type Lang} from '../../lib/i18n';
 import {useEffect,useId,useRef,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {approvalModes,taskMode,taskReviewLabel} from '../../lib/task-approval';
@@ -37,7 +37,7 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
  const combined=action==='approve'&&mode==='two_person';
  async function perform(){const lang=currentLang();if(busyRef.current)return;busyRef.current=true;setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/workflow',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,action,expectedRevision:task._revision,expectedAircraftRevision:view.aircraft?.data._revision,reviewConfirmations:checks,reviewNote:note,reason})}),j:any=await r.json();if(!r.ok)throw Error(j.error);await load();await onChanged();setAction('');setChecks({});setNote('');setReason('');setMessage(t(lang,"p8f3c10af","سُجل الإجراء في تاريخ الطلب."));}catch(e:any){setError(e.message)}finally{busyRef.current=false;setBusy(false)}}
  const person=(uid:string)=>view?.people.find((p:any)=>p.user_id===uid)?.email||uid||t(lang,"p217215b7","غير مسجل");
- const guide=task?computeTaskWorkflowGuide({taskData:task,accomplishment,session}):null;
+ const guide=task?computeTaskWorkflowGuide({taskData:task,accomplishment,session,lang}):null;
 
  // When an action is selected, jump to the decision tab so the form is visible.
  useEffect(()=>{if(action)setActiveTab('decision')},[action]);
@@ -66,10 +66,10 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
   {/* ---------- Decision tab ---------- */}
   {activeTab==='decision'&&(<>
    <h3>{task.name}</h3>
-   <p>{t(lang,taskReviewLabel(task))} · {approvalModes[mode as keyof typeof approvalModes]}</p>
+   <p>{t(lang,taskReviewLabel(task))} · {tr(lang,approvalModes[mode as keyof typeof approvalModes])}</p>
    {guide&&<TaskLifecycleBar guide={guide} compact/>}
    <p>{t(lang,"p111ae14a","نوع التغيير: {a} · إصدار السياسة:",{a:w?.risk==='routine'?t(lang,"pa21c4db4","إداري"):t(lang,"p47f1d423","إنشاء / تعديل فني")})} <code>{w?.settingId||t(lang,"p79bb02a2","سياسة تاريخية محفوظة")}</code></p>
-   {w&&<p>{t(lang,"p4629e322","مرجع الإجراء: {a} · معرف الطلب:",{a:w.policy.procedureReference||t(lang,"pa127fcd2","السياسة الافتراضية")})} <code>{w.requestId}</code></p>}
+   {w&&<p>{t(lang,"p4629e322","مرجع الإجراء: {a} · معرف الطلب:",{a:tr(lang,w.policy.procedureReference||t(lang,"pa127fcd2","السياسة الافتراضية"))})} <code>{w.requestId}</code></p>}
    {task.planningApprovalOrigin&&<p className="notice" role="status">{t(lang,"pb88a96d5","اعتماد ناتج عن إجراء مستقل موثق: {a} ·",{a:task.planningApprovalOrigin.type==='opening_status'?t(lang,"p05a9e00f","حالة افتتاحية"):t(lang,"p93f02e4e","إنجاز معتمد وإعادة حساب آلية")})} <code>{task.planningApprovalOrigin.id}</code></p>}
    {view.legacy&&!task.planningApprovalOrigin&&<p className="notice" role="status">{t(lang,"pba7d1377","سجل سابق للتحديث؛ يحتفظ بمسار المراجعة والاعتماد المستقلين.")}</p>}
 
@@ -116,7 +116,7 @@ export default function TaskApprovalDialog({id,initialAction='',session,accompli
   {activeTab==='log'&&(<>
    <h3>{t(lang,"pa28aa5de","تاريخ الطلبات والقرارات")}</h3>
    <p className="hint">{t(lang,"p4a608e5b","آخر {a} من {b} حدث. الأدوار المسجلة هي الأدوار وقت القرار.",{a:view.events?.length||0,b:(view.totalEvents??view.events?.length??0)||0})}</p>
-   {view.events?.map((event:any)=>{const ev=event.taskEvent;return <details key={event.id}><summary>{ev?'#'+ev.sequence+' · '+(eventLabels(lang)[ev.event]||ev.event):t(lang,"p3006be3d","سياسة إرسال تاريخية")} · {new Date(event.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</summary>{ev?<><p>{person(ev.actorId)} · {roleLabel(lang,ev.actorRole)} · {approvalModes[ev.mode as keyof typeof approvalModes]}</p><p>{t(lang,"pa7d26d5f","معرف الطلب:")} <code>{ev.requestId}</code> {t(lang,"pc1e45878","· بصمة المحتوى:")} <code>{ev.contentHash||t(lang,"p46a54865","تاريخي")}</code></p><p>{ev.snapshot?.reference} · FH {ev.snapshot?.hours??'—'} · FC {ev.snapshot?.cycles??'—'} · {ev.snapshot?.date||t(lang,"p4d73525a","دون حد تاريخ")}</p>{ev.snapshot?.taskApproval?.decision?.combined&&<p>{t(lang,"pea036948","مراجعة واعتماد مدمجان: {a}",{a:ev.snapshot.taskApproval.decision.note})}</p>}{ev.reason&&<p>{t(lang,"p3bb0d115","سبب الإعادة: {a}",{a:ev.reason})}</p>}{ev.previousApproval&&<p>{t(lang,"p474985ff","اعتماد سابق محفوظ: {a} · المراجع {b} · المرجع {c}",{a:person(ev.previousApproval.approvedBy),b:person(ev.previousApproval.reviewedBy),c:ev.previousApproval.reference})}</p>}</>:<p>{t(lang,"pa9f9165c","الإصدار:")} <code>{event.settingId||t(lang,"p950962ab","الافتراضي")}</code></p>}</details>})||<p>{t(lang,"p5dfb61f5","لا يوجد سجل قرارات بعد.")}</p>}
+   {view.events?.map((event:any)=>{const ev=event.taskEvent;return <details key={event.id}><summary>{ev?'#'+ev.sequence+' · '+(eventLabels(lang)[ev.event]||ev.event):t(lang,"p3006be3d","سياسة إرسال تاريخية")} · {new Date(event.created).toLocaleString('ar-JO',{timeZone:'Asia/Amman'})}</summary>{ev?<><p>{person(ev.actorId)} · {roleLabel(lang,ev.actorRole)} · {tr(lang,approvalModes[ev.mode as keyof typeof approvalModes])}</p><p>{t(lang,"pa7d26d5f","معرف الطلب:")} <code>{ev.requestId}</code> {t(lang,"pc1e45878","· بصمة المحتوى:")} <code>{ev.contentHash||t(lang,"p46a54865","تاريخي")}</code></p><p>{ev.snapshot?.reference} · FH {ev.snapshot?.hours??'—'} · FC {ev.snapshot?.cycles??'—'} · {ev.snapshot?.date||t(lang,"p4d73525a","دون حد تاريخ")}</p>{ev.snapshot?.taskApproval?.decision?.combined&&<p>{t(lang,"pea036948","مراجعة واعتماد مدمجان: {a}",{a:ev.snapshot.taskApproval.decision.note})}</p>}{ev.reason&&<p>{t(lang,"p3bb0d115","سبب الإعادة: {a}",{a:ev.reason})}</p>}{ev.previousApproval&&<p>{t(lang,"p474985ff","اعتماد سابق محفوظ: {a} · المراجع {b} · المرجع {c}",{a:person(ev.previousApproval.approvedBy),b:person(ev.previousApproval.reviewedBy),c:ev.previousApproval.reference})}</p>}</>:<p>{t(lang,"pa9f9165c","الإصدار:")} <code>{event.settingId||t(lang,"p950962ab","الافتراضي")}</code></p>}</details>})||<p>{t(lang,"p5dfb61f5","لا يوجد سجل قرارات بعد.")}</p>}
   </>)}
 
  </>}

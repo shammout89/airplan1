@@ -10996,3 +10996,34 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - ���� ��� ����� (����̡ ���� ������ʡ ����� �����ɡ ����� ���) ����
 - ����� ����: docs/QA_REPORT_AR_2026-12-21.md
 - ����� �������: 174 ����� ����� �������
+
+
+## i18n RepairPools/Planning and end-to-end notification test — 22 December 2026
+
+- أضيفت ترجمات إنجليزية للمفاتيح السبعة الجديدة (`pconditionsend`, `pconditionrecv`, `pmanufacturer`, `pmanufacturedate`, `pbatchnumber`, `ptsohours`, `ptsocycles`) ومفتاح BTB `pc7d1fea4` في `lib/i18n-phrases.ts`، وترجمات عربية لها في `lib/i18n.ts`.
+- عُنونت خيارات القوائم (السبب، الحالة، العملة، نوع المجمع، الاتجاه، النتيجة، فئات الملكية، الترتيب، نوع وثيقة الإصدار، نوع التعميم) عبر `t()` في `RepairPools.tsx` و`Planning.tsx`.
+- نُقلت تسميات ورسائل التحقق الجديدة في `lib/planning.ts` و`lib/repair-orders.ts` إلى العربية مع إدخالات `phraseBySource` المطابقة؛ وأصلح فشل `conditionAtReceive = null` عند إعادة التحقق.
+- إصلاح الإشعارات: خطوات الموافقة المعتمدة على الأدوار تنشئ الآن إشعارات داخل التطبيق لكل عضو مؤهل بالدور المطلوب (الخطوات بأسماء معتمدين مرتبة تبقى للمرشح التالي فقط). أفعال `return` و`reject` في `/api/control` تقبل صلاحية `review`/`approve` وترسل إشعار رفض للمُنشئ، وأظهر زر الإرجاع للمراجع والمعتمد في شاشة RepairPools.
+- **الفحوص المنفذة:** `tsc --noEmit` = 0؛ `bun run build` = Build complete؛ `tests/i18n-english.test.mjs` = 4328 سلسلة / 0 فشل؛ `tests/repair-pools.test.mjs` = 112؛ `tests/repair-pools.integration.mjs` = 62؛ `tests/approval-policy-ordered.integration.mjs` = 59؛ `tests/approval-policy-module.integration.mjs` = 71؛ `tests/program-approval-policy.integration.mjs` = 20.
+- **اختبار الإشعارات على Docker المحلي (aeroplan:0.72.10، healthz ok):** المخطط أنشأ وأرسل أمرَي إصلاح؛ ظهر إشعار «اعتماد مطلوب: أمر إصلاح خارجي» للمراجع gm@ruminsurance.com لكليهما؛ راجع ثم اعتمد gm@dimasqa.com الأمر الأول فظهر للمخطط «تمت المراجعة» ثم «تم الاعتماد»؛ أعاد المراجع الأمر الثاني للمسودة فظهر للمخطط «تم الرفض: أمر إصلاح خارجي (gm@ruminsurance.com)». الاختبار ناجح.
+- **القيود:** لم يُجرَ فحص بصري للمتصفح بعد هذه التعديلات؛ `finalClosure=false`؛ بقيت سجلات اختبار في مجلد بيانات Docker (أوامر إصلاح ومستند دليل منشور باسم NOTIF-EVID)؛ التعديلات غير ملتزمة/مرفوعة في هذا الدور.
+
+
+## فحص الشاشات بالوضع الإنجليزي (2026-12-22)
+
+- **النطاق:** فحص بصري/نصي بمتصفح agent-browser بحساب planning@dimasqa.com على الحاوية المحلية aeroplan:0.72.12 (healthz ok).
+- **أوامر الإصلاح والمجمعات (Repair Orders & Pools):** القائمة ونموذج «أمر إصلاح جديد» يعرضان «Unit condition at send» وخياراته بالإنجليزية (Serviceable / Unserviceable / Repairable / Scrapped)، ونافذة استلام الوحدة تعرض «Unit condition at receive» وخياراتها بالإنجليزية.
+- **المكونات والعمر (Components & Life):** نموذج تسجيل المكوّن يعرض «Manufacturer» و«Manufacture date» و«Batch number» و«TSO hours» و«TSO cycles» ومربع BTB بالإنجليزية، وتظهر المعاينة الحية والتحذيرات بالإنجليزية بعد إدخال القيم. أُصلحت نصوص عربية كانت تظهر سابقًا في هذا النموذج (حالة BTB، الاقتراحات، الحراس، التسميات والتفاصيل)، وأُصلح مفتاح p667f4332 الذي كان يعرض «ATA \u2014 chapter/section» حرفيًا إلى «ATA — chapter/section».
+- **تبويبات خطة الصيانة:** Maintenance Program وMaintenance Plan 3 وDue Forecast وFleet Simulation & Health وWork Packages وMaintenance Resources لا تعرض نصًا عربيًا. أُضيفت ترجمة إنجليزية لتسميات مراجعة المهام، ولتحذيرات المحاكاة والصحة التنبؤية وجودة البيانات والعوامل والتعريفات وتسميات النطاقات عبر معامل lang=en في واجهات API، ولنصوص أوضاع الاعتماد في نافذة الاعتماد.
+- **المتبقي عربيًا:** لا يظهر أي نص واجهة عربي في الشاشات المفحوصة؛ الأحرف العربية الوحيدة هي اسم مساحة العمل «شموط» (بيانات الشركة).
+- **الفحوص:** tsc = 0؛ i18n-english = 4328 / 0؛ component-status = 271؛ component-fleet-dom = 242؛ fleet-simulation = 65؛ health-trends = 53؛ predictive-maintenance = 20؛ بناء Docker 0.72.12 ناجح.
+- **القيود:** finalClosure=false؛ نصوص دليل مسار المهمة من lib/task-workflow-guide.ts (TaskLifecycleBar وتفاصيل المهمة وإرشاد نافذة الاعتماد) لم تُترجم في هذا الدور وقد تظهر بالعربية عند فتحها؛ لم تُعد فحص شاشات أخرى خارج ما ذُكر؛ التغييرات غير ملتزمة/مرفوعة.
+
+
+## ترجمة دليل مسار المهمة إلى الإنجليزية (2026-12-22)
+
+- **التغيير:** أصبحت `computeTaskWorkflowGuide` تقبل معامل `lang` (الافتراضي `ar`)، وكل النصوص العربية الثمانية والثمانون فيها تُمرَّر عبر `tr(lang, ...)`؛ أُعيد استخدام الخريطة الموجودة لثمانية نصوص، وأُضيفت 80 ترجمة إنجليزية إلى `phraseBySource` في `lib/i18n-phrases.ts`. تمرر المكوّنات TaskTable وTaskApprovalDialog وExecution وManualExecution اللغة الحالية.
+- **إصلاحات ظهرت أثناء إعادة الفحص:** وحدات حدود الاستحقاق (ساعة/دورة) وسبب الاستحقاق في تفاصيل المهمة الموسّعة كانت تظهر بالعربية؛ أصبحت تُمرَّر عبر `tr` مع إضافة المدخلات الناقصة. كما أصبح مرجع الإجراء في نافذة الاعتماد (نص POL-DEFAULT-002) يظهر بالإنجليزية.
+- **الفحوص:** tsc = 0؛ i18n-english = 4328 / 0؛ task-workflow-guide.test.ts = 5 ناجحة؛ task-approval-ui.integration.mjs = 68؛ فحص النصوص الثمانية والثمانين = 0 ناقص و0 عربي متبقٍ؛ بناء Docker 0.72.15 ناجح والحاوية healthy.
+- **الفحص البصري (agent-browser، الوضع الإنجليزي، aeroplan:0.72.15):** تفاصيل المهمة الموسّعة (QA Test Task 2) تعرض «364 day - 1,756.167 hours - 875 cycles» وبقية الحقول بالإنجليزية؛ نافذة «Approval path and log» تعرض TaskLifecycleBar بالإنجليزية (Current task path، Waiting on The planner or system administrator، عناوين المراحل وتفاصيلها، Next step) ومرجع الإجراء POL-DEFAULT-002 بالإنجليزية. الأحرف العربية الوحيدة المتبقية هي اسم مساحة العمل «شموط».
+- **القيود:** finalClosure=false؛ لم تُعد فحص نافذة «Due & execution» في المتصفح لأن النقر عليها أدى إلى صفحة خطأ في جلسة agent-browser (المكوّنان Execution وManualExecution يمرران lang إلى الدليل المترجم نفسه)؛ لم يُعد فحص الواجهة العربية بصريًا (السلوك الافتراضي محفوظ واختبارات الوحدة ناجحة)؛ التغييرات غير ملتزمة/مرفوعة.

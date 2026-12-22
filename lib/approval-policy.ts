@@ -42,7 +42,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   const mode=(policy.mode==='two_person'||policy.mode==='three_person')?policy.mode:(entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person');
     const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
   let notify:any=approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null;
-  if(!approvers.length){const rids=(await eligibleMembers(db,a.scope,policy.reviewerRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[]};}
+  if(!approvers.length){const rids=(await eligibleMembers(db,a.scope,policy.reviewerRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[],recipients:rids};}
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify};
  }
  if(action==='review'||action==='approve'){
@@ -65,7 +65,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(action==='review'){
     const rids=(await eligibleMembers(db,a.scope,policy.approverRoles)).filter((id:string)=>id!==a.userId);
     const info=requesterId&&requesterId!==a.userId?[requesterId]:[];
-    if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:info,action:'review',actorId:a.email,allApproverIds:[]};
+    if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:info,action:'review',actorId:a.email,allApproverIds:[],recipients:rids};
   }else{
     const info:string[]=[];
     if(requesterId&&requesterId!==a.userId)info.push(requesterId);
@@ -129,13 +129,17 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
     ?, 'system:notifications', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active' AND email LIKE '%_@_%._%')`)
    .bind(crypto.randomUUID(),a.scope,'notification_job',jobCode,a.scope,code,a.scope,code,notify.pendingRecipientId,a.scope,notify.pendingRecipientId,(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,targetId,entity,targetId,now,'<'+jobCode+'@aeroplan.invalid>',now,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
-  // One in-app notification for the user whose turn is next. The bell reads these rows.
-  statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
-   SELECT ?,?,?,?, 'open',
-    json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
-    ?, 'system:approvals', ?, ?
-   WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),notify.pendingRecipientId,(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,entity,targetId,notify.pendingIndex,now,null,crypto.randomUUID(),now,now,...guard.args,a.scope,notify.pendingRecipientId));
+  // In-app notifications for the users whose turn is next. The bell reads these rows.
+  // Role-based policies notify every eligible member of the required role; ordered policies notify the named next approver only.
+  const inboxRecipients=Array.isArray(notify.recipients)&&notify.recipients.length?notify.recipients:(notify.pendingRecipientId?[notify.pendingRecipientId]:[]);
+  for(const rid of inboxRecipients){
+   statements.push(db.prepare(`INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated)
+    SELECT ?,?,?,?, 'open',
+     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
+     ?, 'system:approvals', ?, ?
+    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
+    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,(lang==='en'?'Approval required: ':'اعتماد مطلوب: ')+label,entity,targetId,notify.pendingIndex,now,null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+  }
  }
  // Informational notifications for requester and previous approvers on intermediate steps.
  for(const rid of (notify.infoRecipients||[])){

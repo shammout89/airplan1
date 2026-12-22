@@ -49,7 +49,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
  const actions=(row:any)=><div className="programactions">
   {row.state==='draft'&&can('manage_technical')&&<button type="button" className="secondary" disabled={busy} onClick={()=>openOrder(row)}>{t(lang,"p6cb5794a","تعديل المسودة")}</button>}
   {[['submit','draft',t(lang,"pedf29691","إرسال للمراجعة")],['review','submitted',t(lang,"p3b31078d","تأكيد المراجعة")],['approve','reviewed',t(lang,"pf8ad8d23","اعتماد")]].filter(([p,st])=>canAct(p,row.id)&&(row.state===st||(p==='approve'&&pending(row.id,'approve')))).map(([p,st,label])=><button type="button" key={p} className="primary" disabled={busy} onClick={()=>request({action:p,id:row.id,etag:row.etag})}>{label}</button>)}
-  {can('manage_technical')&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
+  {(can('manage_technical')||can('review')||can('approve'))&&['submitted','reviewed'].includes(row.state)&&<button type="button" className="secondary" disabled={busy} onClick={()=>request({action:'return',id:row.id,etag:row.etag})}>{t(lang,"p3d050c54","إعادة للمسودة")}</button>}
  </div>;
  function openOrder(row?:any){
   setError('');setMessage('');
@@ -174,26 +174,26 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
      <label>{t(lang,"pa232f19b","أو المكون (بدل الطائرة)")}<select value={form.data.componentId} disabled={!!form.id} onChange={e=>set('componentId',e.target.value)}><option value="">{t(lang,"pde3382ed","بدون مكون")}</option>{data.components.map((c:any)=><option key={c.id} value={c.id}>{c.data?.name||c.code}</option>)}</select><small className="hint">{t(lang,"pd2f28379","اختيار مكون يلغي تحديد الطائرة.")}</small></label>
      <label>{t(lang,"pf94dd6bf","ورشة الإصلاح")}<input required maxLength={150} value={form.data.vendor} onChange={e=>set('vendor',e.target.value)}/></label>
      <label>{t(lang,"p53db4688","رقم أمر الإصلاح")}<input required maxLength={80} readOnly={!!form.id} value={form.data.orderNumber} onChange={e=>set('orderNumber',e.target.value)}/></label>
-     <label>{t(lang,"pa2e93da9","السبب")}<select value={form.data.reason} onChange={e=>set('reason',e.target.value)}>{Object.entries(repairOrderReasons).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>{t(lang,"pconditionsend","Unit condition at send")}<select value={form.data.conditionAtSend||'serviceable'} onChange={e=>set('conditionAtSend',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"pa2e93da9","السبب")}<select value={form.data.reason} onChange={e=>set('reason',e.target.value)}>{Object.entries(repairOrderReasons).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
+     <label>{t(lang,"pconditionsend","Unit condition at send")}<select value={form.data.conditionAtSend||'serviceable'} onChange={e=>set('conditionAtSend',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"p2123d7a7","تاريخ الإرسال")}<input type="date" required value={form.data.sentDate} onChange={e=>set('sentDate',e.target.value)}/></label>
      <label>{t(lang,"p09b786e8","العودة المتوقعة")}<input type="date" value={form.data.expectedReturnDate} onChange={e=>set('expectedReturnDate',e.target.value)}/></label>
      <label>{t(lang,"p35e8482e","مدة الضمان (أشهر)")}<input type="number" min={0} max={120} value={form.data.warrantyMonths} onChange={e=>set('warrantyMonths',e.target.value)}/></label>
      <label>{t(lang,"p18e4d8f4","التكلفة التقديرية")}<input type="number" min={0} step="any" value={form.data.costEstimate?.amount??''} onChange={e=>setForm({...form,data:{...form.data,costEstimate:{...form.data.costEstimate,amount:e.target.value}}})}/></label>
-     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.costEstimate?.currency} onChange={e=>setForm({...form,data:{...form.data,costEstimate:{...form.data.costEstimate,currency:e.target.value}}})}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {v}</option>)}</select></label>
+     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.costEstimate?.currency} onChange={e=>setForm({...form,data:{...form.data,costEstimate:{...form.data.costEstimate,currency:e.target.value}}})}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"p522c0a03","مرجع الشحن")}<input maxLength={100} value={form.data.shippingReference} onChange={e=>set('shippingReference',e.target.value)}/></label>
      <label className="cert-notes">{t(lang,"p71567f46","نطاق العمل المطلوب")}<textarea required rows={3} maxLength={2000} value={form.data.scope} onChange={e=>set('scope',e.target.value)}/></label>
      <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={2} maxLength={2000} value={form.data.notes} onChange={e=>set('notes',e.target.value)}/></label>
      <label>{t(lang,"pb1eea55d","مستندات منشورة (مطلوبة للاعتماد)")}<select multiple value={form.data.evidenceVersionIds||[]} onChange={e=>set('evidenceVersionIds',Array.from(e.target.selectedOptions).map(o=>o.value))}>{data.evidence.map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>
     </div>}
     {form.type==='pool'&&<div className="formgrid">
-     <label>{t(lang,"p0ef511b5","نوع المجمع")}<select value={form.data.poolType} onChange={e=>set('poolType',e.target.value)}>{Object.entries(poolTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"p0ef511b5","نوع المجمع")}<select value={form.data.poolType} onChange={e=>set('poolType',e.target.value)}>{Object.entries(poolTypes).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"p57cec9aa","اسم المجمع")}<input required maxLength={150} value={form.data.name} onChange={e=>set('name',e.target.value)}/></label>
      <label>{t(lang,"pf541dca4","الجهة")}<input required maxLength={150} value={form.data.provider} onChange={e=>set('provider',e.target.value)}/></label>
      <label>{t(lang,"p64429007","مرجع الاتفاقية")}<input required maxLength={100} readOnly={!!form.id} value={form.data.agreementRef} onChange={e=>set('agreementRef',e.target.value)}/></label>
      <label>{t(lang,"p84f342f4","طراز الانطباق")}<input maxLength={80} value={form.data.model} onChange={e=>set('model',e.target.value)}/></label>
      <label>{t(lang,"pccd5d3ef","الأجرة اليومية")}<input type="number" min={0} step="any" value={form.data.feePerDay} onChange={e=>set('feePerDay',e.target.value)}/></label>
-     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.currency} onChange={e=>set('currency',e.target.value)}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {v}</option>)}</select></label>
+     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.currency} onChange={e=>set('currency',e.target.value)}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"pcbaddd7e","الحد الأقصى لأيام الإعارة")}<input type="number" required min={1} max={3650} value={form.data.maxLoanDays} onChange={e=>set('maxLoanDays',e.target.value)}/></label>
      <label>{t(lang,"p36f3c240","بريد جهة المجمع")}<input type="email" maxLength={200} value={form.data.contactEmail} onChange={e=>set('contactEmail',e.target.value)}/></label>
      <label className="cert-notes">{t(lang,"p9e47b394","شرط الإرجاع")}<textarea rows={2} maxLength={500} value={form.data.returnCondition} onChange={e=>set('returnCondition',e.target.value)}/></label>
@@ -202,7 +202,7 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     </div>}
     {form.type==='loan'&&<div className="formgrid">
      <label>{t(lang,"pa9f12412","المجمع")}<select required disabled={!!form.id} value={form.data.poolId} onChange={e=>set('poolId',e.target.value)}><option value="">{t(lang,"pbfb9bd45","اختر…")}</option>{(report?.poolOptions||[]).map((p:any)=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
-     <label>{t(lang,"p63db0822","الاتجاه")}<select disabled={!!form.id} value={form.data.direction} onChange={e=>set('direction',e.target.value)}>{Object.entries(loanDirections).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"p63db0822","الاتجاه")}<select disabled={!!form.id} value={form.data.direction} onChange={e=>set('direction',e.target.value)}>{Object.entries(loanDirections).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"pbd1c8c01","الطائرة")}<select required={form.data.direction==='borrowed'} value={form.data.aircraftId} onChange={e=>set('aircraftId',e.target.value)}><option value="">{t(lang,"p4a46afc8","بدون")}</option>{(data.aircraft||[]).filter((a:any)=>a?.data?.profileStatus==='verified').map((a:any)=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
      <label>{t(lang,"p72a26280","المكون المرتبط")}<select value={form.data.componentId} onChange={e=>set('componentId',e.target.value)}><option value="">{t(lang,"p4a46afc8","بدون")}</option>{data.components.map((c:any)=><option key={c.id} value={c.id}>{c.data?.name||c.code}</option>)}</select></label>
      <label>{t(lang,"pfa1f4593","رقم القطعة")}<input required maxLength={80} value={form.data.partNumber} onChange={e=>set('partNumber',e.target.value)}/></label>
@@ -217,14 +217,14 @@ export default function RepairPools({permissions,onChanged}:{permissions:string[
     </div>}
     {form.type==='receipt'&&<div className="formgrid">
      <label>{t(lang,"pdfcba0da","تاريخ الاستلام")}<input type="date" required value={form.data.receivedDate} onChange={e=>set('receivedDate',e.target.value)}/></label>
-     <label>{t(lang,"p09336069","النتيجة")}<select value={form.data.outcome} onChange={e=>set('outcome',e.target.value)}>{Object.entries(repairOutcomes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
-     <label>{t(lang,"pconditionrecv","Unit condition at receive")}<select value={form.data.conditionAtReceive||'serviceable'} onChange={e=>set('conditionAtReceive',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
+     <label>{t(lang,"p09336069","النتيجة")}<select value={form.data.outcome} onChange={e=>set('outcome',e.target.value)}>{Object.entries(repairOutcomes).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
+     <label>{t(lang,"pconditionrecv","Unit condition at receive")}<select value={form.data.conditionAtReceive||'serviceable'} onChange={e=>set('conditionAtReceive',e.target.value)}>{Object.entries(componentConditions).map(([k,v])=><option key={k} value={k}>{t(lang,v)}</option>)}</select></label>
      <label>{t(lang,"pbc95cc2a","مرجع شهادة الإفراج (Form 1 / 8130-3)")}<input required maxLength={120} value={form.data.certificateRef} onChange={e=>set('certificateRef',e.target.value)}/></label>
      <label>{t(lang,"p6aec0112","الساعات عند الاستلام")}<input type="number" min={0} step="any" value={form.data.hours} onChange={e=>set('hours',e.target.value)}/></label>
      <label>{t(lang,"pf6979e20","الدورات عند الاستلام")}<input type="number" min={0} value={form.data.cycles} onChange={e=>set('cycles',e.target.value)}/></label>
      <label>{t(lang,"p8c19557c","الرقم التسلسلي الجديد")}<input maxLength={80} value={form.data.newSerialNumber} onChange={e=>set('newSerialNumber',e.target.value)}/></label>
      <label>{t(lang,"p169fef97","التكلفة الفعلية")}<input type="number" min={0} step="any" value={form.data.costActual?.amount??''} onChange={e=>setForm({...form,data:{...form.data,costActual:{...form.data.costActual,amount:e.target.value}}})}/></label>
-     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.costActual?.currency} onChange={e=>setForm({...form,data:{...form.data,costActual:{...form.data.costActual,currency:e.target.value}}})}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {v}</option>)}</select></label>
+     <label>{t(lang,"pb9357d91","العملة")}<select value={form.data.costActual?.currency} onChange={e=>setForm({...form,data:{...form.data,costActual:{...form.data.costActual,currency:e.target.value}}})}>{Object.entries(currencies).map(([k,v])=><option key={k} value={k}>{k} — {t(lang,v)}</option>)}</select></label>
      <label className="cert-notes">{t(lang,"p1a803a77","العمل المنفذ")}<textarea rows={2} maxLength={2000} value={form.data.workPerformed} onChange={e=>set('workPerformed',e.target.value)}/></label>
      <label className="cert-notes">{t(lang,"p48065634","ملاحظات")}<textarea rows={2} maxLength={2000} value={form.data.notes} onChange={e=>set('notes',e.target.value)}/></label>
      <label>{t(lang,"p77bec890","مستندات منشورة (شهادة الإفراج — مطلوبة للاعتماد)")}<select multiple value={form.data.evidenceVersionIds||[]} onChange={e=>set('evidenceVersionIds',Array.from(e.target.selectedOptions).map(o=>o.value))}>{data.evidence.map((v:any)=><option key={v.id} value={v.id}>{v.file_name} / {v.revision}</option>)}</select></label>

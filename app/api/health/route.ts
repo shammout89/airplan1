@@ -9,7 +9,8 @@ export async function GET(req:Request){
     if(aircraftId)await requireAircraftIdInScope(a,aircraftId);
     const months=u.searchParams.get('months')||undefined;
     const c=await domainContext(env.DB!,a.scope,{flightsSince:healthFlightWindow({months})});
-    const result=healthTrends(c,{months,threshold:u.searchParams.get('threshold')||undefined,aircraftId});
+    const lang=u.searchParams.get('lang')==='en'?'en':'ar';
+    const result=healthTrends(c,{months,threshold:u.searchParams.get('threshold')||undefined,aircraftId},undefined,lang);
     return Response.json(result,{headers:{'Cache-Control':'no-store'}});
   }catch(e){return failure(e)}
 }

@@ -545,6 +545,13 @@ export const translations: Record<Lang, Record<string, string>> = {
     'comp.adApplicability': 'الانطباق',
     'comp.adStatus': 'الحالة',
     'el.noMatch': 'لا توجد سجلات مطابقة للبحث.',
+    'pconditionsend': 'حالة الوحدة عند الإرسال',
+    'pconditionrecv': 'حالة الوحدة عند الاستلام',
+    'pmanufacturer': 'الشركة المصنعة',
+    'pmanufacturedate': 'تاريخ التصنيع',
+    'pbatchnumber': 'رقم الدفعة',
+    'ptsohours': 'ساعات التشغيل TSO',
+    'ptsocycles': 'دورات التشغيل TSO',
   },
   en: {
     'comp.adObligations': 'Component AD obligations',

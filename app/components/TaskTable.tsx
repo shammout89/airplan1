@@ -184,7 +184,7 @@ export default function TaskTable({
 
      const taskEntry=entries.find((e:any)=>e.task_id===t.id);
 
-     const taskGuide=computeTaskWorkflowGuide({taskData:t.data as any,accomplishment:taskEntry as any,program:programs.find((p:any)=>p.id===t.data.programRevisionId) as any,session:session as any});
+     const taskGuide=computeTaskWorkflowGuide({taskData:t.data as any,accomplishment:taskEntry as any,program:programs.find((p:any)=>p.id===t.data.programRevisionId) as any,session:session as any,lang});
 
      const eligibleForPkg=t.data.reviewState==='approved'&&!['closed','withdrawn'].includes(t.data.status);
 
@@ -334,9 +334,9 @@ export default function TaskTable({
 
            <h4>{tr(lang,'tt.dueLimits','الاستحقاق والحدود')}</h4>
 
-           {d.reason&&<small className="error-text">{d.reason}</small>}
+           {d.reason&&<small className="error-text">{tr(lang,d.reason)}</small>}
 
-           {d.limits.length?d.limits.map((l:any)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {l.unit}</small>):<small className="hint">{tr(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
+           {d.limits.length?d.limits.map((l:any)=><small key={l.unit}>{l.left.toLocaleString('en-US')} {tr(lang,l.unit)}</small>):<small className="hint">{tr(lang,'tt.noLimits','لا حدود مسجلة.')}</small>}
 
            {d.variationStatus&&<small className="variation-label">{d.variationStatus==='within'?tr(lang,'tt.withinVariation','تسامح معتمد — راجع الحدود'):tr(lang,'tt.reachedVariation','بلغ حد التسامح المعتمد')}</small>}
 

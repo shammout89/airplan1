@@ -3,6 +3,9 @@ import {programToday} from './program';
 import {addMonths} from './fleet-simulation';
 import {componentAircraftId, resolvedComponentLife} from './component-tree';
 import {componentMaxConsumedPercent} from './component-status';
+import type {Lang} from './i18n';
+
+const L=(lang:Lang|undefined,ar:string,en:string)=>lang==='en'?en:ar;
 
 /** Predictive health score: a transparent internal heuristic, not a regulatory reliability programme. */
 export const healthBands=[{id:'healthy',min:80,label:'مستقر',cls:'ok'},{id:'watch',min:60,label:'مراقبة',cls:'soon'},{id:'attention',min:0,label:'يحتاج تدخلًا',cls:'overdue'}];
@@ -32,7 +35,7 @@ export function healthFlightWindow(rawOptions:{months?:unknown}={},today=program
   const options=normalizeHealthOptions(rawOptions);
   return addMonths(today,-(options.months-1)).slice(0,7)+'-01T00:00:00.000Z';
 }
-export function healthTrends(c:any,rawOptions:any={},today=programToday()){
+export function healthTrends(c:any,rawOptions:any={},today=programToday(),lang:Lang='ar'){
   const options=normalizeHealthOptions(rawOptions),start=healthFlightWindow(rawOptions,today),from=start.slice(0,10),end=new Date(Date.parse(today+'T00:00:00Z')+86400000).toISOString();
   const keys=Array.from({length:options.months},(_,i)=>addMonths(from,i).slice(0,7));
   const records:any[]=c.records||[],items:any[]=c.items||[],planning:any[]=c.planning||[],allFlights:any[]=c.flights||[];
@@ -61,8 +64,8 @@ export function healthTrends(c:any,rawOptions:any={},today=programToday()){
       const percent=componentMaxConsumedPercent({data:unit.data,life});
       if(percent!==null)exposure=Math.max(exposure??0,percent);
     }
-    if(lifeUnavailable)dataQuality.push(plane.data?.name+' — تعذر حساب عمر '+lifeUnavailable+' مكوّن؛ نسبة الاستهلاك قد تكون منقوصة');
-    if(!sectors)dataQuality.push(plane.data?.name+' — لا استخدام مسجل في النافذة؛ معدل الأعطال غير محدد');
+    if(lifeUnavailable)dataQuality.push(plane.data?.name+' — '+L(lang,'تعذر حساب عمر '+lifeUnavailable+' مكوّن؛ نسبة الاستهلاك قد تكون منقوصة','unable to calculate the life of '+lifeUnavailable+' component(s); the consumption percentage may be incomplete'));
+    if(!sectors)dataQuality.push(plane.data?.name+' — '+L(lang,'لا استخدام مسجل في النافذة؛ معدل الأعطال غير محدد','no recorded usage in the window; the defect rate is undefined'));
     const ratePenalty=rate===null?0:clamp(round(rate*healthWeights.ratePerUnit),0,healthWeights.rateMax);
     const trendPenalty=rateSlope===null||rateSlope<=0?0:clamp(round(rateSlope*healthWeights.trendPerUnit),0,healthWeights.trendMax);
     const openPenalty=clamp(openDefects.length*healthWeights.openPerDefect,0,healthWeights.openMax);
@@ -75,17 +78,17 @@ export function healthTrends(c:any,rawOptions:any={},today=programToday()){
     let crossing:number|null=null;
     if(rate!==null&&rateSlope!==null&&rateSlope>0)for(let month=1;month<=60;month++){const projected=rate+rateSlope*month,projectedScore=100-otherPenalty-clamp(round(projected*healthWeights.ratePerUnit),0,healthWeights.rateMax);if(projectedScore<options.threshold){crossing=month;break}}
     const drivers=[
-      {label:'معدل الأعطال '+ (rate===null?'غير محدد':rate+' لكل 1000 FH'),points:ratePenalty},
-      {label:'اتجاه الأعطال '+(rateSlope===null?'غير كافٍ':rateSlope>0?'صاعد':'هابط'),points:trendPenalty},
-      {label:'أعطال مفتوحة: '+openDefects.length,points:openPenalty},
-      {label:overdue?'مهام متأخرة: '+overdue:soon?'مهام قريبة الاستحقاق: '+soon:'لا مهام متأخرة',points:taskPenalty},
-      {label:exposure===null?'استهلاك المكونات غير محدد':'أعلى استهلاك مكوّن '+exposure+'%',points:componentPenalty}
+      {label:L(lang,'معدل الأعطال '+ (rate===null?'غير محدد':rate+' لكل 1000 FH'),'Defect rate '+(rate===null?'undefined':rate+' per 1000 FH')),points:ratePenalty},
+      {label:L(lang,'اتجاه الأعطال '+(rateSlope===null?'غير كافٍ':rateSlope>0?'صاعد':'هابط'),'Defect trend '+(rateSlope===null?'insufficient':rateSlope>0?'rising':'falling')),points:trendPenalty},
+      {label:L(lang,'أعطال مفتوحة: '+openDefects.length,'Open defects: '+openDefects.length),points:openPenalty},
+      {label:L(lang,overdue?'مهام متأخرة: '+overdue:soon?'مهام قريبة الاستحقاق: '+soon:'لا مهام متأخرة',overdue?'Overdue tasks: '+overdue:soon?'Tasks due soon: '+soon:'No overdue tasks'),points:taskPenalty},
+      {label:L(lang,exposure===null?'استهلاك المكونات غير محدد':'أعلى استهلاك مكوّن '+exposure+'%',exposure===null?'Component consumption undefined':'Highest component consumption '+exposure+'%'),points:componentPenalty}
     ].filter(d=>d.points>0).sort((a,b)=>b.points-a.points);
-    return {aircraftId:id,registration:plane.data?.name||id,sectors,hours,cycles,defects:mine.length,removals:removed.length,rate,rateSlope,hoursSlope,utilisationPerMonth:round(hours/options.months),openDefects:openDefects.length,overdueTasks:overdue,soonTasks:soon,componentExposure:exposure,score,band:band.id,bandLabel:band.label,bandClass:band.cls,direction,projectedMonthsToThreshold:crossing,drivers,series};
+    return {aircraftId:id,registration:plane.data?.name||id,sectors,hours,cycles,defects:mine.length,removals:removed.length,rate,rateSlope,hoursSlope,utilisationPerMonth:round(hours/options.months),openDefects:openDefects.length,overdueTasks:overdue,soonTasks:soon,componentExposure:exposure,score,band:band.id,bandLabel:L(lang,band.label,band.id==='healthy'?'Stable':band.id==='watch'?'Monitoring':'Needs intervention'),bandClass:band.cls,direction,projectedMonthsToThreshold:crossing,drivers,series};
   });
   const medianRate=median(rows.filter(r=>r.rate!==null).map(r=>r.rate as number));
   const attention=rows.filter(r=>r.score<options.threshold).sort((a,b)=>a.score-b.score);
   const summary={aircraft:rows.length,healthy:rows.filter(r=>r.band==='healthy').length,watch:rows.filter(r=>r.band==='watch').length,attentionCount:rows.filter(r=>r.band==='attention').length,averageScore:rows.length?round(rows.reduce((n,r)=>n+r.score,0)/rows.length,1):null,medianDefectRate:medianRate,totalOpenDefects:rows.reduce((n,r)=>n+r.openDefects,0),belowThreshold:attention.length,attention:attention.map(r=>({aircraftId:r.aircraftId,registration:r.registration,score:r.score,projectedMonthsToThreshold:r.projectedMonthsToThreshold}))};
-  if(!rows.reduce((n,r)=>n+r.defects,0))dataQuality.push('لا بلاغات أعطال مسجلة في النافذة؛ المؤشر لا يفرق بين الأداء الجيد ونقص التسجيل');
-  return {asOf:today,window:{months:options.months,from:from.slice(0,7),to:today.slice(0,7)},threshold:options.threshold,bands:healthBands,summary,aircraft:rows.sort((a,b)=>a.score-b.score||b.defects-a.defects),dataQuality,definitions:{score:`درجة 0–100 = 100 − عقوبة المعدل (حتى ${healthWeights.rateMax}، وحدة لكل ${1/healthWeights.ratePerUnit} عطل/1000 FH) − عقوبة الاتجاه (حتى ${healthWeights.trendMax}) − الأعطال المفتوحة (حتى ${healthWeights.openMax}) − المهام المتأخرة ${healthWeights.taskOverdue}/القريبة ${healthWeights.taskSoon} − استهلاك المكونات ${healthWeights.componentCritical} عند 90% و${healthWeights.componentWarn} عند 75%`,trend:'ميل خطي بالمراجعة الصغرى على معدل الأعطال الشهري لكل 1000 FH؛ يحتاج ثلاث نقاط شهرية على الأقل ذات استخدام مسجل',projection:'الأشهر حتى عبور حد التنبيه تفترض استمرار ميل المعدل وحده مع ثبات بقية العوامل؛ ليست تنبؤًا إحصائيًا معتمدًا',scope:'مؤشر داخلي للمراقبة المبكرة؛ لا يستبدل برنامج الاعتمادية المعتمد ولا نسب الالتزام في تقرير الاعتمادية'}};
+  if(!rows.reduce((n,r)=>n+r.defects,0))dataQuality.push(L(lang,'لا بلاغات أعطال مسجلة في النافذة؛ المؤشر لا يفرق بين الأداء الجيد ونقص التسجيل','No defect reports recorded in the window; the indicator cannot tell good performance from missing records'));
+  return {asOf:today,window:{months:options.months,from:from.slice(0,7),to:today.slice(0,7)},threshold:options.threshold,bands:healthBands,summary,aircraft:rows.sort((a,b)=>a.score-b.score||b.defects-a.defects),dataQuality,definitions:{score:L(lang,`درجة 0–100 = 100 − عقوبة المعدل (حتى ${healthWeights.rateMax}، وحدة لكل ${1/healthWeights.ratePerUnit} عطل/1000 FH) − عقوبة الاتجاه (حتى ${healthWeights.trendMax}) − الأعطال المفتوحة (حتى ${healthWeights.openMax}) − المهام المتأخرة ${healthWeights.taskOverdue}/القريبة ${healthWeights.taskSoon} − استهلاك المكونات ${healthWeights.componentCritical} عند 90% و${healthWeights.componentWarn} عند 75%`,`Score 0–100 = 100 − rate penalty (up to ${healthWeights.rateMax}, one unit per ${1/healthWeights.ratePerUnit} defects/1000 FH) − trend penalty (up to ${healthWeights.trendMax}) − open defects (up to ${healthWeights.openMax}) − overdue tasks ${healthWeights.taskOverdue} / due-soon ${healthWeights.taskSoon} − component consumption ${healthWeights.componentCritical} at 90% and ${healthWeights.componentWarn} at 75%`),trend:L(lang,'ميل خطي بالمراجعة الصغرى على معدل الأعطال الشهري لكل 1000 FH؛ يحتاج ثلاث نقاط شهرية على الأقل ذات استخدام مسجل','Least-squares linear slope of the monthly defect rate per 1000 FH; needs at least three monthly points with recorded usage'),projection:L(lang,'الأشهر حتى عبور حد التنبيه تفترض استمرار ميل المعدل وحده مع ثبات بقية العوامل؛ ليست تنبؤًا إحصائيًا معتمدًا','Months until crossing the alert threshold assume the rate slope continues alone while other factors stay fixed; this is not an approved statistical forecast'),scope:L(lang,'مؤشر داخلي للمراقبة المبكرة؛ لا يستبدل برنامج الاعتمادية المعتمد ولا نسب الالتزام في تقرير الاعتمادية','Internal early-warning indicator; it does not replace the approved reliability programme or the compliance percentages in the reliability report')}};
 }

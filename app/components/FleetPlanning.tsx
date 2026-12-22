@@ -34,10 +34,10 @@ export default function FleetPlanning() {const {lang}=useLanguage();
   async function load(active = true) {
     setBusy(true); setError('');
     try {
-      const query = new URLSearchParams({years: String(years), months: String(months)});
+      const query = new URLSearchParams({years: String(years), months: String(months), lang});
       if (capacity !== '' && Number(capacity) > 0) query.set('capacityManHours', String(Number(capacity)));
-      const [simulationResponse, healthResponse] = await Promise.all([apiFetch('/api/simulation?' + query), apiFetch('/api/health?months=' + months)]);
-      const predResponse = await apiFetch('/api/predictive-maintenance?months=' + months);
+      const [simulationResponse, healthResponse] = await Promise.all([apiFetch('/api/simulation?' + query), apiFetch('/api/health?months=' + months + '&lang=' + lang)]);
+      const predResponse = await apiFetch('/api/predictive-maintenance?months=' + months + '&lang=' + lang);
       const [simulation, trends, pred] = await Promise.all([simulationResponse.json(), healthResponse.json(), predResponse.json()]);
       if (!simulationResponse.ok) throw Error(String((simulation as Record<string,unknown>)?.error));
       if (!healthResponse.ok) throw Error(String((trends as Record<string,unknown>)?.error));
@@ -45,7 +45,7 @@ export default function FleetPlanning() {const {lang}=useLanguage();
       if (active) { setSim(simulation as SimResult); setHealth(trends as HealthResult); setPredictive(pred as PredResult); }
     } catch (e: unknown) { if (active) setError(e instanceof Error ? e.message : String(e)); } finally { if (active) setBusy(false); }
   }
-  useEffect(() => { let active = true; load(active); return () => { active = false; }; }, []);
+  useEffect(() => { let active = true; load(active); return () => { active = false; }; }, [lang]);
   const maxYear = sim ? Math.max(...sim.years.map((y: SimYear) => y.manHours), 1) : 1;
   const peakMonths = sim ? [...sim.months].sort((a: SimMonth, b: SimMonth) => b.manHours - a.manHours).slice(0, 6).filter((m: SimMonth) => m.manHours > 0) : [];
   return <section className="panel modulepanel">
