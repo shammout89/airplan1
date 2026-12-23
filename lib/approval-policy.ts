@@ -18,6 +18,19 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
  return {expected,next:null as string|null,final:true};
 }
 
+export function effectiveApprovalApprovers(policy:any):string[]{
+ const original=Array.isArray(policy?.approvers)?[...new Set(policy.approvers.map((id:any)=>String(id)).filter(Boolean))]:[];
+ const effective=[...original],events=Array.isArray(policy?.reassignments)?policy.reassignments:[];
+ for(const event of events){
+  const index=Number(event?.stepIndex),from=String(event?.fromApproverId||''),to=String(event?.toApproverId||'');
+  if(!Number.isInteger(index)||index<0||index>=effective.length||!from||!to||effective[index]!==from||effective.includes(to)){
+   throw new AccessError('سجل إعادة تعيين المعتمدين غير متسق؛ أوقف الاعتماد وراجع سجل التدقيق',409);
+  }
+  effective[index]=to;
+ }
+ return effective;
+}
+
 const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
 
 // A frozen named-approver chain must not silently wait on a disabled or removed member.
@@ -52,7 +65,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(!policy)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
   if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification','ad_compliance','component_compliance'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=(policy.mode==='two_person'||policy.mode==='three_person')?policy.mode:(entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person');
-    const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
+    const approvers=effectiveApprovalApprovers(policy);
   if(approvers.includes(a.userId))throw new AccessError('لا يجوز إدراج مقدم الطلب ضمن قائمة المعتمدين',403);
   await assertActiveApprovalApprovers(db,a.scope,approvers);
   let notify:any=approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null;
@@ -92,7 +105,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  if(action==='return'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):null;
-  const approvers=Array.isArray(policy?.approvers)?policy.approvers:[];
+  const approvers=effectiveApprovalApprovers(policy);
   const infoRecipients:string[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
   for(const id of approvers){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
@@ -204,7 +217,7 @@ export async function myApprovalSteps(db:any,a:any){
 // this to hide a role-based action from users who are not the next approver.
 export async function managedApprovalTargets(db:any,a:any){
  const rows=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
- return rows.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return Array.isArray(d.approvers)&&d.approvers.length?String(b.target_id):null}).filter(Boolean) as string[];
+ return rows.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return effectiveApprovalApprovers(d).length?String(b.target_id):null}).filter(Boolean) as string[];
 }
 
 export async function programApprovalMode(db:any,scope:string,targetId:string):Promise<'two_person'|'three_person'>{const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(scope,'program',targetId).first();const policy=binding?JSON.parse(binding.data):null;return policy?.mode==='two_person'?'two_person':'three_person';}
