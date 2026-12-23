@@ -49,6 +49,16 @@ if (errors > baseline.errors) regressions.push(`${errors - baseline.errors} new 
 if (warnings > baseline.warnings) regressions.push(`${warnings - baseline.warnings} new warning(s)`);
 if (regressions.length) {
   console.error(`Lint baseline exceeded: ${regressions.join(", ")}. Fix the new findings instead of raising the baseline.`);
+  if (warnings > baseline.warnings) {
+    console.error("Warning details (file:line:column rule message):");
+    for (const file of report) {
+      for (const message of file.messages ?? []) {
+        if (message.severity !== 1) continue;
+        const location = `${file.filePath}:${message.line ?? 0}:${message.column ?? 0}`;
+        console.error(`- ${location} ${message.ruleId ?? "unknown"} ${message.message}`);
+      }
+    }
+  }
   process.exit(1);
 }
 process.exit(0);
