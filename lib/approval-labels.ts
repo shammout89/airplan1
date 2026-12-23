@@ -125,4 +125,16 @@ export function approvalModuleLabel(code: string, lang: 'ar' | 'en' = 'ar'): str
   return approvalModuleLabels[code] || code;
 }
 
+export function updateApprovalApprovers(prior: any, approvers: string[], entity: string) {
+  const source = prior && typeof prior === 'object' ? prior : {};
+  return {
+    ...source,
+    reviewerRoles: Array.isArray(source.reviewerRoles) && source.reviewerRoles.length ? source.reviewerRoles : ['admin','reviewer'],
+    approverRoles: Array.isArray(source.approverRoles) && source.approverRoles.length ? source.approverRoles : ['admin','approver'],
+    requireDocument: entity === 'document' ? false : source.requireDocument === true,
+    approvers: [...approvers],
+    mode: source.mode === 'two_person' ? 'two_person' : 'three_person',
+  };
+}
+
 export const approvalEntityLabel = approvalModuleLabel;
