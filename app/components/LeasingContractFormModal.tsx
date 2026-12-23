@@ -2,7 +2,7 @@
 import {useState, useEffect, useRef} from 'react';
 import {t, type Lang} from '../../lib/i18n';
 import {Plus,X,Trash2,Wallet,Gauge,CalendarClock,Upload,FileText,Eye} from 'lucide-react';
-import {leaseTypes,leaseReserveBases,leaseReturnConditions,maxLeaseReserves,leaseSettlementCycles,leaseBillingMethods,leaseBillingDefaults} from '../../lib/lease-view';
+import {leaseTypes,leaseReturnConditions,maxLeaseReserves,leaseSettlementCycles,leaseBillingMethods,leaseBillingDefaults} from '../../lib/lease-view';
 import {type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
 import {type LessorItem} from '../../lib/lessors';
 import {EvidenceList} from './OperationalForm';
