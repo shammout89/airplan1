@@ -165,6 +165,24 @@ try{
  same(frozen.reassignments.length,1,'concurrency leaves one reassignment event');
  ok(frozen.approvers.includes('reviewer'),'concurrency preserves the original frozen chain');
 
+ // If the mutable binding payload is altered without a matching immutable audit
+ // event, the workflow fails closed instead of trusting the substituted actor.
+ const p4=await createProgram('REASSIGN-AUDIT-INTEGRITY');
+ current=await row(p4,'program_revisions');
+ await call('owner','reassignApprover',{
+  action:'reassign',entity:'program',targetId:p4,etag:current.etag,
+  expectedApproverId:'reviewer',replacementApproverId:'viewer',
+  reason:'SYNTHETIC event used for audit integrity verification'
+ });
+ binding=await db.prepare("SELECT id,data FROM approval_bindings WHERE workspace_id=? AND entity='program' AND target_id=? ORDER BY rowid DESC LIMIT 1").bind(scope,p4).first();
+ frozen=JSON.parse(binding.data);
+ frozen.reassignments[0].reason='tampered without an audit event';
+ await db.prepare('UPDATE approval_bindings SET data=? WHERE id=? AND workspace_id=?').bind(JSON.stringify(frozen),binding.id,scope).run();
+ current=await row(p4,'program_revisions');
+ await call('viewer','program',{action:'review',id:p4,etag:current.etag},409);
+ current=await row(p4,'program_revisions');
+ same(current.state,'submitted','audit mismatch blocks approval without changing workflow state');
+
  console.log(`${checks} audited approver reassignment checks passed (frozen chain, owner/admin gate, active replacement, step continuity, audit, notifications, effective UI actions and concurrency).`);
 }finally{
  await f.cleanup();
