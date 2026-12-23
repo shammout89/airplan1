@@ -112,7 +112,7 @@ if (process.argv.includes('--save')) {
     })),
     note: 'Maximum per-page static JavaScript closure from the Vite manifest. This is a bundle budget, not a browser LCP/TBT/network measurement.',
   };
-  writeFileSync(baselinePath, `${JSON.stringify(next, null, 2)}\\n`);
+  writeFileSync(baselinePath, `${JSON.stringify(next, null, 2)}\n`);
   console.log(`bundle-size baseline written: ${summary}`);
   process.exit(0);
 }
