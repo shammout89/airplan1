@@ -31,7 +31,7 @@ async function createProgram(code){
 }
 async function reassign(actor,id,expected,replacement,reason='SYNTHETIC documented approver unavailability'){
  const current=await row(id,'program_revisions');
- return call(actor,'reassignApprover',{entity:'program',targetId:id,etag:current.etag,expectedApproverId:expected,replacementApproverId:replacement,reason});
+ return call(actor,'reassignApprover',{action:'reassign',entity:'program',targetId:id,etag:current.etag,expectedApproverId:expected,replacementApproverId:replacement,reason});
 }
 async function myKeys(actor){
  return (await call(actor,'myApprovals')).keys;
@@ -75,7 +75,7 @@ try{
 
  // A completed reviewer cannot be reassigned into the next step.
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'reviewer2',
+  action:'reassign',entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'reviewer2',
   replacementApproverId:'admin',reason:'SYNTHETIC attempt to reuse completed reviewer'
  },409);
  await call('owner','reassignApprover',{
@@ -105,7 +105,7 @@ try{
  const p2=await createProgram('REASSIGN-VALIDATION');
  current=await row(p2,'program_revisions');
  await call('reviewer2','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'viewer',reason:'SYNTHETIC unauthorized actor'
  },403);
  await call('owner','reassignApprover',{
@@ -149,7 +149,7 @@ try{
  // exactly one compare-and-swap wins and only one event is appended.
  const p3=await createProgram('REASSIGN-CONCURRENCY');
  current=await row(p3,'program_revisions');
- const base={entity:'program',targetId:p3,etag:current.etag,expectedApproverId:'reviewer',reason:'SYNTHETIC concurrent reassignment race'};
+ const base={action:'reassign',entity:'program',targetId:p3,etag:current.etag,expectedApproverId:'reviewer',reason:'SYNTHETIC concurrent reassignment race'};
  const concurrent=await Promise.all([
   rawReassign({...base,replacementApproverId:'viewer'}),
   rawReassign({...base,replacementApproverId:'admin'})
