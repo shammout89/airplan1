@@ -20,6 +20,18 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
 
 const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
 
+// A frozen named-approver chain must not silently wait on a disabled or removed member.
+// Validate only the outstanding part of the chain so a former reviewer who already signed
+// does not block later steps.
+export async function assertActiveApprovalApprovers(db:any,scope:string,approvers:string[],fromIndex=0):Promise<void>{
+ const required=[...new Set(approvers.slice(Math.max(0,fromIndex)))];
+ if(!required.length)return;
+ const rows=await db.prepare(`SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IN (${required.map(()=>'?').join(',')})`).bind(scope,...required).all();
+ const active=new Set((rows.results||[]).map((m:any)=>String(m.user_id)));
+ const inactive=required.filter(id=>!active.has(id));
+ if(inactive.length)throw new AccessError('تعذر متابعة الاعتماد: يوجد معتمد محدد لم يعد عضواً نشطاً في مساحة العمل. يجب على مسؤول مساحة العمل معالجة قائمة المعتمدين قبل المتابعة.',409);
+}
+
 async function eligibleMembers(db:any,scope:string,roles:any[]):Promise<string[]>{
  if(!Array.isArray(roles)||!roles.length)return [];
  const rows=await db.prepare(`SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL AND role IN (${roles.map(()=>'?').join(',')}) ORDER BY user_id`).bind(scope,...roles).all();
@@ -41,6 +53,8 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification','ad_compliance','component_compliance'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=(policy.mode==='two_person'||policy.mode==='three_person')?policy.mode:(entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person');
     const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
+  if(approvers.includes(a.userId))throw new AccessError('لا يجوز إدراج مقدم الطلب ضمن قائمة المعتمدين',403);
+  await assertActiveApprovalApprovers(db,a.scope,approvers);
   let notify:any=approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null;
   if(!approvers.length){const rids=(await eligibleMembers(db,a.scope,policy.reviewerRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[],recipients:rids};}
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify};
@@ -51,6 +65,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
          const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
   if(approvers.length){
    const step=orderedApproverGate(approvers,state,row.reviewed_by||source.reviewedBy,a.userId,action);
+   await assertActiveApprovalApprovers(db,a.scope,approvers,step.expected);
    const previous=approvers.slice(0,step.expected);
      const infoRecipients:any[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
