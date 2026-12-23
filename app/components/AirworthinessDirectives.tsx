@@ -1613,14 +1613,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  </div>
  </div>
 
- {actionQueue.length>0&&<div className="ad-action-queue" style={{margin:'12px 0',padding:12,border:'1px solid var(--border,#e5e7eb)',borderRadius:8,background:'var(--surface,#fff)'}}>
+ {actionQueue.length>0&&<div className="ad-action-queue" style={{margin:'12px 0',padding:12,border:`1px solid ${COLORS.borderSubtle}`,borderRadius:8,background:COLORS.white}}>
   <p style={{margin:'0 0 8px',display:'flex',alignItems:'center',gap:6}}><strong>{t(lang,"ad.ui.actionQueue","قائمة الإجراءات")}</strong><span className="badge" style={{fontSize:10}}>{actionQueue.length}</span></p>
   <ul style={{margin:0,paddingInlineStart:18,fontSize:13}}>
    {actionQueue.map(({row,cell,due})=>{const d=row.directive.data;const name=cell.aircraft.data?.name||cell.aircraft.id;const next=cell.forecast?.nextDueDate||cell.compliance?.dueDate||'';return <li key={row.directive.id+'-'+cell.aircraft.id} style={{marginBottom:4,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
-    <span style={{color:due==='overdue'?'var(--danger,#dc2626)':'var(--warning,#d97706)',fontWeight:700,fontSize:11}}>{due==='overdue'?t(lang,"pb8556a0b","متجاوز الموعد"):t(lang,"pd101e4a1","قريب الاستحقاق")}</span>
+    <span style={{color:due==='overdue'?COLORS.dangerStrong:COLORS.warningStrong,fontWeight:700,fontSize:11}}>{due==='overdue'?t(lang,"pb8556a0b","متجاوز الموعد"):t(lang,"pd101e4a1","قريب الاستحقاق")}</span>
     <strong className="mono" style={{fontSize:12}}>{d.directiveNumber}</strong>
     <span style={{fontSize:12}}>{d.subject}</span>
-    <span style={{fontSize:11,color:'var(--muted,#6b7280)'}}>· {name}{next?' · '+next:''}</span>
+    <span style={{fontSize:11,color:COLORS.neutral}}>· {name}{next?' · '+next:''}</span>
     {can&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} style={{padding:2}}><FileCheck2 size={14}/></button>}
    </li>})}
   </ul>
@@ -1707,7 +1707,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <div className="ad-aircraft-view" style={{margin:'12px 0'}}>
    {aircraftAdRows.length===0
      ? <div className="empty ad-empty"><FileText size={36}/><h3>{t(lang,"ad.ui.noApplicable","لا توجد توجيهات منطبقة لهذه الطائرة")}</h3></div>
-     : <ul className="ad-aircraft-list">{aircraftAdRows.map(({row,cell})=>{const d=row.directive.data;const st=cell.compliance?.status||'';return <li key={row.directive.id} style={{padding:'6px 0',borderBottom:'1px solid var(--border,#e5e7eb)'}}><strong className="mono">{d.directiveNumber}</strong> — {d.subject} <span className="badge" style={{marginInlineStart:6}}>{st||'—'}</span> {cell.forecast?.nextDueDate? <span className="mono" style={{marginInlineStart:6}}>{cell.forecast.nextDueDate}</span> : null}</li>})}</ul>}
+     : <ul className="ad-aircraft-list">{aircraftAdRows.map(({row,cell})=>{const d=row.directive.data;const st=cell.compliance?.status||'';return <li key={row.directive.id} style={{padding:'6px 0',borderBottom:`1px solid ${COLORS.borderSubtle}`}}><strong className="mono">{d.directiveNumber}</strong> — {d.subject} <span className="badge" style={{marginInlineStart:6}}>{st||'—'}</span> {cell.forecast?.nextDueDate? <span className="mono" style={{marginInlineStart:6}}>{cell.forecast.nextDueDate}</span> : null}</li>})}</ul>}
   </div>
  )}
 
@@ -1935,7 +1935,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   <div className="ad-card ad-wide" style={{padding:12}}>
   <button type="button" className="secondary" disabled={busy||!complianceModal.id} onClick={async()=>{if(historyOpen){setHistoryOpen(false);return}setHistoryLoading(true);setHistoryOpen(true);try{const r=await fetch('/api/airworthiness-directives/compliance?history=1&id='+encodeURIComponent(complianceModal.id));const j:any=await r.json();setComplianceHistory(Array.isArray(j.history)?j.history:[])}catch{setComplianceHistory([])}finally{setHistoryLoading(false)}}}>{t(lang,"ad.history","سجل التغييرات")}</button>
-  {historyOpen&&<div className="ad-wide" style={{maxHeight:220,overflow:'auto',border:'1px solid var(--border,#ddd)',padding:8}}>{historyLoading&&<p>{t(lang,"common.loading","جارٍ التحميل…")}</p>}{!historyLoading&&complianceHistory.length===0&&<p>{t(lang,"ad.noHistory","لا توجد تغييرات مسجلة.")}</p>}{complianceHistory.map((h:any)=><div key={h.id} style={{borderBottom:'1px solid var(--border,#eee)',padding:'4px 0'}}><strong>{h.data?.actor||'—'}</strong> <span className="mono">{h.created}</span><br/><small>{Array.isArray(h.data?.changedFields)?h.data.changedFields.join(', '):''}</small>{h.data?.previousStatus!=null&&<small> · {h.data.previousStatus} → {h.data.newStatus}</small>}</div>)}</div>}
+  {historyOpen&&<div className="ad-wide" style={{maxHeight:220,overflow:'auto',border:`1px solid ${COLORS.borderMedium}`,padding:8}}>{historyLoading&&<p>{t(lang,"common.loading","جارٍ التحميل…")}</p>}{!historyLoading&&complianceHistory.length===0&&<p>{t(lang,"ad.noHistory","لا توجد تغييرات مسجلة.")}</p>}{complianceHistory.map((h:any)=><div key={h.id} style={{borderBottom:`1px solid ${COLORS.borderLight}`,padding:'4px 0'}}><strong>{h.data?.actor||'—'}</strong> <span className="mono">{h.created}</span><br/><small>{Array.isArray(h.data?.changedFields)?h.data.changedFields.join(', '):''}</small>{h.data?.previousStatus!=null&&<small> · {h.data.previousStatus} → {h.data.newStatus}</small>}</div>)}</div>}
  </div>
 
  <div className="configblock"><h4>{t(lang,"p04a42e95","إصدارات المستندات المنشورة المرتبطة (دليل)")}</h4><div className="checksrow">{evidenceDocs.map(v=><label className="check" key={v.versionId}><input type="checkbox" disabled={busy||!can} checked={(complianceModal.evidenceVersionIds||[]).includes(v.versionId)} onChange={e=>setComplianceModal({...complianceModal,evidenceVersionIds:e.target.checked?[...(complianceModal.evidenceVersionIds||[]),v.versionId]:(complianceModal.evidenceVersionIds||[]).filter((id:string)=>id!==v.versionId)})}/><a href={"/api/documents?version="+encodeURIComponent(v.versionId)} target="_blank" rel="noreferrer" onClick={e=>e.stopPropagation()} style={{marginInlineStart:4,textDecoration:"underline"}}>{v.docCode} / {v.revision}</a> — {v.fileName}</label>)}</div>{!evidenceDocs.length&&<p>{t(lang,"p7cf2c173","انشر مستند المصدر من مكتبة الوثائق أولًا.")}</p>}</div>
