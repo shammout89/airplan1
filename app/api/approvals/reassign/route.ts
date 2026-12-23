@@ -60,7 +60,7 @@ export async function GET(){
     entity:binding.entity,targetId,etag:String(row.etag||''),state,stepIndex,
     action:effective.length===1||stepIndex===effective.length-1?'approve':'review',
     currentApproverId,currentApproverEmail:memberById.get(currentApproverId)?.email||null,
-    submittedBy:requesterId,label:approvalEntityLabel(binding.entity,a.lang),
+    submittedBy:requesterId,label:approvalEntityLabel(binding.entity,a.lang==='en'?'en':'ar'),
     targetLabel:String(source.title||source.name||source.code||source.reference||row.code||targetId),
     blockedUserIds
    });
