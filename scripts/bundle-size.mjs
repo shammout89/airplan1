@@ -16,7 +16,7 @@ const clientRoot = path.join(root, 'dist-node/client');
 const manifestPath = path.join(clientRoot, '.vite/manifest.json');
 const baselinePath = path.join(root, 'scripts/bundle-baseline.json');
 const ENTRY = 'virtual:vinext-app-browser-entry';
-const PAGE_PATTERN = /^virtual:vinext-client-reference-module\\/.+\\/page$/;
+const PAGE_PATTERN = /^virtual:vinext-client-reference-module\/.+\/page$/;
 
 if (!existsSync(manifestPath)) {
   console.error(`bundle-size: ${path.relative(root, manifestPath)} is missing; run npm run build:docker first`);
