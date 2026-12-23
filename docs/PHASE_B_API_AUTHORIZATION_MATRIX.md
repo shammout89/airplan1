@@ -44,10 +44,14 @@ The following actions are intentionally not treated as a named approver's review
 
 These differences are not labelled as authorization bypasses by this review. They are separate business actions with module-specific permission rules. A future policy decision is required if the product should instead require the currently pending named approver to perform or authorize a return/rejection.
 
+## Product-owner decision — return and reject authority
+
+Decision confirmed on 2026-12-23: preserve the current module-specific return/reject permissions. Do not restrict these actions to the currently pending named approver. Return/reject remain distinct business actions governed by each module's existing edit/manage/review permissions and state rules. This decision does not grant new permissions or alter the existing matrix.
+
 ## Follow-up items before Phase B can be considered complete
 
 1. Add targeted integration tests for the return/reject/reopen permission matrix, including named-approver chains and role-based fallback policies.
-2. Verify each module's intended return/reject authority with the product owner; do not silently change these permissions.
+2. Add regression tests proving the current module-specific return/reject permissions remain unchanged, including role-based fallback and named-approver policies.
 3. Complete an explicit deactivation/reassignment design. Reassignment must preserve the frozen original chain and produce an immutable, concurrency-safe audit event identifying old approver, replacement, actor, reason and time.
 4. Continue testing task, compliance and acceptance independence boundaries separately.
 5. Resolve the existing production dependency audit blocker (`es-toolkit` high-severity advisory) in a separate, reviewed dependency change; this matrix change does not modify dependencies.
