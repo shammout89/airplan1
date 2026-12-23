@@ -40,7 +40,7 @@ export async function POST(req:Request){
 
   const binding=await db.prepare('SELECT id,source_etag,data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,targetId).first();
   if(!binding)throw new AccessError('لا توجد سياسة موافقة مثبتة لهذا السجل',409);
-  const policy=JSON.parse(binding.data||'{}');
+  const policy=JSON.parse(String(binding.data||'{}'));
   const original=Array.isArray(policy.approvers)?policy.approvers.map((id:any)=>String(id)):[];
   if(!original.length)throw new AccessError('إعادة التعيين متاحة لسلاسل المعتمدين المحددة فقط',409);
   const effective=effectiveApprovalApprovers(policy);
