@@ -19,8 +19,8 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
 }
 
 export function effectiveApprovalApprovers(policy:any):string[]{
- const original=Array.isArray(policy?.approvers)?[...new Set(policy.approvers.map((id:any)=>String(id)).filter(Boolean))]:[];
- const effective=[...original],events=Array.isArray(policy?.reassignments)?policy.reassignments:[];
+ const original:string[]=Array.isArray(policy?.approvers)?[...new Set<string>(policy.approvers.map((id:unknown)=>String(id)).filter(Boolean))]:[];
+ const effective:string[]=[...original],events:any[]=Array.isArray(policy?.reassignments)?policy.reassignments:[];
  for(const event of events){
   const index=Number(event?.stepIndex),from=String(event?.fromApproverId||''),to=String(event?.toApproverId||'');
   if(!Number.isInteger(index)||index<0||index>=effective.length||!from||!to||effective[index]!==from||effective.includes(to)){
