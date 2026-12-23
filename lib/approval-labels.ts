@@ -28,6 +28,8 @@ const mainLabels: Record<string, string> = {
   assembly: 'التجميعات',
   opening_status: 'الرصيد الافتتاحي',
   schedule_variation: 'تغييرات الجدول',
+  component_opening: 'افتتاح المكونات',
+  etl_entry: 'سجل eTL',
 };
 
 const mainLabelsEn: Record<string, string> = {
@@ -56,6 +58,8 @@ const mainLabelsEn: Record<string, string> = {
   assembly: 'Assemblies',
   opening_status: 'Opening balance',
   schedule_variation: 'Schedule variations',
+  component_opening: 'Component opening balances',
+  etl_entry: 'eTL entries',
 };
 
 const approvalModuleLabels: Record<string, string> = {
@@ -72,6 +76,49 @@ export const approvalModuleCodes: string[] = [
   ...Object.keys(mainLabels),
   ...controlEntities,
 ];
+
+// Canonical persistence mapping for every module handled by the central
+// approval engine. Task remains registered for storage but is deliberately
+// excluded from the UI list because it has a separate policy engine.
+export type ApprovalModuleStorage = {
+  table: string;
+  scopeColumn: 'workspace_id' | 'owner';
+  proofColumn: 'etag' | 'data';
+};
+const extensionStorage: ApprovalModuleStorage = {
+  table: 'extension_items', scopeColumn: 'workspace_id', proofColumn: 'etag',
+};
+export const approvalModuleStorage: Record<string, ApprovalModuleStorage> = {
+  ...Object.fromEntries(controlEntities.map(code => [code, extensionStorage])),
+  program: {table:'program_revisions', scopeColumn:'workspace_id', proofColumn:'etag'},
+  execution: {table:'accomplishments', scopeColumn:'workspace_id', proofColumn:'etag'},
+  correction: {table:'corrections', scopeColumn:'workspace_id', proofColumn:'etag'},
+  package: {table:'planning_items', scopeColumn:'workspace_id', proofColumn:'etag'},
+  component: {table:'planning_items', scopeColumn:'workspace_id', proofColumn:'etag'},
+  movement: {table:'planning_items', scopeColumn:'workspace_id', proofColumn:'etag'},
+  document: extensionStorage,
+  material: extensionStorage,
+  stock_move: extensionStorage,
+  technical_revision: extensionStorage,
+  applicability: extensionStorage,
+  technical_execution: extensionStorage,
+  unit_classification: extensionStorage,
+  unit_usage: extensionStorage,
+  unit_correction: extensionStorage,
+  unit_service: extensionStorage,
+  deferral_rule: extensionStorage,
+  deferral: extensionStorage,
+  defect_extension: extensionStorage,
+  ad_compliance: extensionStorage,
+  component_compliance: extensionStorage,
+  rectification: extensionStorage,
+  assembly: extensionStorage,
+  opening_status: extensionStorage,
+  schedule_variation: extensionStorage,
+  component_opening: {table:'planning_items', scopeColumn:'workspace_id', proofColumn:'etag'},
+  etl_entry: extensionStorage,
+  task: {table:'records', scopeColumn:'owner', proofColumn:'data'},
+};
 
 export function approvalModuleLabel(code: string, lang: 'ar' | 'en' = 'ar'): string {
   if (lang === 'en') return approvalModuleLabelsEn[code] || approvalModuleLabels[code] || code;
