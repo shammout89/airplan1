@@ -83,7 +83,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
      const infoRecipients:any[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
    for(const id of previous){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
-   return {entity,action,policy:{...policy,mode:'three_person'},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
+   return {entity,action,policy:{...policy,mode:'three_person',approvers},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
   }
   if(!isComplianceEntity)requirePermission(a,action);
   if((entity==='program'||entity==='correction')&&policy.mode==='two_person'&&action==='review')throw new AccessError('هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة',409);
