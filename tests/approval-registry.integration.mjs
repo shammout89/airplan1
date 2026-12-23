@@ -84,7 +84,7 @@ await assert.rejects(()=>registry.validateApprovalApprovers(db,'workspace-1',['a
 await assert.rejects(()=>registry.validateApprovalApprovers(db,'workspace-1',[' active-1']),/معرّفات غير صالحة/);
 await policy.assertActiveApprovalApprovers(db,'workspace-1',['active-1','active-2']);
 await policy.assertActiveApprovalApprovers(db,'workspace-1',['already-reviewed','active-2'],1);
-await assert.rejects(()=>policy.assertActiveApprovalApprovers(db,'workspace-1',['active-1','disabled-1']),/معتمداً محدداً لم يعد عضواً نشطاً/);
+await assert.rejects(()=>policy.assertActiveApprovalApprovers(db,'workspace-1',['active-1','disabled-1']),/لم يعد عضواً نشطاً/);
 checks += 6;
 
 function fakeDb() {
