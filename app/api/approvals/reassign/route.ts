@@ -17,9 +17,10 @@ export async function POST(req:Request){
   lease=await acquireWrite(a,req);
   if(!a.isOwner&&!(a.role==='admin'&&allowed(a,'manage_members')&&a.aircraftScope?.mode!=='restricted'))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
   const b=await readWriteBody(req) as {
-   entity?:string;targetId?:string;etag?:string;expectedApproverId?:string;
+   action?:string;entity?:string;targetId?:string;etag?:string;expectedApproverId?:string;
    replacementApproverId?:string;reason?:string;
   };
+  if(b.action!=='reassign')throw new AccessError('الإجراء غير مدعوم',400);
   const entity=String(b.entity||''),targetId=String(b.targetId||''),etag=String(b.etag||''),
    expectedApproverId=String(b.expectedApproverId||''),replacementApproverId=String(b.replacementApproverId||''),
    reason=String(b.reason||'').trim().replace(/\s+/g,' ');
