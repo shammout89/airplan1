@@ -18,6 +18,19 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
  return {expected,next:null as string|null,final:true};
 }
 
+export async function assertApprovalReassignmentAudit(db:any,scope:string,entity:string,targetId:string,policy:any):Promise<void>{
+ const events=Array.isArray(policy?.reassignments)?policy.reassignments:[];
+ for(const event of events){
+  const stepIndex=Number(event?.stepIndex),from=String(event?.fromApproverId||''),to=String(event?.toApproverId||''),
+   actor=String(event?.actorId||''),eventId=String(event?.eventId||''),reason=String(event?.reason||''),
+   sourceEtag=String(event?.sourceEtag||''),settingId=String(event?.policySettingId||'default'),
+   createdAt=String(event?.createdAt||'');
+  const action=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${from} to=${to} actor=${actor} event=${eventId} sourceEtag=${sourceEtag} policy=${settingId} reason=${reason}`;
+  const found=await db.prepare('SELECT id FROM audit WHERE owner=? AND action=? AND created=? LIMIT 1').bind(scope,action,createdAt).first();
+  if(!found)throw new AccessError('سجل إعادة تعيين المعتمدين لا يطابق سجل التدقيق؛ أوقف الاعتماد وراجع السجل',409);
+ }
+}
+
 export function effectiveApprovalApprovers(policy:any):string[]{
  const original:string[]=Array.isArray(policy?.approvers)?[...new Set<string>(policy.approvers.map((id:unknown)=>String(id)).filter(Boolean))]:[];
  const effective:string[]=[...original],events:any[]=Array.isArray(policy?.reassignments)?policy.reassignments:[];
@@ -80,6 +93,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
          const approvers=effectiveApprovalApprovers(policy);
   if(approvers.length){
    const step=orderedApproverGate(approvers,state,row.reviewed_by||source.reviewedBy,a.userId,action);
+   await assertApprovalReassignmentAudit(db,a.scope,entity,String(row.id),policy);
    await assertActiveApprovalApprovers(db,a.scope,approvers,step.expected);
    const previous=approvers.slice(0,step.expected);
      const infoRecipients:any[]=[];
@@ -107,6 +121,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  if(action==='return'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):null;
+  await assertApprovalReassignmentAudit(db,a.scope,entity,String(row.id),policy);
   const approvers=effectiveApprovalApprovers(policy);
   const infoRecipients:string[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
