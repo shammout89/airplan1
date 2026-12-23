@@ -79,13 +79,13 @@ try{
   replacementApproverId:'admin',reason:'SYNTHETIC attempt to reuse completed reviewer'
  },409);
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'approver',
+  action:'reassign',entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'approver',
   replacementApproverId:'reviewer2',reason:'SYNTHETIC attempt to reuse prior signoff actor'
  },409);
 
  // Reassign the second step to an administrator who is not a prior contributor.
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'approver',
+  action:'reassign',entity:'program',targetId:p1,etag:current.etag,expectedApproverId:'approver',
   replacementApproverId:'admin',reason:'SYNTHETIC second-step approver unavailable'
  });
  current=await row(p1,'program_revisions');
@@ -109,24 +109,24 @@ try{
   replacementApproverId:'viewer',reason:'SYNTHETIC unauthorized actor'
  },403);
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'planner',reason:'SYNTHETIC submitter cannot be replacement'
  },409);
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'approver',reason:'SYNTHETIC duplicate chain member'
  },409);
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'wrong-user',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'wrong-user',
   replacementApproverId:'viewer',reason:'SYNTHETIC stale expected actor'
  },409);
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'viewer',reason:'short'
  },400);
  await db.prepare("UPDATE members SET state='disabled' WHERE workspace_id=? AND user_id='viewer'").bind(scope).run();
  await call('owner','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'viewer',reason:'SYNTHETIC inactive replacement member'
  },409);
  await db.prepare("UPDATE members SET state='active' WHERE workspace_id=? AND user_id='viewer'").bind(scope).run();
@@ -134,7 +134,7 @@ try{
  // Workspace administrators with the existing member-management permission can
  // reassign within their full aircraft scope; the named replacement may be a viewer.
  await call('admin','reassignApprover',{
-  entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
+  action:'reassign',entity:'program',targetId:p2,etag:current.etag,expectedApproverId:'reviewer',
   replacementApproverId:'viewer',reason:'SYNTHETIC administrator reassignment'
  });
  current=await row(p2,'program_revisions');
