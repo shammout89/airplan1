@@ -37,17 +37,26 @@ for (const name of files) {
 }
 
 // Tenant isolation: every table in the deployed schema must carry a workspace scope.
-// Three documented exceptions are the two legacy append-only tables that scope by
-// `owner` (the workspace owner id) and the tenant registry itself.
+// Documented exceptions are the two legacy append-only tables that scope by `owner`,
+// the tenant registry itself, and ingest_rate, which is scoped through its globally
+// unique token_id to ingest_tokens.workspace_id (also enforced by PostgreSQL RLS).
 const OWNER_SCOPED = {records: 'owner', audit: 'owner'};
 const TENANT_REGISTRY = new Set(['workspaces']);
+const TOKEN_SCOPED = {ingest_rate: {tokenColumn: 'token_id', parentTable: 'ingest_tokens', parentKey: 'id', scopeColumn: 'workspace_id'}};
 const drizzle = path.join(root, 'drizzle');
 const tables = new Map();
 for (const name of readdirSync(drizzle).filter((n) => /^\d+_.+\.sql$/.test(n)).sort()) {
   const sql = readFileSync(path.join(drizzle, name), 'utf8');
   for (const match of sql.matchAll(/CREATE TABLE `?(\w+)`? \(([\s\S]*?)\n\);/g)) tables.set(match[1], match[2]);
 }
-const unscoped = [...tables].filter(([name, body]) => !/workspace_id/.test(body) && !(name in OWNER_SCOPED) && !TENANT_REGISTRY.has(name)).map(([name]) => name);
+const unscoped = [...tables].filter(([name, body]) => !/workspace_id/.test(body) && !(name in OWNER_SCOPED) && !TENANT_REGISTRY.has(name) && !(name in TOKEN_SCOPED)).map(([name]) => name);
+const tokenScopeProblems = Object.entries(TOKEN_SCOPED).flatMap(([name, rule]) => {
+  const child = tables.get(name) || '';
+  const parent = tables.get(rule.parentTable) || '';
+  return child.includes(rule.tokenColumn) && parent.includes(rule.parentKey) && parent.includes(rule.scopeColumn)
+    ? []
+    : [`${name} token-scope contract missing: expected ${rule.tokenColumn} -> ${rule.parentTable}.${rule.parentKey} -> ${rule.scopeColumn}`];
+});
 
 const baseline = existsSync(baselinePath) ? JSON.parse(readFileSync(baselinePath, 'utf8')) : null;
 
@@ -80,7 +89,8 @@ for (const [name, value] of Object.entries(counts)) {
   const allowed = baseline.files[name] ?? 0;
   if (value > allowed) problems.push(`selfhost/${name}: ${value} direct SQLite sites, baseline allows ${allowed}`);
 }
-if (unscoped.length) problems.push(`tables without a workspace scope: ${unscoped.join(', ')} (add workspace_id or document an owner-scoped exception)`);
+if (unscoped.length) problems.push(`tables without a workspace scope: ${unscoped.join(', ')} (add workspace_id or document a scoped exception)`);
+if (tokenScopeProblems.length) problems.push(...tokenScopeProblems);
 if (problems.length) {
   console.error('db-seam check failed:');
   for (const problem of problems) console.error(`- ${problem}`);
@@ -95,6 +105,6 @@ console.log(
     `), ${facade} through the async facade across ${files.length} files`,
 );
 console.log(
-  `tenant scope OK: ${tables.size} tables, ${Object.keys(OWNER_SCOPED).length} documented owner-scoped, ${TENANT_REGISTRY.size} tenant registry`,
+  `tenant scope OK: ${tables.size} tables, ${Object.keys(OWNER_SCOPED).length} owner-scoped, ${TENANT_REGISTRY.size} tenant registry, ${Object.keys(TOKEN_SCOPED).length} token-scoped via ${Object.values(TOKEN_SCOPED).map((x) => x.parentTable).join(', ')}`,
 );
 if (removed > 0) console.log('db-seam: record the new lower count with --save so the gain is kept');
