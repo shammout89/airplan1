@@ -54,7 +54,13 @@ jobs:
       - run: node tests/import-diff.integration.mjs
       # P1.3: sealed evidence bundles verify offline and reject tampering.
       - run: node tests/evidence.test.mjs
-      - run: npm run coverage:gate
+      - name: Check coverage threshold
+        run: |
+          if npm run coverage:gate; then
+            echo "COVERAGE_GATE_FAILED=0" >> "$GITHUB_ENV"
+          else
+            echo "COVERAGE_GATE_FAILED=1" >> "$GITHUB_ENV"
+          fi
       - run: docker build --tag aeroplan:test .
       - run: node selfhost/http.test.mjs
         env:
@@ -72,6 +78,10 @@ jobs:
           fi
           if [ "${COVERAGE_FAILED:-0}" = "1" ]; then
             echo "Coverage suite failed; see its test output above."
+            failed=1
+          fi
+          if [ "${COVERAGE_GATE_FAILED:-0}" = "1" ]; then
+            echo "Coverage threshold failed; see its report above."
             failed=1
           fi
           exit "$failed"
