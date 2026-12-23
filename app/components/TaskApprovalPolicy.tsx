@@ -58,7 +58,7 @@ export default function TaskApprovalPolicy(){
   if(!moduleSel)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const data={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,approvers,mode:'three_person'};
+   const prior=policies[moduleSel]?.data||{};const data={...prior,reviewerRoles:Array.isArray(prior.reviewerRoles)&&prior.reviewerRoles.length?prior.reviewerRoles:['admin','reviewer'],approverRoles:Array.isArray(prior.approverRoles)&&prior.approverRoles.length?prior.approverRoles:['admin','approver'],requireDocument:moduleSel==='document'?false:prior.requireDocument===true,approvers:[...approvers],mode:prior.mode==='two_person'?'two_person':'three_person'};
    const r=await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'approval',code:moduleSel,data,previousId})});
    const j:any=await r.json();
    if(!r.ok)throw Error(j.error);
