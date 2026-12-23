@@ -75,7 +75,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  if(action==='review'||action==='approve'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):{...fallbackPolicy,mode:'three_person'};
-         const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
+         const approvers=effectiveApprovalApprovers(policy);
   if(approvers.length){
    const step=orderedApproverGate(approvers,state,row.reviewed_by||source.reviewedBy,a.userId,action);
    await assertActiveApprovalApprovers(db,a.scope,approvers,step.expected);
@@ -196,7 +196,7 @@ export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if
 export async function myApprovalSteps(db:any,a:any){
  const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
  const tables:Record<string,string>={program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items'};
- const mine=bindings.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:Array.isArray(d.approvers)?d.approvers as string[]:[]}}).filter((b:any)=>b.approvers.includes(a.userId));
+ const mine=bindings.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:effectiveApprovalApprovers(d)}}).filter((b:any)=>b.approvers.includes(a.userId));
  const idsByTable:Record<string,string[]>={};
  for(const b of mine){const table=tables[b.entity]||'extension_items';(idsByTable[table]||(idsByTable[table]=[])).push(b.target_id)}
  const stateById:Record<string,{state:string,reviewed_by:string|null}>={};
