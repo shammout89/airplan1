@@ -99,7 +99,7 @@ try{
   await call('reviewer2','control',{action:'reject',id:c2,etag:current.etag,rejectionReason:'SYNTHETIC module reviewer reject'});
   current=await row(c2);
   eq(current.state,'rejected','control reject remains a final rejection');
-  eq(current.data.rejectedBy,'reviewer2','control records the non-named rejecting actor');
+  eq(current.reviewed_by,'reviewer2','control records the non-named rejecting actor in the workflow actor field');
 
   const c3=await createSnapshot('RETURN-DENIED');
   current=await row(c3);
