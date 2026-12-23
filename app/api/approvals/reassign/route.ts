@@ -15,14 +15,14 @@ export async function POST(req:Request){
   checkOrigin(req);
   const a=await access(),db=env.DB!;
   lease=await acquireWrite(a,req);
-  if(!a.isOwner&&!(a.role==='admin'&&allowed(a,'manage_members')))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
+  if(!a.isOwner&&!(a.role==='admin'&&allowed(a,'manage_members')&&a.aircraftScope?.mode!=='restricted'))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
   const b=await readWriteBody(req) as {
    entity?:string;targetId?:string;etag?:string;expectedApproverId?:string;
    replacementApproverId?:string;reason?:string;
   };
   const entity=String(b.entity||''),targetId=String(b.targetId||''),etag=String(b.etag||''),
    expectedApproverId=String(b.expectedApproverId||''),replacementApproverId=String(b.replacementApproverId||''),
-   reason=String(b.reason||'').trim();
+   reason=String(b.reason||'').trim().replace(/\\s+/g,' ');
   const storage=approvalModuleStorage[entity];
   if(!storage||entity==='task')throw new AccessError('وحدة الموافقة غير مدعومة لإعادة التعيين',400);
   if(!targetId||!etag||!expectedApproverId||!replacementApproverId)throw new AccessError('بيانات إعادة التعيين غير مكتملة',400);
