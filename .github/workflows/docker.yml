@@ -14,9 +14,11 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --no-fund
-      # Supply-chain gate: fail on a high or critical advisory in production deps.
-      - run: npm audit --omit=dev --audit-level=high
+      - run: npm run test:approval-registry
+      - run: node tests/etl.integration.mjs
       - run: npx tsc --noEmit
+      - run: npm audit --omit=dev --audit-level=high
+      # Supply-chain gate: fail on a high or critical advisory in production deps.
       # Ratchet: the documented legacy debt may not grow.
       - run: npm run lint:gate
       - run: npm run check:consistency

@@ -2,7 +2,7 @@ import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure,requirePermission} from '../../../lib/access';
 import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
-import {saveSetting,currentSetting,normalizeSetting} from '../../../lib/settings';
+import {saveSetting,currentSetting,normalizeSetting,validateApprovalApprovers} from '../../../lib/settings';
 import {stable,taskBusiness,normalizeTaskPolicy} from '../../../lib/task-approval';
 import {currentTaskPolicy,taskEvidence} from '../../../lib/task-approval-store';
 import {readWriteBody} from '../../../lib/payload';
@@ -22,5 +22,5 @@ export async function GET(req:Request){try{
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();if(!a.isOwner)throw new AccessError('تغيير سياسة اعتماد التخطيط متاح لمالك النظام فقط');requirePermission(a,'configure');lease=await acquireWrite(a,req);
  const body:any=await readWriteBody(req);if(JSON.stringify(body).length>12000)throw Error('سياسة كبيرة');
- if(body?.target==='program'){const prior=await currentSetting(env.DB!,a.scope,'approval','program');const merged={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,...(prior?.data||{}),mode:body.data?.mode};const pData=normalizeSetting('approval','program',merged,[]);return Response.json(await saveSetting(env.DB!,a,'approval','program',pData,body.previousId||null));}const data=normalizeTaskPolicy(body.data);return Response.json(await saveSetting(env.DB!,a,'approval','task',data,body.previousId==='default'?null:body.previousId));
+ if(body?.target==='program'){const prior=await currentSetting(env.DB!,a.scope,'approval','program');const merged={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false,...(prior?.data||{}),mode:body.data?.mode};const pData=normalizeSetting('approval','program',merged,[]);await validateApprovalApprovers(env.DB!,a.scope,pData.approvers||[]);return Response.json(await saveSetting(env.DB!,a,'approval','program',pData,body.previousId||null));}const data=normalizeTaskPolicy(body.data);return Response.json(await saveSetting(env.DB!,a,'approval','task',data,body.previousId==='default'?null:body.previousId));
  }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
