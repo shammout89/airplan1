@@ -1,7 +1,7 @@
 'use client';
-import {t, tr, type Lang} from '../../lib/i18n';
-import {X,FileText} from 'lucide-react';
-import {leaseTypes,leaseReturnLabels,leaseNoticeStates,leaseStateLabels,leaseSettlementCycles,leaseClaimStates,leaseCreditStates,leaseSettlementStates,leaseClaimTolerancePct} from '../../lib/lease-view';
+import {t, type Lang} from '../../lib/i18n';
+import {FileText} from 'lucide-react';
+import {leaseTypes,leaseNoticeStates,leaseStateLabels,leaseSettlementCycles,leaseClaimStates,leaseCreditStates,leaseSettlementStates,leaseClaimTolerancePct} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 import {EvidenceList} from './OperationalForm';
 import {LeasingBillingPanel} from './LeasingBillingPanel';
@@ -47,7 +47,7 @@ const leaseAssumption = (lang: Lang, line: string, detail: any) => {
  if (line.startsWith('الاحتياطي يتراكم')) return t(lang,'lease.assumption.reserve','الاحتياطي يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي يمثل تراكمًا سابقًا أُدخل يدويًا.');
  return line;
 };
-export function LeasingContractDetail({lang, busy, canSave, can, active, detail, actions, returnCard, settlementActions, openSettlement, setPayForm, setSettleForm, setSelected, data, status, contracts, settlementRows, fmt, basisLabel, invoiceRows = [], onNewInvoice, onEditInvoice, onPayInvoice, invoiceAction, canAct, pending}: LeasingContractDetailProps) {
+export function LeasingContractDetail({lang, busy, canSave, can, active, detail, actions, returnCard, settlementActions, openSettlement, fmt, basisLabel, invoiceRows = [], onNewInvoice, onEditInvoice, onPayInvoice, invoiceAction, canAct, pending}: LeasingContractDetailProps) {
   if (!active) return null;
   return (
 <section className="panel planningdetail lease-detail">

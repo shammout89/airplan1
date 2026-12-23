@@ -4,7 +4,7 @@
 import {useLanguage} from './LanguageProvider';
 
 
-import { t, tr, currentLang , type Lang} from '../../lib/i18n';
+import {t, currentLang, type Lang} from '../../lib/i18n';
 
 
 import {useEffect,useState,type FormEvent} from 'react';
@@ -13,10 +13,10 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 
 
-import {Plus,X,Trash2,Plane,Wallet,Gauge,CalendarClock,Upload,FileText,Paperclip} from 'lucide-react';
+import {Plus} from 'lucide-react';
 
 
-import {leaseTypes,leaseReserveBases,leaseStateLabels,leaseReturnLabels,maxLeaseReserves,leaseFormDefaults,leaseSettlementCycles,leaseReturnConditions,leaseSettlementDefaults,leaseSettlementStates,leaseClaimStates,leaseCreditStates,leaseNoticeStates,leaseClaimTolerancePct,leaseBillingDefaults,leaseInvoiceDefaults} from '../../lib/lease-view';
+import {leaseReserveBases,leaseReturnLabels,leaseFormDefaults,leaseReturnConditions,leaseSettlementDefaults,leaseBillingDefaults,leaseInvoiceDefaults} from '../../lib/lease-view';
 import {leaseBillingPeriods,leaseInvoiceView} from '../../lib/lease-billing';
 
 
@@ -24,13 +24,11 @@ import {planningStateLabels} from '../../lib/planning';
 
 
 import {lessorItemsFromSetting,type LessorItem} from '../../lib/lessors';
-import {redeliveryDeductionCodes,redeliveryCreditCodes} from '../../lib/redelivery-settlement';
 
 
-import {attachmentCategoriesFromSetting,type AttachmentCategoryItem,attachmentCategoryFileError,attachmentAcceptString} from '../../lib/attachment-categories';
+import {attachmentCategoriesFromSetting,type AttachmentCategoryItem} from '../../lib/attachment-categories';
 
 
-import {EvidenceList} from './OperationalForm';
 import {LeasingReserveModal} from './LeasingReserveModal';
 import {LeasingRedeliveryModal} from './LeasingRedeliveryModal';
 import {LeasingSettlementModal} from './LeasingSettlementModal';
