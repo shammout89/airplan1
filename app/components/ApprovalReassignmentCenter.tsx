@@ -27,7 +27,7 @@ export default function ApprovalReassignmentCenter({data,onRefresh}:Props){
     action:'reassign',entity:selected.entity,targetId:selected.targetId,etag:selected.etag,
     expectedApproverId:selected.currentApproverId,replacementApproverId:replacement,reason:reason.trim()
    })});
-   const result=await response.json().catch(()=>({}));
+   const result=await response.json().catch(()=>({})) as {error?:unknown};
    if(!response.ok)throw new Error(String(result?.error||tx('تعذر إعادة تعيين المعتمد','Could not reassign approver')));
    setOpen(false);setSelectedKey('');setReplacement('');setReason('');onRefresh();
   }catch(e){setError(e instanceof Error?e.message:tx('تعذر إتمام العملية','The operation could not be completed'))}
