@@ -47,6 +47,11 @@ async function rawReassign(body){
 try{
  await call('admin','settingsWrite',{kind:'approval',code:'program',previousId:null,data:policy});
 
+ // The management queue is available only to workspace governance actors.
+ await call('reviewer2','reassignmentQueue',undefined,403);
+ const initialQueue=await call('owner','reassignmentQueue');
+ ok(Array.isArray(initialQueue.pending)&&Array.isArray(initialQueue.members),'owner can load pending named approvals and active replacement candidates');
+
  // Reassign both stages of a named chain while preserving the original frozen policy.
  const p1=await createProgram('REASSIGN-TWO-STEPS');
  let current=await row(p1,'program_revisions');
