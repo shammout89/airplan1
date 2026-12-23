@@ -22,7 +22,7 @@ export async function POST(req:Request){
   };
   const entity=String(b.entity||''),targetId=String(b.targetId||''),etag=String(b.etag||''),
    expectedApproverId=String(b.expectedApproverId||''),replacementApproverId=String(b.replacementApproverId||''),
-   reason=String(b.reason||'').trim().replace(/\\s+/g,' ');
+   reason=String(b.reason||'').trim().replace(/\s+/g,' ');
   const storage=approvalModuleStorage[entity];
   if(!storage||entity==='task')throw new AccessError('وحدة الموافقة غير مدعومة لإعادة التعيين',400);
   if(!targetId||!etag||!expectedApproverId||!replacementApproverId)throw new AccessError('بيانات إعادة التعيين غير مكتملة',400);
