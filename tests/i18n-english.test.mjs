@@ -33,7 +33,8 @@ const bundle = await build({
   logLevel: 'silent',
 });
 const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(bundle.outputFiles[0].text).toString('base64');
-const { t, sectionLabel, settingsTitle, settingsDescription, tr } = await import(moduleUrl);
+const { t, sectionLabel, settingsTitle, settingsDescription, tr, loadEnglishPhrases } = await import(moduleUrl);
+await loadEnglishPhrases();
 
 const marks = (text) => [...text.matchAll(/\{([a-z])\}/g)].map((m) => m[1]).sort().join('');
 const failures = [];
