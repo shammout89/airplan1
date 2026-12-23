@@ -35,7 +35,8 @@
     "package:release": "node scripts/package-docker-release.mjs",
     "drill:pg": "node scripts/pg-backup-restore.mjs",
     "drill:pg-rls": "node scripts/pg-rls-test.mjs",
-    "verify:evidence": "node scripts/verify-evidence.mjs"
+    "verify:evidence": "node scripts/verify-evidence.mjs",
+    "test:approval-registry": "node tests/approval-registry.integration.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
