@@ -1,5 +1,5 @@
 import {controlEntities} from './control-types';
-import {AccessError,requirePermission} from './permissions';
+import {AccessError,allowed,requirePermission} from './permissions';
 import {currentSetting} from './settings';
 import {kindApprovalLevel} from './correction-reasons';
 import {approvalEntityLabel,approvalModuleStorage} from './approval-labels';
@@ -30,6 +30,8 @@ export function effectiveApprovalApprovers(policy:any):string[]{
  }
  return effective;
 }
+
+export function canManageApprovalReassignments(a:any):boolean{return !!a?.isOwner||(a?.role==='admin'&&allowed(a,'manage_members')&&a?.aircraftScope?.mode!=='restricted')}
 
 const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
 
