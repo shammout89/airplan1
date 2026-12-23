@@ -21,6 +21,10 @@ This branch begins the approved Phase B governance work without changing databas
 - AD/component compliance and acceptance workflows remain specialized.
 - No schema migration is introduced in this slice.
 
+## Audited named-approver reassignment
+
+The detailed Phase B reassignment design is documented in [PHASE_B_APPROVER_REASSIGNMENT.md](./PHASE_B_APPROVER_REASSIGNMENT.md). It preserves the frozen original approver chain and uses compare-and-swap plus the existing append-only audit log; no schema migration is required.
+
 ## Follow-up work within Phase B
 
 1. Design and implement an audited, permission-controlled reassignment procedure for an unavailable pending approver. Reassignment must preserve the original frozen policy and record who changed the pending assignment, when, why, and which user replaced whom.
