@@ -76,7 +76,7 @@ function selectContext(raw:Dict,c:ReportingContext,dep:ReturnType<typeof newDepe
  const components=c.planning.filter(p=>p.kind==='component'&&(ids.has(componentAircraftId(p,c.planning))||c.planning.some(m=>m.kind==='movement'&&m.state==='approved'&&m.data.componentId===p.id&&ids.has(m.data.aircraftId)))),
   unitIds=new Set<unknown>(components.map(p=>p.id));
  for(const p of components)dep.add('planning_items',p);
- return {...c,records:c.records.filter(r=>r.kind==='field'||r.kind==='aircraft'&&ids.has(r.id)||r.kind==='task'&&ids.has(r.data.aircraftId)),planning:c.planning.filter(r=>r.kind==='component'?unitIds.has(r.id):!r.data.aircraftId||ids.has(r.data.aircraftId)),flights:c.flights.filter(r=>ids.has(r.aircraft_id)),items:c.items.filter(r=>!['program_definition','report_snapshot','reliability_review','notification_job','alert_incident'].includes(r.kind)&&(!r.data.aircraftId||ids.has(r.data.aircraftId))&&(!r.data.componentId||unitIds.has(r.data.componentId)))};
+ return {...c,records:c.records.filter(r=>r.kind==='field'||r.kind==='aircraft'&&ids.has(r.id)||r.kind==='task'&&ids.has(r.data.aircraftId)),planning:c.planning.filter(r=>r.kind==='component'?unitIds.has(r.id):!r.data.aircraftId||ids.has(r.data.aircraftId)),flights:c.flights.filter(r=>ids.has(r.aircraft_id)),items:c.items.filter(r=>!['program_definition','report_snapshot','reliability_review','notification_job','user_notification','alert_incident'].includes(r.kind)&&(!r.data.aircraftId||ids.has(r.data.aircraftId))&&(!r.data.componentId||unitIds.has(r.data.componentId)))};
 }
 
 async function factDigest(c:ReportingContext){
