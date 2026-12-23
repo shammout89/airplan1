@@ -213,7 +213,13 @@ export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if
 export async function myApprovalSteps(db:any,a:any){
  const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
  const tables:Record<string,string>={program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items'};
- const mine=bindings.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:effectiveApprovalApprovers(d)}}).filter((b:any)=>b.approvers.includes(a.userId));
+ const mine:any[]=[];
+ for(const b of bindings.filter((item:any)=>item.entity!=='task')){
+  let d:any={};try{d=JSON.parse(String(b.data||'{}'))}catch{}
+  await assertApprovalReassignmentAudit(db,a.scope,String(b.entity),String(b.target_id),d);
+  const approvers=effectiveApprovalApprovers(d);
+  if(approvers.includes(a.userId))mine.push({...b,approvers});
+ }
  const idsByTable:Record<string,string[]>={};
  for(const b of mine){const table=tables[b.entity]||'extension_items';(idsByTable[table]||(idsByTable[table]=[])).push(b.target_id)}
  const stateById:Record<string,{state:string,reviewed_by:string|null}>={};
@@ -234,7 +240,13 @@ export async function myApprovalSteps(db:any,a:any){
 // this to hide a role-based action from users who are not the next approver.
 export async function managedApprovalTargets(db:any,a:any){
  const rows=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
- return rows.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return effectiveApprovalApprovers(d).length?String(b.target_id):null}).filter(Boolean) as string[];
+ const targets:string[]=[];
+ for(const b of rows.filter((item:any)=>item.entity!=='task')){
+  let d:any={};try{d=JSON.parse(String(b.data||'{}'))}catch{}
+  await assertApprovalReassignmentAudit(db,a.scope,String(b.entity),String(b.target_id),d);
+  if(effectiveApprovalApprovers(d).length)targets.push(String(b.target_id));
+ }
+ return targets;
 }
 
 export async function programApprovalMode(db:any,scope:string,targetId:string):Promise<'two_person'|'three_person'>{const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(scope,'program',targetId).first();const policy=binding?JSON.parse(binding.data):null;return policy?.mode==='two_person'?'two_person':'three_person';}
