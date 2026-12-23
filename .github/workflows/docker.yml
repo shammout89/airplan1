@@ -40,7 +40,13 @@ jobs:
           else
             echo "BUNDLE_SIZE_FAILED=1" >> "$GITHUB_ENV"
           fi
-      - run: npm run test:coverage
+      - name: Run coverage suite
+        run: |
+          if npm run test:coverage; then
+            echo "COVERAGE_FAILED=0" >> "$GITHUB_ENV"
+          else
+            echo "COVERAGE_FAILED=1" >> "$GITHUB_ENV"
+          fi
       # P1.5: automated restore drill — capture, verify, restore and compare in one run.
       - run: npm run drill:restore
       # P1.4: import diff preview contract.
@@ -58,7 +64,13 @@ jobs:
       - name: Enforce JavaScript budget
         if: always()
         run: |
+          failed=0
           if [ "${BUNDLE_SIZE_FAILED:-0}" = "1" ]; then
             echo "Per-page JavaScript bundle budget exceeded; see the measurement above."
-            exit 1
+            failed=1
           fi
+          if [ "${COVERAGE_FAILED:-0}" = "1" ]; then
+            echo "Coverage suite failed; see its test output above."
+            failed=1
+          fi
+          exit "$failed"
