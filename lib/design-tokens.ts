@@ -41,6 +41,22 @@ export const COLORS = {
   successText: '#065f46',
   /** Hairline divider on panels and modal footers. */
   divider: '#edf1f4',
+  /** Pale aircraft certificate group header background. */
+  surfaceHeader: '#f1f5f9',
+  /** Subtle panel surface. */
+  surfaceSubtle: '#f8fafc',
+  /** Light structural border. */
+  borderSubtle: '#e5e7eb',
+  /** Pure white surface. */
+  white: '#ffffff',
+  /** Strong red used by urgent compliance indicators. */
+  dangerStrong: '#dc2626',
+  /** Strong amber used by due-soon indicators. */
+  warningStrong: '#d97706',
+  /** Medium neutral border. */
+  borderMedium: '#dddddd',
+  /** Light neutral border. */
+  borderLight: '#eeeeee',
   /** Colours of the standalone printable report document. */
   print: {
     ink: '#183029',
