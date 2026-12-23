@@ -57,6 +57,7 @@ const operationId = ({method, path: apiPath}) =>
 export function buildSpec() {
   const release = JSON.parse(read('release.json'));
   const operations = routeOperations();
+  const routeFileCount = new Set(operations.map((operation) => operation.routeFile)).size;
   const paths = {};
   for (const operation of operations) {
     paths[operation.path] ??= {};
@@ -100,7 +101,7 @@ export function buildSpec() {
       title: 'AeroPlan API',
       version: release.version,
       description:
-        'Generated surface of the AeroPlan HTTP API: 50 route files under app/api, session-cookie access for the UI and bearer-token access for the ' +
+        `Generated surface of the AeroPlan HTTP API: ${routeFileCount} route files under app/api, session-cookie access for the UI and bearer-token access for the ` +
         'ingest, backup and system service surfaces. Bodies are validated by zod schemas in lib/payload.ts; field-level contracts are in ' +
         'docs/INTEGRATION_CONTRACT_0_11.md. This document is produced by scripts/api-spec.mjs and must be committed when the surface changes.',
     },
