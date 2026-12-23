@@ -2,7 +2,7 @@ import {controlEntities} from './control-types';
 import {AccessError,requirePermission} from './permissions';
 import {currentSetting} from './settings';
 import {kindApprovalLevel} from './correction-reasons';
-import {approvalEntityLabel} from './approval-labels';
+import {approvalEntityLabel,approvalModuleStorage} from './approval-labels';
 
 // Ordered approvers, when a policy names specific users, drive the chain:
 // N=1 approves in one step; N>=2 requires review by each approver in order,
@@ -153,7 +153,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
  return statements;
 }
 
-export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if(!pending?.policy)return [];const entity=pending.entity,table=({task:'records',program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items',document:'extension_items',material:'extension_items',stock_move:'extension_items',technical_revision:'extension_items',applicability:'extension_items',technical_execution:'extension_items',unit_classification:'extension_items',unit_usage:'extension_items',unit_correction:'extension_items',unit_service:'extension_items',deferral_rule:'extension_items',deferral:'extension_items',defect_extension:'extension_items',schedule_variation:'extension_items',assembly:'extension_items',opening_status:'extension_items',rectification:'extension_items',component_compliance:'extension_items',ad_compliance:'extension_items'} as any)[entity]||(controlEntities.includes(entity)?'extension_items':null);if(!table)throw Error('مسار موافقة غير مدعوم');const scope=table==='records'?'owner':'workspace_id',column=table==='records'?'data':'etag',guard={sql:`EXISTS(SELECT 1 FROM ${table} WHERE id=? AND ${scope}=? AND ${column}=?)`,args:[id,a.scope,proof]};const statements:any[]=[];
+export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if(!pending?.policy)return [];const entity=pending.entity;const storage=approvalModuleStorage[entity];if(!storage)throw Error('مسار موافقة غير مدعوم');const table=storage.table,scope=storage.scopeColumn,column=storage.proofColumn;const guard={sql:`EXISTS(SELECT 1 FROM ${table} WHERE id=? AND ${scope}=? AND ${column}=?)`,args:[id,a.scope,proof]};const statements:any[]=[];
  const now=new Date().toISOString();
  if(pending.action==='submit')statements.push(db.prepare(`INSERT OR IGNORE INTO approval_bindings(id,workspace_id,entity,target_id,source_etag,data,created) SELECT ?,?,?,?,?,?,? WHERE ${guard.sql}`).bind(crypto.randomUUID(),a.scope,entity,id,proof,JSON.stringify(pending.policy),now,...guard.args));
  statements.push(db.prepare(`UPDATE approval_bindings SET data=json_set(data,'$.signoffs',json_insert(COALESCE(json_extract(data,'$.signoffs'),json('[]')),'$[#]',json_object('userId',?,'action',?,'at',?))) WHERE id=(SELECT id FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1) AND ${guard.sql}`).bind(a.userId,pending.action,now,a.scope,entity,id,...guard.args));
