@@ -133,7 +133,7 @@ export async function POST(req:Request){
   const nextData=JSON.stringify(nextPolicy);
   const nextEffective=effectiveApprovalApprovers(nextPolicy);
   const nextLock=crypto.randomUUID();
-  const auditAction=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${currentApprover} to=${replacementApproverId} actor=${a.userId} event=${eventId} sourceEtag=${event.sourceEtag} policy=${event.policySettingId} reason=${reason}`;
+  const auditAction=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${currentApprover} to=${replacementApproverId} actor=${a.userId} email=${a.email} role=${a.role} event=${eventId} sourceEtag=${event.sourceEtag} targetEtag=${etag} policy=${event.policySettingId} reason=${reason}`;
 
   const updateBinding=db.prepare(`UPDATE approval_bindings SET data=? WHERE id=? AND workspace_id=? AND data=? AND EXISTS(SELECT 1 FROM ${storage.table} WHERE id=? AND ${storage.scopeColumn}=? AND ${storage.proofColumn}=? AND state=?) AND EXISTS(SELECT 1 FROM planning_mutex WHERE workspace_id=? AND version=?)`)
    .bind(nextData,binding.id,a.scope,binding.data,targetId,a.scope,etag,state,a.scope,lock.version);
