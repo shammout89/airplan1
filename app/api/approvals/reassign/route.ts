@@ -1,13 +1,73 @@
 import {env} from 'cloudflare:workers';
 import {access,checkOrigin,failure} from '../../../../lib/access';
-import {AccessError,allowed} from '../../../../lib/permissions';
+import {AccessError} from '../../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainLock} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
-import {approvalModuleStorage} from '../../../../lib/approval-labels';
-import {approvalStepWrite,effectiveApprovalApprovers} from '../../../../lib/approval-policy';
+import {approvalEntityLabel,approvalModuleStorage} from '../../../../lib/approval-labels';
+import {approvalStepWrite,canManageApprovalReassignments,effectiveApprovalApprovers} from '../../../../lib/approval-policy';
 
 export const dynamic='force-dynamic';
+
+export async function GET(){
+ try{
+  const a=await access(),db=env.DB!;
+  if(!canManageApprovalReassignments(a))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
+  const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
+  const groups=new Map<string,any[]>();
+  for(const binding of bindings){
+   const entity=String(binding.entity||'');
+   if(entity==='task')continue;
+   const storage=approvalModuleStorage[entity];
+   if(!storage)continue;
+   const list=groups.get(storage.table)||[];
+   list.push({...binding,entity,storage});
+   groups.set(storage.table,list);
+  }
+  const rowsByKey=new Map<string,any>();
+  for(const [table,entries] of groups){
+   const storage=entries[0].storage as {scopeColumn:string};
+   const ids=entries.map((entry:any)=>String(entry.target_id));
+   for(let i=0;i<ids.length;i+=80){
+    const chunk=ids.slice(i,i+80);
+    const found=(await db.prepare(`SELECT id,state,reviewed_by,submitted_by,modified_by,etag,data FROM ${table} WHERE ${storage.scopeColumn}=? AND id IN (${chunk.map(()=>'?').join(',')})`).bind(a.scope,...chunk).all()).results as any[];
+    for(const row of found)rowsByKey.set(table+':'+String(row.id),row);
+   }
+  }
+  const activeMembers=(await db.prepare("SELECT user_id,email,role FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL ORDER BY email").bind(a.scope).all()).results as any[];
+  const memberById=new Map(activeMembers.map((member:any)=>[String(member.user_id),member]));
+  const pending:any[]=[];
+  for(const entries of groups.values())for(const binding of entries){
+   const row=rowsByKey.get(binding.storage.table+':'+String(binding.target_id));
+   if(!row)continue;
+   const source:any=typeof row.data==='string'?JSON.parse(row.data):row.data||{};
+   const state=String(row.state||source.reviewState||'draft');
+   if(!['submitted','reviewed'].includes(state))continue;
+   const policy=JSON.parse(String(binding.data||'{}'));
+   const effective=effectiveApprovalApprovers(policy);
+   if(!effective.length)continue;
+   const reviewedBy=String(row.reviewed_by||source.reviewedBy||'');
+   const stepIndex=state==='submitted'?0:reviewedBy?effective.indexOf(reviewedBy)+1:-1;
+   if(stepIndex<0||stepIndex>=effective.length)continue;
+   const currentApproverId=effective[stepIndex];
+   const requesterId=String(row.submitted_by||source.submittedBy||source.submitted_by||'');
+   const modifierId=String(row.modified_by||source.modifiedBy||'');
+   const signoffs=Array.isArray(policy.signoffs)?policy.signoffs:[];
+   const blockedUserIds=[...new Set([requesterId,modifierId,a.userId,...signoffs.map((s:any)=>String(s.userId||'')),...effective].filter(Boolean))];
+   const targetId=String(binding.target_id);
+   pending.push({
+    entity:binding.entity,targetId,etag:String(row.etag||''),state,stepIndex,
+    action:effective.length===1||stepIndex===effective.length-1?'approve':'review',
+    currentApproverId,currentApproverEmail:memberById.get(currentApproverId)?.email||null,
+    submittedBy:requesterId,label:approvalEntityLabel(binding.entity,a.lang),
+    targetLabel:String(source.title||source.name||source.code||source.reference||row.code||targetId),
+    blockedUserIds
+   });
+  }
+  pending.sort((x,y)=>String(x.label).localeCompare(String(y.label))||String(x.targetLabel).localeCompare(String(y.targetLabel)));
+  return Response.json({pending:pending.slice(0,200),members:activeMembers.map((member:any)=>({userId:String(member.user_id),email:String(member.email||''),role:String(member.role||'')})),actorId:a.userId});
+ }catch(e){return failure(e)}
+}
 
 export async function POST(req:Request){
  let lease:string|null=null;
@@ -15,7 +75,7 @@ export async function POST(req:Request){
   checkOrigin(req);
   const a=await access(),db=env.DB!;
   lease=await acquireWrite(a,req);
-  if(!a.isOwner&&!(a.role==='admin'&&allowed(a,'manage_members')&&a.aircraftScope?.mode!=='restricted'))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
+  if(!canManageApprovalReassignments(a))throw new AccessError('إعادة تعيين المعتمد متاحة لمالك مساحة العمل أو المدير المخوّل فقط',403);
   const b=await readWriteBody(req) as {
    action?:string;entity?:string;targetId?:string;etag?:string;expectedApproverId?:string;
    replacementApproverId?:string;reason?:string;
