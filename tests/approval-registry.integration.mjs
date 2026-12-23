@@ -4,7 +4,7 @@ import { mkdir, rm } from 'node:fs/promises';
 
 await mkdir('.sites-runtime', { recursive: true });
 await build({
-  stdin: { contents: "export {approvalModuleCodes,approvalModuleStorage,approvalModuleLabel} from './lib/approval-labels'; export {normalizeSetting,validateApprovalApprovers} from './lib/settings';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export {approvalModuleCodes,approvalModuleStorage,approvalModuleLabel,updateApprovalApprovers} from './lib/approval-labels'; export {normalizeSetting,validateApprovalApprovers} from './lib/settings';", resolveDir: process.cwd(), loader: 'ts' },
   outfile: '.sites-runtime/approval-registry.mjs',
   bundle: true,
   platform: 'node',
@@ -27,7 +27,15 @@ assert.ok(registry.approvalModuleCodes.includes('component_opening'));
 assert.ok(!registry.approvalModuleCodes.includes('task'));
 assert.equal(registry.approvalModuleLabel('etl_entry','en'), 'eTL entries');
 assert.equal(registry.approvalModuleLabel('component_opening','en'), 'Component opening balances');
-checks += 5;
+const preserved=registry.updateApprovalApprovers({reviewerRoles:['reviewer'],approverRoles:['approver'],requireDocument:true,mode:'two_person',customFlag:'keep'},['active-1'],'program');
+assert.deepEqual(preserved.reviewerRoles,['reviewer']);
+assert.deepEqual(preserved.approverRoles,['approver']);
+assert.equal(preserved.requireDocument,true);
+assert.equal(preserved.mode,'two_person');
+assert.equal(preserved.customFlag,'keep');
+assert.deepEqual(preserved.approvers,['active-1']);
+assert.equal(registry.updateApprovalApprovers({requireDocument:true},[],'document').requireDocument,false);
+checks += 12;
 
 for (const code of registry.approvalModuleCodes) {
   assert.ok(registry.approvalModuleStorage[code], 'missing storage registry entry: '+code);
