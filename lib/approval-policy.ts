@@ -1,5 +1,5 @@
 import {controlEntities} from './control-types';
-import {AccessError,requirePermission} from './permissions';
+import {AccessError,allowed,requirePermission} from './permissions';
 import {currentSetting} from './settings';
 import {kindApprovalLevel} from './correction-reasons';
 import {approvalEntityLabel,approvalModuleStorage} from './approval-labels';
@@ -18,7 +18,47 @@ export function orderedApproverGate(approvers:string[],state:string,reviewedBy:s
  return {expected,next:null as string|null,final:true};
 }
 
+export async function assertApprovalReassignmentAudit(db:any,scope:string,entity:string,targetId:string,policy:any):Promise<void>{
+ const events=Array.isArray(policy?.reassignments)?policy.reassignments:[];
+ for(const event of events){
+  const stepIndex=Number(event?.stepIndex),from=String(event?.fromApproverId||''),to=String(event?.toApproverId||''),
+   actor=String(event?.actorId||''),eventId=String(event?.eventId||''),reason=String(event?.reason||''),
+   sourceEtag=String(event?.sourceEtag||''),settingId=String(event?.policySettingId||'default'),
+   createdAt=String(event?.createdAt||'');
+  const action=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${from} to=${to} actor=${actor} email=${String(event?.actorEmail||'')} role=${String(event?.actorRole||'')} event=${eventId} sourceEtag=${sourceEtag} targetEtag=${String(event?.targetEtag||'')} policy=${settingId} reason=${reason}`;
+  const found=await db.prepare('SELECT id FROM audit WHERE owner=? AND action=? AND created=? LIMIT 1').bind(scope,action,createdAt).first();
+  if(!found)throw new AccessError('سجل إعادة تعيين المعتمدين لا يطابق سجل التدقيق؛ أوقف الاعتماد وراجع السجل',409);
+ }
+}
+
+export function effectiveApprovalApprovers(policy:any):string[]{
+ const original:string[]=Array.isArray(policy?.approvers)?[...new Set<string>(policy.approvers.map((id:unknown)=>String(id)).filter(Boolean))]:[];
+ const effective:string[]=[...original],events:any[]=Array.isArray(policy?.reassignments)?policy.reassignments:[];
+ for(const event of events){
+  const index=Number(event?.stepIndex),from=String(event?.fromApproverId||''),to=String(event?.toApproverId||'');
+  if(!Number.isInteger(index)||index<0||index>=effective.length||!from||!to||effective[index]!==from||effective.includes(to)){
+   throw new AccessError('سجل إعادة تعيين المعتمدين غير متسق؛ أوقف الاعتماد وراجع سجل التدقيق',409);
+  }
+  effective[index]=to;
+ }
+ return effective;
+}
+
+export function canManageApprovalReassignments(a:any):boolean{return !!a?.isOwner||(a?.role==='admin'&&allowed(a,'manage_members')&&a?.aircraftScope?.mode!=='restricted')}
+
 const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
+
+// A frozen named-approver chain must not silently wait on a disabled or removed member.
+// Validate only the outstanding part of the chain so a former reviewer who already signed
+// does not block later steps.
+export async function assertActiveApprovalApprovers(db:any,scope:string,approvers:string[],fromIndex=0):Promise<void>{
+ const required=[...new Set(approvers.slice(Math.max(0,fromIndex)))];
+ if(!required.length)return;
+ const rows=await db.prepare(`SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IN (${required.map(()=>'?').join(',')})`).bind(scope,...required).all();
+ const active=new Set((rows.results||[]).map((m:any)=>String(m.user_id)));
+ const inactive=required.filter(id=>!active.has(id));
+ if(inactive.length)throw new AccessError('تعذر متابعة الاعتماد: يوجد معتمد محدد لم يعد عضواً نشطاً في مساحة العمل. يجب على مسؤول مساحة العمل معالجة قائمة المعتمدين قبل المتابعة.',409);
+}
 
 async function eligibleMembers(db:any,scope:string,roles:any[]):Promise<string[]>{
  if(!Array.isArray(roles)||!roles.length)return [];
@@ -40,7 +80,9 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(!policy)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
   if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification','ad_compliance','component_compliance'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
   const mode=(policy.mode==='two_person'||policy.mode==='three_person')?policy.mode:(entity==='correction'?(kindApprovalLevel(row?.kind||source.kind)||'three_person'):'three_person');
-    const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
+    const approvers=effectiveApprovalApprovers(policy);
+  if(approvers.includes(a.userId))throw new AccessError('لا يجوز إدراج مقدم الطلب ضمن قائمة المعتمدين',403);
+  await assertActiveApprovalApprovers(db,a.scope,approvers);
   let notify:any=approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null;
   if(!approvers.length){const rids=(await eligibleMembers(db,a.scope,policy.reviewerRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[],recipients:rids};}
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify};
@@ -48,14 +90,16 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  if(action==='review'||action==='approve'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):{...fallbackPolicy,mode:'three_person'};
-         const approvers=[...new Set(Array.isArray(policy.approvers)?policy.approvers:[])] as string[];
+         const approvers=effectiveApprovalApprovers(policy);
   if(approvers.length){
    const step=orderedApproverGate(approvers,state,row.reviewed_by||source.reviewedBy,a.userId,action);
+   await assertApprovalReassignmentAudit(db,a.scope,entity,String(row.id),policy);
+   await assertActiveApprovalApprovers(db,a.scope,approvers,step.expected);
    const previous=approvers.slice(0,step.expected);
      const infoRecipients:any[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
    for(const id of previous){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
-   return {entity,action,policy:{...policy,mode:'three_person'},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
+   return {entity,action,policy:{...policy,mode:'three_person',approvers},settingId:policy.settingId||'default',notify:{final:step.final,pendingRecipientId:step.final?null:step.next,pendingIndex:step.final?null:step.expected+1,infoRecipients,action,actorId:a.email,allApproverIds:approvers}};
   }
   if(!isComplianceEntity)requirePermission(a,action);
   if((entity==='program'||entity==='correction')&&policy.mode==='two_person'&&action==='review')throw new AccessError('هذا المسار يدمج المراجعة والاعتماد في خطوة واحدة',409);
@@ -77,7 +121,8 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  if(action==='return'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
   const policy=binding?JSON.parse(binding.data):null;
-  const approvers=Array.isArray(policy?.approvers)?policy.approvers:[];
+  await assertApprovalReassignmentAudit(db,a.scope,entity,String(row.id),policy);
+  const approvers=effectiveApprovalApprovers(policy);
   const infoRecipients:string[]=[];
   if(requesterId&&requesterId!==a.userId)infoRecipients.push(requesterId);
   for(const id of approvers){if(id!==a.userId&&!infoRecipients.includes(id))infoRecipients.push(id);}
@@ -103,7 +148,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
  const lang=(a as any)?.lang==='en'?'en':'ar';const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity,lang),statements:any[]=[];
  // Each new step closes the open in-app notifications of the previous step(s) for this record.
  statements.push(db.prepare(`UPDATE extension_items SET state='read',etag=?,updated=? WHERE workspace_id=? AND kind='user_notification' AND state='open' AND json_extract(data,'$.entity')=? AND json_extract(data,'$.targetId')=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,entity,targetId,...guard.args));
- const infoTitle=(act:string)=>act==='review'?(lang==='en'?'Reviewed: ':'تمت المراجعة: '):act==='approve'?(lang==='en'?'Approved: ':'تم الاعتماد: '):act==='return'?(lang==='en'?'Rejected: ':'تم الرفض: '):(lang==='en'?'Update: ':'تحديث: ');
+ const infoTitle=(act:string)=>act==='reassign'?(lang==='en'?'Approver reassigned: ':'تم تغيير المعتمد: '):act==='review'?(lang==='en'?'Reviewed: ':'تمت المراجعة: '):act==='approve'?(lang==='en'?'Approved: ':'تم الاعتماد: '):act==='return'?(lang==='en'?'Rejected: ':'تم الرفض: '):(lang==='en'?'Update: ':'تحديث: ');
  if(notify.final){
   statements.push(db.prepare(`UPDATE extension_items SET state='resolved',etag=?,updated=? WHERE workspace_id=? AND kind='alert_incident' AND code=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,code,...guard.args));
   statements.push(db.prepare(`UPDATE extension_items SET state='cancelled',etag=?,updated=? WHERE workspace_id=? AND kind='notification_job' AND state IN ('queued','sending') AND json_extract(data,'$.incidentId')=(SELECT id FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?) AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,a.scope,code,...guard.args));
@@ -168,7 +213,13 @@ export function policyWrites(db:any,a:any,pending:any,id:string,proof:string){if
 export async function myApprovalSteps(db:any,a:any){
  const bindings=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
  const tables:Record<string,string>={program:'program_revisions',execution:'accomplishments',correction:'corrections',package:'planning_items',component:'planning_items',movement:'planning_items',component_opening:'planning_items'};
- const mine=bindings.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return {...b,approvers:Array.isArray(d.approvers)?d.approvers as string[]:[]}}).filter((b:any)=>b.approvers.includes(a.userId));
+ const mine:any[]=[];
+ for(const b of bindings.filter((item:any)=>item.entity!=='task')){
+  let d:any={};try{d=JSON.parse(String(b.data||'{}'))}catch{}
+  await assertApprovalReassignmentAudit(db,a.scope,String(b.entity),String(b.target_id),d);
+  const approvers=effectiveApprovalApprovers(d);
+  if(approvers.includes(a.userId))mine.push({...b,approvers});
+ }
  const idsByTable:Record<string,string[]>={};
  for(const b of mine){const table=tables[b.entity]||'extension_items';(idsByTable[table]||(idsByTable[table]=[])).push(b.target_id)}
  const stateById:Record<string,{state:string,reviewed_by:string|null}>={};
@@ -189,7 +240,13 @@ export async function myApprovalSteps(db:any,a:any){
 // this to hide a role-based action from users who are not the next approver.
 export async function managedApprovalTargets(db:any,a:any){
  const rows=(await db.prepare(`SELECT entity,target_id,data FROM approval_bindings WHERE workspace_id=? AND rowid IN (SELECT MAX(rowid) FROM approval_bindings WHERE workspace_id=? GROUP BY entity,target_id)`).bind(a.scope,a.scope).all()).results as any[];
- return rows.filter((b:any)=>b.entity!=='task').map((b:any)=>{let d:any={};try{d=JSON.parse(b.data||'{}')}catch{}return Array.isArray(d.approvers)&&d.approvers.length?String(b.target_id):null}).filter(Boolean) as string[];
+ const targets:string[]=[];
+ for(const b of rows.filter((item:any)=>item.entity!=='task')){
+  let d:any={};try{d=JSON.parse(String(b.data||'{}'))}catch{}
+  await assertApprovalReassignmentAudit(db,a.scope,String(b.entity),String(b.target_id),d);
+  if(effectiveApprovalApprovers(d).length)targets.push(String(b.target_id));
+ }
+ return targets;
 }
 
 export async function programApprovalMode(db:any,scope:string,targetId:string):Promise<'two_person'|'three_person'>{const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(scope,'program',targetId).first();const policy=binding?JSON.parse(binding.data):null;return policy?.mode==='two_person'?'two_person':'three_person';}
