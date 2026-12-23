@@ -25,7 +25,7 @@ export async function assertApprovalReassignmentAudit(db:any,scope:string,entity
    actor=String(event?.actorId||''),eventId=String(event?.eventId||''),reason=String(event?.reason||''),
    sourceEtag=String(event?.sourceEtag||''),settingId=String(event?.policySettingId||'default'),
    createdAt=String(event?.createdAt||'');
-  const action=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${from} to=${to} actor=${actor} event=${eventId} sourceEtag=${sourceEtag} policy=${settingId} reason=${reason}`;
+  const action=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${from} to=${to} actor=${actor} email=${String(event?.actorEmail||'')} role=${String(event?.actorRole||'')} event=${eventId} sourceEtag=${sourceEtag} targetEtag=${String(event?.targetEtag||'')} policy=${settingId} reason=${reason}`;
   const found=await db.prepare('SELECT id FROM audit WHERE owner=? AND action=? AND created=? LIMIT 1').bind(scope,action,createdAt).first();
   if(!found)throw new AccessError('سجل إعادة تعيين المعتمدين لا يطابق سجل التدقيق؛ أوقف الاعتماد وراجع السجل',409);
  }
