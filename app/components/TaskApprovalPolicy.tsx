@@ -3,7 +3,7 @@ import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t,roleLabel} from '../../lib/i18n';
-import {approvalModuleCodes,approvalModuleLabel} from '../../lib/approval-labels';
+import {approvalModuleCodes,approvalModuleLabel,updateApprovalApprovers} from '../../lib/approval-labels';
 import {ChevronUp,ChevronDown,X,Users} from 'lucide-react';
 
 // Simple approval policy: one module dropdown, one ordered approver list,
@@ -58,7 +58,7 @@ export default function TaskApprovalPolicy(){
   if(!moduleSel)return;
   setBusy(true);setError('');setMessage('');
   try{
-   const prior=policies[moduleSel]?.data||{};const data={...prior,reviewerRoles:Array.isArray(prior.reviewerRoles)&&prior.reviewerRoles.length?prior.reviewerRoles:['admin','reviewer'],approverRoles:Array.isArray(prior.approverRoles)&&prior.approverRoles.length?prior.approverRoles:['admin','approver'],requireDocument:moduleSel==='document'?false:prior.requireDocument===true,approvers:[...approvers],mode:prior.mode==='two_person'?'two_person':'three_person'};
+   const data=updateApprovalApprovers(policies[moduleSel]?.data,approvers,moduleSel);
    const r=await apiFetch('/api/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'approval',code:moduleSel,data,previousId})});
    const j:any=await r.json();
    if(!r.ok)throw Error(j.error);
