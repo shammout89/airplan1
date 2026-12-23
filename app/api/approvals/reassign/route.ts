@@ -5,7 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../../lib/write-gate';
 import {domainLock} from '../../../../lib/domain';
 import {readWriteBody} from '../../../../lib/payload';
 import {approvalEntityLabel,approvalModuleStorage} from '../../../../lib/approval-labels';
-import {approvalStepWrite,canManageApprovalReassignments,effectiveApprovalApprovers} from '../../../../lib/approval-policy';
+import {approvalStepWrite,assertApprovalReassignmentAudit,canManageApprovalReassignments,effectiveApprovalApprovers} from '../../../../lib/approval-policy';
 
 export const dynamic='force-dynamic';
 
@@ -44,6 +44,7 @@ export async function GET(){
    const state=String(row.state||source.reviewState||'draft');
    if(!['submitted','reviewed'].includes(state))continue;
    const policy=JSON.parse(String(binding.data||'{}'));
+   await assertApprovalReassignmentAudit(db,a.scope,String(binding.entity),String(binding.target_id),policy);
    const effective=effectiveApprovalApprovers(policy);
    if(!effective.length)continue;
    const reviewedBy=String(row.reviewed_by||source.reviewedBy||'');
@@ -103,6 +104,7 @@ export async function POST(req:Request){
   const policy=JSON.parse(String(binding.data||'{}'));
   const original=Array.isArray(policy.approvers)?policy.approvers.map((id:any)=>String(id)):[];
   if(!original.length)throw new AccessError('إعادة التعيين متاحة لسلاسل المعتمدين المحددة فقط',409);
+  await assertApprovalReassignmentAudit(db,a.scope,entity,targetId,policy);
   const effective=effectiveApprovalApprovers(policy);
   const reviewedBy=String(row.reviewed_by||source.reviewedBy||'');
   const stepIndex=state==='submitted'?0:reviewedBy?effective.indexOf(reviewedBy)+1:-1;
@@ -131,7 +133,7 @@ export async function POST(req:Request){
   const nextData=JSON.stringify(nextPolicy);
   const nextEffective=effectiveApprovalApprovers(nextPolicy);
   const nextLock=crypto.randomUUID();
-  const auditAction=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${currentApprover} to=${replacementApproverId} actor=${a.userId} event=${eventId} reason=${reason}`;
+  const auditAction=`approval.reassigned ${entity}/${targetId} step=${stepIndex+1} from=${currentApprover} to=${replacementApproverId} actor=${a.userId} event=${eventId} sourceEtag=${event.sourceEtag} policy=${event.policySettingId} reason=${reason}`;
 
   const updateBinding=db.prepare(`UPDATE approval_bindings SET data=? WHERE id=? AND workspace_id=? AND data=? AND EXISTS(SELECT 1 FROM ${storage.table} WHERE id=? AND ${storage.scopeColumn}=? AND ${storage.proofColumn}=? AND state=?) AND EXISTS(SELECT 1 FROM planning_mutex WHERE workspace_id=? AND version=?)`)
    .bind(nextData,binding.id,a.scope,binding.data,targetId,a.scope,etag,state,a.scope,lock.version);
