@@ -42,7 +42,7 @@ The following actions are intentionally not treated as a named approver's review
 - Compliance return uses the relevant technical/component management permission.
 - Acceptance review/sign-off follows its dedicated reviewer/owner rules.
 
-These differences are not labelled as authorization bypasses by this review. They are separate business actions with module-specific permission rules. A future policy decision is required if the product should instead require the currently pending named approver to perform or authorize a return/rejection.
+These differences are not labelled as authorization bypasses by this review. They are separate business actions with module-specific permission rules. The product-owner decision below confirms that these current permissions are to be preserved.
 
 ## Product-owner decision — return and reject authority
 
@@ -50,11 +50,10 @@ Decision confirmed on 2026-12-23: preserve the current module-specific return/re
 
 ## Follow-up items before Phase B can be considered complete
 
-1. Add targeted integration tests for the return/reject/reopen permission matrix, including named-approver chains and role-based fallback policies.
-2. Add regression tests proving the current module-specific return/reject permissions remain unchanged, including role-based fallback and named-approver policies.
-3. Complete an explicit deactivation/reassignment design. Reassignment must preserve the frozen original chain and produce an immutable, concurrency-safe audit event identifying old approver, replacement, actor, reason and time.
-4. Continue testing task, compliance and acceptance independence boundaries separately.
-5. Resolve the existing production dependency audit blocker (`es-toolkit` high-severity advisory) in a separate, reviewed dependency change; this matrix change does not modify dependencies.
+1. Add targeted regression integration tests for the existing return/reject/reopen permission matrix, including named-approver chains and role-based fallback policies; these tests must preserve current permissions.
+2. Complete an explicit deactivation/reassignment design. Reassignment must preserve the frozen original chain and produce an immutable, concurrency-safe audit event identifying old approver, replacement, actor, reason and time.
+3. Continue testing task, compliance and acceptance independence boundaries separately.
+4. Resolve the existing production dependency audit blocker (`es-toolkit` high-severity advisory) in a separate, reviewed dependency change; this matrix change does not modify dependencies.
 
 ## Boundaries
 
