@@ -24,6 +24,7 @@ jobs:
       - run: npm run check:consistency
       - run: npm run check:tokens
       - run: npm run check:a11y
+      - run: npm run test:i18n
       - run: npm run check:api-spec
       - run: npm run check:sbom
       # Stage A ratchet: direct synchronous SQLite sites may only fall.
