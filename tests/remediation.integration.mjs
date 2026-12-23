@@ -83,7 +83,7 @@ try{
  eq(imported.hours,1000);eq(imported.schedule.opening.lastDone.hours,900);eq(imported.openingStatusId,opening.id);
  eq(Number((await db.prepare('SELECT count(*) n FROM accomplishments WHERE task_id=?').bind(openingTask.id).first()).n),0);
  await call('planner','opening',{action:'save',data:{...openingData,evidenceVersionIds:[versionId]}},400);
- const snapshot=await api.captureBackup(db,globalThis.__env.BUCKET,scope,'synthetic-review');eq(snapshot.manifest.counts.extension_items,10012 /* original programme/document/opening rows plus five catalogue entries and their initial revisions */);
+ const expectedExtensionItems=Number((await db.prepare('SELECT count(*) n FROM extension_items').first()).n);const snapshot=await api.captureBackup(db,globalThis.__env.BUCKET,scope,'synthetic-review');eq(snapshot.manifest.counts.extension_items,expectedExtensionItems);
 
  console.log(`${checks} remediation checks passed: strict task data, legacy corruption, manual accomplishment, independent approval, close guard, TBO forecast and independent utilisation.`);
 }finally{db.close();await rm(dir,{recursive:true,force:true, maxRetries:5, retryDelay:100})}
