@@ -3,20 +3,21 @@ import dynamic from 'next/dynamic';
 const CompanySetup = dynamic(() => import('./components/CompanySetup'));
 const DataExport = dynamic(() => import('./components/DataExport'));
 import {currentRelease} from '../lib/release';
-import {BackupHealth} from './components/FullBackups';
+const BackupHealth = dynamic(() => import('./components/FullBackups').then(module => ({default: module.BackupHealth})));
 const PowerUnits = dynamic(() => import('./components/PowerUnits'));
 const Defects = dynamic(() => import('./components/Defects'));
 const ElectronicTechnicalLog = dynamic(() => import('./components/ElectronicTechnicalLog'));
 const ReturnToLessorPackage = dynamic(() => import('./components/ReturnToLessorPackage'));
 const Webhooks = dynamic(() => import('./components/Webhooks'));
-import Services,{Notifications} from './components/Services';
+const Services = dynamic(() => import('./components/Services'));
+const Notifications = dynamic(() => import('./components/Services').then(module => ({default: module.Notifications})));
 // Reliability carries the only charting library in the product (recharts).
 // Loading it as its own chunk keeps that weight out of the first paint; the
 // tab renders the real component on the server, so nothing is hidden from
 // search engines or from the first HTML a client receives.
 const Reliability = dynamic(() => import('./components/Reliability'));
-import AircraftFields from './components/AircraftFields';
-import AircraftDateInput from './components/AircraftDateInput';
+const AircraftFields = dynamic(() => import('./components/AircraftFields'));
+const AircraftDateInput = dynamic(() => import('./components/AircraftDateInput'));
 import {AircraftCatalogProvider} from './components/AircraftCatalogProvider';
 const SettingsHub = dynamic(() => import('./components/SettingsHub'));
 const IngestTokens = dynamic(() => import('./components/IngestTokens'));
@@ -46,22 +47,22 @@ import {sectionForTab,sectionNavigation,visibleSectionTabs,defaultTabForSection,
 import { parseNavUrl, pushNavUrl } from '../lib/nav-url';
 import {invalidateCache} from './data-cache';
 import {useNavStore} from '../lib/nav-store';
-import GlobalSearch from './components/GlobalSearch';
+const GlobalSearch = dynamic(() => import('./components/GlobalSearch'));
 import NotificationBell from './components/NotificationBell';
 import {buildActionInbox, type ActionInboxItem} from '../lib/action-inbox';
 import type {GlobalSearchResult} from '../lib/global-search';
 import type {Row as OperationsRow} from '../app/components/Operations';
-import AttachmentCategoriesField from './components/AttachmentCategoriesField';
+const AttachmentCategoriesField = dynamic(() => import('./components/AttachmentCategoriesField'));
 const ActionInbox = dynamic(() => import('./components/ActionInbox'));
 const ForecastPanel = dynamic(() => import('./components/ForecastPanel'));
-import AssignmentModal from './components/AssignmentModal';
+const AssignmentModal = dynamic(() => import('./components/AssignmentModal'));
 import { aircraftPlanningReady } from '../lib/aircraft';
 import {describeAircraftScope} from '../lib/aircraft-scope';
 import {apiFetch,setDataEpoch} from './client-fetch';
 import {useEffect,useRef,useState,type KeyboardEvent as ReactKeyboardEvent} from 'react';
 import { Plane, LayoutDashboard, Plus, Search, ArrowUpLeft, X, Check, SlidersHorizontal, PackagePlus } from 'lucide-react';
 const Team = dynamic(() => import('./components/Team'));
-import LocalSessionControls from './components/LocalSessionControls';
+const LocalSessionControls = dynamic(() => import('./components/LocalSessionControls'));
 const Programs = dynamic(() => import('./components/Programs'));
 const Execution = dynamic(() => import('./components/Execution'));
 const Operations = dynamic(() => import('./components/Operations'));

@@ -1,5 +1,20 @@
-import { phraseEn, phraseBySource } from './i18n-phrases';
 import { roleLabels } from './permissions';
+
+type EnglishPhrases = typeof import('./i18n-phrases');
+let englishPhrases: EnglishPhrases | null = null;
+let englishPhrasesPromise: Promise<EnglishPhrases> | null = null;
+
+// Load the large English phrase catalogue only when a user selects English.
+export async function loadEnglishPhrases(): Promise<void> {
+  if (englishPhrases) return;
+  englishPhrasesPromise ??= import('./i18n-phrases');
+  try {
+    englishPhrases = await englishPhrasesPromise;
+  } catch (error) {
+    englishPhrasesPromise = null;
+    throw error;
+  }
+}
 
 export type Lang = 'ar' | 'en';
 
@@ -1596,7 +1611,7 @@ export function settingsDescription(lang: Lang, id: string): string {
 // validation messages) using the same source table as the wrapped call sites.
 export function tr(lang: Lang, text: string): string {
   if (lang !== 'en' || !text) return text;
-  return phraseBySource[text] ?? text;
+  return englishPhrases?.phraseBySource[text] ?? text;
 }
 
 // JSX rendered null/undefined/booleans as nothing; keep that when a value is
@@ -1607,7 +1622,7 @@ function textOf(value: unknown): string {
 
 export function t(lang: Lang, key: string, fallback?: string, vars?: Record<string, unknown>): string {
   const english = lang === 'en'
-    ? phraseEn[key] ?? (fallback ? phraseBySource[fallback] : undefined) ?? (key in phraseBySource ? phraseBySource[key] : undefined)
+    ? englishPhrases?.phraseEn[key] ?? (fallback ? englishPhrases?.phraseBySource[fallback] : undefined) ?? englishPhrases?.phraseBySource[key]
     : undefined;
   let text = translations[lang]?.[key] ?? english ?? translations.ar?.[key] ?? fallback ?? key;
   if (vars) {

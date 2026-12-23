@@ -24,6 +24,7 @@ jobs:
       - run: npm run check:consistency
       - run: npm run check:tokens
       - run: npm run check:a11y
+      - run: npm run test:i18n
       - run: npm run check:api-spec
       - run: npm run check:sbom
       # Stage A ratchet: direct synchronous SQLite sites may only fall.
@@ -32,18 +33,55 @@ jobs:
       - run: node tests/pg-schema.test.mjs
       - run: docker compose config --quiet
       - run: npm run build:docker
-      # Ratchet: the JavaScript required before the first paint may not grow.
-      - run: node scripts/bundle-size.mjs
-      - run: npm run test:coverage
+      # Measure bundle size now, but defer enforcement until the remaining checks have run.
+      - name: Measure per-page JavaScript budget
+        run: |
+          if node scripts/bundle-size.mjs; then
+            echo "BUNDLE_SIZE_FAILED=0" >> "$GITHUB_ENV"
+          else
+            echo "BUNDLE_SIZE_FAILED=1" >> "$GITHUB_ENV"
+          fi
+      - name: Run coverage suite
+        run: |
+          if npm run test:coverage; then
+            echo "COVERAGE_FAILED=0" >> "$GITHUB_ENV"
+          else
+            echo "COVERAGE_FAILED=1" >> "$GITHUB_ENV"
+          fi
       # P1.5: automated restore drill — capture, verify, restore and compare in one run.
       - run: npm run drill:restore
       # P1.4: import diff preview contract.
       - run: node tests/import-diff.integration.mjs
       # P1.3: sealed evidence bundles verify offline and reject tampering.
       - run: node tests/evidence.test.mjs
-      - run: npm run coverage:gate
+      - name: Check coverage threshold
+        run: |
+          if npm run coverage:gate; then
+            echo "COVERAGE_GATE_FAILED=0" >> "$GITHUB_ENV"
+          else
+            echo "COVERAGE_GATE_FAILED=1" >> "$GITHUB_ENV"
+          fi
       - run: docker build --tag aeroplan:test .
       - run: node selfhost/http.test.mjs
         env:
           AEROPLAN_HTTP_DOCKER: "1"
           AEROPLAN_DOCKER_IMAGE: aeroplan:test
+      # Enforce the unchanged budget after downstream tests, so a size regression
+      # does not hide coverage, restore, import-diff, evidence, or HTTP failures.
+      - name: Enforce JavaScript budget
+        if: always()
+        run: |
+          failed=0
+          if [ "${BUNDLE_SIZE_FAILED:-0}" = "1" ]; then
+            echo "Per-page JavaScript bundle budget exceeded; see the measurement above."
+            failed=1
+          fi
+          if [ "${COVERAGE_FAILED:-0}" = "1" ]; then
+            echo "Coverage suite failed; see its test output above."
+            failed=1
+          fi
+          if [ "${COVERAGE_GATE_FAILED:-0}" = "1" ]; then
+            echo "Coverage threshold failed; see its report above."
+            failed=1
+          fi
+          exit "$failed"
