@@ -68,7 +68,10 @@ function measurePage(pageRoot) {
       process.exit(1);
     }
     const bytes = readFileSync(absolute);
-    return {file, raw: bytes.length, gzip: gzipSync(bytes, {level: 9}).length};
+    const owners = Object.entries(manifest)
+      .filter(([, candidate]) => candidate.file === file)
+      .map(([key, candidate]) => candidate.src || candidate.name || key);
+    return {file, raw: bytes.length, gzip: gzipSync(bytes, {level: 9}).length, owners};
   });
 
   return {
@@ -90,7 +93,7 @@ console.log(`bundle-size: measured ${pages.length} page(s), one page-reference r
 for (const page of pages) {
   console.log(`- ${page.page}: ${page.chunks} chunks, ${kb(page.raw)} raw, ${kb(page.gzip)} gzip`);
 }
-console.log(`- largest chunks for that page: ${largestFiles.map((item) => `${path.basename(item.file)} ${kb(item.gzip)}`).join(', ')}`);
+console.log(`- largest chunks for that page: ${largestFiles.map((item) => `${path.basename(item.file)} ${kb(item.gzip)} [${item.owners.join('; ')}]`).join(', ')}`);
 
 if (process.argv.includes('--save')) {
   const next = {
