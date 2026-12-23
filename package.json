@@ -36,7 +36,7 @@
     "drill:pg": "node scripts/pg-backup-restore.mjs",
     "drill:pg-rls": "node scripts/pg-rls-test.mjs",
     "verify:evidence": "node scripts/verify-evidence.mjs",
-    "test:approval-registry": "node tests/approval-registry.integration.mjs && node tests/approval-policy-module.integration.mjs && node tests/approval-policy-ordered.integration.mjs && node tests/approval-return-permissions.integration.mjs && node tests/task-approval-policy.integration.mjs && node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs && node tests/advanced-domain.test.mjs && node tests/advanced.integration.mjs"
+    "test:approval-registry": "node tests/approval-registry.integration.mjs && node tests/approval-policy-module.integration.mjs && node tests/approval-policy-ordered.integration.mjs && node tests/approval-return-permissions.integration.mjs && node tests/approval-reassignment.integration.mjs && node tests/task-approval-policy.integration.mjs && node tests/ad-compliance-post.integration.mjs && node tests/component-compliance.integration.mjs && node tests/advanced-domain.test.mjs && node tests/advanced.integration.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
