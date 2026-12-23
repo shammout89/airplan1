@@ -1,5 +1,5 @@
 'use client';
-import {t, tr, type Lang} from '../../lib/i18n';
+import {t, type Lang} from '../../lib/i18n';
 import {Plane} from 'lucide-react';
 import {leaseTypes,leaseReturnLabels,leaseNoticeStates,leaseStateLabels} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
@@ -16,7 +16,7 @@ export interface LeasingContractListProps {
   data: any;
   contracts: any[];
 }
-export function LeasingContractList({lang, visibleContracts, status, setSelected, actions, data, contracts}: LeasingContractListProps) {
+export function LeasingContractList({lang, visibleContracts, status, setSelected, data, contracts}: LeasingContractListProps) {
   return (
   <div className="tablewrap"><table><thead><tr><th>{t(lang, "p521414b8", "العقد / الطائرة")}</th><th>{t(lang, "peeebba5b", "المؤجر والنوع")}</th><th>{t(lang, "p9b6a71ce", "نافذة الإيجار")}</th><th>{t(lang, "p23fe4084", "الاحتياطي المستحق")}</th><th>{t(lang, "p8bea5158", "توقع الإرجاع")}</th><th>{t(lang, "pc7ab8660", "الإشعار والتسوية")}</th><th>{t(lang, "pd6370401", "الحالة")}</th></tr></thead><tbody>
 
