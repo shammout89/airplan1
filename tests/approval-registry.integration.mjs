@@ -11,7 +11,7 @@ await build({
   format: 'esm',
 });
 await build({
-  stdin: { contents: "export {policyWrites} from './lib/approval-policy';", resolveDir: process.cwd(), loader: 'ts' },
+  stdin: { contents: "export {policyWrites,assertActiveApprovalApprovers} from './lib/approval-policy';", resolveDir: process.cwd(), loader: 'ts' },
   outfile: '.sites-runtime/approval-policy.mjs',
   bundle: true,
   platform: 'node',
@@ -82,7 +82,10 @@ checks += 2;
 await assert.rejects(()=>registry.validateApprovalApprovers(db,'workspace-1',['missing-user']),/أعضاء نشطين/);
 await assert.rejects(()=>registry.validateApprovalApprovers(db,'workspace-1',['active-1','active-1']),/مكررة/);
 await assert.rejects(()=>registry.validateApprovalApprovers(db,'workspace-1',[' active-1']),/معرّفات غير صالحة/);
-checks += 3;
+await policy.assertActiveApprovalApprovers(db,'workspace-1',['active-1','active-2']);
+await policy.assertActiveApprovalApprovers(db,'workspace-1',['already-reviewed','active-2'],1);
+await assert.rejects(()=>policy.assertActiveApprovalApprovers(db,'workspace-1',['active-1','disabled-1']),/معتمداً محدداً لم يعد عضواً نشطاً/);
+checks += 6;
 
 function fakeDb() {
   const statements=[];
