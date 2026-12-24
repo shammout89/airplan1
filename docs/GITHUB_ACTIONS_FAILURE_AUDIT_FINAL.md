@@ -10,7 +10,7 @@
 
 ## 1. Executive Summary
 
-Four GitHub Actions runs on `main` failed between commits `0f156f1` and `3315c91`. All failures have been identified, root-caused, and fixed. The latest run on `main` (run `51586586338`, commit `297b74b`) completed successfully with all steps passing.
+Four GitHub Actions runs on `main` failed between commits `0f156f1` and `3315c91`. All failures have been identified, root-caused, and fixed. The latest application repair verification run on `main` (run `51586586338`, commit `297b74b`) completed successfully with all steps passing. A subsequent documentation commit (run `51590167491`, commit `37322ff`) also completed successfully with all steps passing.
 
 Two distinct failure types were found:
 1. **db-seam gate failure** (2 runs) — direct SQLite sites exceeded the baseline of 0.
@@ -18,7 +18,7 @@ Two distinct failure types were found:
 
 Both failure types are resolved. No unresolved failures remain on `main`.
 
-**Important correction:** The previous report incorrectly stated that the "Enforce JavaScript budget" failure was a direct downstream consequence of the HTTP test failure. Evidence shows this was only true in run `51571909631` (where COVERAGE_FAILED=1 propagated from the coverage suite). In run `51579195967`, the coverage suite passed and the budget step succeeded despite the HTTP test failure. The budget step failure in `51571909631` was an indirect downstream effect through the coverage suite, not a direct consequence.
+**Important correction:** The previous report incorrectly stated that the "Enforce JavaScript budget" failure was a direct downstream consequence of the HTTP test failure in all cases. Evidence shows this was only true in run `51571909631` (where COVERAGE_FAILED=1 propagated from the coverage suite). In run `51579195967`, the GitHub Actions API shows the budget step also failed, but the reason could not be determined from step conclusions alone (the coverage suite step reported success, suggesting COVERAGE_FAILED=0; the failure may be bundle-size related). The API evidence does not support the claim that the budget step "succeeded" in run `51579195967`.
 
 ---
 
@@ -41,7 +41,8 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 | 51576285661 | fdc8c8d | push | failure |
 | 51577306404 | c3e0feb | push | failure |
 | 51579195967 | 3315c91 | push | failure |
-| 51586586338 | 297b74b | push | **success** |
+| 51586586338 | 297b74b | push | **success** (application repair verification) |
+| 51590167491 | 37322ff | push | **success** (documentation commit verification) |
 
 ---
 
@@ -109,7 +110,7 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 
 **Root cause:** Same as Failure 1. The db-seam fix in `3315c91` did not address the missing `memory` field.
 
-**Downstream step:** `Enforce JavaScript budget` — conclusion: **success** (not failure). In this run, the coverage suite passed (COVERAGE_FAILED=0), so the budget step succeeded. The job still failed because `http.test.mjs` failed.
+**Downstream step:** `Enforce JavaScript budget` — conclusion: **failure** (per GitHub Actions API). The GitHub Actions API for run `51579195967` reports this step as `completed/failure`. The previous report claimed this step succeeded, but the API evidence shows it failed. The reason for this failure could not be determined from step conclusions alone (step logs are not available via the REST API). It may be due to BUNDLE_SIZE_FAILED=1 (bundle size exceeded budget) rather than COVERAGE_FAILED, since the coverage suite step itself reported success. This does not change the primary failure classification: the job failed because `http.test.mjs` failed.
 
 **Fix commit:** `297b74b` (restored `memory: { rssBytes: process.memoryUsage().rss }`)
 
@@ -124,9 +125,9 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 | 51571909631 | http.test.mjs (memory.rssBytes undefined) | Coverage suite failed → COVERAGE_FAILED=1 → "Enforce JavaScript budget" failed |
 | 51576285661 | db-seam.mjs (direct SQLite sites) | All subsequent steps skipped (pg-schema through http.test.mjs) |
 | 51577306404 | db-seam.mjs (direct SQLite sites) | All subsequent steps skipped (pg-schema through http.test.mjs) |
-| 51579195967 | http.test.mjs (memory.rssBytes undefined) | None (coverage suite passed, budget step succeeded) |
+| 51579195967 | http.test.mjs (memory.rssBytes undefined) | `Enforce JavaScript budget` failed (reason undetermined from step conclusions; may be bundle-size related, not HTTP-test related) |
 
-**Key correction:** The previous report claimed "Enforce JavaScript budget" was a downstream consequence of the HTTP test failure in all cases. This is only true for run `51571909631` (indirectly, through the coverage suite). In run `51579195967`, the budget step succeeded despite the HTTP test failure.
+**Key correction:** The previous report claimed "Enforce JavaScript budget" was a downstream consequence of the HTTP test failure in all cases. This is only true for run `51571909631` (indirectly, through the coverage suite, where COVERAGE_FAILED=1 was set because http.test.mjs failed during the coverage run). In run `51579195967`, the GitHub Actions API shows the budget step also failed, but the reason could not be determined from step conclusions alone (the coverage suite step reported success, suggesting COVERAGE_FAILED=0; the failure may be bundle-size related). The API evidence does not support the claim that the budget step "succeeded" in run `51579195967`.
 
 ---
 
@@ -141,46 +142,98 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 
 ---
 
-## 6. Exact Latest Successful CI Evidence
+## 6. Run 51586586338 — Application Repair Verification Evidence
 
 **Run:** `51586586338` (commit `297b74b`, branch `main`, event `push`)
 **Status:** completed, conclusion: **success**
 **URL:** https://github.com/shammout89/airplan1/actions/runs/51586586338
+**Purpose:** Application repair verification run (verifies the fixes in commits `3315c91` and `297b74b`).
 
-**All 24 steps passed:**
+### Counting Methodology
+
+The GitHub Actions job for this run contains **31 total steps** as reported by the GitHub REST API (`GET /repos/shammout89/airplan1/actions/runs/51586586338/jobs`). These steps are categorized as follows:
+
+| Category | Count | Steps |
+|----------|-------|-------|
+| Setup (GitHub infrastructure) | 3 | Set up job, Run actions/checkout@v7, Run actions/setup-node@v7 |
+| Execution (workflow-defined test/build/lint/deploy steps) | 25 | npm ci through Enforce JavaScript budget |
+| Post-job cleanup (GitHub infrastructure) | 2 | Post Run actions/setup-node@v7, Post Run actions/checkout@v7 |
+| Job completion (GitHub infrastructure) | 1 | Complete job |
+| **Total** | **31** | |
+
+**Execution steps** are defined as workflow steps excluding GitHub infrastructure setup, post-job cleanup, and job completion. All 25 execution steps passed. All 31 total steps passed (0 failed, 0 skipped, 0 cancelled).
+
+### Execution Steps (25 total, all passed)
 
 | # | Step Name | Conclusion |
 |---|-----------|------------|
-| 1 | Set up job | success |
-| 2 | Run actions/checkout@v7 | success |
-| 3 | Run actions/setup-node@v7 | success |
-| 4 | Run npm ci --no-fund | success |
-| 5 | Run npm run test:approval-registry | success |
-| 6 | Run node tests/etl.integration.mjs | success |
-| 7 | Run npx tsc --noEmit | success |
-| 8 | Run npm audit --omit=dev --audit-level=high | success |
-| 9 | Run npm run lint:gate | success |
-| 10 | Run npm run check:consistency | success |
-| 11 | Run npm run check:tokens | success |
-| 12 | Run npm run check:a11y | success |
-| 13 | Run npm run test:i18n | success |
-| 14 | Run npm run check:api-spec | success |
-| 15 | Run npm run check:sbom | success |
-| 16 | Run node scripts/db-seam.mjs | success |
-| 17 | Run node tests/pg-schema.test.mjs | success |
-| 18 | Run docker compose config --quiet | success |
-| 19 | Run npm run build:docker | success |
-| 20 | Measure per-page JavaScript budget | success |
-| 21 | Run coverage suite | success |
-| 22 | Run npm run drill:restore | success |
-| 23 | Run node tests/import-diff.integration.mjs | success |
-| 24 | Run node tests/evidence.test.mjs | success |
-| 25 | Check coverage threshold | success |
-| 26 | Run docker build --tag aeroplan:test . | success |
-| 27 | Run node selfhost/http.test.mjs | success |
-| 28 | Enforce JavaScript budget | success |
+| 1 | Run npm ci --no-fund | success |
+| 2 | Run npm run test:approval-registry | success |
+| 3 | Run node tests/etl.integration.mjs | success |
+| 4 | Run npx tsc --noEmit | success |
+| 5 | Run npm audit --omit=dev --audit-level=high | success |
+| 6 | Run npm run lint:gate | success |
+| 7 | Run npm run check:consistency | success |
+| 8 | Run npm run check:tokens | success |
+| 9 | Run npm run check:a11y | success |
+| 10 | Run npm run test:i18n | success |
+| 11 | Run npm run check:api-spec | success |
+| 12 | Run npm run check:sbom | success |
+| 13 | Run node scripts/db-seam.mjs | success |
+| 14 | Run node tests/pg-schema.test.mjs | success |
+| 15 | Run docker compose config --quiet | success |
+| 16 | Run npm run build:docker | success |
+| 17 | Measure per-page JavaScript budget | success |
+| 18 | Run coverage suite | success |
+| 19 | Run npm run drill:restore | success |
+| 20 | Run node tests/import-diff.integration.mjs | success |
+| 21 | Run node tests/evidence.test.mjs | success |
+| 22 | Check coverage threshold | success |
+| 23 | Run docker build --tag aeroplan:test . | success |
+| 24 | Run node selfhost/http.test.mjs | success |
+| 25 | Enforce JavaScript budget | success |
 
-No steps were skipped. No steps failed.
+No execution steps were skipped. No execution steps failed. No execution steps were cancelled.
+
+**Correction:** The previous version of this report stated "All 24 steps passed" which was inconsistent with the 28-step table that followed it. The verified count from the GitHub Actions API is **25 execution steps** (excluding 3 setup, 2 post-job cleanup, and 1 job completion steps from the 31 total). All 25 passed. The previous "24" figure was incorrect; the "28" figure in the table included 3 setup steps that should not be counted as execution steps.
+
+---
+
+## 6B. Run 51590167491 — Documentation Commit Verification Evidence
+
+**Run:** `51590167491` (commit `37322ff`, branch `main`, event `push`)
+**Status:** completed, conclusion: **success**
+**URL:** https://github.com/shammout89/airplan1/actions/runs/51590167491
+**Purpose:** Documentation commit verification run. This run verified the documentation-only commit `37322ff` ("Add corrected GitHub Actions failure audit final report"). It is NOT an application repair verification run and does not substitute for run `51586586338`.
+
+### Counting Methodology
+
+The GitHub Actions job for this run contains **31 total steps** as reported by the GitHub REST API (`GET /repos/shammout89/airplan1/actions/runs/51590167491/jobs`). The step structure is identical to run `51586586338` (same workflow file `.github/workflows/docker.yml`).
+
+| Category | Count |
+|----------|-------|
+| Setup (GitHub infrastructure) | 3 |
+| Execution (workflow-defined steps) | 25 |
+| Post-job cleanup (GitHub infrastructure) | 2 |
+| Job completion (GitHub infrastructure) | 1 |
+| **Total** | **31** |
+
+**All 25 execution steps passed. All 31 total steps passed (0 failed, 0 skipped, 0 cancelled).**
+
+### Key Observations
+
+- This run verified a documentation-only commit. No application code, tests, or configuration were changed.
+- All quality gates (TypeScript, lint, db-seam, coverage, Docker build, HTTP tests) passed, confirming that the documentation commit did not introduce any regressions.
+- This run does not constitute new application repair verification; it confirms that the existing application state (as of commit `297b74b`) remains stable.
+
+### Relationship Between the Two Successful Runs
+
+| Run ID | Commit | Purpose | Application Code Changed? |
+|--------|--------|---------|---------------------------|
+| 51586586338 | 297b74b | Application repair verification (fixes for memory.rssBytes and db-seam) | Yes (selfhost/server.mjs, selfhost/http.test.mjs) |
+| 51590167491 | 37322ff | Documentation commit verification (audit report only) | No |
+
+Run `51586586338` is the application repair verification run. Run `51590167491` is the documentation commit verification run. Neither run substitutes for the other.
 
 ---
 
@@ -270,7 +323,7 @@ All four main-branch GitHub Actions failures have been:
 - **Fixed** with targeted commits (`3315c91`, `297b74b`).
 - **Verified** on the latest successful run (`51586586338`, conclusion: success).
 
-No unresolved failures remain on `main`. The latest CI run passed all 28 steps including TypeScript, lint gate, build, db-seam, PostgreSQL schema, coverage suite, coverage gate, Docker build, and HTTP tests.
+No unresolved failures remain on `main`. The latest application repair verification run (`51586586338`) passed all 25 execution steps (31 total steps including setup, post-job cleanup, and job completion) including TypeScript, lint gate, build, db-seam, PostgreSQL schema, coverage suite, coverage gate, Docker build, and HTTP tests. The subsequent documentation commit verification run (`51590167491`) also passed all 25 execution steps (31 total).
 
 **However:** GitHub Actions success does not mean all project quality or operational acceptance requirements have passed. The following remain outstanding:
 - SLO 7-day monitoring (in progress, not complete)
@@ -286,7 +339,7 @@ No unresolved failures remain on `main`. The latest CI run passed all 28 steps i
 
 1. **Lint warning count:** The previous report listed both "190 warnings" and "193 warnings." The correct current figure is **190 warnings** (from CI output `ESLint: 3123 errors, 190 warnings`). The baseline is **193 warnings**. This was a reporting inconsistency in the previous audit, not a code issue.
 
-2. **JavaScript budget downstream classification:** The previous report stated the "Enforce JavaScript budget" failure was a downstream consequence of the HTTP test failure. This was only true for run `51571909631` (indirectly, through the coverage suite). In run `51579195967`, the budget step succeeded despite the HTTP test failure. The classification has been corrected in this report.
+2. **JavaScript budget downstream classification:** The previous report stated the "Enforce JavaScript budget" failure was a downstream consequence of the HTTP test failure. This was only true for run `51571909631` (indirectly, through the coverage suite). The previous report also claimed the budget step succeeded in run `51579195967`, but the GitHub Actions API shows it failed. The reason could not be determined from step conclusions alone. The classification has been corrected in this report to reflect the API evidence.
 
 3. **Coverage metrics on Windows:** Local development on Windows cannot measure coverage (c8 returns 0/0 for spawned child processes). Coverage verification relies entirely on CI. This is an environment limitation, not a code defect.
 
