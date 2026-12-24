@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-24T23:30:00.000Z",
+  "updatedAt": "2026-12-24T23:45:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "f880688",
@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase B - Approval Governance CLOSED (commit a59aed3, run 51623661337 success 31/31). Continue pending operational acceptance items (SLO, company-data sign-off); owner decision on unifying return/reject notifications for modules that bypass the policy engine.",
+  "nextAction": "Phase B evidence audit complete (2026-12-24): 6 coverage gaps identified (12 of 14 return-capable modules untested, 2 of 3 reopen modules untested, Release Acceptance no integration test, notification failure scenarios untested, stale ETag retry not dedicated, approval decision retry not explicit). Phase B remains OPEN pending owner decision. Continue operational acceptance items.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",

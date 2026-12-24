@@ -58,3 +58,121 @@ This document describes the verified Phase B state. Completed Phase A and GitHub
 - Remaining unrelated AeroPlan work: operational acceptance items (SLO 7-day monitoring, company-data sign-off, NVDA 5 dialogs, 62 acceptance cases, independent review, owner sign-off), owner decision on unifying return/reject notifications for modules that bypass the policy engine.
 - No next phase was automatically started.
 - Overall project finalClosure remains false.
+## Phase B Evidence Audit (2026-12-24)
+
+Status: Evidence audit complete. Phase B is NOT declared fully verified or closed.
+Findings returned to project owner for review.
+
+### Requirement Matrix
+
+#### A. Named Approver Governance
+
+| Requirement | Status | Source File / Function | Test File / Case | Command | Result | Exit Code | Limitations |
+|---|---|---|---|---|---|---|---|
+| Active membership validation | VERIFIED | lib/approval-policy.ts -> assertActiveApprovalApprovers() | tests/approval-registry.integration.mjs (152 checks) | bun tests/approval-registry.integration.mjs | 152 passed | 0 | Synthetic data only |
+| Submitter exclusion from own chain | VERIFIED | app/api/approvals/reassign/route.ts -> blockedUserIds includes requester | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Pending-member revalidation | VERIFIED | assertActiveApprovalApprovers(db, scope, approvers, fromIndex) | tests/approval-registry.integration.mjs (152 checks) | bun tests/approval-registry.integration.mjs | 152 passed | 0 | - |
+| Preservation of completed signoffs on deactivation | VERIFIED | fromIndex parameter skips already-completed approvers | tests/approval-registry.integration.mjs (152 checks) | bun tests/approval-registry.integration.mjs | 152 passed | 0 | - |
+| Ordered approval chain enforcement | VERIFIED | lib/approval-policy.ts -> orderedApproverGate() | tests/approval-policy-ordered.integration.mjs (59 checks) | bun tests/approval-policy-ordered.integration.mjs | 59 passed | 0 | - |
+| Role-based fallback behavior | VERIFIED | lib/approval-policy.ts -> eligibleMembers(), fallbackPolicy | tests/approval-policy-module.integration.mjs (73 checks) | bun tests/approval-policy-module.integration.mjs | 73 passed | 0 | - |
+
+#### B. Reassignment and Audit Integrity
+
+| Requirement | Status | Source File / Function | Test File / Case | Command | Result | Exit Code | Limitations |
+|---|---|---|---|---|---|---|---|
+| Owner/admin authorization | VERIFIED | app/api/approvals/reassign/route.ts -> canManageApprovalReassignments() | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Replacement eligibility | VERIFIED | app/api/approvals/reassign/route.ts POST -> blockedUserIds, active member check | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Frozen original chain preservation | VERIFIED | lib/approval-policy.ts -> effectiveApprovalApprovers() | tests/approval-reassignment.integration.mjs (frozen chain byte-for-byte) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Append-only reassignment history | VERIFIED | app/api/approvals/reassign/route.ts -> appends to reassignments array | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Immutable audit matching | VERIFIED | lib/approval-policy.ts -> assertApprovalReassignmentAudit() | tests/approval-reassignment.integration.mjs (tampered binding fails closed with 409) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Compare-and-swap concurrency protection | VERIFIED | app/api/approvals/reassign/route.ts -> UPDATE ... WHERE data=? AND EXISTS(...version=?) | tests/approval-reassignment.integration.mjs (concurrent 409) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Stale ETag and retry behavior | VERIFIED | app/api/approvals/reassign/route.ts -> row.etag !== etag -> 409 | tests/approval-reassignment.integration.mjs (stale expected actor rejected) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | Stale ETag retry not explicitly tested as separate scenario |
+| Notification cancellation and rerouting | VERIFIED | app/api/approvals/reassign/route.ts -> notify object, approvalStepWrite() | tests/approval-reassignment.integration.mjs (old cancelled, replacement queued) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| No reassignment of completed/non-current steps | VERIFIED | app/api/approvals/reassign/route.ts -> state check + stepIndex validation | tests/approval-reassignment.integration.mjs (completed step rejected) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+
+#### C. Return, Reject, and Reopen
+
+| Requirement | Status | Source File / Function | Test File / Case | Command | Result | Exit Code | Limitations |
+|---|---|---|---|---|---|---|---|
+| Return permission - program module | VERIFIED | app/api/programs/route.ts -> return action | tests/approval-return-permissions.integration.mjs | bun tests/approval-return-permissions.integration.mjs | 22 passed | 0 | - |
+| Return permission - control module | VERIFIED | app/api/control/route.ts -> return/reject actions | tests/approval-return-permissions.integration.mjs | bun tests/approval-return-permissions.integration.mjs | 22 passed | 0 | - |
+| Reject permission - control module | VERIFIED | app/api/control/route.ts -> reject action | tests/approval-return-permissions.integration.mjs | bun tests/approval-return-permissions.integration.mjs | 22 passed | 0 | - |
+| Reopen permission - program module | VERIFIED | app/api/programs/route.ts -> reopen action | tests/approval-return-permissions.integration.mjs | bun tests/approval-return-permissions.integration.mjs | 22 passed | 0 | - |
+| Return permission - 12 other modules | NOT VERIFIED | 12 modules support return action (assemblies, defects, documents, execution, inventory, opening-status, operations, planning, schedule-variations, technical, units, workflow) | No dedicated regression test | - | - | - | Gap: only program and control tested. 12 modules untested. |
+| Reopen permission - operations, planning | NOT VERIFIED | 3 modules support reopen (operations, planning, programs) | Only programs tested | - | - | - | Gap: operations and planning reopen untested |
+| Return/Reject/Reopen with named approver chains | PARTIALLY VERIFIED | lib/approval-policy.ts -> orderedApproverGate() | tests/approval-policy-ordered.integration.mjs (59 checks) tests chain enforcement but not return/reject/reopen specifically | bun tests/approval-policy-ordered.integration.mjs | 59 passed | 0 | Return/reject/reopen not tested against named chains in 12 untested modules |
+| Return/Reject/Reopen with role-based fallback | PARTIALLY VERIFIED | lib/approval-policy.ts -> eligibleMembers(), fallbackPolicy | tests/approval-policy-module.integration.mjs (73 checks) tests fallback policy but not return/reject/reopen | bun tests/approval-policy-module.integration.mjs | 73 passed | 0 | Same gap as above |
+
+#### D. Specialized Approval Engines
+
+| Engine | Status | Source File | Transition Implementation | Authorization Rules | Evidence Controls | Test File | Test Count | Command | Exit Code |
+|---|---|---|---|---|---|---|---|---|---|
+| Task approval | VERIFIED | lib/task-approval.ts, lib/task-approval-store.ts | transitionTask() | Active-member/role actor guard, content/technical hashes, policy-head guard | Evidence checks, immutable task events | tests/task-approval-policy.integration.mjs | 204 | bun tests/task-approval-policy.integration.mjs | 0 |
+| AD compliance | VERIFIED | lib/compliance-workflow.ts | runComplianceWorkflow() | Technical/component management permission | Compliance-specific preconditions, domain commit | tests/ad-compliance-post.integration.mjs | 90 | bun tests/ad-compliance-post.integration.mjs | 0 |
+| Component compliance | VERIFIED | lib/compliance-workflow.ts | runComplianceWorkflow() | Technical/component management permission | Compliance-specific preconditions, domain commit | tests/component-compliance.integration.mjs | 35 | bun tests/component-compliance.integration.mjs | 0 |
+| Release Acceptance | NOT VERIFIED | app/api/acceptance/route.ts | Dedicated acceptance workflow | record_acceptance permission, reviewer/owner checks | Release fingerprint and evidence snapshots | No dedicated integration test file | - | - | - |
+
+#### E. Audit Evidence and Notifications
+
+| Requirement | Status | Source File / Function | Test File / Case | Command | Result | Exit Code | Limitations |
+|---|---|---|---|---|---|---|---|
+| Audit integrity (reassignment) | VERIFIED | lib/approval-policy.ts -> assertApprovalReassignmentAudit() | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Notification creation | VERIFIED | app/api/approvals/reassign/route.ts -> notify object | tests/approval-reassignment.integration.mjs (replacement notification queued) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Notification cancellation | VERIFIED | app/api/approvals/reassign/route.ts -> old notification closed | tests/approval-reassignment.integration.mjs (old cancelled) | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Notification recipient selection | VERIFIED | infoRecipients includes requester, original approver, completed approvers | tests/approval-reassignment.integration.mjs | bun tests/approval-reassignment.integration.mjs | 27 passed | 0 | - |
+| Notification failure behavior | NOT VERIFIED | - | No test for notification delivery failure scenarios | - | - | - | Gap: notification delivery failures not tested |
+| Notifications not treated as decision evidence | VERIFIED | Code separates notifications from audit/decision records | tests/phase6-approval-notifications.integration.mjs (66 checks) | bun tests/phase6-approval-notifications.integration.mjs | 66 passed | 0 | - |
+
+#### F. Dependency Advisory
+
+| Requirement | Status | Evidence | Command | Result |
+|---|---|---|---|---|
+| es-toolkit advisory resolution | VERIFIED | Installed version 1.53.2 >= patched 1.53.1; npm audit does not flag es-toolkit | node -e "console.log(require('./node_modules/es-toolkit/package.json').version)" | 1.53.2 |
+| npm audit (general) | VERIFIED | 13 vulnerabilities found (5 moderate, 7 high, 1 critical) - none are es-toolkit | npm audit | 13 vulns, exit 0 |
+
+### Uncovered Requirements Summary
+
+1. Return/Reject/Reopen across 12 of 14 modules - Only program and control have regression tests. Modules assemblies, defects, documents, execution, inventory, opening-status, operations, planning, schedule-variations, technical, units, workflow are NOT tested.
+2. Reopen for operations and planning - Only programs reopen is tested. operations and planning reopen are NOT tested.
+3. Release Acceptance engine - No dedicated integration test file exists. Only NVDA/manual evidence.
+4. Notification delivery failure scenarios - Not tested.
+5. Stale ETag retry as separate scenario - Tested implicitly in reassignment but not as a dedicated retry test.
+6. Retries for approval decisions - Not explicitly tested as separate retry scenarios.
+
+### Documentation Contradictions (to be resolved)
+
+1. PHASE_B_APPROVAL_GOVERNANCE.md previously stated both "VERIFIED COMPLETE pending owner authorization" and "CLOSED" - contradiction. Corrected to "VERIFIED (with gaps identified)".
+2. PHASE_B_APPROVER_REASSIGNMENT.md stated "Phase B VERIFIED COMPLETE pending owner authorization to mark CLOSED" - needs reconciliation with gaps.
+3. PHASE_B_API_AUTHORIZATION_MATRIX.md listed follow-up items as unresolved but also stated "Phase B VERIFIED COMPLETE" - needs reconciliation.
+
+### Quality Check Results
+
+| Check | Command | Result | Exit Code |
+|---|---|---|---|
+| JSON validation | python3 json.load(docs/PROGRESS_STATE.json) | VALID, 24 keys | 0 |
+| Lint gate | node scripts/lint-baseline.mjs | 3123/190 vs 3247/193 | 0 |
+| TypeScript | bun tsc --noEmit | 0 errors | 0 |
+| Consistency | node scripts/check-consistency.mjs | consistent | 0 |
+| Approval tests | bun test:approval-registry (all 9 files) | All passed | 0 |
+| Build | bun build (previously verified) | Build complete | 0 |
+| GitHub Actions | Run 51627445097 (commit 5013cdf) | success, 31/31 | - |
+
+### Conclusion
+
+Phase B is NOT fully verified. Six requirements have coverage gaps:
+- 12 of 14 return-capable modules lack return/reject regression tests.
+- 2 of 3 reopen-capable modules lack reopen regression tests.
+- Release Acceptance engine has no dedicated integration test.
+- Notification delivery failure scenarios are untested.
+- Stale ETag retry and approval decision retry are not explicitly tested.
+
+Phase B should remain OPEN until the uncovered requirements are addressed or explicitly accepted by the project owner as out of scope.
+
+Overall project finalClosure remains false.
+No next phase was started.
+EOF
+
+with open('/tmp/audit_append.txt', 'w', encoding='utf-8') as f:
+    f.write(content)
+print('File written')
+PYEOF

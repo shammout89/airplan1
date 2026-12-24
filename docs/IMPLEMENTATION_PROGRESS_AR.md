@@ -11081,3 +11081,18 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الاستشارة:** es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776 — الإصدار المثبت 1.53.2 (≥ 1.53.1 المُصلَّح) — مُعالَج.
 - **الحدود:** finalClosure=false (قرار المالك). Phase B مُتحقَّق (VERIFIED COMPLETE) بانتظار تفويض Malك لوضع CLOSED. لا تغيير في Schema أو Migrations أو بيانات الإنتاج.
 - **التالي:** قرار المالك: PHASE B CLOSED. لا بدء مرحلة جديدة تلقائياً.
+
+
+# 2026-12-24 — تدقيق أدلة Phase B (Evidence Audit)
+
+- **الطلب:** تدقيق صارم لأدلة كل متطلب Phase B قبل قبول الإغلاق.
+- **النتيجة:** Phase B is NOT fully verified. 6 gaps identified:
+  1. Return/Reject/Reopen: 12 of 14 modules untested (only program and control tested).
+  2. Reopen: operations and planning untested (only programs tested).
+  3. Release Acceptance: no dedicated integration test.
+  4. Notification delivery failure scenarios: untested.
+  5. Stale ETag retry: not explicitly tested.
+  6. Approval decision retry: not explicitly tested.
+- **الفحوص (exit 0):** approval-registry 152; approval-policy-module 73; approval-policy-ordered 59; approval-return-permissions 22; approval-reassignment 27; task-approval-policy 204; ad-compliance-post 90; component-compliance 35; advanced-domain 34; advanced 361; lint:gate 3123/190; tsc 0; consistency pass; GitHub Actions 51627445097 success (31/31).
+- **الحدود:** finalClosure=false. Phase B remains OPEN. No next phase started. No application code changed.
+- **التالي:** قرار المالك: معالجة الثغرات أو قبولها كخارج النطاق.

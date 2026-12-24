@@ -11,7 +11,7 @@ Status: IMPLEMENTED AND VERIFIED (2026-12-24). The API is `GET/POST /api/approva
 - Lint gate PASS; build PASS; GitHub Actions run 51623661337 (commit a59aed3): success, 31/31 steps (final Phase B documentation commit). Earlier run 51600355952 (commit c843ab5) also passed.
 - No schema migration; original chain preserved byte-for-byte.
 
-Phase B VERIFIED COMPLETE pending owner authorization to mark CLOSED. The implementation deliberately uses the existing `approval_bindings` JSON record and append-only `audit` log; it does not require a new table, migration, or production-data rewrite.
+Phase B evidence audit (2026-12-24): NOT fully verified. See docs/PHASE_B_APPROVAL_GOVERNANCE.md evidence audit section. Gaps: 12 of 14 return-capable modules untested, 2 of 3 reopen modules untested, Release Acceptance no integration test. The implementation deliberately uses the existing `approval_bindings` JSON record and append-only `audit` log; it does not require a new table, migration, or production-data rewrite.
 
 ## Regulatory and product basis
 
