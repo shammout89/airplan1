@@ -15,8 +15,16 @@
 - **Pattern**: Latency gradually increased from 5ms to 1,823ms over ~2.5 hours, then 77 consecutive "socket hang up" errors (10-second timeout), then full recovery after container restart
 - **Availability**: 89.06% (627/704 successful checks before degradation)
 
-### Root Cause (Proven)
+### Root Cause (Likely — Partially Verified)
 **SQLite WAL file bloat without periodic checkpoint.**
+
+Evidence status:
+- ✅ Correlational: gradual latency increase (5ms→1823ms over 2.5h) → complete failure → recovery after restart
+- ⚠️ Not directly measured: no WAL size telemetry existed during the incident; WAL growth inferred from pattern
+- ⚠️ Confounded recovery: container restart also resets memory, connections, file handles; isolated checkpoint test not performed during degradation
+- ⚠️ Alternatives not excluded: connection pool exhaustion, memory leak, file descriptor leak cannot be fully ruled out without additional telemetry
+
+Reclassification: "Likely" (not "Proven") per acceptance criteria. WAL size telemetry now added to `/api/local-metrics` for future verification.
 
 1. `PRAGMA journal_mode=WAL` set at startup; `PRAGMA wal_checkpoint(TRUNCATE)` only runs on `close()`
 2. With heavy write load, WAL grows unbounded
@@ -34,7 +42,7 @@
 - **Read vs write latency tracking**: Separate `readDurations[]` and `writeDurations[]` arrays (512-sample rolling window)
 - **Error classification**: `errorTypes` object tracking timeout/connection/application/other counts; client disconnect tracked via `res.close` event
 - **DB connectivity check**: `/api/local-metrics` now verifies `SELECT 1` succeeds and reports `dbConnectivity: boolean`
-- **WAL size reporting**: `/api/local-metrics` now reports `database.walBytes` via `PRAGMA wal_size`
+- **WAL size reporting**: `/api/local-metrics` now reports `database.walBytes` via actual file system stat (not `PRAGMA wal_size`), with `walStatus` field showing 'available' or 'unavailable'
 - **Periodic WAL checkpoint**: `setInterval` every 10 minutes runs `PRAGMA wal_checkpoint(TRUNCATE)` to prevent WAL bloat
 - **Enhanced metrics endpoint**: Now returns `readLatencyMs` (p50/p95), `writeLatencyMs` (p50/p95), `errorRate` (percentage), `errorTypes`, `dbConnectivity`, `database.walBytes`
 

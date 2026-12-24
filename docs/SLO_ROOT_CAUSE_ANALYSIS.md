@@ -20,6 +20,18 @@
 | 2026-12-20 01:51–03:07 | N/A | 77 socket hang up errors |
 | 2026-12-20 06:44–07:10 | 4ms → 42ms | Full recovery |
 
+## Root Cause Classification
+
+**Status: Root Cause Likely (Partially Verified)**
+
+The evidence is correlational but not yet conclusive. Three conditions for proving WAL bloat as the root cause are not fully met:
+
+1. ✅ **WAL growth during degradation** — inferred from the pattern (gradual latency increase → complete failure → recovery after restart) but not directly measured during the incident (no WAL size telemetry existed at the time).
+2. ⚠️ **Performance improvement after checkpoint** — recovery after container restart cleared the WAL, but this is confounded by other restart effects (memory reset, connection pool reset, file handle reset). No isolated checkpoint test was performed during degradation.
+3. ⚠️ **No stronger alternative explanation** — alternatives such as connection pool exhaustion, memory leak, or file descriptor leak cannot be fully excluded without additional telemetry.
+
+**Conclusion**: WAL bloat without periodic checkpoint is the most likely root cause, supported by the gradual degradation pattern and recovery after restart. It is classified as "Likely" rather than "Proven" until WAL size telemetry confirms growth during a future degradation event and an isolated checkpoint test demonstrates recovery.
+
 ## Root Cause
 
 The SLO degradation pattern (gradual latency increase → complete failure → recovery after restart) matches **SQLite WAL file bloat** without periodic checkpoint:
