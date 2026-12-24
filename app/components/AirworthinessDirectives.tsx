@@ -439,6 +439,7 @@ interface ComplianceModalState{
 
 
 
+function isValidComplianceDate(value:string){if(!/^\d{4}-\d{2}-\d{2}$/.test(value))return false;const [y,m,d]=value.split('-').map(Number);const dt=new Date(Date.UTC(y,m-1,d));return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d}
 function complianceMethodOptions(d:DirectiveData){const out:string[]=[];const add=(v:any)=>{const s=String(v??'').trim();if(s&&s.length<=200&&!out.includes(s))out.push(s)};for(const part of String(d.complianceMethod||'').split(/[\r\n;؛،]+/))add(part);if(d.amoc)add(d.amoc);return out.slice(0,20)}
 const statusIcons:Record<string,LucideIcon>={compliant:Check,partially_complied:CheckCircle2,in_progress:Clock,overdue:AlertTriangle,pending:Hourglass,not_applicable:MinusCircle};
 const statusColors:Record<string,string>={compliant:COLORS.success,partially_complied:COLORS.warning,in_progress:COLORS.info,overdue:COLORS.danger,pending:COLORS.neutral,not_applicable:COLORS.neutral};
@@ -491,6 +492,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [error,setError]=useState('');
 
  const [modalError,setModalError]=useState('');
+
+ const [complianceFieldErrors,setComplianceFieldErrors]=useState<{date?:string;reference?:string}>({});
 
  const [toast,setToast]=useState('');
 
@@ -567,6 +570,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const adFileRef=useRef<HTMLInputElement|null>(null);
  const searchRef=useRef<HTMLInputElement|null>(null);
  const openerRef=useRef<HTMLElement|null>(null);
+ const complianceDateRef=useRef<HTMLInputElement|null>(null);
+ const complianceReferenceRef=useRef<HTMLInputElement|null>(null);
 
  const can=permissions.includes('manage_technical'),canAct=useApprovalAccess(permissions),pending=usePendingApproval(),canApprove=permissions.includes('approve');
  const enabledProviders=(providers||[]).filter(p=>p.enabled);
@@ -1018,7 +1023,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   const comp=cell.compliance;
 
-  setModalError('');
+  setModalError('');setComplianceFieldErrors({});
 
   setComplianceModal({
 
@@ -1268,15 +1273,41 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   if(complianceModal.applicability==='not_applicable' && !complianceModal.applicabilityReason.trim()){
 
-   setModalError(t(lang,"ad.applicabilityReasonRequired","مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»"));return;
+   setComplianceFieldErrors({});setModalError(t(lang,"ad.applicabilityReasonRequired","مبرر عدم الانطباق مطلوب عند اختيار «غير منطبق»"));return;
 
   }
 
   if(complianceModal.applicability==='unverified' && !complianceModal.applicabilityReason.trim()){
 
-   setModalError(t(lang,"ad.unverifiedReasonRequired","مبرر عدم التحقق مطلوب عند اختيار «غير متحقق»"));return;
+   setComplianceFieldErrors({});setModalError(t(lang,"ad.unverifiedReasonRequired","مبرر عدم التحقق مطلوب عند اختيار «غير متحقق»"));return;
 
   }
+
+  const fieldErrors:{date?:string;reference?:string}={};
+
+  if(complianceModal.status==='compliant'){
+
+   const date=String(complianceModal.complianceDate||'').trim();
+
+   if(!date)fieldErrors.date=t(lang,"ad.complianceDateRequired","تاريخ الامتثال مطلوب عند حالة «ممتثل»");
+
+   else if(!isValidComplianceDate(date))fieldErrors.date=t(lang,"ad.complianceDateInvalid","تاريخ الامتثال غير صالح");
+
+   if(!String(complianceModal.complianceReference||'').trim())fieldErrors.reference=t(lang,"ad.complianceReferenceRequired","مرجع الامتثال مطلوب عند حالة «ممتثل»");
+
+  }
+
+  if(fieldErrors.date||fieldErrors.reference){
+
+   setModalError('');setComplianceFieldErrors(fieldErrors);
+
+   if(fieldErrors.date)complianceDateRef.current?.focus();else complianceReferenceRef.current?.focus();
+
+   return;
+
+  }
+
+  setComplianceFieldErrors({});
 
 
 
@@ -1882,7 +1913,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  {modalError&&<p className="error" role="alert">{modalError}</p>}
 
- <form className="ad-form" onSubmit={saveCompliance} autoComplete="off"><fieldset className="formfieldset" disabled={busy||!can}>
+ <form className="ad-form" onSubmit={saveCompliance} autoComplete="off" noValidate><fieldset className="formfieldset" disabled={busy||!can}>
 
  <p className="ad-form-note ad-wide">{t(lang,"ad.ui.requiredNote","الحقول المعلّمة بـ * إلزامية")}</p>
 
@@ -1897,9 +1928,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><CheckCircle2 size={13}/></span>{t(lang,"ad.ui.statusSection","الحالة والتواريخ")}</p>
  <div className="ad-card ad-wide"><div className="ad-card-grid">
 
-  <label>{t(lang,"p6487b53c","حالة الامتثال *")}<select value={complianceModal.status} onChange={e=>setComplianceModal({...complianceModal,status:e.target.value})}>{states.map(st=><option key={st.id} value={st.id}>{t(lang,st.label)}</option>)}</select></label>
+  <label>{t(lang,"p6487b53c","حالة الامتثال *")}<select value={complianceModal.status} onChange={e=>{const status=e.target.value;setComplianceModal({...complianceModal,status});if(status!=='compliant'&&(complianceFieldErrors.date||complianceFieldErrors.reference))setComplianceFieldErrors({})}}>{states.map(st=><option key={st.id} value={st.id}>{t(lang,st.label)}</option>)}</select></label>
 
-  <label>{t(lang,"pdf556443","تاريخ الامتثال {a}",{a:complianceModal.status==='compliant'&&'*'})}<input type="date" required={complianceModal.status==='compliant'} min="1900-01-01" max="9999-12-31" value={complianceModal.complianceDate} onChange={e=>setComplianceModal({...complianceModal,complianceDate:e.target.value})} onInput={clampDateYear}/></label>
+  <label>{t(lang,"pdf556443","تاريخ الامتثال {a}",{a:complianceModal.status==='compliant'&&'*'})}<input ref={complianceDateRef} type="date" required={complianceModal.status==='compliant'} aria-invalid={!!complianceFieldErrors.date} aria-describedby={complianceFieldErrors.date?'ad-compliance-date-error':undefined} min="1900-01-01" max="9999-12-31" value={complianceModal.complianceDate} onChange={e=>{setComplianceModal({...complianceModal,complianceDate:e.target.value});if(complianceFieldErrors.date)setComplianceFieldErrors({...complianceFieldErrors,date:undefined})}} onInput={clampDateYear}/>{complianceFieldErrors.date&&<small id="ad-compliance-date-error" className="error" role="alert">{complianceFieldErrors.date}</small>}</label>
 
  
 
@@ -1926,7 +1957,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <p className="ad-form-sec"><span className="ad-sec-ico" aria-hidden="true"><FileCheck2 size={13}/></span>{t(lang,"ad.ui.referencesSection","المراجع والتوثيق")}</p>
  <div className="ad-card ad-wide"><div className="ad-card-grid">
-  <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceReference:e.target.value})}/></label>
+  <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input ref={complianceReferenceRef} type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} aria-invalid={!!complianceFieldErrors.reference} aria-describedby={complianceFieldErrors.reference?'ad-compliance-reference-error':undefined} onChange={e=>{setComplianceModal({...complianceModal,complianceReference:e.target.value});if(complianceFieldErrors.reference)setComplianceFieldErrors({...complianceFieldErrors,reference:undefined})}}/>{complianceFieldErrors.reference&&<small id="ad-compliance-reference-error" className="error" role="alert">{complianceFieldErrors.reference}</small>}</label>
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>

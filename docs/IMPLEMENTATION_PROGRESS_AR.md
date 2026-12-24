@@ -1,3 +1,16 @@
+# 2026-12-24 — إصلاحات Phase 6: زر إضافة البيانات الأساسية، توجيه إشعارات الموافقة، وتحقق تاريخ الامتثال
+
+- **الطلب:** تنفيذ إصلاحات Phase 6 الثلاثة على `main` دون فروع أو Pull Requests، مع اختبارات فعلية واختبار متصفح على بيئة معزولة.
+- **ما نُفِّذ:**
+  - `app/components/AircraftReferences.tsx`: توضيح سبب تعطيل زر الإضافة بجانبه (تحميل / فشل)، وإظهار رسالة فشل المزامنة وزر إعادة محاولة عبر `catalog.refresh(true)`، مع بقاء الزر معطلاً حتى تجهز القوائم. الصلاحيات ورسالة عدم الصلاحية لم تتغير.
+  - `lib/approval-policy.ts` و`app/api/control/route.ts`: في `two_person` يُوجَّه إشعار الإجراء إلى `approverRoles` مع استبعاد مقدم الطلب؛ تسلسل `three_person` محفوظ. تمييز عنوان Return («أُعيدت:») عن Reject («تم الرفض:») مع سبب الإرجاع/الرفض، وإغلاق الإشعارات القديمة وإلغاء المهام المجدولة، دون تغيير الصلاحيات أو الحالات أو Signoffs أو سجل التدقيق.
+  - `app/components/AirworthinessDirectives.tsx` و`lib/i18n-phrases.ts`: تحقق حقلي لتاريخ الامتثال ومرجعه عند حالة «ممتثل»، رسائل خطأ مستقلة مع `aria-invalid` وربط الوصف، تركيز الحقل الناقص، حفظ القيم المدخلة، ومسح خطأ التاريخ عند تغيير الحالة. تحقق الخادم لم يُخفف.
+  - اختبارات جديدة: `tests/phase6-approval-notifications.integration.mjs` (66 فحصًا)، `tests/phase6-ad-compliance-validation.integration.mjs` (19 فحصًا)، `tests/phase6-aircraft-references-dom.integration.mjs` (12 فحصًا).
+- **الفحوص (exit 0):** `tsc --noEmit`؛ approval-policy-module 73؛ approval-policy-ordered 59؛ approval-return-permissions 22؛ approval-reassignment 27؛ approval-registry 152؛ program-approval-policy 20؛ notifications-p1 13؛ ad-compliance-post 90؛ component-compliance 35؛ aircraft-references 99؛ aircraft-catalog-sync 113؛ airworthiness-directives-modal 161؛ task-approval-policy 204؛ advanced-domain 34؛ i18n 4331 نصًا و0 فشل؛ check-consistency؛ design-tokens؛ a11y-audit؛ lint:gate 3123/190 مقابل خط أساس 3247/193؛ build الإطار؛ selfhost/build.mjs.
+- **اختبار المتصفح (بيئة selfhost معزولة على 127.0.0.1:8123 بمجلد بيانات مؤقت وحسابات اصطناعية ثم حُذف):** زر الإضافة معطل مع سبب التحميل والفشل وإعادة المحاولة تعيده دون إعادة تحميل؛ نافذة امتثال AD تعرض خطأ التاريخ/المرجع وتنقل التركيز وتضبط `aria-invalid` وتحفظ الملاحظات ثم تحفظ القيم وتظهر عند إعادة الفتح؛ حساب Approver يعرض إشعار «اعتماد مطلوب» واحدًا، وحساب Reviewer بلا إشعارات إجراء، وإشعار Return يظهر بعنوان «أُعيدت:» وسببه دون «تم الرفض:».
+- **الحدود:** `finalClosure=false`. اختبار المتصفح استخدم نقر DOM لبعض العناصر لأن نقر المؤشر لم يصل دائمًا للمعالجات. مسارات Return المحلية التي لا تمر بـ`policyWrites` بقيت كما هي حسب Phase 7 ولم تُوحَّد في Phase 6. لا تغيير في Schema أو Migrations أو بيانات الإنتاج. SLO وتوقيع بيانات الشركة ما زالا معلقين.
+- **التالي:** متابعة بنود القبول التشغيلي (SLO، توقيع بيانات الشركة)؛ وقرار المالك حول توحيد إشعارات Return/Reject للموديولات التي تتجاوز محرك السياسة.
+
 # 2026-12-21 — تفعيل إشعارات الموافقة (مسار الأدوار) + تحسين نموذج امتثال التوجيه
 
 - **الطلب:** تفعيل نظام الإشعارات ليُخطِر الأشخاص المعنيين بالموافقة (مسار الأدوار، وليس فقط المعتمدين المسمّين)، وتشغيل نموذج امتثال التوجيه بجميع الحسابات واكتشاف الحالات غير المنطقية (حالات لا تتحدث، تكرار الموافقات).

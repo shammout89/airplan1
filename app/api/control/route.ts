@@ -139,7 +139,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   if(!allowed(a,controlPermission(kind))&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء');
   if(!old||!['submitted','reviewed','draft'].includes(state))throw Error('لا يمكن رفض السجل في حالته الحالية');
   pending=await policyGate(db,a,kind,old,'return');
-  if(pending?.notify){const reason=String(b.rejectionReason||'').trim().slice(0,2000),code=String(b.rejectionReasonCode||'').trim().slice(0,40);(pending.notify as any).rejectionReason=code&&reason?`${code}: ${reason}`:(reason||code||null);}
+  if(pending?.notify){const reason=String(b.rejectionReason||'').trim().slice(0,2000),code=String(b.rejectionReasonCode||'').trim().slice(0,40);(pending.notify as any).rejectionReason=code&&reason?`${code}: ${reason}`:(reason||code||null);(pending.notify as any).action='reject';}
   state='rejected';valid={data:old.data,checks:[]};actors={modified:old.modified_by,reviewed:a.userId,approved:old.approved_by};
  }
  else if(b.action==='pay'){requirePermission(a,controlPermission(kind));if(kind==='lease_invoice'){if(!old||old.state!=='approved')throw Error('الدفع يُسجل على فاتورة معتمدة فقط');const merged=validateLeaseInvoicePayment(b.data||{},old,Date.now());const snap=validateLeaseInvoiceData(merged);valid={checks:[],data:{...merged,payments:snap.payments,paid:snap.paid,balance:snap.balance}};}else{if(!old||old.state!=='approved')throw Error('الدفع يُسجل على تسوية معتمدة فقط');const merged={...old.data,credited:b.data?.credited??old.data.credited};valid=await normalizeLeaseSettlement(merged,old,c);}state='approved';actors={modified:old?.modified_by,submitted:old?.submitted_by,reviewed:old?.reviewed_by,approved:old?.approved_by};}

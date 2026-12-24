@@ -84,7 +84,7 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(approvers.includes(a.userId))throw new AccessError('لا يجوز إدراج مقدم الطلب ضمن قائمة المعتمدين',403);
   await assertActiveApprovalApprovers(db,a.scope,approvers);
   let notify:any=approvers.length?{final:false,pendingRecipientId:approvers[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:approvers}:null;
-  if(!approvers.length){const rids=(await eligibleMembers(db,a.scope,policy.reviewerRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[],recipients:rids};}
+  if(!approvers.length){const recipientRoles=mode==='two_person'?policy.approverRoles:policy.reviewerRoles;const rids=(await eligibleMembers(db,a.scope,recipientRoles)).filter((id:string)=>id!==a.userId);if(rids.length)notify={final:false,pendingRecipientId:rids[0],pendingIndex:0,infoRecipients:[],action:'submit',actorId:a.email,allApproverIds:[],recipients:rids};}
   return {entity,action,policy:{...policy,mode},settingId:setting?.id||'default',notify};
  }
  if(action==='review'||action==='approve'){
@@ -148,7 +148,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
  const lang=(a as any)?.lang==='en'?'en':'ar';const now=new Date().toISOString(),code='approval-step:'+entity+':'+targetId,label=approvalEntityLabel(entity,lang),statements:any[]=[];
  // Each new step closes the open in-app notifications of the previous step(s) for this record.
  statements.push(db.prepare(`UPDATE extension_items SET state='read',etag=?,updated=? WHERE workspace_id=? AND kind='user_notification' AND state='open' AND json_extract(data,'$.entity')=? AND json_extract(data,'$.targetId')=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,entity,targetId,...guard.args));
- const infoTitle=(act:string)=>act==='reassign'?(lang==='en'?'Approver reassigned: ':'تم تغيير المعتمد: '):act==='review'?(lang==='en'?'Reviewed: ':'تمت المراجعة: '):act==='approve'?(lang==='en'?'Approved: ':'تم الاعتماد: '):act==='return'?(lang==='en'?'Rejected: ':'تم الرفض: '):(lang==='en'?'Update: ':'تحديث: ');
+ const infoTitle=(act:string)=>act==='reassign'?(lang==='en'?'Approver reassigned: ':'تم تغيير المعتمد: '):act==='review'?(lang==='en'?'Reviewed: ':'تمت المراجعة: '):act==='approve'?(lang==='en'?'Approved: ':'تم الاعتماد: '):act==='return'?(lang==='en'?'Returned: ':'أُعيدت: '):act==='reject'?(lang==='en'?'Rejected: ':'تم الرفض: '):(lang==='en'?'Update: ':'تحديث: ');
  if(notify.final){
   statements.push(db.prepare(`UPDATE extension_items SET state='resolved',etag=?,updated=? WHERE workspace_id=? AND kind='alert_incident' AND code=? AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,code,...guard.args));
   statements.push(db.prepare(`UPDATE extension_items SET state='cancelled',etag=?,updated=? WHERE workspace_id=? AND kind='notification_job' AND state IN ('queued','sending') AND json_extract(data,'$.incidentId')=(SELECT id FROM extension_items WHERE workspace_id=? AND kind='alert_incident' AND code=?) AND ${guard.sql}`).bind(crypto.randomUUID(),now,a.scope,a.scope,code,...guard.args));
@@ -159,7 +159,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
      json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
      ?, 'system:approvals', ?, ?
     WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+    .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,(notify.action==='return'||notify.action==='reject')?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
   }
   return statements;
  }
@@ -193,7 +193,7 @@ export function approvalStepWrite(db:any,a:any,entity:string,targetId:string,not
     json_object('userId',?,'title',?,'entity',?,'targetId',?,'step',?,'createdAt',?,'rejectionReason',?),
     ?, 'system:approvals', ?, ?
    WHERE ${guard.sql} AND EXISTS(SELECT 1 FROM members WHERE workspace_id=? AND user_id=? AND state='active')`)
-   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,notify.action==='return'?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
+   .bind(crypto.randomUUID(),a.scope,'user_notification','approval-inbox:'+entity+':'+targetId+':'+crypto.randomUUID(),rid,infoTitle(notify.action)+label+ (notify.actorId?' ('+notify.actorId+')':''),entity,targetId,-1,now,(notify.action==='return'||notify.action==='reject')?(notify as any).rejectionReason:null,crypto.randomUUID(),now,now,...guard.args,a.scope,rid));
  }
  return statements;
 }
