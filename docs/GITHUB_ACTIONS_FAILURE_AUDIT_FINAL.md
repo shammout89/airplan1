@@ -10,15 +10,16 @@
 
 ## 1. Executive Summary
 
-Four GitHub Actions runs on `main` failed between commits `0f156f1` and `3315c91`. All failures have been identified, root-caused, and fixed. The latest application repair verification run on `main` (run `51586586338`, commit `297b74b`) completed successfully with all steps passing. A subsequent documentation commit (run `51590167491`, commit `37322ff`) also completed successfully with all steps passing.
+Four GitHub Actions runs on `main` failed between commits `0f156f1` and `3315c91`. Two primary failure types were identified and fixed:
 
-Two distinct failure types were found:
 1. **db-seam gate failure** (2 runs) — direct SQLite sites exceeded the baseline of 0.
 2. **HTTP integration test failure** (2 runs) — `metrics.memory.rssBytes` was undefined because the `memory` object was dropped from the `/api/local-metrics` JSON response during the SLO monitoring rewrite.
 
-Both failure types are resolved. No unresolved failures remain on `main`.
+Both primary failure types are resolved. The latest application repair verification run on `main` (run `51586586338`, commit `297b74b`) completed successfully with all steps passing. A subsequent documentation commit (run `51590167491`, commit `37322ff`) also completed successfully with all steps passing. A further documentation correction commit (run `51596227596`, commit `4d1a67d`) also completed successfully with all steps passing.
 
-**Important correction:** The previous report incorrectly stated that the "Enforce JavaScript budget" failure was a direct downstream consequence of the HTTP test failure in all cases. Evidence shows this was only true in run `51571909631` (where COVERAGE_FAILED=1 propagated from the coverage suite). In run `51579195967`, the GitHub Actions API shows the budget step also failed, but the reason could not be determined from step conclusions alone (the coverage suite step reported success, suggesting COVERAGE_FAILED=0; the failure may be bundle-size related). The API evidence does not support the claim that the budget step "succeeded" in run `51579195967`.
+**Unresolved item:** In run `51579195967`, the downstream step `Enforce JavaScript budget` also failed. The cause of that step failure is not determined from the available evidence (step logs are not accessible via the GitHub REST API). It is not established whether it relates to the HTTP test failure or to another cause. No cause is assumed. See Section 3 (Failure 4) and Section 11.
+
+No unresolved primary failures remain on `main`. One downstream step failure cause in a historical run (`51579195967`) remains unexplained.
 
 ---
 
@@ -35,14 +36,15 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 
 **Runs reviewed:**
 
-| Run ID | Commit SHA | Event | Conclusion |
-|--------|-----------|-------|------------|
-| 51571909631 | 0f156f1 | push | failure |
-| 51576285661 | fdc8c8d | push | failure |
-| 51577306404 | c3e0feb | push | failure |
-| 51579195967 | 3315c91 | push | failure |
-| 51586586338 | 297b74b | push | **success** (application repair verification) |
-| 51590167491 | 37322ff | push | **success** (documentation commit verification) |
+| Run ID | Commit SHA | Event | Conclusion | Purpose |
+|--------|-----------|-------|------------|---------|
+| 51571909631 | 0f156f1 | push | failure | HTTP test failure |
+| 51576285661 | fdc8c8d | push | failure | db-seam failure |
+| 51577306404 | c3e0feb | push | failure | db-seam failure |
+| 51579195967 | 3315c91 | push | failure | HTTP test failure + unexplained downstream budget step failure |
+| 51586586338 | 297b74b | push | **success** | Application repair verification |
+| 51590167491 | 37322ff | push | **success** | Documentation commit verification |
+| 51596227596 | 4d1a67d | push | **success** | Previous documentation correction verification |
 
 ---
 
@@ -110,7 +112,7 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 
 **Root cause:** Same as Failure 1. The db-seam fix in `3315c91` did not address the missing `memory` field.
 
-**Downstream step:** `Enforce JavaScript budget` — conclusion: **failure** (per GitHub Actions API). The GitHub Actions API for run `51579195967` reports this step as `completed/failure`. The previous report claimed this step succeeded, but the API evidence shows it failed. The reason for this failure could not be determined from step conclusions alone (step logs are not available via the REST API). It may be due to BUNDLE_SIZE_FAILED=1 (bundle size exceeded budget) rather than COVERAGE_FAILED, since the coverage suite step itself reported success. This does not change the primary failure classification: the job failed because `http.test.mjs` failed.
+**Downstream step:** `Enforce JavaScript budget` — conclusion: **failure** (per GitHub Actions API). The GitHub Actions API for run `51579195967` reports this step as `completed/failure`. The reason for this failure could not be determined from step conclusions alone (step logs are not available via the REST API). The coverage suite step reported success, which suggests `COVERAGE_FAILED` was not set by the coverage suite; however, this does not establish the cause of the budget step failure. No cause is assumed. It is not established whether this relates to the HTTP test failure or to another cause.
 
 **Fix commit:** `297b74b` (restored `memory: { rssBytes: process.memoryUsage().rss }`)
 
@@ -125,9 +127,22 @@ Both failure types are resolved. No unresolved failures remain on `main`.
 | 51571909631 | http.test.mjs (memory.rssBytes undefined) | Coverage suite failed → COVERAGE_FAILED=1 → "Enforce JavaScript budget" failed |
 | 51576285661 | db-seam.mjs (direct SQLite sites) | All subsequent steps skipped (pg-schema through http.test.mjs) |
 | 51577306404 | db-seam.mjs (direct SQLite sites) | All subsequent steps skipped (pg-schema through http.test.mjs) |
-| 51579195967 | http.test.mjs (memory.rssBytes undefined) | `Enforce JavaScript budget` failed (reason undetermined from step conclusions; may be bundle-size related, not HTTP-test related) |
+| 51579195967 | http.test.mjs (memory.rssBytes undefined) | `Enforce JavaScript budget` failed (cause undetermined from available evidence; not assumed to be HTTP-test related or any other specific cause) |
 
-**Key correction:** The previous report claimed "Enforce JavaScript budget" was a downstream consequence of the HTTP test failure in all cases. This is only true for run `51571909631` (indirectly, through the coverage suite, where COVERAGE_FAILED=1 was set because http.test.mjs failed during the coverage run). In run `51579195967`, the GitHub Actions API shows the budget step also failed, but the reason could not be determined from step conclusions alone (the coverage suite step reported success, suggesting COVERAGE_FAILED=0; the failure may be bundle-size related). The API evidence does not support the claim that the budget step "succeeded" in run `51579195967`.
+**Key correction:** The previous report stated the "Enforce JavaScript budget" failure was a downstream consequence of the HTTP test failure in all cases. This is only true for run `51571909631` (indirectly, through the coverage suite, where COVERAGE_FAILED=1 was set because http.test.mjs failed during the coverage run). In run `51579195967`, the GitHub Actions API shows the budget step also failed, but the reason could not be determined from step conclusions alone. The API evidence does not support the claim that the budget step "succeeded" in run `51579195967`, and it does not support any specific assumed cause.
+
+### Confirmed Root Causes and Verified Fixes vs Unresolved Historical Failures
+
+**Confirmed root causes (with code evidence):**
+- db-seam gate: direct SQLite sites from raw handle usage in WAL checkpoint (runs 51576285661, 51577306404).
+- HTTP test: missing `memory` object in `/api/local-metrics` JSON response (runs 51571909631, 51579195967).
+
+**Verified fixes:**
+- `3315c91`: WAL checkpoint switched to async facade; db-seam reports 0 direct sites.
+- `297b74b`: `memory: { rssBytes: process.memoryUsage().rss }` restored; http.test.mjs passes.
+
+**Unresolved historical failure (cause not established):**
+- `Enforce JavaScript budget` step failure in run `51579195967`. Cause not determined from available evidence. No assumption is made.
 
 ---
 
@@ -237,6 +252,45 @@ Run `51586586338` is the application repair verification run. Run `51590167491` 
 
 ---
 
+## 6C. Run 51596227596 — Previous Documentation Correction Verification Evidence
+
+**Run:** `51596227596` (commit `4d1a67d`, branch `main`, event `push`)
+**Status:** completed, conclusion: **success**
+**URL:** https://github.com/shammout89/airplan1/actions/runs/51596227596
+**Purpose:** Previous documentation correction verification run. This run verified the documentation-only commit `4d1a67d` ("Fix GitHub Actions audit report corrections: step count, run 51590167491, downstream classification, discrepancy notes"). It is NOT an application repair verification run and does not substitute for run `51586586338`.
+
+### Counting Methodology
+
+The GitHub Actions job for this run contains **31 total steps** as reported by the GitHub REST API (`GET /repos/shammout89/airplan1/actions/runs/51596227596/jobs`). The step structure is identical to runs `51586586338` and `51590167491` (same workflow file `.github/workflows/docker.yml`).
+
+| Category | Count |
+|----------|-------|
+| Setup (GitHub infrastructure) | 3 |
+| Execution (workflow-defined steps) | 25 |
+| Post-job cleanup (GitHub infrastructure) | 2 |
+| Job completion (GitHub infrastructure) | 1 |
+| **Total** | **31** |
+
+**All 31 steps passed (0 failed, 0 skipped, 0 cancelled). All 25 execution steps passed.**
+
+### Key Observations
+
+- This run verified a documentation-only commit. No application code, tests, or configuration were changed.
+- All quality gates passed, confirming that the documentation correction commit did not introduce any regressions.
+- This run does not constitute new application repair verification; it confirms that the existing application state remains stable.
+
+### Relationship Among the Three Successful Runs
+
+| Run ID | Commit | Purpose | Application Code Changed? |
+|--------|--------|---------|---------------------------|
+| 51586586338 | 297b74b | Application repair verification (fixes for memory.rssBytes and db-seam) | Yes (selfhost/server.mjs, selfhost/http.test.mjs) |
+| 51590167491 | 37322ff | Documentation commit verification (audit report only) | No |
+| 51596227596 | 4d1a67d | Previous documentation correction verification (audit report corrections) | No |
+
+Run `51586586338` is the application repair verification run. Run `51590167491` is the documentation commit verification run. Run `51596227596` is the previous documentation correction verification run. None of these runs substitutes for another.
+
+---
+
 ## 7. Corrected Lint and Coverage Figures
 
 ### Lint
@@ -305,6 +359,7 @@ This decision has already been made and is NOT a pending owner decision:
 2. **Company data validation gap:** No real data has been tested. All 62 acceptance cases remain unverified.
 3. **NVDA accessibility gap:** 5 blocked dialogs may indicate accessibility issues that affect users with screen readers.
 4. **Coverage measurement limitation:** Local Windows development cannot verify coverage metrics. Only CI (Linux/Docker) can measure coverage. This creates a blind spot during local development.
+5. **Unexplained downstream step failure:** The cause of the `Enforce JavaScript budget` step failure in run `51579195967` is not established. This is a historical failure in a failed run; it does not affect current `main` state, but its cause remains unknown.
 
 ### Recommended Next Actions
 
@@ -319,17 +374,18 @@ This decision has already been made and is NOT a pending owner decision:
 
 All four main-branch GitHub Actions failures have been:
 - **Identified** with exact failing step names and error messages.
-- **Root-caused** with evidence from code inspection and git history.
-- **Fixed** with targeted commits (`3315c91`, `297b74b`).
+- **Root-caused** where direct evidence exists (db-seam: confirmed; HTTP test: confirmed). The downstream `Enforce JavaScript budget` step failure in run `51579195967` is identified but its cause is not established.
+- **Fixed** with targeted commits (`3315c91`, `297b74b`) for the confirmed root causes.
 - **Verified** on the latest successful run (`51586586338`, conclusion: success).
 
-No unresolved failures remain on `main`. The latest application repair verification run (`51586586338`) passed all 25 execution steps (31 total steps including setup, post-job cleanup, and job completion) including TypeScript, lint gate, build, db-seam, PostgreSQL schema, coverage suite, coverage gate, Docker build, and HTTP tests. The subsequent documentation commit verification run (`51590167491`) also passed all 25 execution steps (31 total).
+No unresolved primary failures remain on `main`. The latest application repair verification run (`51586586338`) passed all 25 execution steps (31 total steps including setup, post-job cleanup, and job completion) including TypeScript, lint gate, build, db-seam, PostgreSQL schema, coverage suite, coverage gate, Docker build, and HTTP tests. The subsequent documentation commit verification run (`51590167491`) also passed all 25 execution steps (31 total). The previous documentation correction verification run (`51596227596`) also passed all 31 steps (25 execution).
 
 **However:** GitHub Actions success does not mean all project quality or operational acceptance requirements have passed. The following remain outstanding:
 - SLO 7-day monitoring (in progress, not complete)
 - Company data sign-off (blocked, no data provided)
 - NVDA accessibility (partial, 5 dialogs blocked)
 - Operational acceptance final closure (pending)
+- Cause of the downstream `Enforce JavaScript budget` step failure in run `51579195967` (unexplained)
 
 **Phase B code cleanup was NOT started.** No application code, database, permissions, or production configuration was changed during this documentation task. Only this report file was created.
 
@@ -339,7 +395,7 @@ No unresolved failures remain on `main`. The latest application repair verificat
 
 1. **Lint warning count:** The previous report listed both "190 warnings" and "193 warnings." The correct current figure is **190 warnings** (from CI output `ESLint: 3123 errors, 190 warnings`). The baseline is **193 warnings**. This was a reporting inconsistency in the previous audit, not a code issue.
 
-2. **JavaScript budget downstream classification:** The previous report stated the "Enforce JavaScript budget" failure was a downstream consequence of the HTTP test failure. This was only true for run `51571909631` (indirectly, through the coverage suite). The previous report also claimed the budget step succeeded in run `51579195967`, but the GitHub Actions API shows it failed. The reason could not be determined from step conclusions alone. The classification has been corrected in this report to reflect the API evidence.
+2. **JavaScript budget downstream classification:** The previous report stated the "Enforce JavaScript budget" failure was a downstream consequence of the HTTP test failure. This was only true for run `51571909631` (indirectly, through the coverage suite). The previous report also claimed the budget step succeeded in run `51579195967`, but the GitHub Actions API shows it failed. The reason could not be determined from step conclusions alone. The classification has been corrected in this report to reflect the API evidence. No cause is assumed for that step failure.
 
 3. **Coverage metrics on Windows:** Local development on Windows cannot measure coverage (c8 returns 0/0 for spawned child processes). Coverage verification relies entirely on CI. This is an environment limitation, not a code defect.
 
