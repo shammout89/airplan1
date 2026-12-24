@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-24T08:00:00.000Z",
+  "updatedAt": "2026-12-24T23:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "f880688",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p2-5-aircraft-status-2026-12-19",
+  "currentPhase": "phase-b-approval-governance-verified-0.72.0",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Continue pending operational acceptance items (SLO, company-data sign-off); owner decision on unifying return/reject notifications for modules that bypass the policy engine.",
+  "nextAction": "Phase B verified complete: all approval tests pass, es-toolkit advisory resolved (1.53.2). Owner decision required to mark Phase B CLOSED.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",

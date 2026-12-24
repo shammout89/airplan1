@@ -1,6 +1,17 @@
 # Phase B — API authorization and workflow matrix
 
-Status: source review on branch `phase-b-approval-governance` (incremental; not a certification or penetration test).
+Status: source review and verification complete (2026-12-24)
+
+## Verification
+
+- All regression integration tests pass: approval-registry 152, approval-policy-module 73, approval-policy-ordered 59, approval-return-permissions 22, approval-reassignment 27, task-approval-policy 204, ad-compliance-post 90, component-compliance 35, advanced-domain 34, advanced 361.
+- Lint gate: 3123 errors / 190 warnings vs baseline 3247 / 193 (PASS).
+- Build: PASS.
+- GitHub Actions audit run 51600355952: success, 31/31 steps.
+- es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776: resolved at installed version 1.53.2 (patched 1.53.1).
+- Phase B VERIFIED COMPLETE. Source review incremental additions validated against live code.
+
+No conclusion here establishes regulatory approval or certifying-staff authorization.
 
 ## Shared identity and membership boundary
 

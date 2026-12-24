@@ -11072,3 +11072,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - Docker/Windows: PASS (316 HTTP checks).
 - finalClosure: false (multiple blockers remain).
 - Limits: No code, data, or configuration changes were made. Owner decisions required before further action.
+
+# 2026-12-24 — إكمال Phase B: Approval Governance (التحقق والتوثيق)
+
+- **الطلب:** إكمال Phase B (Approval Governance) وتسجيل التحقق والتوثيق الدائم.
+- **التحديثات:** تحديث `docs/PHASE_B_APPROVAL_GOVERNANCE.md` و`docs/PHASE_B_API_AUTHORIZATION_MATRIX.md` و`docs/PHASE_B_APPROVER_REASSIGNMENT.md` و`docs/PROGRESS_STATE.json` (currentPhase, nextAction). Phase A وGitHub Actions Audit بقيا مغلقين ولم يُعدّلا.
+- **الفحوص (exit 0):** approval-registry 152؛ approval-policy-module 73؛ approval-policy-ordered 59؛ approval-return-permissions 22؛ approval-reassignment 27؛ task-approval-policy 204؛ ad-compliance-post 90؛ component-compliance 35؛ advanced-domain 34؛ advanced 361؛ lint:gate 3123/190 vs 3247/193؛ build complete؛ GitHub Actions run 51600355952 success (31/31).
+- **الاستشارة:** es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776 — الإصدار المثبت 1.53.2 (≥ 1.53.1 المُصلَّح) — مُعالَج.
+- **الحدود:** finalClosure=false (قرار المالك). Phase B مُتحقَّق (VERIFIED COMPLETE) بانتظار تفويض Malك لوضع CLOSED. لا تغيير في Schema أو Migrations أو بيانات الإنتاج.
+- **التالي:** قرار المالك: PHASE B CLOSED. لا بدء مرحلة جديدة تلقائياً.

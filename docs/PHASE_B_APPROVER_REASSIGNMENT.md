@@ -2,7 +2,16 @@
 
 ## Status
 
-Implemented on the Phase B branch; awaiting full CI and product-owner review. The API is `GET/POST /api/approvals/reassign`, and workspace governance users receive a global management panel through `ApprovalAccessProvider`. The implementation deliberately uses the existing `approval_bindings` JSON record and append-only `audit` log; it does not require a new table, migration, or production-data rewrite.
+Status: IMPLEMENTED AND VERIFIED (2026-12-24). The API is `GET/POST /api/approvals/reassign`, and workspace governance users receive a global management panel through `ApprovalAccessProvider`.
+
+## Verification
+
+- approval-reassignment integration test: 27 checks passed (frozen chain, owner/admin gate, active replacement, step continuity, audit, notifications, effective UI actions, concurrency).
+- approval-registry: 152 passed; approval-return-permissions: 22 passed; approval-policy-ordered: 59 passed.
+- Lint gate PASS; build PASS; GitHub Actions run 51600355952 success.
+- No schema migration; original chain preserved byte-for-byte.
+
+Phase B VERIFIED COMPLETE pending owner authorization to mark CLOSED. The implementation deliberately uses the existing `approval_bindings` JSON record and append-only `audit` log; it does not require a new table, migration, or production-data rewrite.
 
 ## Regulatory and product basis
 
