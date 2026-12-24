@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-24T07:21:40.000Z",
+  "updatedAt": "2026-12-24T08:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "f880688",
@@ -5485,6 +5485,27 @@
       "results": "Phase 6 remediation implemented on main: (1) Aircraft References explains loading/failure next to Add, keeps Add disabled until catalog ready and offers retry via catalog.refresh(true); (2) two_person role-based submit routes actionable notifications to approverRoles excluding submitter, three_person sequence unchanged, Return notification title is Returned and Reject is Rejected with reason, stale notifications closed and jobs cancelled, permissions/signoffs/audit unchanged; (3) AD compliance modal shows field-level date/reference errors, focuses the invalid field, sets aria-invalid, preserves entered values, clears date error on status change, server validation untouched. Checks exit 0: tsc; new tests 66/19/12 checks; approval-policy-module 73; approval-policy-ordered 59; approval-return-permissions 22; approval-reassignment 27; approval-registry 152; program-approval-policy 20; notifications-p1 13; ad-compliance-post 90; component-compliance 35; aircraft-references 99; aircraft-catalog-sync 113; airworthiness-directives-modal 161; task-approval-policy 204; advanced-domain 34; i18n 4331 strings 0 failures; consistency; tokens; a11y; lint 3123/190 vs baseline 3247/193; framework build; selfhost build. Browser test on isolated temp selfhost (synthetic owner/planner/reviewer/approver/viewer accounts): references Add disabled with loading/failure reason and retry recovers without reload; AD compliance field errors, focus, aria-invalid, preserved values, saved compliance persisted; approver bell shows one actionable approval notification, reviewer bell shows zero, return notification displays Returned title and reason without Rejected.",
       "limitations": "finalClosure=false. Browser checks used DOM clicks for notification bell and some controlled inputs because pointer clicks did not always reach handlers; isolated temporary data dir deleted. Server-side validation unchanged and covered by ad-compliance-post. Return/Reject notifications are emitted only by routes that call policyGate/routePolicy/control (program, correction, planning, execution and control entities); modules whose local return handler bypasses policyWrites remain as documented in Phase 7 finding 7.3(g) and were not unified in Phase 6. No database schema or migration changes. Production data and SLO/sign-off acceptance untouched.",
       "nextAction": "Continue pending operational acceptance items (SLO, company-data sign-off); owner decision on unifying return/reject notifications for modules that bypass the policy engine."
+    },
+    {
+      "id": "operational-acceptance-evidence-audit-2026-12-24",
+      "status": "audit_complete_read_only",
+      "at": "2026-12-24T00:00:00.000Z",
+      "evidence": "docs/OPERATIONAL_ACCEPTANCE_EVIDENCE_AUDIT.md (commit 26e4600)",
+      "environment": "Local repository + committed evidence artifacts only",
+      "results": {
+        "sloAvailability": "89.06% over 15.36h (target >=99.5%) - FAIL",
+        "sloReadP95": "NOT PROVEN (only /healthz monitored)",
+        "sloWriteP95": "NOT PROVEN (no write latency data)",
+        "slo7DayMonitoring": "NOT PROVEN (only 15.36h)",
+        "sloRLS": "ARCHITECTURE DECISION REQUIRED (SQLite not PostgreSQL)",
+        "companyDataSignoff": "BLOCKED - REAL COMPANY DATA NOT PROVIDED",
+        "acceptanceCases62": "NOT PROVEN (all untested)",
+        "nvda": "PARTIALLY PASSED (39/39 screens, 30 dialogs Pass, 5 dialogs Blocked)",
+        "dockerWindows": "PASS (316 HTTP checks)",
+        "finalClosure": "false"
+      },
+      "limitations": "SLO monitoring only 15.36h with 1.27h outage. No real company data, no independent review, no owner sign-off. RLS not applicable to SQLite. 5 NVDA dialogs Blocked.",
+      "nextAction": "Owner decisions required: (1) PostgreSQL vs SQLite SLO adaptation, (2) provide real company data, (3) complete NVDA dialogs, (4) run 7-day SLO monitoring, (5) execute 62 acceptance cases, (6) independent review, (7) owner sign-off."
     }
   ],
   "lastRecovery": {

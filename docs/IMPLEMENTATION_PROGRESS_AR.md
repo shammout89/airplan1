@@ -11060,3 +11060,15 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - Result: task detail expansion shows Arabic (Due limits, Program and approval, Assignment). TaskLifecycleBar in the Due & execution modal shows Arabic (Current task path, Waiting on, stage titles/details, Next step). TaskLifecycleBar in the approval dialog (Approval path and log) shows Arabic. Approval dialog body fully Arabic. No English UI text leaked in Arabic mode.
 - Checks: visual text extraction via agent-browser; container healthy.
 - Limits: finalClosure=false; synthetic data and admin password restored to original after the check; changes uncommitted/unpushed.
+
+
+## Operational Acceptance Evidence Audit (2026-12-24)
+
+- Goal: Read-only audit of SLO, Company Data Signature, Operational Acceptance, and 62 acceptance cases.
+- Result: Audit report created at `docs/OPERATIONAL_ACCEPTANCE_EVIDENCE_AUDIT.md` (commit 26e4600, pushed to main).
+- SLO: Availability 89.06% over 15.36h (target >=99.5%) - FAIL. Read p95 and Write p95 NOT PROVEN. 7-day monitoring NOT PROVEN. RLS ARCHITECTURE DECISION REQUIRED (SQLite, not PostgreSQL).
+- Company Data: BLOCKED - REAL COMPANY DATA NOT PROVIDED. All 62 cases untested. No independent review. No owner sign-off.
+- NVDA: PARTIALLY PASSED (39/39 screens, 30 dialogs Pass, 5 dialogs Blocked).
+- Docker/Windows: PASS (316 HTTP checks).
+- finalClosure: false (multiple blockers remain).
+- Limits: No code, data, or configuration changes were made. Owner decisions required before further action.
