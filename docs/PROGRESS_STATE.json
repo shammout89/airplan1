@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Phase B evidence audit complete (2026-12-24): 6 coverage gaps identified (12 of 14 return-capable modules untested, 2 of 3 reopen modules untested, Release Acceptance no integration test, notification failure scenarios untested, stale ETag retry not dedicated, approval decision retry not explicit). Phase B remains OPEN pending owner decision. Continue operational acceptance items.",
+  "nextAction": "Phase B regression tests committed (30e82b9): 6 gap test files added, controlled-fixture.mjs updated. GitHub Actions run 51643093401 completed success. PHASE B OPEN, finalClosure=false. Six coverage gaps addressed with targeted integration tests.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
