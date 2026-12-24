@@ -132,7 +132,7 @@ try{
   await request('/api/local-services',{status:401});await request('/api/local-metrics',{status:401});await request('/readyz');
   await request('/api/system-service',{body:{action:'state'},headers:{Authorization:'Bearer forged-service-secret'},status:404});
   const services=(await (await request('/api/local-services',{cookie:ownerCookie})).json());assert.equal(services.configured.operations,false);assert.equal(services.configured.smtp,false);assert.equal(services.policy.email.enabled,false);
-  const metrics=(await (await request('/api/local-metrics',{cookie:ownerCookie})).json());assert(metrics.requests>0);assert(metrics.memory.rssBytes>0);assert.equal(metrics.version,SELFHOST_VERSION);
+  const metrics=(await (await request('/api/local-metrics',{cookie:ownerCookie})).json());assert(metrics.requests>0);assert(metrics.memory.rssBytes>0);assert(typeof metrics.memory.rssBytes==='number');assert(Number.isFinite(metrics.memory.rssBytes));assert.equal(metrics.version,SELFHOST_VERSION);assert(typeof metrics.readLatencyMs.p95==='number');assert(typeof metrics.writeLatencyMs.p95==='number');assert(metrics.database.walStatus==='available'||metrics.database.walStatus==='unavailable');assert(typeof metrics.dbConnectivity==='boolean');
   await request('/api/local-services',{cookie:ownerCookie,body:{action:'preview',source:'operations'},status:409});
   await request('/api/local-services',{cookie:ownerCookie,body:{action:'configure',policy:{integrations:{operations:{enabled:false,autoCommit:false,intervalMinutes:30}},email:{enabled:false,intervalMinutes:5}}}});
   await request('/api/local-services',{cookie:ownerCookie,body:{action:'reload'},headers:{origin:'https://evil.test'},status:403});
