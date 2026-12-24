@@ -16,6 +16,7 @@
 /aeroplan-data*.tar.gz
 /.next/
 /.vinext/
+/.cloudflare/
 /out/
 next-env.d.ts
 *.tsbuildinfo

@@ -15,35 +15,13 @@ const { d1, r2 } = hostingConfig;
 const isCodexSeatbeltSandbox = process.env.CODEX_SANDBOX === "seatbelt";
 const managedLinux = readExecutionProfile() === "managed-linux";
 
-const localBindingConfig = {
-  main: "./worker/index.ts",
-  compatibility_flags: ["nodejs_compat", "fetch_redirect_error"],
-  // One hourly pass; each workspace runs only when its own interval has passed.
-  triggers: { crons: ["23 * * * *"] },
-  d1_databases: d1
-    ? [
-        {
-          binding: d1,
-          database_name: "site-creator-d1",
-          database_id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
-        },
-      ]
-    : [],
-  r2_buckets: r2
-    ? [
-        {
-          binding: r2,
-          bucket_name: "site-creator-r2",
-        },
-      ]
-    : [],
-};
-
 export default defineConfig(async ({ command }) => {
   configureToolEnvironment(process.cwd());
 
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
+
+  const serve = command === "serve";
 
   return {
     server: {
@@ -61,28 +39,49 @@ export default defineConfig(async ({ command }) => {
       cloudflare({
         viteEnvironment: { name: "rsc", childEnvironments: ["ssr"] },
         inspectorPort: false,
-        config: {
-          ...localBindingConfig,
-          ...(command === "serve"
-            ? {
-                services: [
-                  {
-                    binding: "CONNECTORS",
-                    service: "sites-connector-preview",
-                    entrypoint: "ConnectorPreview",
-                  },
-                ],
-              }
-            : {}),
-        },
-        ...(command === "serve"
+        // Plugin v2 uses the native camelCase Worker config. The entry Worker
+        // must set an entrypoint; otherwise the plugin treats it as assets-only.
+        config: (loaded) => ({
+          ...loaded,
+          worker: {
+            ...loaded.worker,
+            entrypoint: "./worker/index.ts",
+            compatibilityFlags: ["nodejs_compat", "fetch_redirect_error"],
+            // One hourly pass; each workspace runs only when its own interval has passed.
+            triggers: [{ type: "scheduled", schedule: "23 * * * *" }],
+            env: {
+              ...(d1
+                ? {
+                    [d1]: {
+                      type: "d1",
+                      name: "site-creator-d1",
+                      id: SITE_CREATOR_PLACEHOLDER_DATABASE_ID,
+                    },
+                  }
+                : {}),
+              ...(r2
+                ? { [r2]: { type: "r2", name: "site-creator-r2" } }
+                : {}),
+              ...(serve
+                ? {
+                    CONNECTORS: {
+                      type: "worker",
+                      worker: "sites-connector-preview",
+                      exportName: "ConnectorPreview",
+                    },
+                  }
+                : {}),
+            },
+          },
+        }),
+        ...(serve
           ? {
               auxiliaryWorkers: [
                 {
                   config: {
                     name: "sites-connector-preview",
-                    main: "./scripts/connector-preview/worker.mjs",
-                    compatibility_date: "2026-05-15",
+                    entrypoint: "./scripts/connector-preview/worker.mjs",
+                    compatibilityDate: "2026-05-15",
                   },
                 },
               ],
