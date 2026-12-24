@@ -8,7 +8,7 @@ Status: IMPLEMENTED AND VERIFIED (2026-12-24). The API is `GET/POST /api/approva
 
 - approval-reassignment integration test: 27 checks passed (frozen chain, owner/admin gate, active replacement, step continuity, audit, notifications, effective UI actions, concurrency).
 - approval-registry: 152 passed; approval-return-permissions: 22 passed; approval-policy-ordered: 59 passed.
-- Lint gate PASS; build PASS; GitHub Actions run 51600355952 success.
+- Lint gate PASS; build PASS; GitHub Actions run 51623661337 (commit a59aed3): success, 31/31 steps (final Phase B documentation commit). Earlier run 51600355952 (commit c843ab5) also passed.
 - No schema migration; original chain preserved byte-for-byte.
 
 Phase B VERIFIED COMPLETE pending owner authorization to mark CLOSED. The implementation deliberately uses the existing `approval_bindings` JSON record and append-only `audit` log; it does not require a new table, migration, or production-data rewrite.

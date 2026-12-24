@@ -42,3 +42,19 @@ The approval registry integration test includes unit-level checks for active mem
 Phase B Approval Governance implementation and verification complete. All named-approver chain safeguards, reassignment, audit integrity, notification rerouting, and specialized engine independence are implemented and covered by regression tests (approval-registry 152, approval-policy-module 73, approval-policy-ordered 59, approval-return-permissions 22, approval-reassignment 27, task-approval-policy 204, ad-compliance-post 90, component-compliance 35, advanced-domain 34, advanced 361). Lint gate: 3123 errors / 190 warnings vs baseline 3247 / 193 (PASS). Production build: PASS. No schema migration. es-toolkit advisory resolved (installed 1.53.2 >= patched 1.53.1). Phase B is VERIFIED COMPLETE pending owner authorization to mark CLOSED.
 
 This document describes the verified Phase B state. Completed Phase A and GitHub Actions Audit deliverables remain untouched.
+
+## Phase B – Approval Governance: CLOSED
+
+- Closure date: 2026-12-24.
+- Original scope: Approval Governance — named approver chain safeguards, audited reassignment, immutable audit verification, notification rerouting, compare-and-swap concurrency protection, preservation of completed decisions on deactivation, and separation of Task/Compliance/Acceptance specialized engines. No schema migration.
+- Previously implemented: Active named-approver validation, requester exclusion from own chain, revalidation of pending approvers, preservation of completed decisions, controlled reassignment, frozen original chain preservation, append-only audit events, immutable audit verification, CAS concurrency protection, notification rerouting, specialized engine separation (Task, Compliance, Acceptance).
+- Final verification evidence: approval-registry 152, approval-policy-module 73, approval-policy-ordered 59, approval-return-permissions 22, approval-reassignment 27, task-approval-policy 204, ad-compliance-post 90, component-compliance 35, advanced-domain 34, advanced 361 — all PASSED. Lint gate: 3123/190 vs 3247/193 PASS. Build: PASS. TypeScript: PASS. Consistency: PASS.
+- Final GitHub Actions run: 51623661337 (commit a59aed3) — success, 31/31 steps.
+- Final commit hash: a59aed331693246de50748c7515e81bea0b39cb5 (documentation correction commit to follow).
+- No application code or approval permissions were changed in this closure task.
+- Phase A remains closed and untouched.
+- GitHub Actions Audit (commit c843ab5, report docs/GITHUB_ACTIONS_FAILURE_AUDIT_FINAL.md) remains closed and untouched.
+- Return, Reject, and Reopen behavior remains unchanged.
+- Remaining unrelated AeroPlan work: operational acceptance items (SLO 7-day monitoring, company-data sign-off, NVDA 5 dialogs, 62 acceptance cases, independent review, owner sign-off), owner decision on unifying return/reject notifications for modules that bypass the policy engine.
+- No next phase was automatically started.
+- Overall project finalClosure remains false.

@@ -11002,13 +11002,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التالي:** مراقبة SLO وتوقيع بيانات الشركة.
 
 
-## QA Testing � 21 ������ 2026
+## QA Testing � 21 ������ 2026
 
-- ������ ���� ���� (End-to-End) �� ������ ��� (Stress Testing)
-- 44 �����ѡ 0 ���
-- ���� ��� ����� (����̡ ���� ������ʡ ����� �����ɡ ����� ���) ����
-- ����� ����: docs/QA_REPORT_AR_2026-12-21.md
-- ����� �������: 174 ����� ����� �������
+- ������ ���� ���� (End-to-End) �� ������ ��� (Stress Testing)
+- 44 �����ѡ 0 ���
+- ���� ��� ����� (����̡ ���� ������ʡ ����� �����ɡ ����� ���) ����
+- ����� ����: docs/QA_REPORT_AR_2026-12-21.md
+- ����� �������: 174 ����� ����� �������
 
 
 ## i18n RepairPools/Planning and end-to-end notification test — 22 December 2026
@@ -11077,7 +11077,7 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 
 - **الطلب:** إكمال Phase B (Approval Governance) وتسجيل التحقق والتوثيق الدائم.
 - **التحديثات:** تحديث `docs/PHASE_B_APPROVAL_GOVERNANCE.md` و`docs/PHASE_B_API_AUTHORIZATION_MATRIX.md` و`docs/PHASE_B_APPROVER_REASSIGNMENT.md` و`docs/PROGRESS_STATE.json` (currentPhase, nextAction). Phase A وGitHub Actions Audit بقيا مغلقين ولم يُعدّلا.
-- **الفحوص (exit 0):** approval-registry 152؛ approval-policy-module 73؛ approval-policy-ordered 59؛ approval-return-permissions 22؛ approval-reassignment 27؛ task-approval-policy 204؛ ad-compliance-post 90؛ component-compliance 35؛ advanced-domain 34؛ advanced 361؛ lint:gate 3123/190 vs 3247/193؛ build complete؛ GitHub Actions run 51600355952 success (31/31).
+- **الفحوص (exit 0):** approval-registry 152؛ approval-policy-module 73؛ approval-policy-ordered 59؛ approval-return-permissions 22؛ approval-reassignment 27؛ task-approval-policy 204؛ ad-compliance-post 90؛ component-compliance 35؛ advanced-domain 34؛ advanced 361؛ lint:gate 3123/190 vs 3247/193؛ build complete؛ GitHub Actions run 51600355952 (commit c843ab5) success (31/31), GitHub Actions run 51623661337 (commit a59aed3) success (31/31) - final Phase B documentation commit.
 - **الاستشارة:** es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776 — الإصدار المثبت 1.53.2 (≥ 1.53.1 المُصلَّح) — مُعالَج.
 - **الحدود:** finalClosure=false (قرار المالك). Phase B مُتحقَّق (VERIFIED COMPLETE) بانتظار تفويض Malك لوضع CLOSED. لا تغيير في Schema أو Migrations أو بيانات الإنتاج.
 - **التالي:** قرار المالك: PHASE B CLOSED. لا بدء مرحلة جديدة تلقائياً.
