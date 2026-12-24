@@ -1,9 +1,12 @@
 import { defineConfig, globalIgnores } from "eslint/config";
 import nextVitals from "eslint-config-next/core-web-vitals";
 import nextTs from "eslint-config-next/typescript";
-// Resolved through eslint-config-next, which already registers the plugin;
-// only its recommended rule set is layered on here.
-import jsxA11y from "eslint-plugin-jsx-a11y";
+// ESLint 10 resolves imports from this config's own directory, so the plugin is
+// taken from the eslint-config-next entry that already registers it (npm nests
+// that package when its ESLint peer range is narrower than ESLint 10).
+const jsxA11y = nextVitals
+  .map((config) => config.plugins?.["jsx-a11y"])
+  .find(Boolean);
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -12,6 +15,7 @@ const eslintConfig = defineConfig([
     "dist/**",
     "dist-node/**",
     ".vinext/**",
+    ".cloudflare/**",
     ".wrangler/**",
     ".sites-runtime/**",
     "outputs/**",
