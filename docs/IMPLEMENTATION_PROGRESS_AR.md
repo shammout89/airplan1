@@ -1,3 +1,14 @@
+# 2026-12-25 — تحديث عداد Gap 6 وإضافة فحص ثبات حالة السجل
+
+- **الطلب (بموافقة المالك):** تحديد العدد الفعلي لفحوص Gap 6 (6) في كل المراجع الحالية للوثائق، وإضافة الفحص المفقود الذي يقرأ سجل التنفيذ المستخدم في محاولة الموافقة غير المصادقة (يجب أن يبقى `submitted`)، وإزالة زيادة مضاعفة في العداد. لا تغيير في منطق العمل أو الصلاحيات أو Phase A أو بيانات الإنتاج. إبقاء Phase B OPEN و`finalClosure=false`.
+- **ما نُفِّذ:**
+  - `tests/gap6-approval-retry.integration.mjs`: أُضيف فحص ثبات حالة سجل التنفيذ `execId2` من قاعدة البيانات بعد محاولة الموافقة غير المصادقة (403)؛ يجب أن يبقى `submitted`. حُذف زيادة مضاعفة في العداد (gap6 = 6).
+  - `docs/PHASE_B_APPROVAL_GOVERNANCE.md` و`docs/PHASE_B_API_AUTHORIZATION_MATRIX.md` و`docs/PHASE_B_APPROVER_REASSIGNMENT.md` و`docs/IMPLEMENTATION_PROGRESS_AR.md`: عداد Gap 6 صحيح إلى 6 في كل المراجع الحالية.
+  - `docs/PHASE_B_API_AUTHORIZATION_MATRIX.md`: عدد تحذيرات الـ lint صحيح إلى 191 (3123 errors / 191 warnings مقابل خط أساس 3247/193).
+- **الفحوص (Node v24.21.0، exit 0):** gap1 72، gap2 33، gap3 34، gap4 60، gap5 6، gap6 6؛ opening-status 36؛ schedule-variation 40؛ named-chain 105؛ notification-transport 94؛ `tsc --noEmit` = 0 أخطاء؛ `node scripts/lint-baseline.mjs` = 3123 errors / 191 warnings مقابل خط أساس 3247/193؛ `check:consistency` = ناجح؛ `build` = Build complete.
+- **الحدود:** Phase B ما زالت OPEN و`finalClosure=false`. Synthetic SQLite fixtures فقط؛ لا حساب SMTP حقيقي ولا بريد خارجي ولا قبول بيانات الشركة.
+- **التالي:** التحقق من GitHub Actions للالتزام النهائي المرفوع (commit b6b5d85) وإبقاء Phase B OPEN و`finalClosure=false` لحين قرار المالك.
+
 # 2026-12-25 — استكمال أدلة Phase B المتبقية (A–D)
 
 - **الطلب (بموافقة المالك):** إغلاق الفجوات المتبقية من أدلة Phase B انطلاقًا من `6ae0622e3c215297c32d11a46fb72fe67b07365d` دون إعادة عمل Gap 1–6 ودون تغيير الصلاحيات أو Phase A أو منطق العمل أو المخطط أو بيانات الإنتاج: (A) اختبارات Return لـ opening-status وschedule-variations، (B) سلسلة المعتمدين المسمّين صراحةً × Return/Reject/Reopen، (C) تكامل نقل الإشعارات الحقيقي مع SMTP محلي TLS، (D) تشغيل اختبارات Gap الستة في GitHub Actions. إبقاء Phase B OPEN و`finalClosure=false`.
