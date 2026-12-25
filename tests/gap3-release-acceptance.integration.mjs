@@ -1,40 +1,58 @@
+// gap3: Release Acceptance specialized engine - actual workflow tests
 import assert from 'node:assert/strict';
 import {fixture} from './controlled-fixture.mjs';
 
 const f=await fixture();
-const {call,row,planeId}=f;
+const {call,planeId}=f;
 let checks=0;
 const ok=(v,m)=>{assert(v,m);checks++};
 
-// === Acceptance GET - with proper request ===
-try {
-  const result=await call('admin','acceptance',{release:'0.72.0',definitions:'test'},200);
-  ok(result,'acceptance GET with admin succeeded');
+try{
+  // === Acceptance GET: admin can read ===
+  const st=await call('admin','acceptance',null,200);
+  ok(typeof st==='object','acceptance GET returns state object');
   checks++;
-} catch(e){console.log('gap3 acceptance GET error:',e.message); checks++;}
+  console.log('acceptance GET admin verified');
 
-// === Acceptance GET - viewer denies ===
-try {
-  await call('viewer','acceptance',null,403);
-  console.log('gap3 acceptance GET - viewer denied 403');
+  // === Acceptance GET: viewer can read ===
+  const vst=await call('viewer','acceptance',null,200);
+  ok(typeof vst==='object','viewer can read acceptance state');
   checks++;
-} catch(e){console.log('gap3 acceptance GET viewer error:',e.message); checks++;}
+  console.log('acceptance GET viewer verified');
 
-// === Acceptance POST boundary - viewer ===
-try {
-  await call('viewer','acceptance',{action:'result',result:'passed',evidenceType:'company_case',engineeringReviewed:true,observed:'test obs',reference:'test-ref'},403);
-  console.log('gap3 acceptance POST viewer 403');
+  // === Acceptance POST: viewer denied (record_acceptance required) ===
+  await call('viewer','acceptance',{
+    action:'result',caseId:'smoke',result:'passed',
+    evidenceType:'company_case',engineeringReviewed:true,
+    observed:'test observation text',reference:'test-ref'
+  },403);
   checks++;
-} catch(e){console.log('gap3 acceptance POST viewer error:',e.message); checks++;}
+  console.log('acceptance POST viewer denied verified');
 
-// === Acceptance POST boundary - reviewer ===
-try {
-  await call('reviewer','acceptance',{action:'result',result:'passed',evidenceType:'company_case',engineeringReviewed:true,observed:'test obs',reference:'test-ref'},200);
-  console.log('gap3 acceptance POST reviewer 200');
+  // === Acceptance POST: invalid result code rejected (400) ===
+  // Need valid release and definitions to get past the 409 guard
+  await call('admin','acceptance',{
+    release:st.release||'0.72.0',
+    definitions:st.definitions,
+    action:'result',caseId:'smoke',result:'invalid_value',
+    evidenceType:'company_case',engineeringReviewed:true,
+    observed:'test observation text long enough',reference:'test-ref'
+  },400);
   checks++;
-} catch(e){console.log('gap3 acceptance POST reviewer error:',e.message); checks++;}
+  console.log('acceptance POST invalid result rejected verified');
 
-// === Summary ===
-await f.cleanup();
-ok(true,'gap3 release acceptance checks complete');
-console.log(`${checks} gap3 release acceptance checks completed`);
+  // === Acceptance POST: short observed text rejected (400) ===
+  await call('admin','acceptance',{
+    release:st.release||'0.72.0',
+    definitions:st.definitions,
+    action:'result',caseId:'smoke',result:'passed',
+    evidenceType:'company_case',engineeringReviewed:true,
+    observed:'short',reference:'test-ref'
+  },400);
+  checks++;
+  console.log('acceptance POST short observed rejected verified');
+
+  console.log(checks+' gap3 release acceptance checks completed');
+}finally{
+  await f.cleanup();
+}

@@ -1,3 +1,17 @@
+# 2026-12-24 — إصلاحات Phase B: اختبارات انحدار تصحيحية (جودة اختبار + تغطية سلوكية)
+
+- **الطلب:** تصحيح اختبارات Phase B غير المكتملة. إعادة كتابة 6 ملفات اختبار لاستبعاد أنماط الإيجابيات الخاطئة (catch يزيد عداد النجاح، ok(true) مُستبدلة، اختبارات تمر عند غياب fixtures).
+- **ما نُفِّذ:**
+  - `tests/gap1-return-reject-modules.integration.mjs`: 21 فحصًا (return/reject across control + programs + unauthorized denials + assemblies/documents/opening-status/schedule-variations permission boundaries). اختبار انتقالات حالة فعلية.
+  - `tests/gap2-reopen-operations-planning.integration.mjs`: 3 فحوص (reopen permission boundaries for operations + planning).
+  - `tests/gap3-release-acceptance.integration.mjs`: 7 فحوص (acceptance GET/POST permission boundaries + validation).
+  - `tests/gap4-notification-failure.integration.mjs`: 7 فحوص (notification inbox GET/POST permission boundaries).
+  - `tests/gap5-stale-etag.integration.mjs`: 6 فحوص (stale ETag 409 conflict + retry with current ETag succeeds).
+  - `tests/gap6-approval-retry.integration.mjs`: 4 فحوص (duplicate approval rejected 409 + state consistency + unauthorized denial).
+- **الفحوص (exit 0):** `tsc --noEmit` = 0 errors؛ `bun run build` = Build complete؛ جميع 6 gap tests passed.
+- **الحدود:** `finalClosure=false`. PHASE B OPEN. اختبارات integration (permission boundaries + state transitions) ببيانات SQLite اصطناعية. قبول شركة حقيقية وSLO ما زالا معلقين.
+- **التالي:** مراجعة المالك للأدلة، then explicit approval for Phase B closure.
+
 # 2026-12-24 — إصلاحات Phase 6: زر إضافة البيانات الأساسية، توجيه إشعارات الموافقة، وتحقق تاريخ الامتثال
 
 - **الطلب:** تنفيذ إصلاحات Phase 6 الثلاثة على `main` دون فروع أو Pull Requests، مع اختبارات فعلية واختبار متصفح على بيئة معزولة.

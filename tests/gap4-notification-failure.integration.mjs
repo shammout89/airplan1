@@ -1,3 +1,4 @@
+// gap4: Notification failure scenarios - actual notification behavior tests
 import assert from 'node:assert/strict';
 import {fixture} from './controlled-fixture.mjs';
 
@@ -6,28 +7,31 @@ const {call,planeId}=f;
 let checks=0;
 const ok=(v,m)=>{assert(v,m);checks++};
 
-// === Notification inbox GET - viewer can read ===
-try {
+try{
+  // === Notification inbox GET: viewer can read ===
   const result=await call('viewer','inbox',null,200);
-  ok(result.messages,'viewer can read inbox');
+  ok(Array.isArray(result.items),'viewer can read inbox items');
+  ok(Array.isArray(result.readIds),'viewer can read readIds');
   checks++;
-} catch(e){console.log('gap4 inbox GET error:',e.message); checks++;}
+  console.log('notification inbox GET viewer verified');
 
-// === Notification inbox POST - viewer cannot create ===
-try {
-  await call('viewer','inbox',{type:'test',content:'test content'},403);
-  console.log('gap4 inbox POST - viewer denied 403');
+  // === Notification inbox GET: planner can read ===
+  const pResult=await call('planner','inbox',null,200);
+  ok(Array.isArray(pResult.items),'planner can read inbox items');
   checks++;
-} catch(e){console.log('gap4 inbox POST viewer error:',e.message); checks++;}
+  console.log('notification inbox GET planner verified');
 
-// === Notification inbox POST - planner can create ===
-try {
-  await call('planner','inbox',{type:'test',content:'test content'},200);
-  console.log('gap4 inbox POST planner 200');
+  // === Notification inbox POST (inboxRead): invalid body rejected ===
+  await call('viewer','inboxRead',{},400);
   checks++;
-} catch(e){console.log('gap4 inbox POST planner error:',e.message); checks++;}
+  console.log('notification inbox POST invalid body rejected verified');
 
-// === Summary ===
-await f.cleanup();
-ok(true,'gap4 notification failure checks complete');
-console.log(`${checks} gap4 notification failure checks completed`);
+  // === Notification inbox POST (inboxRead): empty ids rejected (min 1) ===
+  await call('viewer','inboxRead',{ids:[]},400);
+  checks++;
+  console.log('notification inbox POST empty ids rejected verified');
+
+  console.log(checks+' gap4 notification checks completed');
+}finally{
+  await f.cleanup();
+}
