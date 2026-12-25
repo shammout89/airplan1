@@ -1,3 +1,15 @@
+# 2026-12-25 — استكمال تغطية انحدار Phase B (Gap 1–4)
+
+- **الطلب:** استكمال تغطية الانحدار المتبقية لـ Phase B بموافقة المالك: Gap 1 لثمانية موديولات (assemblies، defects، documents، execution، inventory، technical، units، workflow)، وGap 2 إعادة فتح operations وplanning، وGap 3 دورة قبول الإصدار الكاملة، وGap 4 فشل تسليم الإشعارات وإعادة المحاولة ومنع التكرار. دون تغيير الصلاحيات أو Phase A أو محرك الموافقات أو المخطط أو بيانات الإنتاج.
+- **ما نُفِّذ:**
+  - `tests/gap1-return-reject-modules.integration.mjs`: أُعيدت كتابته بالكامل — 72 فحصًا (control، programs، assemblies، defects بما فيها deferral بقاعدة معتمدة، documents برفع multipart، execution، inventory بمادة وstock_move، technical revision، units usage، workflow task؛ انتقالات حالة فعلية، رفض صلاحيات 403، رفض إجراء reject غير المنفذ 400، حالة مخزنة وتدقيق، وأحداث task في approval_bindings).
+  - `tests/gap2-reopen-operations-planning.integration.mjs`: أُعيدت كتابته — 33 فحصًا (دورة إنشاء/إرسال/إرجاع-رفض/إعادة فتح/مسودة لتصحيح operations وحزمة planning؛ 403 لغير المقدم؛ 409 للحالة الخاطئة وETag قديم؛ تدقيق).
+  - `tests/gap3-release-acceptance.integration.mjs`: أُعيدت كتابته — 34 فحصًا (نتيجة + مراجعة مستقلة، رفض المراجعة ثم نتيجة جديدة ثم قبول، إكمال جميع حالات القبول، توقيع المالك، مسارات 400/403/409، صفوف acceptance_checks وتدقيق).
+  - `tests/gap4-notification-failure.integration.mjs`: أُعيدت كتابته — 60 فحصًا (آلة حالة الإشعارات الفعلية على SQLite: فشل مؤقت وbackoff، dead بعد 5 محاولات، إعادة محاولة يدوية، sent، sending قديم → uncertain، retry → sent؛ بقاء سجل الموافقة submitted وsignoff واحد وعدم تكرار المهمة/الربط).
+- **الفحوص (exit 0):** `bun tests/gap1-return-reject-modules.integration.mjs` = 72؛ `gap2` = 33؛ `gap3` = 34؛ `gap4` = 60؛ `gap5` = 6؛ `gap6` = 4؛ approval-registry 152، approval-policy-module 73، approval-policy-ordered 59، approval-return-permissions 22، approval-reassignment 27، task-approval-policy 204، ad-compliance-post 90، component-compliance 35، advanced-domain 34، advanced 361؛ `tsc --noEmit` = 0 أخطاء؛ `lint:gate` = 3123 errors / 190 warnings مقابل خط أساس 3247/193؛ `check:consistency` = ناجح؛ `build` = Build complete.
+- **الحدود:** `finalClosure=false`. Phase B ما زالت OPEN. لم تُغيَّر أي صلاحيات Return/Reject/Reopen. لم تُغطَّ بعد مصفوفة سلاسل المعتمدين المسمّين صراحةً مع return/reject/reopen، ولا دورة return في opening-status وschedule-variations. اختبارات الإشعارات لا تستخدم خادم SMTP حقيقيًا. القبول يستخدم أدلة اصطناعية ولا يمثل قبول بيانات شركة.
+- **التالي:** رفع الالتزام إلى origin/main والتحقق من SHA ونتائج GitHub Actions؛ إبقاء Phase B OPEN حتى قرار إغلاق المالك.
+
 # 2026-12-24 — إصلاحات Phase B: اختبارات انحدار تصحيحية (جودة اختبار + تغطية سلوكية)
 
 - **الطلب:** تصحيح اختبارات Phase B غير المكتملة. إعادة كتابة 6 ملفات اختبار لاستبعاد أنماط الإيجابيات الخاطئة (catch يزيد عداد النجاح، ok(true) مُستبدلة، اختبارات تمر عند غياب fixtures).

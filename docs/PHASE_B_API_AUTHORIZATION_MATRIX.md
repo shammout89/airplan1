@@ -1,6 +1,6 @@
 # Phase B — API authorization and workflow matrix
 
-Status: source review and verification complete (2026-12-24)
+Status: source review and verification complete (2026-12-24); corrective regression coverage added (2026-12-25). Phase B remains OPEN pending owner closure decision.
 
 ## Verification
 
@@ -10,7 +10,9 @@ Status: source review and verification complete (2026-12-24)
 - GitHub Actions run 51600355952 (commit c843ab5): success, 31/31 steps (GitHub Actions audit commit).
 - GitHub Actions run 51623661337 (commit a59aed3): success, 31/31 steps (final Phase B documentation commit).
 - es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776: resolved at installed version 1.53.2 (patched 1.53.1).
-- Phase B evidence audit (2026-12-24): NOT fully verified. See docs/PHASE_B_APPROVAL_GOVERNANCE.md evidence audit section. Follow-up items remain unresolved.
+- Corrective regression coverage (2026-12-25, local run): gap1 72 PASSED; gap2 33 PASSED; gap3 34 PASSED; gap4 60 PASSED; gap5 6 PASSED; gap6 4 PASSED. Approval suites: approval-registry 152, approval-policy-module 73, approval-policy-ordered 59, approval-return-permissions 22, approval-reassignment 27, task-approval-policy 204, ad-compliance-post 90, component-compliance 35, advanced-domain 34, advanced 361 — all PASSED (exit 0).
+- TypeScript: 0 errors (exit 0); lint gate: 3123 errors / 190 warnings vs baseline 3247/193 (exit 0); check:consistency: PASSED (exit 0); build: Build complete (exit 0). GitHub Actions run for the 2026-12-25 commit: pending push verification.
+- Phase B remains OPEN (finalClosure=false). Return/reject/reopen against explicit named-approver chains and behavioral return coverage for opening-status and schedule-variations remain uncovered.
 
 No conclusion here establishes regulatory approval or certifying-staff authorization.
 
@@ -56,16 +58,27 @@ The following actions are intentionally not treated as a named approver's review
 
 These differences are not labelled as authorization bypasses by this review. They are separate business actions with module-specific permission rules. The product-owner decision below confirms that these current permissions are to be preserved.
 
+## Corrective regression coverage (2026-12-25)
+
+| Gap | Test file | Checks | Verified behavior |
+|---|---|---|---|
+| Gap 1 — remaining return/reject modules | tests/gap1-return-reject-modules.integration.mjs | 72 | Real return/reject lifecycle with state transition, authorization denials, persisted state and audit for control, programs, assemblies, defects (including approved deferral rule/deferral), documents (multipart upload), execution, inventory (material and stock_move), technical revision, units usage and workflow task; invalid `reject` action returns 400 where unimplemented; task approval binding events verified. |
+| Gap 2 — reopen operations/planning | tests/gap2-reopen-operations-planning.integration.mjs | 33 | Operations correction and planning package create -> submit -> return/reject -> reopen -> draft; submitter/owner rule; non-submitter 403; wrong-state and stale-ETag 409; persisted state and audit rows. |
+| Gap 3 — Release Acceptance lifecycle | tests/gap3-release-acceptance.integration.mjs | 34 | GET state, permission/validation/stale-definition failures, result submission with published evidence, independent review rejection/re-result/acceptance, all cases approved, owner signoff; persisted acceptance_checks rows and audit rows. |
+| Gap 4 — notification delivery failure | tests/gap4-notification-failure.integration.mjs | 60 | Real notification state machine on SQLite: claim, transient SMTP failure backoff, dead after 5 attempts, manual retry reason validation and reset, sent delivery, stale sending -> uncertain, retry -> sent; approval record stays submitted with one submit signoff and no duplicate job/binding; evaluation does not duplicate jobs. No real SMTP server used. |
+| Gap 5 — stale ETag | tests/gap5-stale-etag.integration.mjs | 6 | Stale ETag 409 and retry with current ETag. |
+| Gap 6 — approval retry | tests/gap6-approval-retry.integration.mjs | 4 | Duplicate approval rejection 409, state consistency, unauthorized denial. |
+
 ## Product-owner decision — return and reject authority
 
 Decision confirmed on 2026-12-23: preserve the current module-specific return/reject permissions. Do not restrict these actions to the currently pending named approver. Return/reject remain distinct business actions governed by each module's existing edit/manage/review permissions and state rules. This decision does not grant new permissions or alter the existing matrix.
 
 ## Follow-up items before Phase B can be considered complete
 
-1. Add targeted regression integration tests for the existing return/reject/reopen permission matrix, including named-approver chains and role-based fallback policies; these tests must preserve current permissions.
-2. Complete an explicit deactivation/reassignment design. Reassignment must preserve the frozen original chain and produce an immutable, concurrency-safe audit event identifying old approver, replacement, actor, reason and time.
-3. Continue testing task, compliance and acceptance independence boundaries separately.
-4. Resolve the existing production dependency audit blocker (`es-toolkit` high-severity advisory) in a separate, reviewed dependency change; this matrix change does not modify dependencies.
+1. Targeted regression integration tests for the existing return/reject/reopen permission matrix — PARTIALLY COMPLETE: gap1 (8 remaining modules plus control/programs), gap2 (operations/planning reopen), gap3 (acceptance), gap4 (notification failure) and gap5/gap6 are implemented and passing. Remaining uncovered: explicit named-approver-chain x return/reject/reopen matrix, and behavioral return coverage for opening-status and schedule-variations.
+2. Explicit deactivation/reassignment design — IMPLEMENTED AND VERIFIED (approval-reassignment 27 checks; frozen chain, immutable audit, concurrency safety).
+3. Task, compliance and acceptance independence boundaries — task-approval-policy 204, ad-compliance-post 90, component-compliance 35, gap3 34 all passing.
+4. Production dependency audit blocker (`es-toolkit` advisory) — resolved at installed 1.53.2 (patched 1.53.1) per evidence audit; no dependency change in this matrix update.
 
 ## Boundaries
 
