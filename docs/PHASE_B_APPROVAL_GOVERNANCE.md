@@ -166,7 +166,7 @@ False-positive patterns (catch blocks incrementing checks, ok(true) assertions, 
 | TypeScript | node node_modules/typescript/bin/tsc --noEmit | 0 errors | 0 |
 | Consistency | node scripts/check-consistency.mjs | consistent | 0 |
 | Build | node scripts/run-framework.mjs build | Build complete | 0 |
-| GitHub Actions | pending commit push; final run to be verified after push | NOT RUN at doc edit time | - |
+| GitHub Actions | Run 51739138514 (commit e877753) | success, 31/31 steps (docker job) | success |
 
 ### Conclusion (updated 2026-12-25)
 
