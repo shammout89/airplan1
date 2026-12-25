@@ -1,6 +1,6 @@
 # Phase B — API authorization and workflow matrix
 
-Status: source review and verification complete (2026-12-24); corrective regression coverage added (2026-12-25). Phase B remains OPEN pending owner closure decision.
+Status: source review and verification complete (2026-12-24); corrective regression coverage and remaining evidence Areas A–D added (2026-12-25). Phase B remains OPEN pending owner closure decision; finalClosure=false.
 
 ## Verification
 
@@ -12,7 +12,7 @@ Status: source review and verification complete (2026-12-24); corrective regress
 - es-toolkit advisory GHSA-mc5p-3gj7-h877 / CVE-2026-144776: resolved at installed version 1.53.2 (patched 1.53.1).
 - Corrective regression coverage (2026-12-25, local run): gap1 72 PASSED; gap2 33 PASSED; gap3 34 PASSED; gap4 60 PASSED; gap5 6 PASSED; gap6 4 PASSED. Approval suites: approval-registry 152, approval-policy-module 73, approval-policy-ordered 59, approval-return-permissions 22, approval-reassignment 27, task-approval-policy 204, ad-compliance-post 90, component-compliance 35, advanced-domain 34, advanced 361 — all PASSED (exit 0).
 - TypeScript: 0 errors (exit 0); lint gate: 3123 errors / 190 warnings vs baseline 3247/193 (exit 0); check:consistency: PASSED (exit 0); build: Build complete (exit 0). GitHub Actions run 51739138514 (commit e877753): success, 31/31 steps (docker job).
-- Phase B remains OPEN (finalClosure=false). Return/reject/reopen against explicit named-approver chains and behavioral return coverage for opening-status and schedule-variations remain uncovered.
+- Phase B remains OPEN (finalClosure=false). Area A–D regression evidence (2026-12-25 second increment, Node v24.21.0): opening-status return 36 checks, schedule-variation return 40 checks, named-chain x return/reject/reopen 105 checks, notification transport integration 94 checks; all six gap tests and all four new tests exit 0. TypeScript 0 errors; lint gate 3123/191 vs baseline 3247/193; consistency PASSED; build Build complete. `.github/workflows/docker.yml` step `Run Phase B approval and notification integration tests` invokes all ten files directly with node. Owner closure decision and non-software acceptance remain open.
 
 No conclusion here establishes regulatory approval or certifying-staff authorization.
 
@@ -68,6 +68,10 @@ These differences are not labelled as authorization bypasses by this review. The
 | Gap 4 — notification delivery failure | tests/gap4-notification-failure.integration.mjs | 60 | Real notification state machine on SQLite: claim, transient SMTP failure backoff, dead after 5 attempts, manual retry reason validation and reset, sent delivery, stale sending -> uncertain, retry -> sent; approval record stays submitted with one submit signoff and no duplicate job/binding; evaluation does not duplicate jobs. No real SMTP server used. |
 | Gap 5 — stale ETag | tests/gap5-stale-etag.integration.mjs | 6 | Stale ETag 409 and retry with current ETag. |
 | Gap 6 — approval retry | tests/gap6-approval-retry.integration.mjs | 4 | Duplicate approval rejection 409, state consistency, unauthorized denial. |
+| Area A — opening-status return | tests/opening-status-return.integration.mjs | 36 | Save/submit/return from submitted/reviewed -> draft; edit_task permission, viewer/reviewer2/approver 403, admin return; stale ETag 409; invalid reject 400 unchanged; persisted state/audit; task/aircraft isolation; post-return approval. |
+| Area A — schedule-variation return | tests/schedule-variation-return.integration.mjs | 40 | Variation save/submit/return from submitted/reviewed -> draft; permission denials; stale ETag 409; invalid reject 400 unchanged; audit; no authorizedVariation before approval; aircraft data unchanged; post-return approval applies granted limits. |
+| Area B — named chain x return/reject/reopen | tests/named-chain-return-reopen.integration.mjs | 105 | Explicit named chains on program, control, operations correction and planning package; role fallback; frozen bindings; existing module permissions preserved for return/reject/reopen; ordered review/approve enforced; incidents/jobs/audit/signoffs consistent. |
+| Area C — notification transport integration | tests/notification-transport.integration.mjs | 94 | Real NativeServices worker + real /api/system-service route + local TLS SMTP test server: 250 success, 451 transient + backoff + retry, 550 permanent + manual retry, failure recording, single job/binding, approval state independent of delivery. No external email. |
 
 ## Product-owner decision — return and reject authority
 
@@ -75,7 +79,7 @@ Decision confirmed on 2026-12-23: preserve the current module-specific return/re
 
 ## Follow-up items before Phase B can be considered complete
 
-1. Targeted regression integration tests for the existing return/reject/reopen permission matrix — PARTIALLY COMPLETE: gap1 (8 remaining modules plus control/programs), gap2 (operations/planning reopen), gap3 (acceptance), gap4 (notification failure) and gap5/gap6 are implemented and passing. Remaining uncovered: explicit named-approver-chain x return/reject/reopen matrix, and behavioral return coverage for opening-status and schedule-variations.
+1. Targeted regression integration tests for the existing return/reject/reopen permission matrix — COMPLETE (software coverage): gap1 (72), gap2 (33), gap3 (34), gap4 (60), gap5 (6), gap6 (4), opening-status return (36), schedule-variation return (40), named-chain x return/reject/reopen (105), notification transport integration (94), all passing under Node v24.21.0. CI step runs all ten files. Permissions remain unchanged; Return/Reject are not restricted to pending named approvers. Remaining non-software acceptance items and owner closure decision are outside this software matrix.
 2. Explicit deactivation/reassignment design — IMPLEMENTED AND VERIFIED (approval-reassignment 27 checks; frozen chain, immutable audit, concurrency safety).
 3. Task, compliance and acceptance independence boundaries — task-approval-policy 204, ad-compliance-post 90, component-compliance 35, gap3 34 all passing.
 4. Production dependency audit blocker (`es-toolkit` advisory) — resolved at installed 1.53.2 (patched 1.53.1) per evidence audit; no dependency change in this matrix update.
