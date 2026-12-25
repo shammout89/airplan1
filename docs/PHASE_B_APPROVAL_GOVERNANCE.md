@@ -173,7 +173,7 @@ False-positive patterns (catch blocks incrementing checks, ok(true) assertions, 
 | Area A schedule-variation return | node tests/schedule-variation-return.integration.mjs | 40 passed (Node v24.21.0) | 0 |
 | Area B named chain x return/reject/reopen | node tests/named-chain-return-reopen.integration.mjs | 105 passed (Node v24.21.0) | 0 |
 | Area C notification transport | node tests/notification-transport.integration.mjs | 94 passed (Node v24.21.0) | 0 |
-| Area D CI invocation | .github/workflows/docker.yml -> Run Phase B approval and notification integration tests | all six gap tests plus four new integration tests invoked by direct node commands | step added (see CI run evidence for final pushed commit) |
+| Area D CI invocation | .github/workflows/docker.yml -> Run Phase B approval and notification integration tests | GitHub Actions run 51745326908 (commit 4e5d808) | success 32/32 steps; new step success |
 
 ### Conclusion (Gap 1–4 increment, 2026-12-25 — superseded by the Areas A–D section below)
 
@@ -209,4 +209,6 @@ CI coverage (Area D): `.github/workflows/docker.yml` adds step `Run Phase B appr
 
 Local verification (Node v24.21.0): gap1 72, gap2 33, gap3 34, gap4 60, gap5 6, gap6 4, Area A 36 + 40, Area B 105, Area C 94 — all exit 0; approval suites 152/73/59/22/27/204/90/35/34/361 all exit 0; `tsc --noEmit` 0 errors exit 0; `node scripts/lint-baseline.mjs` 3123 errors / 191 warnings vs baseline 3247/193 exit 0; `node scripts/check-consistency.mjs` exit 0; `node scripts/run-framework.mjs build` Build complete exit 0.
 
-Remaining uncovered / limits: synthetic SQLite fixtures and local TLS SMTP only; no real company SMTP account, external email delivery, real company data acceptance, real certifying-staff authorization, independent review, 7-day SLO window, NVDA blocked dialogs, or owner closure decision. GitHub Actions run evidence for the final pushed commit is recorded in `docs/PROGRESS_STATE.json` checkpoint/verification record and the final report. Phase B remains **OPEN**; `finalClosure=false`; no next phase started. Phase A remains unchanged.
+GitHub Actions verification (Area D): run `51745326908` for commit `4e5d808d8037ce963c85a7362daf9db253dc6aa9` completed with conclusion `success`; job `docker` (`159965534711`) completed `success` with 32/32 steps successful, including step 6 `Run Phase B approval and notification integration tests`, which invokes all six gap tests plus the four new tests directly with node. The final documentation commit's own run is verified in the delivery report.
+
+Remaining uncovered / limits: synthetic SQLite fixtures and local TLS SMTP only; no real company SMTP account, external email delivery, real company data acceptance, real certifying-staff authorization, independent review, 7-day SLO window, NVDA blocked dialogs, or owner closure decision. Phase B remains **OPEN**; `finalClosure=false`; no next phase started. Phase A remains unchanged.
