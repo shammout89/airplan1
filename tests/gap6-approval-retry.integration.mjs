@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './controlled-fixture.mjs';
 
 const f=await fixture();
-const {call,row,planeId,newTask,completeTask}=f;
+const {call,newTask,completeTask}=f;
 let checks=0;
 const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++};
 

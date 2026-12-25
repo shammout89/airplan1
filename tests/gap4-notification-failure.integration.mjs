@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {fixture} from './controlled-fixture.mjs';
 
 const f=await fixture();
-const {call,planeId}=f;
+const {call}=f;
 let checks=0;
 const ok=(v,m)=>{assert(v,m);checks++};
 

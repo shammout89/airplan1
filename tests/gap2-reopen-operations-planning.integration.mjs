@@ -1,12 +1,10 @@
 // Regression coverage for Reopen in Operations and Planning.
 // Tests actual reopen permission boundaries and state transitions.
-import assert from 'node:assert/strict';
 import {fixture} from './controlled-fixture.mjs';
 
 const f=await fixture();
-const {call,row,planeId}=f;
+const {call}=f;
 let checks=0;
-const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++};
 
 try{
   // Operations reopen requires request_correction permission and rejected state.
