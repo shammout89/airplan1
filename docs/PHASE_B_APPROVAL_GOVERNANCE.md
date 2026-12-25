@@ -143,7 +143,7 @@ Findings returned to project owner for review.
 3. Release Acceptance engine - ADDRESSED. gap3 (34 checks) covers the full result/review/reject/re-result/accept flow, invalid and stale requests, independent-reviewer and owner-only gates, all-case approval, owner signoff, persisted acceptance_checks and audit.
 4. Notification delivery failure and transport integration - ADDRESSED. gap4 (60 checks) exercises the real notification job state machine; Area C (notification-transport, 94 checks) exercises real NativeServices delivery and the real /api/system-service route with a local TLS SMTP test server (test-only CA), covering 250 success, 451 transient + backoff + retry, 550 permanent + manual retry, single job/binding and approval independence. No external SMTP account or real email was used.
 5. Stale ETag retry - ADDRESSED. gap5 test (6 checks) covers stale ETag 409 conflict + retry with current ETag succeeds + state unchanged.
-6. Retries for approval decisions - ADDRESSED. gap6 test (4 checks) covers duplicate approval rejection 409 + state consistency + unauthorized denial.
+6. Retries for approval decisions - ADDRESSED. gap6 test (6 checks) covers duplicate approval rejection 409 + state consistency + unauthorized denial.
 
 False-positive patterns (catch blocks incrementing checks, ok(true) assertions, missing-fixture pass) have been removed from all six gap test files.
 
@@ -162,7 +162,7 @@ False-positive patterns (catch blocks incrementing checks, ok(true) assertions, 
 | Gap 3 | bun tests/gap3-release-acceptance.integration.mjs | 34 passed | 0 |
 | Gap 4 | bun tests/gap4-notification-failure.integration.mjs | 60 passed | 0 |
 | Gap 5 | bun tests/gap5-stale-etag.integration.mjs | 6 passed | 0 |
-| Gap 6 | bun tests/gap6-approval-retry.integration.mjs | 4 passed | 0 |
+| Gap 6 | bun tests/gap6-approval-retry.integration.mjs | 6 passed | 0 |
 | Approval suites | bun tests/approval-registry.integration.mjs, approval-policy-module, approval-policy-ordered, approval-return-permissions, approval-reassignment, task-approval-policy, ad-compliance-post, component-compliance, advanced-domain, advanced | 152/73/59/22/27/204/90/35/34/361 passed | 0 |
 | Lint gate | node scripts/lint-baseline.mjs (Node v24.21.0 via /tmp/nodebin) | 3123 errors / 191 warnings vs baseline 3247/193 | 0 |
 | TypeScript | node node_modules/typescript/bin/tsc --noEmit | 0 errors | 0 |
@@ -183,7 +183,7 @@ All six regression gaps are now addressed with behavioral integration tests usin
 - gap3 (release acceptance): 34 checks PASSED (result, independent review rejection/re-result/acceptance, all 62 cases, owner signoff, failure paths, persisted rows and audit).
 - gap4 (notification failure): 60 checks PASSED (transient failure, backoff, dead, manual retry, sent, stale sending -> uncertain, retry -> sent; approval decision unchanged; one job/binding; no real SMTP server).
 - gap5 (stale ETag): 6 checks PASSED.
-- gap6 (approval retry): 4 checks PASSED.
+- gap6 (approval retry): 6 checks PASSED.
 
 Uncovered / limited:
 - return/reject/reopen against explicit named-approver chains is not separately tested;
@@ -207,7 +207,7 @@ Added integration tests (Node v24.21.0 via `/tmp/nodebin/node`, all exit 0):
 
 CI coverage (Area D): `.github/workflows/docker.yml` adds step `Run Phase B approval and notification integration tests` after `npm run test:approval-registry`. The step runs each file with a direct `node tests/<file>` command; the existing coverage suite (`selfhost/test.mjs` via `npm run test:coverage`) does not include gap tests, so the explicit step is required. Existing checks and quality gates are unchanged.
 
-Local verification (Node v24.21.0): gap1 72, gap2 33, gap3 34, gap4 60, gap5 6, gap6 4, Area A 36 + 40, Area B 105, Area C 94 — all exit 0; approval suites 152/73/59/22/27/204/90/35/34/361 all exit 0; `tsc --noEmit` 0 errors exit 0; `node scripts/lint-baseline.mjs` 3123 errors / 191 warnings vs baseline 3247/193 exit 0; `node scripts/check-consistency.mjs` exit 0; `node scripts/run-framework.mjs build` Build complete exit 0.
+Local verification (Node v24.21.0): gap1 72, gap2 33, gap3 34, gap4 60, gap5 6, gap6 6, Area A 36 + 40, Area B 105, Area C 94 — all exit 0; approval suites 152/73/59/22/27/204/90/35/34/361 all exit 0; `tsc --noEmit` 0 errors exit 0; `node scripts/lint-baseline.mjs` 3123 errors / 191 warnings vs baseline 3247/193 exit 0; `node scripts/check-consistency.mjs` exit 0; `node scripts/run-framework.mjs build` Build complete exit 0.
 
 GitHub Actions verification (Area D): run `51745326908` for commit `4e5d808d8037ce963c85a7362daf9db253dc6aa9` completed with conclusion `success`; job `docker` (`159965534711`) completed `success` with 32/32 steps successful, including step 6 `Run Phase B approval and notification integration tests`, which invokes all six gap tests plus the four new tests directly with node. The final documentation commit's own run is verified in the delivery report.
 

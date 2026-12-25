@@ -51,10 +51,14 @@ try{
   checks++;
   console.log('unauthorized approval denied 403 verified on existing record');
 
+  // === State consistency: submitted record stays submitted after unauthorized attempt ===
+  // The denied request must not change the persisted record.
+  const r2=await f.db.prepare("SELECT state FROM accomplishments WHERE id=?").bind(execId2).first();
+  eq(r2.state,'submitted','execution record remains submitted after unauthorized attempt');
+
   // === State consistency: approved record stays approved ===
   const r=await f.db.prepare("SELECT state FROM accomplishments WHERE id=?").bind(execId1).first();
   eq(r.state,'approved','execution record remains approved');
-  checks++;
 
   console.log(checks+' gap6 approval retry checks completed');
 }finally{
