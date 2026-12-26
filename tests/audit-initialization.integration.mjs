@@ -272,4 +272,150 @@ async function t19(){
 }
 await t19();
 
+// T14: existing valid database compatibility (admin init does not rebuild chain/key/anchor)
+async function t14(){
+  const r=await mkdtemp(path.join(os.tmpdir(),'aeroplan-t14-'));
+  try{
+    const dataDir=await makeDataDir(r);
+    const db=new LocalDatabase(dbPath(dataDir));
+    await migrate(db);
+    const auth=new LocalAuth(db);
+    const owner=await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345');
+    await bootstrapWorkspace(db,owner);
+    new AuditIntegrity(db,{initialize:true});
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('SYN-1','maintenance-department','SYNTHETIC EVENT',new Date().toISOString()).run();
+    const fs=await import('node:fs/promises');
+    const beforeKey=await fs.readFile(path.join(dataDir,'audit-signing.key'),'utf8');
+    const beforeAnchor=await fs.readFile(path.join(dataDir,'audit.anchor.json'),'utf8');
+    const beforeSeq=db.auditIntegrity.verify().events;
+    const beforeHash=db.auditIntegrity.verify().anchor.hash;
+    db.close();
+    const res=runAdmin(dataDir);
+    ok(res.status!==0,'T14 admin init refuses reinit on valid DB');
+    const db2=new LocalDatabase(dbPath(dataDir));
+    const v=db2.auditIntegrity.verify();
+    ok(v.valid,'T14 chain still valid after reinit attempt');
+    eq(v.events,beforeSeq,'T14 chain events unchanged');
+    eq(v.anchor.hash,beforeHash,'T14 chain hash unchanged');
+    const afterKey=await fs.readFile(path.join(dataDir,'audit-signing.key'),'utf8');
+    const afterAnchor=await fs.readFile(path.join(dataDir,'audit.anchor.json'),'utf8');
+    eq(afterKey,beforeKey,'T14 signing key unchanged');
+    eq(afterAnchor,beforeAnchor,'T14 anchor unchanged');
+    const users=db2.sqlite.prepare('SELECT count(*) n FROM _local_users').get().n;
+    eq(users,1,'T14 single owner preserved');
+    db2.close();
+  }finally{
+    if(typeof globalThis.Bun?.gc==="function")globalThis.Bun.gc(true);
+    await rm(r,{recursive:true,force:true,maxRetries:30,retryDelay:200});
+  }
+}
+await t14();
+
+// T15: legacy database without chain gets chain at setup time
+async function t15(){
+  const r=await mkdtemp(path.join(os.tmpdir(),'aeroplan-t15-'));
+  try{
+    const dataDir=await makeDataDir(r);
+    const db=new LocalDatabase(dbPath(dataDir));
+    await migrate(db);
+    const auth=new LocalAuth(db);
+    await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345');
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('LEGACY-1','maintenance-department','LEGACY EVENT',new Date().toISOString()).run();
+    db.close();
+    const res=runAdmin(dataDir);
+    ok(res.status===0,`T15 admin init succeeds on legacy DB (status=${res.status})`);
+    const db2=new LocalDatabase(dbPath(dataDir));
+    ok(!!db2.auditIntegrity,'T15 AuditIntegrity attaches');
+    const v=db2.auditIntegrity.verify();
+    ok(v.valid,'T15 chain valid after backfill');
+    ok(v.events>=1,'T15 legacy audit row signed');
+    const row=db2.sqlite.prepare("SELECT source_id FROM _local_audit_chain WHERE source='audit' AND source_id='LEGACY-1'").get();
+    ok(!!row,'T15 legacy audit row present in chain');
+    ok(existsSync(path.join(dataDir,'audit-signing.key')),'T15 signing key written');
+    ok(existsSync(path.join(dataDir,'audit.anchor.json')),'T15 anchor written');
+    db2.close();
+  }finally{
+    if(typeof globalThis.Bun?.gc==="function")globalThis.Bun.gc(true);
+    await rm(r,{recursive:true,force:true,maxRetries:30,retryDelay:200});
+  }
+}
+await t15();
+
+// T20: audit event ordering and integrity verification
+async function t20(){
+  const r=await mkdtemp(path.join(os.tmpdir(),'aeroplan-t20-'));
+  try{
+    const dataDir=await makeDataDir(r);
+    const db=new LocalDatabase(dbPath(dataDir));
+    await migrate(db);
+    const auth=new LocalAuth(db);
+    const owner=await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345');
+    await bootstrapWorkspace(db,owner);
+    new AuditIntegrity(db,{initialize:true});
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('E1','maintenance-department','EVENT ONE',new Date().toISOString()).run();
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('E2','maintenance-department','EVENT TWO',new Date().toISOString()).run();
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('E3','maintenance-department','EVENT THREE',new Date().toISOString()).run();
+    const v=db.auditIntegrity.verify();
+    ok(v.valid,'T20 chain valid');
+    const rows=db.sqlite.prepare('SELECT seq,source,source_id,payload,previous_hash,hash FROM _local_audit_chain ORDER BY seq').all();
+    let prev='0'.repeat(64);
+    for(let i=0;i<rows.length;i++){
+      eq(rows[i].seq,i+1,`T20 seq ${i+1} ordered`);
+      eq(rows[i].previous_hash,prev,`T20 previous-hash linkage ${i+1}`);
+      prev=rows[i].hash;
+    }
+    for(const row of rows){
+      if(row.source==='audit'){
+        const src=db.sqlite.prepare('SELECT id,owner,action,created FROM audit WHERE id=?').get(row.source_id);
+        ok(!!src,`T20 source row exists for ${row.source_id}`);
+      }
+    }
+    db.close();
+  }finally{
+    if(typeof globalThis.Bun?.gc==="function")globalThis.Bun.gc(true);
+    await rm(r,{recursive:true,force:true,maxRetries:30,retryDelay:200});
+  }
+}
+await t20();
+
+// T21: backup and restore of a database initialized via Option A (chain/key/anchor identical)
+async function t21(){
+  const r=await mkdtemp(path.join(os.tmpdir(),'aeroplan-t21-'));
+  try{
+    const dataDir=await makeDataDir(r);
+    const db=new LocalDatabase(dbPath(dataDir));
+    await migrate(db);
+    const auth=new LocalAuth(db);
+    const owner=await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345');
+    await bootstrapWorkspace(db,owner);
+    new AuditIntegrity(db,{initialize:true});
+    await db.prepare('INSERT INTO audit VALUES(?,?,?,?)').bind('SYN-1','maintenance-department','SYNTHETIC EVENT',new Date().toISOString()).run();
+    const fs=await import('node:fs/promises');
+    const beforeKey=await fs.readFile(path.join(dataDir,'audit-signing.key'),'utf8');
+    const beforeAnchor=await fs.readFile(path.join(dataDir,'audit.anchor.json'),'utf8');
+    const beforeSeq=db.auditIntegrity.verify().events;
+    const beforeHash=db.auditIntegrity.verify().anchor.hash;
+    db.close();
+    const keyFile=path.join(r,'backup.key');
+    await fs.writeFile(keyFile,Buffer.alloc(32,9).toString('base64'),{mode:0o600});
+    const backup=await captureFullBackup({db:new LocalDatabase(dbPath(dataDir)),dataDirectory:dataDir,destination:path.join(r,'backups'),keyFile});
+    const target=path.join(r,'restored');
+    await restoreFullBackup(path.join(r,'backups',backup.name),keyFile,target);
+    const restored=new LocalDatabase(path.join(target,'aeroplan.sqlite'));
+    const v=restored.auditIntegrity.verify();
+    ok(v.valid,'T21 restored chain valid');
+    eq(v.events,beforeSeq,'T21 restored events match');
+    eq(v.anchor.hash,beforeHash,'T21 restored hash match');
+    const afterKey=await fs.readFile(path.join(target,'audit-signing.key'),'utf8');
+    const afterAnchor=await fs.readFile(path.join(target,'audit.anchor.json'),'utf8');
+    eq(afterKey,beforeKey,'T21 signing key identical');
+    eq(afterAnchor,beforeAnchor,'T21 anchor identical');
+    restored.close();
+  }finally{
+    if(typeof globalThis.Bun?.gc==="function")globalThis.Bun.gc(true);
+    await rm(r,{recursive:true,force:true,maxRetries:30,retryDelay:200});
+  }
+}
+await t21();
+
 console.log(`ALL CHECKS PASSED: ${checks}`);

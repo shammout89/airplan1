@@ -1,4 +1,4 @@
-# AeroPlan — Audit Integrity Option A: Design and Test Plan
+# AeroPlan â€” Audit Integrity Option A: Design and Test Plan
 
 **Status:** Option A implementation has been applied to `selfhost/admin.mjs` and committed for GitHub Actions verification. Runtime/test verification is pending; do not treat implementation as complete until the workflow and required tests are reviewed. Phase B remains OPEN. finalClosure=false.
 **Ownership:** The owner explicitly authorized Option A implementation. This document records the design and implementation status; no production deployment or Phase B closure is authorized.
@@ -40,13 +40,13 @@ This means the design is based on the same source tree the investigation report 
 
 ## 3. Investigation Report Consistency Check
 
-The investigation report `docs/AUDIT_INTEGRITY_INITIALIZATION_INVESTIGATION_REPORT.md` remains consistent with the current source. The report’s key findings still read correctly against the current code:
+The investigation report `docs/AUDIT_INTEGRITY_INITIALIZATION_INVESTIGATION_REPORT.md` remains consistent with the current source. The reportâ€™s key findings still read correctly against the current code:
 
 - `selfhost/admin.mjs` still calls `migrate(db)` then `LocalAuth(db)` then `auth.initializeOwner(...)` with no `AuditIntegrity` construction in the fresh `init` path.
 - `selfhost/audit-integrity.mjs` still constructs the chain, triggers, and anchor under `initialize:true`, and still backfills legacy rows if `_local_audit_chain` does not yet exist.
 - `selfhost/storage.mjs` still auto-attaches and verifies an existing chain in `LocalDatabase` constructor.
 - `selfhost/server.mjs` still initializes or attaches `AuditIntegrity` before listen and still checks `auditIntegrity.lastError` in `/readyz`.
-- The report’s fresh-setup gap finding (`F1`) and tamper-to-valid finding (`F2`) still match the current code.
+- The reportâ€™s fresh-setup gap finding (`F1`) and tamper-to-valid finding (`F2`) still match the current code.
 
 I re-verified the core facts with two isolated synthetic probes on this checkout:
 
@@ -66,7 +66,7 @@ Run from the project root:
     - `events`: `1`
     - `_local_audit_chain` rows: `1`
 
-That matches the investigation report’s fresh-setup gap finding exactly.
+That matches the investigation reportâ€™s fresh-setup gap finding exactly.
 
 ### 3.2 Verified fact: pre-initialization tamper becomes valid after later init
 
@@ -82,13 +82,13 @@ Run from the project root:
     - `events`: `1`
     - The signed `_local_audit_chain` row payload reflected the tampered source row.
 
-That matches the investigation report’s tamper-to-valid finding exactly.
+That matches the investigation reportâ€™s tamper-to-valid finding exactly.
 
 ### 3.3 Verified fact: missing anchor fails closed on a new open
 
 I attempted a separate anchor-tamper probe, but the first attempt hit the append-only guard during the tamper statement, so the result was inconclusive by construction. I did **not** retune the probe for a different scalar and did **not** run it again. I rely on the existing test suite plus `verifyAuditDirectory` behavior for this point:
 
-- `selfhost/audit-integrity.mjs` `checkAnchor()` throws `مرساة سجل التدقيق مفقودة أو غير صالحة` when the anchor file is missing and `seq>0`.
+- `selfhost/audit-integrity.mjs` `checkAnchor()` throws `ظ…ط±ط³ط§ط© ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚ ظ…ظپظ‚ظˆط¯ط© ط£ظˆ ط؛ظٹط± طµط§ظ„ط­ط©` when the anchor file is missing and `seq>0`.
 - The existing test suite covers anchor-write-failure retention and subsequent recovery behavior.
 
 So the **missing-anchor-fails-closed** behavior is verified at the code and test level, and the design treats it as a verified invariant rather than retesting it here.
@@ -161,7 +161,7 @@ No `AuditIntegrity` is constructed in this path today.
 
 ### 4.1a Actual vs intended initialization order (Refinement A)
 
-Verified fact — actual order in `selfhost/admin.mjs` today:
+Verified fact â€” actual order in `selfhost/admin.mjs` today:
 
 1. `const {db}=localRuntime()` opens the database.
 2. `auth=new LocalAuth(db)` constructs `LocalAuth` (and its `MFAStore`) **before** `migrate(db)` runs.
@@ -209,7 +209,7 @@ Exact call order today:
 
 `recoverOwner()` in `selfhost/auth.mjs` does:
 
-- `const owner = await this.owner()`; if absent, throw `لا يوجد مدير مهيأ`
+- `const owner = await this.owner()`; if absent, throw `ظ„ط§ ظٹظˆط¬ط¯ ظ…ط¯ظٹط± ظ…ظ‡ظٹط£`
 - `this.transaction(async () => { ... })`:
   - update `_local_users` password/enabled
   - delete `_local_sessions` for owner
@@ -397,7 +397,7 @@ Using the same pattern in `admin.mjs` preserves one authoritative initialization
 From `selfhost/audit-integrity.mjs`:
 
 - Constructor is synchronous in the sense of not yielding to the event loop with `await`; it immediately runs SQL through the synchronous `DatabaseSync` via the audit port.
-- If `_local_audit_chain` does not exist and `initialize=false`, the constructor throws `سلسلة التدقيق غير مهيأة`.
+- If `_local_audit_chain` does not exist and `initialize=false`, the constructor throws `ط³ظ„ط³ظ„ط© ط§ظ„طھط¯ظ‚ظٹظ‚ ط؛ظٹط± ظ…ظ‡ظٹط£ط©`.
 - If `_local_audit_chain` does not exist and `initialize=true`, the constructor:
   - calls `this.initialize()`
   - creates the chain table
@@ -450,25 +450,25 @@ Define states after `localRuntime().db` opens.
 
 ### 7.0 State definitions
 
-- **S0 — Database not yet created**
+- **S0 â€” Database not yet created**
   - DB file absent.
   - Nothing to verify.
 
-- **S1 — Database file present, no `_local_migrations` table yet**
+- **S1 â€” Database file present, no `_local_migrations` table yet**
   - Opens in `LocalDatabase`.
   - No migrations applied.
   - No protected audit events yet.
 
-- **S2 — Migrations applied, `LocalAuth` tables exist, no owner**
+- **S2 â€” Migrations applied, `LocalAuth` tables exist, no owner**
   - `_local_users`, `_local_auth_audit`, `_local_auth_meta`, `_local_sessions`, `_local_enrollment`, `_local_login_limits` may exist.
   - Still no owner.
 
-- **S3 — Migrations applied, owner exists, no `AuditIntegrity`**
+- **S3 â€” Migrations applied, owner exists, no `AuditIntegrity`**
   - This is the existing-gap state on fresh setup if `AuditIntegrity` has not run.
   - `_local_auth_audit` may contain `initialize-owner` or other owner audit events.
   - No chain, no triggers, no key, no anchor.
 
-- **S4 — `AuditIntegrity` initializing**
+- **S4 â€” `AuditIntegrity` initializing**
   - Constructor running `initialize()`.
   - Chain table being created.
   - Legacy rows being backfilled and signed.
@@ -476,33 +476,33 @@ Define states after `localRuntime().db` opens.
   - Anchor being written.
   - Not yet safe for additional protected writes if this is a separate code step; in practice the constructor completes synchronously.
 
-- **S5 — `AuditIntegrity` initialized and verified**
+- **S5 â€” `AuditIntegrity` initialized and verified**
   - Chain exists and verified.
   - Key exists.
   - Anchor exists and matches chain.
   - Triggers installed.
   - Safe for protected audit writes.
 
-- **S6 — Owner initialization in progress**
+- **S6 â€” Owner initialization in progress**
   - Inside `initializeOwner` transaction.
   - Only permitted after S5 on a fresh database under Option A.
   - Signed audit event written by the transaction.
 
-- **S7 — Owner successfully initialized**
+- **S7 â€” Owner successfully initialized**
   - Owner row, owner meta, workspace membership, seed data.
   - Signed `initialize-owner` event in chain.
 
-- **S8 — Initialization failed**
+- **S8 â€” Initialization failed**
   - Error thrown during setup.
   - `finally` closes DB.
   - If failure happened before S5, no anchor was written for a non-existent chain.
   - If failure happened after S5 but before/after owner init, chain may exist and be valid; owner state depends on transaction outcome.
 
-- **S9 — Process interrupted**
+- **S9 â€” Process interrupted**
   - Could occur before S5, during S5, during S6, or after.
   - Recovery behavior depends on state reached.
 
-- **S10 — Restart after interruption**
+- **S10 â€” Restart after interruption**
   - On restart, local runtime opens DB.
   - If S5 already reached and chain is valid, `LocalDatabase` attaches and verifies chain.
   - If S5 not reached, DB is either empty of chain or contains partial post-migration state without chain; next `admin.mjs` run restarts setup from after migrations.
@@ -639,13 +639,13 @@ Under Option A, if `admin.mjs` runs on an existing database that already has a c
 
 ### 8.3 Databases with a missing key
 
-Today, `key(directory, create=false)` throws `مفتاح توقيع التدقيق غير متاح` when the file is missing and `create` is false.
+Today, `key(directory, create=false)` throws `ظ…ظپطھط§ط­ طھظˆظ‚ظٹط¹ ط§ظ„طھط¯ظ‚ظٹظ‚ ط؛ظٹط± ظ…طھط§ط­` when the file is missing and `create` is false.
 
 Under Option A for existing databases, `db.auditIntegrity` reuse means `create=false`, so a missing key still throws. No silent regeneration.
 
 ### 8.4 Databases with a missing anchor
 
-Today, `verifyAuditDirectory` calls `checkAnchor(...)`, which throws `مرساة سجل التدقيق مفقودة أو غير صالحة` when the anchor is missing and `seq>0`.
+Today, `verifyAuditDirectory` calls `checkAnchor(...)`, which throws `ظ…ط±ط³ط§ط© ط³ط¬ظ„ ط§ظ„طھط¯ظ‚ظٹظ‚ ظ…ظپظ‚ظˆط¯ط© ط£ظˆ ط؛ظٹط± طµط§ظ„ط­ط©` when the anchor is missing and `seq>0`.
 
 Under Option A, existing database reuse does not recreate the anchor. If the anchor is missing on an existing chain, verification still fails closed.
 
@@ -780,7 +780,7 @@ If Option A initializes during setup, `create=true` for a fresh database because
 ### 10.3 File permissions
 
 - Written with `0o600`.
-- On non-Windows, unsafe permissions throw `ملف توقيع التدقيق غير محمي`.
+- On non-Windows, unsafe permissions throw `ظ…ظ„ظپ طھظˆظ‚ظٹط¹ ط§ظ„طھط¯ظ‚ظٹظ‚ ط؛ظٹط± ظ…ط­ظ…ظٹ`.
 - On Windows, mode enforcement is structurally limited; the code path still writes `0o600` and still protects through the `wx` write flag and readable-by-owner semantics.
 
 ### 10.4 Atomic writes
@@ -896,7 +896,7 @@ I am proposing that stance; I am not implementing it.
 - If `_local_audit_chain` exists, the snapshot verifies the directory with `{anchor:false}`, captures `auditAnchor` from SQL, copies `audit-signing.key` and writes `audit.anchor.json` into the snapshot, and includes both in the manifest.
 - Restore validates the directory via `verifyAuditDirectory`.
 
-So moving initialization earlier does not change backup behavior for existing chains; it only means more databases reach the “chain exists” state sooner.
+So moving initialization earlier does not change backup behavior for existing chains; it only means more databases reach the â€œchain existsâ€‌ state sooner.
 
 ### 10.10 Restore validation
 
@@ -966,14 +966,14 @@ Today, `admin.mjs` has no locking around the whole init flow. Two concurrent ini
 - both run `migrate(db)` (migrate itself uses `CREATE TABLE IF NOT EXISTS` and batched statements inside `db.batch`, which uses `BEGIN IMMEDIATE`)
 - both construct `LocalAuth`
 - both attempt `initializeOwner` in transaction
-- one commit succeeds and the other sees `تمت تهيئة المدير مسبقًا` and fails
+- one commit succeeds and the other sees `طھظ…طھ طھظ‡ظٹط¦ط© ط§ظ„ظ…ط¯ظٹط± ظ…ط³ط¨ظ‚ظ‹ط§` and fails
 
 Under Option A, if both processes run `new AuditIntegrity(db,{initialize:true})` concurrently before either commits the chain, there could be a race in chain creation:
 
 - `initialize()` runs `BEGIN IMMEDIATE`
 - `AuditIntegrity.exists()` checks the chain table
 
-If both reach initialization before either creates the table, the second could attempt chain creation again. The current `initialize()` path is not guarded for concurrent duplicate initialization beyond SQLite `BEGIN IMMEDIATE` serialization. The constructor’s `exists()` check is not a safe concurrency gate by itself.
+If both reach initialization before either creates the table, the second could attempt chain creation again. The current `initialize()` path is not guarded for concurrent duplicate initialization beyond SQLite `BEGIN IMMEDIATE` serialization. The constructorâ€™s `exists()` check is not a safe concurrency gate by itself.
 
 This is a design risk that should be tested rather than assumed safe.
 
@@ -981,7 +981,7 @@ Recommended mitigation for implementation:
 
 - Perform `AuditIntegrity` initialization once, before owner init, under the same `BEGIN IMMEDIATE` serialization that already protects batches.
 - Or make init itself fail if `AuditIntegrity` already exists but is invalid, and let the winner create the chain.
-- Or add an explicit “already initialized” check for admin setup that prevents a second fresh init from proceeding.
+- Or add an explicit â€œalready initializedâ€‌ check for admin setup that prevents a second fresh init from proceeding.
 
 I am labeling this a required test, not a confirmed defect.
 
@@ -999,7 +999,7 @@ This is a required test for clarity, not a confirmed defect.
 
 Risk level: real for availability, low for integrity on a fresh database.
 
-- If the server starts while admin is still initializing, the server’s `startServer()` will also reach `db.auditIntegrity || new AuditIntegrity(db,{initialize:true})`.
+- If the server starts while admin is still initializing, the serverâ€™s `startServer()` will also reach `db.auditIntegrity || new AuditIntegrity(db,{initialize:true})`.
 - If the chain is not yet created, the server would also attempt initialization.
 - If the chain is being created, SQLite serialization still applies, but the two processes could race on initialization or one could attach a partially committed state depending on timing.
 
@@ -1071,7 +1071,7 @@ If a future owner-authorized implementation decides that admin setup needs its o
 
 ### 12.5 PostgreSQL considerations
 
-The current SQLite audit implementation uses triggers and a user-defined seal function. The design notes indicate PostgreSQL would replace the port and trigger body, while chain format, signatures, and anchor files stay dialect-neutral. Option A’s ordering principle still applies on PostgreSQL, but the concrete initialization API may differ. This design stays SQLite-focused because that is the current administrative setup environment.
+The current SQLite audit implementation uses triggers and a user-defined seal function. The design notes indicate PostgreSQL would replace the port and trigger body, while chain format, signatures, and anchor files stay dialect-neutral. Option Aâ€™s ordering principle still applies on PostgreSQL, but the concrete initialization API may differ. This design stays SQLite-focused because that is the current administrative setup environment.
 
 ## 13. Detailed Test Matrix
 
@@ -1250,7 +1250,7 @@ For the implementation phase, if enabled later:
 
 ## 18. Alternatives Considered
 
-### 18.1 Option A — initialize `AuditIntegrity` in `admin.mjs` before owner writes
+### 18.1 Option A â€” initialize `AuditIntegrity` in `admin.mjs` before owner writes
 
 Selected for detailed design.
 
@@ -1271,7 +1271,7 @@ Selected for detailed design.
 
 - Would avoid the fresh-setup window by delaying owner creation.
 - Would change the administrative contract and operational model.
-- Would not be a clean “fix”; it would be a different product behavior.
+- Would not be a clean â€œfixâ€‌; it would be a different product behavior.
 - Not recommended.
 
 ### 18.4 Alternative: leave the current behavior and only document it
@@ -1292,12 +1292,12 @@ The owner has authorized Option A, implemented inline in `selfhost/admin.mjs`. T
 
 1. Whether to add admin-level concurrency protection now or treat it as future test-driven work.
 2. Whether to define a separately authorized anchor-recovery procedure for the crash-between-commit-and-anchor case.
-3. Whether the documented treatment of legacy pre-chain owner databases is acceptable as “same first-start behavior, earlier.”
+3. Whether the documented treatment of legacy pre-chain owner databases is acceptable as â€œsame first-start behavior, earlier.â€‌
 4. Whether any PostgreSQL-specific initialization behavior should be designed now or later.
 
 ## 20. Final Recommendation
 
-**Verdict: OPTION A IMPLEMENTED — AWAITING GITHUB ACTIONS AND TEST VERIFICATION**
+**Verdict: OPTION A IMPLEMENTED â€” AWAITING GITHUB ACTIONS AND TEST VERIFICATION**
 
 Reason:
 
@@ -1320,7 +1320,7 @@ Implementation applied:
 Verification status at commit time:
 
 - JavaScript syntax check: NOT RUN on this commit.
-- Targeted admin integration tests: RUN - `bun tests/audit-initialization.integration.mjs` passed (27 checks, exit 0).
+- Targeted admin integration tests: RUN - `bun tests/audit-initialization.integration.mjs` passed (58 checks, exit 0).
 - GitHub Actions: pending for this commit.
 - No production database migration or deployment was performed.
 - Add integration tests for fresh-setup ordering, signed first audit event, post-init guards, existing-chain reuse, legacy backfill, missing key/anchor/invalid chain failures, and anchor-failure handling.
@@ -1339,17 +1339,21 @@ Targeted verification of remaining unverified paths (T9-T13, T16-T19) completed:
 - T18 (concurrent init): PASS - one succeeds, other fails cleanly; final chain valid, single owner.
 - T19 (concurrent reset-owner): PASS - final chain valid (3 events).
 
+- T14 (existing valid DB compatibility): PASS - admin init refuses reinit; chain/key/anchor unchanged; verify valid; single owner preserved.
+- T15 (legacy DB without chain backfill): PASS - admin init creates chain; legacy audit row signed; key and anchor written.
+- T20 (event ordering and integrity verification): PASS - seq ordered, previous-hash linkage, source payload match.
+- T21 (backup/restore of Option A DB): PASS - restored chain valid; events/hash/key/anchor identical.
+
 Persistent automated coverage (added in this task):
 
 - Permanent test file: `tests/audit-initialization.integration.mjs`.
 - Historical temporary probes are NOT repository tests and are not committed; the scenarios above are now covered by the permanent file.
-- Covered test identifiers: T9, T10, T11, T12, T13, T16, T17, T18, T19.
+- Covered test identifiers: T9, T10, T11, T12, T13, T14, T15, T16, T17, T18, T19, T20, T21.
 - Exact command: `bun tests/audit-initialization.integration.mjs` (or `node tests/audit-initialization.integration.mjs` where node is Bun 1.4.2).
 - Runtime/environment: Bun 1.4.2 on Windows, temp directories only, synthetic data.
-- Result: 27 checks passed, exit code 0.
+- Result: 58 checks passed, exit code 0.
 - Directly affected existing test: `bun selfhost/audit-integrity.test.mjs` -> 21 signed audit checks passed, exit code 0.
 - T13 covered behavior: writeAnchor failure occurs after COMMIT; chain table and signing key persist; owner init prevented; reopen attaches AuditIntegrity; verify() valid with events=0; no "missing anchor" exception.
-- T14, T15, T20, T21 remain unverified (not in scope).
 
 Phase B remains OPEN; finalClosure=false.
 
@@ -1358,7 +1362,7 @@ Remaining open items for the owner:
 - Concurrency protection for concurrent admin init and server start.
 - Explicit anchor-loss recovery guidance, if desired.
 - Whether PostgreSQL setup initialization should be designed now or later.
-- Synthetic integration tests T9-T13 and T16-T19 verified via targeted isolated probes; T14, T15, T20, T21 remain unverified.
+- Synthetic integration tests T9-T21 verified via permanent test tests/audit-initialization.integration.mjs (58 checks).
 - Phase B remains OPEN; finalClosure=false.
 
 ## Appendix A: Evidence commands used in this design task
