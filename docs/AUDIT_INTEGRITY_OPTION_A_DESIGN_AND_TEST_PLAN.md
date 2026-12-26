@@ -1,8 +1,8 @@
 # AeroPlan — Audit Integrity Option A: Design and Test Plan
 
-**Status:** READ-ONLY architecture design and test planning.
+**Status:** READ-ONLY architecture design and test planning. Option A design refinement is documented, but implementation has not been authorized or performed. Phase B remains OPEN. finalClosure=false.
 **Ownership:** This is the owner-approved design activity for Option A. No implementation.
-**Source evidence base:** current repository on `main` at commit `75ddc6a`, including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
+**Source evidence base:** current repository on `main` at commit `5ef27a1` (documentation commit; source code unchanged since `75ddc6a`), including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
 
 ## 1. Executive Summary
 
@@ -23,9 +23,9 @@ This report is a **design and test plan only**. It intentionally does not modify
 
 - Repository: `https://github.com/shammout89/airplan1`
 - Current branch: `main`
-- Local `HEAD`: `75ddc6a` (`docs: add audit-integrity initialization investigation report`)
-- Remote `origin/main`: `75ddc6a`
-- Working tree: clean
+- Local `HEAD`: `5ef27a1` (`docs: add audit integrity option A design and test plan`)
+- Remote `origin/main`: `5ef27a1`
+- Working tree: clean (only an untracked temporary `_diff_snippet.txt` probe artifact, not part of the repository)
 - No unstaged changes; no staged changes
 - No uncommitted work
 - Upstream fingerprint recorded in `docs/PROGRESS_STATE.json`: `sourceFingerprint: "f880688"`
@@ -158,6 +158,36 @@ Where `audit()` writes the protected audit row:
   - `await this.#run('INSERT INTO _local_auth_audit VALUES(?,?,?,?,?)', ...)`
 
 No `AuditIntegrity` is constructed in this path today.
+
+### 4.1a Actual vs intended initialization order (Refinement A)
+
+Verified fact — actual order in `selfhost/admin.mjs` today:
+
+1. `const {db}=localRuntime()` opens the database.
+2. `auth=new LocalAuth(db)` constructs `LocalAuth` (and its `MFAStore`) **before** `migrate(db)` runs.
+3. `command=process.argv[2]`.
+4. `await migrate(db)`.
+5. Only then `init`/`reset-owner` branches run `initializeOwner`/`recoverOwner`, which write protected audit rows.
+
+So the current code constructs `LocalAuth` before migration. The intended conceptual order for Option A is different:
+
+1. Open the database with `localRuntime().db`.
+2. `await migrate(db)`.
+3. `const auth = new LocalAuth(db)`.
+4. `const auditIntegrity = db.auditIntegrity || new AuditIntegrity(db,{initialize:true})`.
+5. Verify the chain and anchor.
+6. Only then `initializeOwner` / `recoverOwner` / any other audit-writing admin operation.
+7. `db.close()` in `finally`.
+
+Why the ordering matters:
+
+- `migrate(db)` creates `_local_migrations` and applies Drizzle plus SQL migrations. It must run before any code that assumes the migrated schema is present.
+- `LocalAuth`'s constructor (verified in `selfhost/auth.mjs`) creates its own tables with `CREATE TABLE IF NOT EXISTS` using `db.sqlite` and instantiates `MFAStore`. It does not read migrated application tables and does not depend on migration output.
+- No Drizzle migration references `_local_users`, `_local_auth_meta`, or `_local_auth_audit` (verified by repository search). So moving `LocalAuth` after `migrate` is expected to be low-risk.
+- `AuditIntegrity` must exist before `initializeOwner`/`recoverOwner`, because those call `LocalAuth.audit()`, which inserts into `_local_auth_audit`. Under Option A the chain, triggers, signing key, and anchor must be ready first.
+- Constructing `AuditIntegrity` before `LocalAuth` is not required; `AuditIntegrity` only needs the database and does not depend on auth tables.
+
+Safety note: this reordering is a proposed change, not a verified one. It must be confirmed by integration tests before implementation. Do not assume the reordering is automatically safe.
 
 ### 4.2 `reset-owner`
 
@@ -649,6 +679,23 @@ Owner rows, sessions, memberships, and MFA are untouched by `AuditIntegrity` ini
 
 For an existing database, `reset-owner` reuses the existing chain and signs the new recovery event normally.
 
+### 8.8 Historical audit-record trust boundaries (Refinement C)
+
+Verified fact and design limitation:
+
+The first `AuditIntegrity` initialization may backfill existing audit records from `_local_auth_audit` (and any other supported source) and sign them. This backfill is the same behavior that already happens on first server startup today.
+
+The document must distinguish two classes of records:
+
+1. Records created **after** `AuditIntegrity` initialization. These are written through `LocalAuth.audit()` inside the signed chain under the append-only triggers and are independently verifiable.
+2. Historical records that existed **before** the first initialization. These are backfilled and signed at init time.
+
+A newly generated signature proves the integrity of the records from the point at which they were included in the chain. It does **not** independently prove that historical records were never modified before that point. If a historical row was altered before the chain existed, the backfilled signature would reflect the altered value, and later verification would still pass.
+
+This limitation applies especially to upgrades of existing installations, where owner audit rows may have existed for some time without a chain. Option A moves the first initialization earlier in setup, which shrinks the unprotected window for fresh installs, but it does not retroactively authenticate history. It does not make pre-initialization tamper detectable.
+
+Therefore the design must not describe historical backfilled records as independently authenticated historical evidence. They are signed as-of initialization time, not as-of their original creation time.
+
 ## 9. Reset-Owner and Recovery Design
 
 ### 9.1 Current reset-owner behavior
@@ -798,7 +845,35 @@ This is an engineering risk, not a proven exploit in this repository:
 - If it happens during admin setup under Option A, the next `admin.mjs` run or server start fails closed until the anchor is recovered.
 - Recovery should not silently recreate an anchor for an unverified chain.
 
-Recommended recovery stance:
+### 10.7a Anchor failure and recovery boundaries (Refinement E)
+
+Failure scenario:
+
+1. The SQLite chain transaction commits successfully.
+2. Writing `audit.anchor.json` fails.
+3. The next startup detects the missing or invalid anchor and fails closed.
+
+This is security-preserving (integrity is not weakened) but creates an availability and recovery concern.
+
+Required boundaries (no automatic recovery):
+
+- Do not propose automatic anchor recreation.
+- Do not silently re-sign an existing chain.
+- Do not bypass integrity verification.
+- Define the need for a documented, authorized recovery procedure.
+- Require independent verification before any recovery operation.
+- State that recovery behavior requires a separate design and explicit owner approval before implementation.
+
+Documented recovery procedure requirements (for a future owner-authorized design):
+
+- The procedure must be documented and authorized; it is not part of this design.
+- Before any recovery action, independently verify the chain (sequence continuity, payload hashes, signatures, key match) without trusting the missing anchor.
+- Recovery may re-emit an anchor only after that independent verification succeeds, and only through an explicit, logged, operator-initiated step.
+- Recovery must not run automatically on startup or during setup.
+- Recovery must not proceed if the chain is invalid, the key is missing/mismatched, or tampering is suspected.
+- Any recovery mechanism requires a separate design and explicit owner approval before implementation.
+
+Recommended recovery stance (unchanged):
 
 - If anchor missing but chain appears present and valid, do **not** silently create an anchor without operator awareness.
 - Prefer an explicit recovery path that verifies the chain first and then re-emits the anchor, or operators manually restore the anchor from a trusted backup.
@@ -849,6 +924,38 @@ No change. The key file already exists, so `key(directory, false)` reads it. The
 - Fresh database with no chain: initialize once and write anchor as part of setup.
 
 ## 11. Concurrency and Failure Analysis
+
+### 11.0 Required concurrency scenarios and SQLite guarantees (Refinement B)
+
+Scenarios to analyze:
+
+1. Two simultaneous `admin.mjs init` processes on the same fresh database.
+2. `admin.mjs init` running at the same time as server startup.
+3. `reset-owner` running at the same time as another administrative operation.
+
+What SQLite transaction behavior guarantees:
+
+- `BEGIN IMMEDIATE` serializes write transactions within one database file. `LocalDatabase.batch()`, `LocalDatabase.transaction()`, `LocalAuth.transaction()`, and `AuditIntegrity.initialize()` all use `BEGIN IMMEDIATE`.
+- A second writer blocks or fails with `SQLITE_BUSY` instead of corrupting the first writer's transaction.
+- Migrations and audit inserts are therefore serialized at the SQLite level.
+
+What SQLite transaction behavior does **not** guarantee:
+
+- It does not make the whole multi-step admin setup command atomic across processes.
+- It does not make `AuditIntegrity.exists()` a safe cross-process creation gate. Two processes can both observe "chain absent" before either creates it.
+- It does not prevent both processes from attempting initialization; it only serializes their writes.
+- It does not guarantee that a process that loses the race detaches cleanly or reports a clear error.
+- It does not protect the anchor file write, which happens after the SQLite commit and is not inside the transaction.
+
+Safe expected behavior for the second process (required):
+
+- No signing-key replacement. If a key file already exists, `key(directory, false)` must be used and must throw on mismatch rather than regenerate.
+- No chain reconstruction or re-signing of an existing chain. If `_local_audit_chain` exists, `initialize()` must not run again.
+- No unprotected owner audit writes. The second process must not write `initialize-owner` or recovery events before it has attached and verified `AuditIntegrity`.
+- No silent recovery from inconsistent integrity state. A second process that finds a partial or invalid chain must fail closed, not repair or rebuild it.
+- Clear failure behavior if safe initialization cannot be guaranteed. The losing process must exit with a non-zero status and a clear message; it must not continue to owner init.
+
+No new locking mechanism or runtime abstraction is added in this design. If additional synchronization is needed, it is recorded as an open design question requiring separate investigation and owner approval (see section 19).
 
 ### 11.1 Two simultaneous `admin.mjs init` processes
 
@@ -995,11 +1102,11 @@ For each test, columns:
 
 | ID | Purpose | Setup | Action | Expected result | Security invariant | Suggested location | Type |
 |---|---|---|---|---|---|---|---|
-| T6 | Pre-init update attempt is rejected after proposed sequence | Fresh DB with integrity initialized first; then attempt to UPDATE `_local_auth_audit` | Run malicious UPDATE | SQLite `Audit source is append-only` abort | Post-init tamper is blocked by triggers | same | Integration |
-| T7 | Pre-init deletion attempt is rejected after proposed sequence | Same DB | Attempt DELETE on `_local_auth_audit` | SQLite abort | Post-init deletion is blocked | same | Integration |
-| T8 | Pre-init tamper before integrity is still detected as a legacy window, not silently trusted | Fresh DB; tamper `_local_auth_audit` before integrity init; then initialize | Initialize integrity and verify | Chain backfills tampered row but the scenario is documented as the legacy window being closed for future writes | Closing the window does not lie about history | same | Integration |
+| T6 | Post-init UPDATE tamper is rejected (renamed from "pre-init update attempt") | Fresh DB with integrity initialized first; then attempt to UPDATE `_local_auth_audit` | Run malicious UPDATE | SQLite `Audit source is append-only` abort | Post-init tamper is blocked by triggers | same | Integration |
+| T7 | Post-init DELETE tamper is rejected (renamed from "pre-init deletion attempt") | Same DB | Attempt DELETE on `_local_auth_audit` | SQLite abort | Post-init deletion is blocked | same | Integration |
+| T8 | Pre-init legacy window: tamper before integrity is backfilled as-is, not detected as tampering | Fresh DB; tamper `_local_auth_audit` before integrity init; then initialize | Initialize integrity and verify | Chain backfills the tampered row as it exists at init time; verification passes for the backfilled value | Documents the pre-init window; does not claim backfill detects historical tampering | same | Integration |
 
-Note: T8 is about documenting the boundary precisely. The current code backfills existing rows; the design should state that the first-time backfill reflects source rows as they exist at init time, and that this is the same behavior already present at first server startup.
+Note: T6 and T7 prove post-initialization tamper prevention only. They do not prove anything about pre-initialization history. T8 proves that the first-time backfill reflects source rows as they exist at init time, including any pre-init alteration; it does **not** prove that backfill detects historical tampering. The current code backfills existing rows; this is the same behavior already present at first server startup. What T8 does not prove: that a pre-init tamper is detected or rejected. What T8 does prove: the chain's signed value matches the source row at init time, and the window closes for future writes.
 
 ### 13.3 Failure and closed-state tests
 
@@ -1008,10 +1115,21 @@ Note: T8 is about documenting the boundary precisely. The current code backfills
 | T9 | Invalid existing chain blocks administrative initialization | Synthetic DB with a deliberately invalid chain | Run admin setup helper | Setup fails before owner operation | Fail closed on invalid chain | same | Integration |
 | T10 | Missing signing key fails closed on existing DB | Synthetic DB with chain but no key file | Run admin setup helper | Fails with missing key | No silent key regeneration | same | Integration |
 | T11 | Missing anchor fails closed on existing DB | Synthetic DB with chain and key but no anchor | Run admin setup helper | Fails during verification/attach | No silent anchor creation | same | Integration |
-| T12 | Interrupt before anchor write leaves database unstartable until recovery | Synthetic fresh DB; initialize integrity; kill process after commit but before anchor write is hard to trigger precisely; instead simulate anchor removal after init | Remove anchor after successful init; attempt reopen | Reopen fails closed | Partial integrity state does not become trusted | same | Integration |
-| T13 | Anchor-write failure during setup does not proceed to owner init | Synthetic DB; replace `writeAnchor` with throwing version during setup | Run setup helper | Setup fails before owner init | Partial integrity state is not carried into owner creation | same | Integration |
+| T12 | Anchor loss after successful init fails closed on reopen (renamed to clarify scope) | Synthetic fresh DB; initialize integrity successfully; then remove the anchor file | Remove anchor after successful init; attempt reopen | Reopen fails closed | Partial integrity state does not become trusted | same | Integration |
+| T13 | Anchor-write failure during setup stops setup before owner init | Synthetic DB; replace `writeAnchor` with a throwing version during setup | Run setup helper | Setup fails before owner init | Partial integrity state is not carried into owner creation | same | Integration |
 
-Note: T12 and T13 are the two distinct failure modes: a crash-style loss and an application-level write failure. They should not be conflated.
+Note: T12 and T13 are distinct failure modes and must not be conflated.
+
+- T12 simulates anchor **loss after** successful initialization (delete the anchor file). It is **not** equivalent to a crash between the SQLite commit and the anchor write. It tests post-init anchor absence, not the commit-to-anchor window.
+- T13 simulates an **application-level anchor write failure** during setup by overriding the anchor-writing operation. It tests that setup stops before owner init.
+
+Controlled test approach for the commit-to-anchor window (proposed future work, not implemented here):
+
+- Use test-process fault injection: run the setup helper in a child process and terminate it at a controlled point between commit and anchor write; or
+- Override the anchor-writing operation (`writeAnchor`) with a version that throws on first call, inside a test harness.
+- Both approaches require code changes to the test harness or production code hooks and are marked as proposed future work. They are not implemented in this task. No runtime abstraction is added by this design.
+
+T12/T13 do not prove a real crash race on Windows; they prove the fail-closed and stop-before-owner-init behaviors under controlled conditions.
 
 ### 13.4 Compatibility tests
 
@@ -1179,6 +1297,8 @@ Before implementation, the owner must decide:
 5. Whether to define explicit anchor-recovery guidance for the crash-between-commit-and-anchor case, or leave it under existing fail-closed behavior plus operator judgment.
 6. Whether the design’s treatment of legacy pre-chain owner databases is acceptable as “same first-start behavior, earlier.”
 7. Whether any PostgreSQL-specific initialization behavior should be designed now or later.
+8. Whether to add admin-level concurrency protection now, or treat it as a future test-driven addition (no new locking mechanism is added by this design).
+9. Whether to define explicit anchor-loss recovery guidance now, or leave it under existing fail-closed behavior plus operator judgment.
 
 ## 20. Final Recommendation
 
