@@ -32,7 +32,7 @@ if(!['init','reset-owner'].includes(command)){
   const auditIntegrity=db.auditIntegrity||new AuditIntegrity(db,{initialize:true});
   const verification=auditIntegrity.verify();
   if(!verification?.valid)throw Error('فشل التحقق من سلامة سجل التدقيق أثناء التهيئة');
-  if(command==='init'){if(command==='init'){
+  if(command==='init'){
   if(await auth.owner()){
    // Repair databases initialized before 0.28.1: the owner existed without an active workspace membership,
    // so every login was rejected with «العضوية غير مفعّلة» until a full service restart re-ran bootstrap.
