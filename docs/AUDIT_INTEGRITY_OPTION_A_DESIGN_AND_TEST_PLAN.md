@@ -1,12 +1,12 @@
 # AeroPlan — Audit Integrity Option A: Design and Test Plan
 
-**Status:** READ-ONLY architecture design and test planning. Option A design refinement is documented, but implementation has not been authorized or performed. Phase B remains OPEN. finalClosure=false.
-**Ownership:** This is the owner-approved design activity for Option A. No implementation.
+**Status:** Option A implementation has been applied to `selfhost/admin.mjs` and committed for GitHub Actions verification. Runtime/test verification is pending; do not treat implementation as complete until the workflow and required tests are reviewed. Phase B remains OPEN. finalClosure=false.
+**Ownership:** The owner explicitly authorized Option A implementation. This document records the design and implementation status; no production deployment or Phase B closure is authorized.
 **Source evidence base:** current repository on `main` at commit `5ef27a1` (documentation commit; source code unchanged since `75ddc6a`), including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
 
 ## 1. Executive Summary
 
-The current fresh-installation path in `selfhost/admin.mjs init` runs migrations and writes the `initialize-owner` authentication audit row **before** `AuditIntegrity` exists. On a fresh database that means:
+Before the Option A change, the fresh-installation path in `selfhost/admin.mjs init` ran migrations and wrote the `initialize-owner` authentication audit row **before** `AuditIntegrity` existed. The implementation now initializes and verifies `AuditIntegrity` before either owner initialization or owner recovery. On a fresh database that means:
 
 - No `_local_audit_chain` table.
 - No `audit_seal_`/`audit_no_update_`/`audit_no_delete_` triggers.
@@ -1286,23 +1286,18 @@ Selected for detailed design.
 - Would increase complexity and risk.
 - Not recommended.
 
-## 19. Owner Decisions Required
+## 19. Remaining Owner Decisions (Outside the Authorized Option A Change)
 
-Before implementation, the owner must decide:
+The owner has authorized Option A, implemented inline in `selfhost/admin.mjs`. The following items remain separate design decisions and are not silently included in this change:
 
-1. Whether to authorize implementation of Option A at all.
-2. Whether to implement it as a single ordering change in `selfhost/admin.mjs` only.
-3. Whether to add a small reusable setup helper or keep the change inline.
-4. Whether to add admin-level concurrency protection now or treat it as a future test-driven addition.
-5. Whether to define explicit anchor-recovery guidance for the crash-between-commit-and-anchor case, or leave it under existing fail-closed behavior plus operator judgment.
-6. Whether the design’s treatment of legacy pre-chain owner databases is acceptable as “same first-start behavior, earlier.”
-7. Whether any PostgreSQL-specific initialization behavior should be designed now or later.
-8. Whether to add admin-level concurrency protection now, or treat it as a future test-driven addition (no new locking mechanism is added by this design).
-9. Whether to define explicit anchor-loss recovery guidance now, or leave it under existing fail-closed behavior plus operator judgment.
+1. Whether to add admin-level concurrency protection now or treat it as future test-driven work.
+2. Whether to define a separately authorized anchor-recovery procedure for the crash-between-commit-and-anchor case.
+3. Whether the documented treatment of legacy pre-chain owner databases is acceptable as “same first-start behavior, earlier.”
+4. Whether any PostgreSQL-specific initialization behavior should be designed now or later.
 
 ## 20. Final Recommendation
 
-**Verdict: OPTION A DESIGN READY FOR OWNER APPROVAL**
+**Verdict: OPTION A IMPLEMENTED — AWAITING GITHUB ACTIONS AND TEST VERIFICATION**
 
 Reason:
 
@@ -1312,17 +1307,22 @@ Reason:
 - It does not require new migrations or schema changes.
 - It does not silently replace keys or anchors on existing installations.
 - It preserves existing fail-closed, backup/restore, and server behavior.
-- The current test suite still passes on this checkout, and the core facts were re-verified with isolated synthetic probes.
+- The pre-existing audit-integrity test suite passed during the earlier design activity; this is not a test result for the new admin integration. The new integration remains unverified until the current commit's workflow and targeted tests complete.
 
-Recommended next owner action:
+Implementation applied:
 
-- Authorize implementation as a later, separate task, starting from the test matrix in this report.
-- Do not start implementation from this report alone.
+- Validate the command (`init` or `reset-owner`) before opening the local runtime/database, so an invalid command has no database side effect.
+- Run `migrate(db)` before constructing `LocalAuth(db)`.
+- Obtain the existing `db.auditIntegrity` instance or initialize one with `new AuditIntegrity(db,{initialize:true})`.
+- Call `verify()` and stop before either owner operation unless the result is valid.
+- Preserve existing owner initialization, recovery, membership repair, password prompts, and optional MFA reset behavior.
 
-Precise implementation scope for a future owner-authorized task:
+Verification status at commit time:
 
-- Change `selfhost/admin.mjs` so that after `migrate(db)` and `new LocalAuth(db)`, the setup commands obtain and verify `AuditIntegrity` before calling `initializeOwner` or `recoverOwner`.
-- Use `db.auditIntegrity || new AuditIntegrity(db,{initialize:true})` to avoid a second initialization path.
+- JavaScript syntax check: NOT RUN on this commit.
+- Targeted admin integration tests: NOT RUN on this commit.
+- GitHub Actions: pending for this commit.
+- No production database migration or deployment was performed.
 - Add integration tests for fresh-setup ordering, signed first audit event, post-init guards, existing-chain reuse, legacy backfill, missing key/anchor/invalid chain failures, and anchor-failure handling.
 - Verify against the existing audit integrity test suite and relevant Phase B and selfhost integration tests.
 - Do not change migrations, schema, PostgreSQL implementation, or existing runtime audit logic unless separately authorized.
