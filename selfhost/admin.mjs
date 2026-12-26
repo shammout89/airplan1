@@ -1,6 +1,7 @@
 import {createInterface} from 'node:readline/promises';
 import {localRuntime} from './runtime.mjs';
 import {LocalAuth} from './auth.mjs';
+import {AuditIntegrity} from './audit-integrity.mjs';
 import {migrate,bootstrapWorkspace} from './migrate.mjs';
 process.umask(0o077);
 async function hidden(prompt){
@@ -18,8 +19,20 @@ async function hidden(prompt){
   process.stdin.setRawMode(true);process.stdin.setEncoding('utf8');process.stdin.on('data',onData);process.stdin.resume();process.stdout.write(prompt);
  });
 }
-const {db}=localRuntime(),auth=new LocalAuth(db),command=process.argv[2];
-try{await migrate(db);if(command==='init'){
+const command=process.argv[2];
+if(!['init','reset-owner'].includes(command)){
+ console.error('Usage: node selfhost/admin.mjs init | reset-owner [--reset-mfa]');
+ process.exitCode=1;
+} else {
+ const {db}=localRuntime();
+ try{
+  await migrate(db);
+  const auth=new LocalAuth(db);
+  // Establish and verify the signed audit chain before any owner audit event is written.
+  const auditIntegrity=db.auditIntegrity||new AuditIntegrity(db,{initialize:true});
+  const verification=auditIntegrity.verify();
+  if(!verification?.valid)throw Error('فشل التحقق من سلامة سجل التدقيق أثناء التهيئة');
+  if(command==='init'){if(command==='init'){
   if(await auth.owner()){
    // Repair databases initialized before 0.28.1: the owner existed without an active workspace membership,
    // so every login was rejected with «العضوية غير مفعّلة» until a full service restart re-ran bootstrap.
@@ -40,4 +53,5 @@ try{await migrate(db);if(command==='init'){
    await auth.initializeOwner(email,name,password);await bootstrapWorkspace(db,await auth.owner());
    console.log('تم إنشاء حساب المدير وتهيئة المساحة. افتح http://localhost:8080 وسجّل الدخول.');}}
 else if(command==='reset-owner'){const password=await hidden('كلمة مرور جديدة للمدير: '),confirm=await hidden('تأكيد كلمة المرور: ');if(password!==confirm)throw Error('كلمتا المرور غير متطابقتين');await auth.recoverOwner(password);await bootstrapWorkspace(db,await auth.owner());if(process.argv.includes('--reset-mfa'))await auth.resetMFAFromConsole((await auth.owner()).id);console.log('تم تغيير كلمة مرور المدير وإبطال جلساته السابقة.');}
-else throw Error('Usage: node selfhost/admin.mjs init | reset-owner [--reset-mfa]');}catch(e){console.error(e.message);process.exitCode=1}finally{db.close()}
+ }catch(e){console.error(e.message);process.exitCode=1}finally{db.close()}
+}
