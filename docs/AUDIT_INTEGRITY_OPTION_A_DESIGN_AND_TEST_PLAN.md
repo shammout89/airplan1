@@ -1320,7 +1320,7 @@ Implementation applied:
 Verification status at commit time:
 
 - JavaScript syntax check: NOT RUN on this commit.
-- Targeted admin integration tests: NOT RUN on this commit.
+- Targeted admin integration tests: RUN - `bun tests/audit-initialization.integration.mjs` passed (27 checks, exit 0).
 - GitHub Actions: pending for this commit.
 - No production database migration or deployment was performed.
 - Add integration tests for fresh-setup ordering, signed first audit event, post-init guards, existing-chain reuse, legacy backfill, missing key/anchor/invalid chain failures, and anchor-failure handling.
@@ -1338,6 +1338,18 @@ Targeted verification of remaining unverified paths (T9-T13, T16-T19) completed:
 - T17 (restore + startup verifies chain): PASS - restored chain valid, gating passes.
 - T18 (concurrent init): PASS - one succeeds, other fails cleanly; final chain valid, single owner.
 - T19 (concurrent reset-owner): PASS - final chain valid (3 events).
+
+Persistent automated coverage (added in this task):
+
+- Permanent test file: `tests/audit-initialization.integration.mjs`.
+- Historical temporary probes are NOT repository tests and are not committed; the scenarios above are now covered by the permanent file.
+- Covered test identifiers: T9, T10, T11, T12, T13, T16, T17, T18, T19.
+- Exact command: `bun tests/audit-initialization.integration.mjs` (or `node tests/audit-initialization.integration.mjs` where node is Bun 1.4.2).
+- Runtime/environment: Bun 1.4.2 on Windows, temp directories only, synthetic data.
+- Result: 27 checks passed, exit code 0.
+- Directly affected existing test: `bun selfhost/audit-integrity.test.mjs` -> 21 signed audit checks passed, exit code 0.
+- T13 covered behavior: writeAnchor failure occurs after COMMIT; chain table and signing key persist; owner init prevented; reopen attaches AuditIntegrity; verify() valid with events=0; no "missing anchor" exception.
+- T14, T15, T20, T21 remain unverified (not in scope).
 
 Phase B remains OPEN; finalClosure=false.
 

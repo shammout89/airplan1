@@ -1,3 +1,13 @@
+# 2026-12-26 — إتمام Audit Integrity Option A: تغطية اختبارية ثابتة وتصحيح وثائق
+
+- **الطلب (بموافقة المالك):** تحويل سيناريوهات التحقق المؤقتة (T9–T13, T16–T19) إلى اختبارات ثابتة في المستودع، وتصحيح سلوك T13 (بعد فشل writeAnchor، COMMIT مكتمل، لذا تبقى chain+key وتُربط AuditIntegrity عند إعادة الفتح؛ السلسلة صالحة، لا استثناء "مرساة مفقودة"). مطابقة وثيقة التصميم مع الكود والأدلة. تشغيل الاختبارات المضافة والفحوص المتأثرة. مراجعة الفرق والرفع إلى main. إبقاء Phase B OPEN و`finalClosure=false`.
+- **ما نُفِّذ:**
+  - `tests/audit-initialization.integration.mjs`: اختبارات ثابتة لـ T9–T13 و T16–T19 (27 فحصًا): chain غير صالح يحجب التهيئة؛ مفتاح توقيع مفقود fails closed؛ مرساة مفقودة fails closed؛ فقدان المرساة بعد التهيئة fails closed عند إعادة الفتح؛ فشل writeAnchor أثناء الإعداد (COMMIT مكتمل، chain+key يبقيان، owner init ممنوع، إعادة فتح تربط AuditIntegrity، verify() valid مع events=0، لا استثناء "مرساة مفقودة")؛ فشل بدء تشغيل الخادم (chain/key/anchor) fails closed؛ استعادة + بدء تشغيل يتحقق من السلسلة؛ تهيئة متزامنة؛ إعادة تعيين owner متزامنة.
+  - `docs/AUDIT_INTEGRITY_OPTION_A_DESIGN_AND_TEST_PLAN.md`: تمييز التحقق المؤقت عن التغطية الثابتة، تسجيل ملف الاختبار والأوامر والنتائج، تصحيح T13، إبقاء Phase B OPEN و`finalClosure=false`، T14/T15/T20/T21 غير متحقق.
+- **الفحوص (Bun 1.4.2، Windows، exit 0):** `bun tests/audit-initialization.integration.mjs` = 27 فحصًا ناجحًا؛ `bun selfhost/audit-integrity.test.mjs` = 21 فحصًا ناجحًا.
+- **الحدود:** لا تغيير في منطق العمل أو المخطط أو الترحيلات. Phase B ما زالت OPEN و`finalClosure=false`. T14, T15, T20, T21 غير متحقق (خارج النطاق). لا ادعاء نشر إنتاج.
+- **التالي:** مراجعة الفرق (git diff --check) والرفع إلى origin/main (fast-forward) والتحقق من commit SHA وGitHub Actions.
+
 # 2026-12-25 — تحديث عداد Gap 6 وإضافة فحص ثبات حالة السجل
 
 - **الطلب (بموافقة المالك):** تحديد العدد الفعلي لفحوص Gap 6 (6) في كل المراجع الحالية للوثائق، وإضافة الفحص المفقود الذي يقرأ سجل التنفيذ المستخدم في محاولة الموافقة غير المصادقة (يجب أن يبقى `submitted`)، وإزالة زيادة مضاعفة في العداد. لا تغيير في منطق العمل أو الصلاحيات أو Phase A أو بيانات الإنتاج. إبقاء Phase B OPEN و`finalClosure=false`.
