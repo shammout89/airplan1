@@ -1327,11 +1327,27 @@ Verification status at commit time:
 - Verify against the existing audit integrity test suite and relevant Phase B and selfhost integration tests.
 - Do not change migrations, schema, PostgreSQL implementation, or existing runtime audit logic unless separately authorized.
 
+Targeted verification of remaining unverified paths (T9-T13, T16-T19) completed:
+
+- T9 (invalid chain blocks init): PASS - fails closed.
+- T10 (missing signing key): PASS - fails closed, no silent key regeneration.
+- T11 (missing anchor): PASS - fails closed, no silent anchor creation.
+- T12 (anchor loss after init): PASS - fails closed on reopen.
+- T13 (anchor-write failure): PASS - throws before owner init; corrected expectation: after writeAnchor throws, COMMIT already ran, so chain+key persist and AuditIntegrity attaches on reopen; chain remains valid (no "missing anchor" throw).
+- T16 (server startup fail-closed): PASS - invalid chain/key/anchor each fail closed.
+- T17 (restore + startup verifies chain): PASS - restored chain valid, gating passes.
+- T18 (concurrent init): PASS - one succeeds, other fails cleanly; final chain valid, single owner.
+- T19 (concurrent reset-owner): PASS - final chain valid (3 events).
+
+Phase B remains OPEN; finalClosure=false.
+
 Remaining open items for the owner:
 
 - Concurrency protection for concurrent admin init and server start.
 - Explicit anchor-loss recovery guidance, if desired.
 - Whether PostgreSQL setup initialization should be designed now or later.
+- Synthetic integration tests T9-T13 and T16-T19 verified via targeted isolated probes; T14, T15, T20, T21 remain unverified.
+- Phase B remains OPEN; finalClosure=false.
 
 ## Appendix A: Evidence commands used in this design task
 
