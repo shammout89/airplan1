@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {existsSync} from 'node:fs';
-import {mkdtemp,mkdir,rm,writeFile,readFile} from 'node:fs/promises';
+import {mkdtemp,mkdir,rm,writeFile} from 'node:fs/promises';
 import {spawnSync} from 'node:child_process';
 import path from 'node:path';
 import os from 'node:os';
@@ -70,7 +70,7 @@ try{
     ok(res.status!==0,`T10 admin should fail on missing key (status=${res.status})`);
     ok(!existsSync(path.join(d,'audit-signing.key')),'T10 no silent key regeneration');
     let threw=false;
-    try{const db=new LocalDatabase(dbPath(d));db.close()}catch(e){threw=true}
+    try{const db=new LocalDatabase(dbPath(d));db.close()}catch{threw=true}
     ok(threw,'T10 reopen throws on missing key');
   }
   // T11: missing anchor fails closed
@@ -88,7 +88,7 @@ try{
     if(typeof globalThis.Bun?.gc==="function")globalThis.Bun.gc(true);
     await rm(path.join(d,'audit.anchor.json'),{force:true});
     let threw=false;
-    try{const db=new LocalDatabase(dbPath(d));db.close()}catch(e){threw=true}
+    try{const db=new LocalDatabase(dbPath(d));db.close()}catch{threw=true}
     ok(threw,'T12 reopen throws on missing anchor');
   }
   // T13: anchor-write failure during setup (COMMIT already done when writeAnchor is called)
@@ -102,7 +102,6 @@ try{
     ok(existsSync(path.join(d,'audit-signing.key')),'T13 key persists after anchor failure');
     ok(!existsSync(path.join(d,'audit.anchor.json')),'T13 anchor not written');
     // Owner init was prevented.
-    let threw=false;
     const db=new LocalDatabase(dbPath(d));
     ok(db.auditIntegrity,'T13 AuditIntegrity attaches on reopen');
     const v=db.auditIntegrity.verify();
@@ -131,7 +130,7 @@ async function t16(){
       clearRuntime();
       process.env.AEROPLAN_DATA_DIR=d;
       let rejected=false;
-      try{ await startServer({outDir:'dist-node'}); }catch(e){rejected=true}
+      try{ await startServer({outDir:'dist-node'}); }catch{rejected=true}
       ok(rejected,'T16 invalid chain: startServer rejects');
       clearRuntime();
     }
@@ -143,7 +142,7 @@ async function t16(){
       clearRuntime();
       process.env.AEROPLAN_DATA_DIR=d;
       let rejected=false;
-      try{ await startServer({outDir:'dist-node'}); }catch(e){rejected=true}
+      try{ await startServer({outDir:'dist-node'}); }catch{rejected=true}
       ok(rejected,'T16 missing key: startServer rejects');
       clearRuntime();
     }
@@ -155,7 +154,7 @@ async function t16(){
       clearRuntime();
       process.env.AEROPLAN_DATA_DIR=d;
       let rejected=false;
-      try{ await startServer({outDir:'dist-node'}); }catch(e){rejected=true}
+      try{ await startServer({outDir:'dist-node'}); }catch{rejected=true}
       ok(rejected,'T16 missing anchor: startServer rejects');
       clearRuntime();
     }
@@ -215,7 +214,7 @@ async function t18(){
       const v=ai.verify();
       if(!v.valid) throw new Error('invalid chain');
       let owner=null;
-      try{ owner=await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345'); await bootstrapWorkspace(db,owner) }catch(e){ /* owner exists */ }
+      try{ owner=await auth.initializeOwner('owner@example.test','SYN OWNER','Synthetic password 12345'); await bootstrapWorkspace(db,owner) }catch{ /* owner exists */ }
       db.close();
       return 'ok';
     }
