@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-27 |
 | Scope | F-08 migration runner and metadata gate from the F-01/F-04/F-09 plan |
-| Status | Implemented and locally tested; CI verification pending |
+| Status | Implemented; CI verified (run 52113733284 for commit `5f04776`) |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
 | F-01/F-04 constraints or triggers | Not started; blocked until this gate passes acceptance |
@@ -72,13 +72,27 @@ Environment: Bun 1.4.2 on Windows; Node, npm, and `node_modules` are absent.
 
 Not run locally: `tsc --noEmit`, lint ratchet, production build, Docker build, `selfhost/http.test.mjs`, and GitHub Actions.
 
+### CI verification
+
+GitHub Actions run `52113733284` (run #984, workflow "Docker build and persistence checks") completed **success** on `main` for commit `5f047763c71d13c1b323482d7cc7bb2e6544bcbe`. The `docker` job completed with 29 successful steps.
+
+Relevant passed steps:
+- `npx tsc --noEmit`
+- `npm run lint:gate`
+- `Run coverage suite` (`npm run test:coverage`, which runs `selfhost/test.mjs` including `tests/migration-gate.test.mjs` and exits non-zero on any failure)
+- `npm run build:docker` and `docker build --tag aeroplan:test .`
+- `node selfhost/http.test.mjs`
+- consistency, token, a11y, i18n, API spec, SBOM, DB seam, PostgreSQL schema, restore drill, import diff, evidence, and coverage threshold checks
+
+Run URL: https://github.com/shammout89/airplan1/actions/runs/52113733284
+
 ## 5. Limitations and Boundaries
 
-- CI has not verified this gate yet. Do not mark the gate fully passed until CI runs `selfhost/test.mjs` with the new test and the build/HTTP checks.
+- CI verified this gate on Linux Node 24 with synthetic tests. Browser, hosted preview, Windows ACL, and real company data acceptance remain unperformed.
 - The Cloudflare/D1 path still has no migration runner for `db/migrations` triggers. Under `docs/DEPLOYMENT_TRUST_DECISION.md`, D1 remains preview/development only and is not a supported production target. No D1 guarantee is claimed.
 - `drizzle/meta` snapshots stop at `0008`. The journal is aligned to prevent drift, but Drizzle Kit generation remains unsafe until a snapshot baseline is rebuilt. Treat migrations as manual until then.
 - The gate covers migration mechanics only. Legacy orphan data checks and approval of F-01/F-04 schema changes remain in the next work packages.
 
 ## 6. Next Step
 
-Run CI on this change and confirm the new migration-gate test passes in the coverage suite. After that, the next work package from the agreed plan is F-09 (idempotent self-host-only auth-table baseline migration), followed by F-01/F-04 staged data-integrity changes. Phase B remains **OPEN** and `finalClosure=false`.
+The gate is accepted: CI run `52113733284` passed for commit `5f04776`, including the coverage suite that runs `tests/migration-gate.test.mjs`. The next work package from the agreed plan is F-09 (idempotent self-host-only auth-table baseline migration), followed by F-01/F-04 staged data-integrity changes. Phase B remains **OPEN** and `finalClosure=false`.
