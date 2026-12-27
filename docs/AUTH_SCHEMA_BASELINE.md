@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-27 |
 | Scope | F-09 auth/security tables moved into the versioned migration runner (self-host only) |
-| Status | Implemented and locally tested; CI verification pending |
+| Status | Implemented and locally tested; CI run #987 completed — tests/auth-schema-baseline.test.mjs (51 checks) passed in coverage suite; standalone selfhost/http.test.mjs failed (pre-existing, also failed on 9f94099) |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
 | F-01/F-04 constraints or triggers | Not started |
@@ -80,6 +80,11 @@ Not run locally: `tsc --noEmit`, lint ratchet, production build, Docker build, `
 - Backup/restore tests confirm the migrated tables work with full backup and restore. Real company data acceptance and Windows ACL checks remain unperformed.
 - No F-01/F-04 constraint, foreign key, or JSON validation trigger was added.
 
-## 6. Next Step
+## 6. CI Verification
 
-Push this change and verify CI, including the coverage suite with the new F-09 test. After CI passes, record the CI evidence and start the F-01/F-04 staged data-integrity work. Phase B remains **OPEN** and `finalClosure=false`.
+- CI run #987 (commit 95d6ce6, 2026-12-27): coverage suite passed (tsc, lint, consistency, build:docker, docker build, coverage suite, restore drill, import-diff, evidence, coverage threshold all succeeded). tests/auth-schema-baseline.test.mjs (51 checks) ran and passed in the coverage suite. Standalone step 'Run node selfhost/http.test.mjs' failed; this failure also occurred on the original F-09 commit 9f94099 (run #986), indicating it is a pre-existing issue not introduced by F-09 changes.
+- F-09 is not marked `software_verified` until selfhost/http.test.mjs passes in CI.
+
+## 7. Next Step
+
+Fix the pre-existing selfhost/http.test.mjs CI failure, then re-verify F-09. After F-09 CI passes, record CI evidence and start the F-01/F-04 staged data-integrity work. Phase B remains **OPEN** and `finalClosure=false`.

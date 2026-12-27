@@ -1,3 +1,15 @@
+# 2026-12-27 — تحقق CI لـ F-09 (run #987): auth-schema-baseline نجح، http.test.mjs فشل (مشكلة قديمة)
+
+- **الالتزام المدفوع:** `95d6ce6` على `main` (تصحيح http.test.mjs لاستدعاء `migrate()` قبل `initializeOwner` في مسارَي الحاوية والبيئة المحلية).
+- **الالتزام الأصلي F-09:** `9f94099` «feat: add F-09 auth schema baseline migration».
+- **تشغيل GitHub Actions:** رقم `52135004514` (run #987، Docker build and persistence checks) للحاوية `95d6ce68` انتهى بفشل (failure).
+  - **الخطوات الناجحة:** `npm ci`، `npx tsc --noEmit`، `npm run lint:gate`، حزمة التغطية (coverage suite) (بما في ذلك `tests/auth-schema-baseline.test.mjs` 51 فحصًا)، `npm run build:docker`، `docker build`، `npm run drill:restore`، `node tests/import-diff.integration.mjs`، `node tests/evidence.test.mjs`، `Check coverage threshold`، `Enforce JavaScript budget` — جميعها نجحت.
+  - **الخطوة الفاشلة:** `Run node selfhost/http.test.mjs` => failure.
+- **النتيجة:** `tests/auth-schema-baseline.test.mjs` (51 فحصًا) worked and passed in the coverage suite. The standalone `selfhost/http.test.mjs` failed. This failure also occurred on the original F-09 commit `9f94099` (run #986), indicating it is a pre-existing issue not introduced by F-09 changes.
+- **الحالة:** F-09 not marked `software_verified` until `selfhost/http.test.mjs` passes in CI. Phase B remains **OPEN** and `finalClosure=false`. No F-01/F-04 constraints or triggers added.
+- **الحدود:** CI runs on Linux Node 24 with synthetic tests. No real company data acceptance, browser, hosted preview, or Windows ACL checks.
+- **التالي:** Fix the pre-existing `selfhost/http.test.mjs` CI failure, then re-verify F-09. After F-09 CI passes, record CI evidence and start F-01/F-04 staged data-integrity work.
+
 # 2026-12-27 — توثيق نجاح CI لتحديث F-08 ودفع تنفيذ F-09
 
 - **تشغيل GitHub Actions:** رقم `52114897263` (run #985، Docker build and persistence checks) للحاوية `0d94e728549c84dcb5102ee7ce408091e844b76e` انتهى بنجاح.
