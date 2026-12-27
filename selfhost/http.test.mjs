@@ -71,7 +71,7 @@ async function login(email,password='Docker-test-only!123'){
 try{
   if(containerMode){
     docker('volume','create',volume);
-    docker('run','--rm','--network','none','--volume',volume+':/var/lib/aeroplan','--entrypoint','node',image,'--input-type=module','-e',"import {localRuntime} from './selfhost/runtime.mjs';import {migrate} from './migrate.mjs';import {LocalAuth} from './selfhost/auth.mjs';const {db}=localRuntime();await migrate(db);await new LocalAuth(db).initializeOwner('docker-owner@example.test','Synthetic owner','Docker-test-only!123');db.close();");
+    docker('run','--rm','--network','none','--volume',volume+':/var/lib/aeroplan','--entrypoint','node',image,'--input-type=module','-e',"import {localRuntime} from './selfhost/runtime.mjs';import {migrate} from './selfhost/migrate.mjs';import {LocalAuth} from './selfhost/auth.mjs';const {db}=localRuntime();await migrate(db);await new LocalAuth(db).initializeOwner('docker-owner@example.test','Synthetic owner','Docker-test-only!123');db.close();");
   }else{
     const db=new LocalDatabase(path.join(directory,'aeroplan.sqlite'));
     await migrate(db);
