@@ -64,6 +64,90 @@
       "when": 1794607398757,
       "tag": "0008_redundant_dust",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "6",
+      "when": 1795336989000,
+      "tag": "0009_operational_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "6",
+      "when": 1795336989000,
+      "tag": "0010_program_definition_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "6",
+      "when": 1795336989000,
+      "tag": "0011_aircraft_reference_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "6",
+      "when": 1795617585000,
+      "tag": "0012_ingest_tokens",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "6",
+      "when": 1795730498000,
+      "tag": "0013_records_extracted_indexes",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "6",
+      "when": 1796566786000,
+      "tag": "0014_ingest_token_expiry",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "6",
+      "when": 1796567810000,
+      "tag": "0015_ingest_rate",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "6",
+      "when": 1796568750000,
+      "tag": "0016_ingest_token_signature",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "6",
+      "when": 1796702658000,
+      "tag": "0017_correction_meta_columns",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "6",
+      "when": 1796706410000,
+      "tag": "0018_counter_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "6",
+      "when": 1796708219000,
+      "tag": "0019_component_counter_versions",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1796710263000,
+      "tag": "0020_counter_version_reversal",
+      "breakpoints": true
     }
   ]
 }

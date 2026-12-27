@@ -143,10 +143,141 @@ async function seedDefaultComplianceApprovalPolicies(db,scope){
   await db.prepare('INSERT OR IGNORE INTO settings_versions(id,workspace_id,kind,code,data,previous_id,created_by,created) VALUES(?,?,?,?,?,?,?,?)').bind(id,scope,'approval',code,JSON.stringify(defaultPolicy),null,'system',now).run();
  }
 }
-export async function migrate(db,root=process.cwd()){await db.prepare('CREATE TABLE IF NOT EXISTS _local_migrations(name TEXT PRIMARY KEY,digest TEXT NOT NULL,applied TEXT NOT NULL)').run();for(const name of (await readdir(path.join(root,'drizzle'))).filter(n=>/^\d+_.+\.sql$/.test(n)).sort()){const sql=(await readFile(path.join(root,'drizzle',name),'utf8')).replace(/\r\n?/g,'\n'),digest=createHash('sha256').update(sql).digest('hex'),prior=await db.prepare('SELECT digest FROM _local_migrations WHERE name=?').bind(name).first();if(prior){if(prior.digest!==digest)throw Error('Applied migration checksum changed: '+name);continue}const statements=sql.split('--> statement-breakpoint').map(s=>s.trim()).filter(Boolean).map(s=>db.prepare(s));statements.push(db.prepare('INSERT INTO _local_migrations(name,digest,applied) VALUES(?,?,?)').bind(name,digest,new Date().toISOString()));await db.batch(statements)}await applySqlMigrations(db,root)}
+const MIGRATION_TABLE='CREATE TABLE IF NOT EXISTS _local_migrations(name TEXT PRIMARY KEY,digest TEXT NOT NULL,applied TEXT NOT NULL)';
+const DRIZZLE_MIGRATION=/^\d+_.+\.sql$/;
+const SQL_MIGRATION=/^[0-9.]+_.+\.sql$/;
+const FORBIDDEN_MIGRATION_SQL=/(?:^|;)\s*(?:BEGIN(?:\s+(?:TRANSACTION|DEFERRED|IMMEDIATE|EXCLUSIVE))?\b|COMMIT\b|ROLLBACK\b|SAVEPOINT\b|RELEASE\b|VACUUM\b|ATTACH\b|DETACH\b|PRAGMA\b)/i;
+function normalizeMigrationSql(sql){return sql.replace(/\r\n?/g,'\n')}
+function migrationDigest(sql){return createHash('sha256').update(sql).digest('hex')}
+function sqlCodeOnly(sql){
+ let code='';
+ for(let index=0;index<sql.length;){
+  const char=sql[index],next=sql[index+1];
+  if(char==='-'&&next==='-'){index+=2;while(index<sql.length&&sql[index]!=='\n')index++;code+='\n';continue}
+  if(char==='/'&&next==='*'){const end=sql.indexOf('*/',index+2);if(end<0)throw Error('Unterminated block comment in migration SQL');index=end+2;code+=' ';continue}
+  if(char==="'"||char==='"'||char==='`'){
+   const quote=char;index++;let closed=false;
+   while(index<sql.length){
+    if(sql[index]===quote){
+     if(sql[index+1]===quote){index+=2;continue}
+     index++;closed=true;break;
+    }
+    index++;
+   }
+   if(!closed)throw Error('Unterminated quoted value in migration SQL');
+   code+=quote+quote;continue;
+  }
+  if(char==='['){const end=sql.indexOf(']',index+1);if(end<0)throw Error('Unterminated bracket identifier in migration SQL');index=end+1;code+='[]';continue}
+  code+=char;index++;
+ }
+ return code;
+}
+function validateMigrationSql(sql,name){
+ const code=sqlCodeOnly(sql);
+ if(!code.trim())throw Error('Migration contains no SQL statements: '+name);
+ if(!code.includes(';'))throw Error('Migration contains no terminated SQL statement: '+name);
+ const match=code.match(FORBIDDEN_MIGRATION_SQL);
+ if(match)throw Error('Migration contains a forbidden transaction or connection statement: '+name+' ('+match[0].trim()+')');
+}
+function compareMigrationVersions(left,right){
+ const length=Math.max(left.length,right.length);
+ for(let index=0;index<length;index++){const difference=(left[index]||0)-(right[index]||0);if(difference)return difference}
+ return 0;
+}
+async function readDrizzleMigrations(root){
+ const directory=path.join(root,'drizzle'),files=(await readdir(directory)).filter(name=>DRIZZLE_MIGRATION.test(name)),seen=new Map(),entries=[];
+ for(const name of files){
+  const number=Number(name.match(/^(\d+)_/)[1]);
+  if(seen.has(number))throw Error('Duplicate Drizzle migration number: '+seen.get(number)+' and '+name);
+  seen.set(number,name);
+  const sql=normalizeMigrationSql(await readFile(path.join(directory,name),'utf8'));
+  entries.push({key:name,name,source:'drizzle',number,sql,digest:migrationDigest(sql)});
+ }
+ entries.sort((left,right)=>left.number-right.number||left.name.localeCompare(right.name));
+ return entries;
+}
+async function readSqlMigrations(root){
+ const directory=path.join(root,'db','migrations');
+ let files=[];
+ try{files=(await readdir(directory)).filter(name=>SQL_MIGRATION.test(name))}catch(error){if(error.code==='ENOENT')return [];throw error}
+ const manifestFile=path.join(directory,'manifest.json');
+ let manifestText;
+ try{manifestText=await readFile(manifestFile,'utf8')}catch(error){
+  if(error.code==='ENOENT'){
+   if(files.length)throw Error('SQL migration manifest missing: db/migrations/manifest.json');
+   return [];
+  }
+  throw error;
+ }
+ let manifest;
+ try{manifest=JSON.parse(manifestText)}catch{throw Error('SQL migration manifest is not valid JSON')}
+ if(!manifest||manifest.schemaVersion!==1||!Array.isArray(manifest.files))throw Error('SQL migration manifest needs schemaVersion 1 and a files array');
+ const listed=new Set(),entries=[];let previous=null;
+ for(const name of manifest.files){
+  if(typeof name!=='string'||name!==path.basename(name)||!SQL_MIGRATION.test(name))throw Error('Invalid SQL migration manifest entry: '+String(name));
+  if(listed.has(name))throw Error('Duplicate SQL migration manifest entry: '+name);
+  listed.add(name);
+  const version=name.match(/^[0-9.]+/)[0].split('.').map(Number);
+  if(previous&&compareMigrationVersions(version,previous)<=0)throw Error('SQL migrations must be listed in increasing version order: '+name);
+  previous=version;
+  let sql;
+  try{sql=await readFile(path.join(directory,name),'utf8')}catch(error){if(error.code==='ENOENT')throw Error('SQL migration listed in manifest is missing: '+name);throw error}
+  sql=normalizeMigrationSql(sql);
+  entries.push({key:'sql:'+name,name,source:'sql',sql,digest:migrationDigest(sql)});
+ }
+ for(const file of files)if(!listed.has(file))throw Error('SQL migration is not listed in db/migrations/manifest.json: '+file);
+ return entries;
+}
+async function readMigrationPlan(root){
+ const entries=[...await readDrizzleMigrations(root),...await readSqlMigrations(root)];
+ for(const entry of entries)validateMigrationSql(entry.sql,entry.key);
+ return entries;
+}
+async function migrationLedger(db){
+ await db.prepare(MIGRATION_TABLE).run();
+ const rows=(await db.prepare('SELECT name,digest FROM _local_migrations').all()).results;
+ return new Map(rows.map(row=>[row.name,row.digest]));
+}
+function verifyMigrationPlan(entries,ledger){
+ const known=new Map(entries.map(entry=>[entry.key,entry]));
+ for(const [key,digest] of ledger){
+  const entry=known.get(key);
+  if(!entry)throw Error('Applied migration is not present in this release: '+key);
+  if(entry.digest!==digest)throw Error('Applied migration checksum changed: '+key);
+ }
+ for(const source of ['drizzle','sql']){
+  let pending=false;
+  for(const entry of entries.filter(item=>item.source===source)){
+   if(ledger.has(entry.key)){if(pending)throw Error('Applied migration order gap: '+entry.key)}
+   else pending=true;
+  }
+ }
+}
+async function runPendingMigrations(db,entries,ledger,source){
+ let applied=0;
+ for(const entry of entries){
+  if(source&&entry.source!==source)continue;
+  if(ledger.has(entry.key))continue;
+  await db.transaction(async transaction=>{
+   await transaction.exec(entry.sql);
+   await transaction.prepare('INSERT INTO _local_migrations(name,digest,applied) VALUES(?,?,?)').bind(entry.key,entry.digest,new Date().toISOString()).run();
+  });
+  applied++;
+ }
+ return applied;
+}
+export async function migrate(db,root=process.cwd()){
+ const entries=await readMigrationPlan(root),ledger=await migrationLedger(db);
+ verifyMigrationPlan(entries,ledger);
+ return runPendingMigrations(db,entries,ledger);
+}
 // Schema objects that are not Drizzle table changes live in db/migrations/*.sql
 // (0.73.0 AD/component triggers). They are applied to new and existing databases by
 // this runner and are re-created by bootstrap after a restore because the database
 // file carries them. Recorded under the sql: prefix so names never collide.
-export async function applySqlMigrations(db,root=process.cwd()){let names=[];try{names=(await readdir(path.join(root,'db','migrations'))).filter(n=>/^[0-9.]+_.+\.sql$/.test(n)).sort()}catch{return 0}await db.prepare('CREATE TABLE IF NOT EXISTS _local_migrations(name TEXT PRIMARY KEY,digest TEXT NOT NULL,applied TEXT NOT NULL)').run();let applied=0;for(const name of names){const key='sql:'+name,sql=(await readFile(path.join(root,'db','migrations',name),'utf8')).replace(/\r\n?/g,'\n'),digest=createHash('sha256').update(sql).digest('hex'),prior=await db.prepare('SELECT digest FROM _local_migrations WHERE name=?').bind(key).first();if(prior&&prior.digest===digest)continue;const statements=[];for(const part of sql.split(/\n\s*\n/)){for(const piece of part.split(/(?=CREATE\s+TRIGGER)/i)){const text=piece.trim();if((text.match(/create\s+trigger/gi)||[]).length===1)statements.push(db.prepare(text))}}statements.push(db.prepare('INSERT OR REPLACE INTO _local_migrations(name,digest,applied) VALUES(?,?,?)').bind(key,digest,new Date().toISOString()));await db.batch(statements);applied++}return applied}
+export async function applySqlMigrations(db,root=process.cwd()){
+ const entries=await readMigrationPlan(root),ledger=await migrationLedger(db);
+ verifyMigrationPlan(entries,ledger);
+ return runPendingMigrations(db,entries,ledger,'sql');
+}
 export async function bootstrapWorkspace(db,owner){if(!owner)return false;const scope='maintenance-department',existing=await db.prepare('SELECT * FROM workspaces WHERE id=?').bind(scope).first();if(existing&&existing.owner_user_id!==owner.id)throw Error('Local owner does not match this database. Restore the matching account database; ownership will not be reassigned automatically.');const now=new Date().toISOString();await db.batch([db.prepare('INSERT OR IGNORE INTO workspaces(id,name,owner_user_id,created) VALUES(?,?,?,?)').bind(scope,'دائرة تخطيط صيانة الطائرات',owner.id,now),db.prepare("INSERT OR IGNORE INTO members(id,workspace_id,email,user_id,role,state,created,updated) VALUES('workspace-owner',?,?,?,'admin','active',?,?)").bind(scope,owner.email,owner.id,now,now)]);await seedDefaultAirports(db,scope);await seedDefaultDirectiveAuthorities(db,scope);await seedDefaultComplianceApprovalPolicies(db,scope);return true}
