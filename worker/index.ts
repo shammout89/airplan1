@@ -12,6 +12,11 @@ import {
   withRateLimitHeaders,
 } from "../lib/api-rate-limit.mjs";
 import type { ConnectorBinding } from "../lib/connector-contract.mjs";
+import {
+  deploymentTrust,
+  sanitizeIngressHeaders,
+  trustPlatformIdentity,
+} from "../lib/deployment-trust.mjs";
 
 // The gateway enforces the same headers for the self-hosted path. Dev keeps the
 // upstream CSP because Vite injects inline HMR scripts and a websocket.
@@ -40,6 +45,29 @@ function limiterFor(env: Cloudflare.Env) {
 
 const worker = {
   async fetch(request: Request, env: Cloudflare.Env, ctx: ExecutionContext<{ CONNECTORS?: ConnectorBinding }>) {
+    const dev = Boolean(import.meta.env.DEV);
+    const hostname = new URL(request.url).hostname;
+    // F-02: Cloudflare/D1 has no signed audit chain. Fail closed unless this is
+    // local development/preview, a managed Sites preview hostname, or the deployment
+    // explicitly accepts preview-only mode.
+    const trust = deploymentTrust({ env, dev, hostname });
+    if (!trust.allowed) {
+      const blockedId = resolveRequestId(request);
+      const headers = new Headers({ "Content-Type": "application/json; charset=utf-8" });
+      return hardened(
+        new Response(JSON.stringify({ error: trust.message, requestId: blockedId }), {
+          status: trust.status,
+          headers,
+        }),
+        blockedId,
+      );
+    }
+    // F-03: strip client-supplied identity/forwarding headers. Platform-injected
+    // identity is honored only when this deployment explicitly trusts the platform.
+    const sanitized = sanitizeIngressHeaders(request.headers, {
+      trustIdentityHeaders: trustPlatformIdentity({ env, dev, hostname }),
+    });
+    const ingress = sanitized ? new Request(request, { headers: sanitized }) : request;
     let binding = ctx.props?.CONNECTORS;
     // Local preview emulates the same request-scoped capability. This branch and
     // the auxiliary service binding are absent from production builds.
@@ -59,10 +87,10 @@ const worker = {
         },
       };
     }
-    const requestId = resolveRequestId(request);
+    const requestId = resolveRequestId(ingress);
     let verdict: ReturnType<ApiRateLimiter["check"]> | null = null;
-    if (isRateLimitedPath(new URL(request.url).pathname)) {
-      verdict = limiterFor(env).check(requestIdentity(request));
+    if (isRateLimitedPath(new URL(ingress.url).pathname)) {
+      verdict = limiterFor(env).check(requestIdentity(ingress));
       if (!verdict.allowed) {
         const headers = withRateLimitHeaders(
           new Headers({ "Content-Type": "application/json; charset=utf-8" }),
@@ -76,7 +104,7 @@ const worker = {
     }
     const response = hardened(
       await runWithConnectorBinding(binding, async () =>
-        handler.fetch(requestWithId(request, requestId), env, ctx),
+        handler.fetch(requestWithId(ingress, requestId), env, ctx),
       ),
       requestId,
     );

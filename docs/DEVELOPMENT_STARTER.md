@@ -84,6 +84,15 @@ export default async function Home() {
 }
 ```
 
+## Hosted preview trust settings
+
+The hosted preview on `*.chatgpt.site` is a preview deployment only: Cloudflare/D1 has no signed audit chain. The worker recognizes this managed hostname and trusts its platform identity headers automatically. On any other hostname (a custom domain attached to the Site, or a standalone Cloudflare Worker), set both runtime variables in the Site settings or Worker variables and redeploy:
+
+- `AEROPLAN_D1_PREVIEW_ACK=preview-only-no-signed-audit`
+- `AEROPLAN_TRUSTED_IDENTITY_SOURCE=platform`
+
+Do not store these values in `.openai/hosting.json`. Without them, the worker returns `503` on a non-managed host, and API requests return `401` because identity headers are removed. Self-host Docker remains the only supported production deployment. See `docs/DEPLOYMENT_TRUST_DECISION.md` for the full decision and steps.
+
 ## Local D1 migrations
 
 For a D1-backed local preview, generate SQL with `npm run db:generate`. Build once through the Sites skill's build entrypoint (or `npm run build` for standalone use) to generate `dist/server/wrangler.json`, rebuilding if bindings change. From the project root, apply each pending migration in order:

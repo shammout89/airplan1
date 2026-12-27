@@ -6,5 +6,7 @@ declare namespace Cloudflare {
     AUTH_PROVIDER?: string;
     AEROPLAN_OWNER_EMAIL?: string;
     AEROPLAN_WORKSPACE_ID?: string;
+    AEROPLAN_D1_PREVIEW_ACK?: string;
+    AEROPLAN_TRUSTED_IDENTITY_SOURCE?: string;
   }
 }

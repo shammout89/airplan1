@@ -13,6 +13,7 @@
 | Phase B status | **OPEN** |
 | `finalClosure` | `false` |
 | Closure recommendation | **None. This report does not recommend closing Phase B.** |
+| Supersession note | Historical report at `ab287eb`/run 966. Later repository evidence at `485ff77` with successful CI run #52056357801 supersedes the older HEAD/run reference; see `docs/DEPLOYMENT_TRUST_DECISION.md` for the 2026-12-27 F-02/F-03/F-07 decision. Phase B remains **OPEN** and `finalClosure=false`. |
 
 **Reporting conventions used in this report**
 

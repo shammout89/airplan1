@@ -1,8 +1,8 @@
 # AeroPlan â€” Audit Integrity Option A: Design and Test Plan
 
-**Status:** Option A implementation has been applied to `selfhost/admin.mjs` and committed for GitHub Actions verification. Runtime/test verification is pending; do not treat implementation as complete until the workflow and required tests are reviewed. Phase B remains OPEN. finalClosure=false.
+**Status:** Option A implementation has been applied to `selfhost/admin.mjs`. Runtime/test verification completed for the covered self-host SQLite paths: `tests/audit-initialization.integration.mjs` (T9–T21, 58 checks) and `selfhost/audit-integrity.test.mjs` (21 checks) pass; GitHub Actions runs #979 (commit `17a8efc`) and #52056357801 (commit `485ff77`) completed successfully. F-02/F-03/F-07 deployment-trust repairs are applied after `485ff77`: D1 preview-only guard, worker identity-header sanitization, and external audit key/anchor file paths. Local Bun tests pass; CI verification for the new commit is pending. Phase B remains OPEN. finalClosure=false.
 **Ownership:** The owner explicitly authorized Option A implementation. This document records the design and implementation status; no production deployment or Phase B closure is authorized.
-**Source evidence base:** current repository on `main` at commit `5ef27a1` (documentation commit; source code unchanged since `75ddc6a`), including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
+**Source evidence base:** design evidence at commit `5ef27a1` (documentation commit; source code unchanged since `75ddc6a`); current verification state at commit `485ff77`, including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
 
 ## 1. Executive Summary
 
@@ -761,7 +761,7 @@ flowchart TD
 
 ### 10.1 Key creation
 
-From `selfhost/audit-integrity.mjs` `key(directory, create)`:
+From `selfhost/audit-integrity.mjs` `key(file, create)`:
 
 - If file exists and is a safe regular file with protected mode, reads it.
 - If file missing and `create=true`, generates an Ed25519 key pair, writes the private key as PEM with `mode:0o600` using `flag:'wx'`, and retries read.
@@ -772,8 +772,10 @@ If Option A initializes during setup, `create=true` for a fresh database because
 
 ### 10.2 Key persistence
 
-- Key file path: `<database-directory>/audit-signing.key`
-- Same directory as the database.
+- Default key file path: `<database-directory>/audit-signing.key`.
+- F-07: set `AEROPLAN_AUDIT_SIGNING_KEY_FILE` to an absolute or relative path outside the data directory; set `AEROPLAN_AUDIT_ANCHOR_FILE` to move `audit.anchor.json` outside the data directory. Explicit paths inside the data directory are rejected, and key/anchor paths must differ.
+- With no override, files remain in the same directory as the database for compatibility.
+- Missing configured key/anchor fails closed on reopen; no silent regeneration.
 - Backed up separately by `full-backup.mjs` as `audit-signing.key` when the chain exists.
 - Restored in `restoreFullBackup` via the archive file list and validated by `validateFullDirectory` via `verifyAuditDirectory`.
 

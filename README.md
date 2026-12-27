@@ -10,6 +10,10 @@
 
 ميزانية طلبات الـAPI مضبوطة بـ`AEROPLAN_API_RATE_LIMIT` (عدد الطلبات لكل نافذة، الافتراضي 1200) و`AEROPLAN_API_RATE_WINDOW_MS` (طول النافذة بالمللي ثانية، الافتراضي 60000). القيمة `0` تعطّل الحد. العدّاد لكل عملية تشغيل، والطلب الزائد يعيد `429` مع `Retry-After`، والطلبات المقبولة تحمل `X-RateLimit-Limit/Remaining/Reset`. التفاصيل في [docs/P1_ROBUSTNESS_0_52_0_AR.md](docs/P1_ROBUSTNESS_0_52_0_AR.md).
 
+## نموذج الثقة للنشر والتدقيق
+
+**النشر الذاتي عبر Docker هو هدف الإنتاج المدعوم الوحيد.** مسار Cloudflare/D1 للمعاينة والتطوير فقط لأن سلسلة التدقيق الموقعة غير متاحة فيه. المعاينة المستضافة على نطاقات `*.chatgpt.site` تعمل تلقائيًا دون متغيرات إضافية. أي نطاق آخر (نطاق مخصص أو نشر Cloudflare مستقل) يبقى مغلقًا افتراضيًا: يرفض العامل الطلبات بـ503 ما لم يُضبط `AEROPLAN_D1_PREVIEW_ACK=preview-only-no-signed-audit`، ويزيل هوية المنصة فيرجع 401 ما لم يُضبط `AEROPLAN_TRUSTED_IDENTITY_SOURCE=platform`. في استضافة Sites أضف المتغيرين من إعدادات الموقع (More actions → Settings → Environment variables) ثم أعد نشر النسخة المحفوظة؛ لا تضعهما في `.openai/hosting.json`. في الإنتاج استخدم Docker، وضع مفتاح توقيع التدقيق والمرساة خارج مجلد البيانات عبر `AEROPLAN_AUDIT_SIGNING_KEY_FILE` و`AEROPLAN_AUDIT_ANCHOR_FILE` (المسارات الافتراضية تبقى داخل مجلد البيانات للتوافق). لا تُقبل مسارات خارجية تقع داخل مجلد البيانات، وغياب المفتاح أو المرساة يمنع التشغيل دون إعادة توليد. التفاصيل في [docs/DEPLOYMENT_TRUST_DECISION.md](docs/DEPLOYMENT_TRUST_DECISION.md).
+
 ## ما الجديد في 0.20.0
 
 تطوير «طلب التصحيح الموثق» في شاشة العمليات بنمط أنظمة CAMO العالمية: نموذج مقسّم إلى أقسام مع بطاقة سياق للسجل المستهدف وفروق حيّة بين القيمة الحالية والمقترحة، ومسار اعتماد مستقل مرئي في لوحة تفاصيل الطلب. التفاصيل في [CHANGELOG.md](CHANGELOG.md).
@@ -80,7 +84,7 @@
 
 - **الواجهة**: React 19 + Next.js 16 + TypeScript + Tailwind CSS 4 + shadcn/ui
 - **قاعدة البيانات**: SQLite + Drizzle ORM
-- **النشر**: Docker على Windows، أو Cloudflare Workers/Vinext
+- **النشر**: Docker على Windows (الإنتاج المدعوم)، أو Cloudflare Workers/Vinext (معاينة وتطوير فقط)
 - **الحالة**: Zustand (للتنقّل والجلسة) + طبقة caching خفيفة
 - **المصادقة**: حسابات محلية مع Second Factor (QR) أو مزود خارجي
 

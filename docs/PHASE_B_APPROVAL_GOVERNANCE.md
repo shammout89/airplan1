@@ -134,7 +134,7 @@ Findings returned to project owner for review.
 | Requirement | Status | Evidence | Command | Result |
 |---|---|---|---|---|
 | es-toolkit advisory resolution | VERIFIED | Installed version 1.53.2 >= patched 1.53.1; npm audit does not flag es-toolkit | node -e "console.log(require('./node_modules/es-toolkit/package.json').version)" | 1.53.2 |
-| npm audit (general) | VERIFIED | 13 vulnerabilities found (5 moderate, 7 high, 1 critical) - none are es-toolkit | npm audit | 13 vulns, exit 0 |
+| npm audit (general) | VERIFIED | 13 vulnerabilities found (5 moderate, 7 high, 1 critical) in development/transitive tooling; none are es-toolkit; not a CI gate (CI runs production-only `npm audit --omit=dev --audit-level=high`, which passed with 0 vulnerabilities) | npm audit | 13 vulns, exit 1 |
 
 ### Uncovered Requirements Summary (updated 2026-12-25)
 

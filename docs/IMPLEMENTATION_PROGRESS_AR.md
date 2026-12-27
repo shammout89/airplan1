@@ -1,3 +1,33 @@
+# 2026-12-27 — إصلاح مسار المعاينة المستضافة مع الحفاظ على الحارس المغلق للإنتاج
+
+- **المشكلة:** العامل كان يرجع 503 على معاينة Cloudflare/D1 المستضافة دون `AEROPLAN_D1_PREVIEW_ACK`، و401 دون `AEROPLAN_TRUSTED_IDENTITY_SOURCE=platform`، ولا توجد طريقة في المستودع لضبطهما؛ ومنصة Sites لا تسمح بوضعهما في `.openai/hosting.json`.
+- **الحل:** توسيع `lib/deployment-trust.mjs` للتعرف على نطاقات المعاينة المستضافة المُدارة `chatgpt.site` و`*.chatgpt.site` تلقائيًا: يُسمح بها للنشر وتُقبل ترويسات هوية المنصة ضمن قائمة السماح. أي نطاق آخر (نطاق مخصص أو نشر Cloudflare مستقل) يبقى مغلقًا افتراضيًا (503 للبوابة و401 للهوية) حتى يُضبط المتغيران معًا. قيمة مصدر هوية غير معروفة تفشل مغلقة حتى على النطاق المُدار. تمرير اسم المضيف إلى الفحصين في `worker/index.ts`.
+- **التوثيق:** تحديث `docs/DEPLOYMENT_TRUST_DECISION.md` بقسم 2.3 لطريقة الضبط: Sites → More actions → Settings → Environment variables ثم إعادة نشر النسخة المحفوظة؛ النطاق الافتراضي `*.chatgpt.site` يعمل دون ضبط؛ النطاقات المخصصة والنشر المستقل تتطلب المتغيرين. تحديث `README.md` و`docs/DEVELOPMENT_STARTER.md`.
+- **الاختبارات المنفذة (Bun 1.4.2):** `tests/deployment-trust.test.mjs` 59 فحصًا ناجحًا (يشمل النطاق المُدار، رفض النطاقات المشابهة، والنطاق المخصص مع الضبط الصريح)؛ `tests/audit-key-isolation.test.mjs` 20 فحصًا ناجحًا؛ فحص تحويل TypeScript للعامل ناجح؛ `git diff --check` نظيف.
+- **ما لم يُنفذ:** `tsc` وlint والبناء وDocker/HTTP والنشر المستضاف الفعلي — لغياب Node و`node_modules`. مراجعة المتصفح للمعاينة المستضافة لم تُجرَ.
+- **الحالة:** Phase B تبقى **OPEN** و`finalClosure=false`. لم يبدأ عمل ميزات. التالي: تشغيل CI والتحقق من المعاينة المستضافة ومراجعة المالك.
+
+# 2026-12-27 — قرار ثقة النشر ومعالجة F-02 وF-03 وF-07 (بدون بدء عمل ميزات)
+
+- **الطلب والموافقة:** بدء المعالجة الموصى بها لأمن التدقيق وقرار النشر: F-02 وF-03 وF-07 مع مواءمة الوثائق، دون بدء عمل ميزات جديدة.
+- **قرار النشر:** النشر الذاتي عبر Docker (Node/SQLite) هو هدف الإنتاج المدعوم الوحيد. مسار Cloudflare/D1 للمعاينة والتطوير فقط لأن سلسلة التدقيق الموقعة غير متاحة فيه. الوثيقة الكاملة في `docs/DEPLOYMENT_TRUST_DECISION.md`.
+- **F-02:** إضافة حارس في `worker/index.ts` عبر `lib/deployment-trust.mjs`: يُسمح بالتطوير المحلي والمعاينة المحلية فقط، ويرفض غير ذلك بـ503 ما لم يُضبط `AEROPLAN_D1_PREVIEW_ACK=preview-only-no-signed-audit` صراحةً للمعاينة.
+- **F-03:** إزالة ترويسات `oai-*` و`x-oai-*` و`x-forwarded-*` و`Forwarded` و`x-vinext-*` من طلبات العامل؛ لا تُقبل ترويسات الهوية `oai-authenticated-user-*` إلا عند ضبط `AEROPLAN_TRUSTED_IDENTITY_SOURCE=platform` (أو في التطوير المحلي) ومع قائمة سماح محدودة. بوابة النشر الذاتي كانت تزيل هذه الترويسات وتحاقن هوية الجلسة بالفعل.
+- **F-07:** دعم `AEROPLAN_AUDIT_SIGNING_KEY_FILE` و`AEROPLAN_AUDIT_ANCHOR_FILE` في `selfhost/audit-integrity.mjs` لنقل مفتاح التوقيع والمرساة خارج مجلد البيانات؛ رفض المسارات الخارجية الواقعة داخل مجلد البيانات؛ فشل مغلق عند غياب المفتاح أو المرساة أو عدم تطابق المفتاح دون إعادة توليد؛ تحديث `selfhost/full-backup.mjs` لنسخ المفتاح من مساره المضبوط والتحقق من ملفات اللقطة. القيود على Windows موثقة (صلاحيات POSIX لا تُفرض).
+- **الاختبارات المنفذة (Bun 1.4.2):** `tests/deployment-trust.test.mjs` 40 فحصًا، `tests/audit-key-isolation.test.mjs` 20 فحصًا، `selfhost/audit-integrity.test.mjs` 21 فحصًا، `tests/audit-initialization.integration.mjs` 58 فحصًا، `selfhost/full-backup.test.mjs` 35 فحصًا — كلها ناجحة. أُضيف الاختباران الجديدان إلى قائمة `selfhost/test.mjs`.
+- **الوثائق:** إنشاء `docs/DEPLOYMENT_TRUST_DECISION.md`، وتحديث `README.md`، و`docs/AUDIT_INTEGRITY_OPTION_A_DESIGN_AND_TEST_PLAN.md`، وإضافة ملاحظة استبدال في `docs/PHASE_B_COMPLETE_OWNER_REVIEW_REPORT.md`.
+- **ما لم يُنفذ:** `tsc --noEmit` وlint والبناء وDocker/HTTP وGitHub Actions للالتزام الجديد — لغياب Node و`node_modules`. لا سلسلة تدقيق موقعة على D1. المعاينة المستضافة على D1 تحتاج ضبط متغير الإقرار وإلا يرفض العامل الطلبات.
+- **الحالة:** Phase B تبقى **OPEN** و`finalClosure=false`. لم يبدأ أي عمل ميزات. الخطوة التالية: تشغيل CI ومراجعة المالك قبل بدء مرحلة F-01/F-04.
+
+# 2026-12-27 — إصلاح اتساق التوثيق (F-17): حالة Audit Integrity Option A وصف npm audit في Phase B
+
+- **الطلب:** تحديث سطر حالة Audit Integrity Option A القديم وتصحيح صف npm audit في وثيقة Phase B، دون تغيير الشيفرة أو المخطط أو حالة Phase B.
+- **ما نُفِّذ:** تحديث سطر الحالة وقاعدة الأدلة في `docs/AUDIT_INTEGRITY_OPTION_A_DESIGN_AND_TEST_PLAN.md` ليعكس نجاح اختبارات T9–T21 (58 فحصًا) واختبار سلامة التدقيق (21 فحصًا) وتشغيلَي GitHub Actions #979 و#52056357801. تصحيح صف `npm audit` في `docs/PHASE_B_APPROVAL_GOVERNANCE.md` إلى 13 ثغرة في أدوات التطوير/التبعيات غير المباشرة مع exit 1، وتوضيح أن CI يشغّل تدقيق الإنتاج فقط (0 ثغرات).
+- **الفحوص:** مراجعة يدوية للوثيقتين، `git diff --check`، والتحقق من صلاحية JSON في `docs/PROGRESS_STATE.json`.
+- **الحدود:** إصلاح توثيقي فقط. لم يُعَد تشغيل `npm audit` محليًا لغياب `node_modules`. Phase B ما زالت OPEN و`finalClosure=false`. لا تغيير في الشيفرة أو المخطط أو الصلاحيات.
+- **التالي:** انتظار موافقة المالك على خطة معالجة نتائج تدقيق المرحلة 1؛ الإبقاء على Phase B OPEN و`finalClosure=false`.
+
+
 # 2026-12-26 — تحقق GitHub Actions للالتزام 17a8efc (Audit Integrity Option A T14–T21)
 
 - **الطلب:** تأكيد نجاح GitHub Actions للالتزام 17a8efc وإبقاء Phase B OPEN و`finalClosure=false`.
