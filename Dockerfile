@@ -23,6 +23,7 @@ COPY --from=build --chown=node:node /app/selfhost ./selfhost
 # The gateway imports the shared rate limiter, so this one module ships beside it.
 COPY --from=build --chown=node:node /app/lib/api-rate-limit.mjs ./lib/api-rate-limit.mjs
 COPY --from=build --chown=node:node /app/drizzle ./drizzle
+COPY --from=build --chown=node:node /app/db ./db
 COPY --from=build --chown=node:node /app/package.json ./package.json
 COPY --from=build --chown=node:node /app/release.json ./release.json
 RUN mkdir -p /var/lib/aeroplan && chown node:node /var/lib/aeroplan
