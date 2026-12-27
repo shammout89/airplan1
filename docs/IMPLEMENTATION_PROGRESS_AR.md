@@ -1,3 +1,12 @@
+# 2026-12-26 — تحقق GitHub Actions للالتزام 17a8efc (Audit Integrity Option A T14–T21)
+
+- **الطلب:** تأكيد نجاح GitHub Actions للالتزام 17a8efc وإبقاء Phase B OPEN و`finalClosure=false`.
+- **ما نُفِّذ:** تحقق من check-runs: Docker build and persistence checks = success (run #979). شجرة العمل نظيفة و`main` يطابق `origin/main`. Audit Integrity Option A T9–T21 مكتملة في اختبارات ثابتة. Phase B ما زالت OPEN و`finalClosure=false`.
+- **الفحوص:** GitHub Actions #979 — success. `git status --short` نظيف. `git log --oneline -1` = 17a8efc.
+- **الحدود:** Phase B ما زالت OPEN و`finalClosure=false`. synthetic SQLite fixtures فقط. لا قبول بيانات شركة حقيقية. لا إدعاء نشر إنتاج.
+- **التالي:** انتظار قرار المالك لإغلاق Phase B؛ الإبقاء على `finalClosure=false`.
+
+
 # 2026-12-26 — إكمال مسارات التحقق T14, T15, T20, T21 لـ Audit Integrity Option A
 
 - **الطلب (بموافقة المالك):** معالجة مسارات التحقق غير المُتحقق منها T14, T15, T20, T21 لـ Audit Integrity Option A وتحديث وثيقة التصميم. إبقاء Phase B OPEN و`finalClosure=false`.
