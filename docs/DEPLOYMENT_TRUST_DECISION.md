@@ -8,6 +8,7 @@
 | Phase B status | **OPEN** |
 | `finalClosure` | `false` |
 | Findings addressed | F-02 (audit coverage gap), F-03 (identity-header trust), F-07 (audit key/anchor location) |
+| CI evidence | GitHub Actions run `52060243050` for commit `1360287`: success |
 
 ## 1. Owner Decision
 
@@ -98,7 +99,7 @@ Run with Bun 1.4.2 on 2026-12-27 (Node/npm/node_modules are absent in this envir
 
 Added to the `selfhost/test.mjs` coverage list so CI runs the new tests.
 
-Not run in this environment: `tsc --noEmit`, lint ratchet, production build, Docker/HTTP suite, and GitHub Actions for the new commit. CI verification is pending.
+Not run locally in this environment: `tsc --noEmit`, lint ratchet, production build, Docker/HTTP suite, and GitHub Actions. CI run [#52060243050](https://github.com/shammout89/airplan1/actions/runs/52060243050) for commit `1360287` completed successfully. It covered `npx tsc --noEmit`, `npm run lint:gate`, the coverage suite with the new tests, `npm run build:docker`, `docker build`, and `node selfhost/http.test.mjs`.
 
 ## 4. Documentation Alignment
 
@@ -108,7 +109,7 @@ Not run in this environment: `tsc --noEmit`, lint ratchet, production build, Doc
 - `docs/PHASE_B_APPROVAL_GOVERNANCE.md`: Phase B remains **OPEN**; `finalClosure=false`.
 - `docs/PROGRESS_STATE.json` and `docs/IMPLEMENTATION_PROGRESS_AR.md`: verification record for this milestone.
 
-The Phase 1 audit reports under `docs/phase1-audit/` remain read-only snapshots of the inspected commit. F-02, F-03, and F-07 are implemented here for the decided deployment model, pending CI and owner review. Phase B remains **OPEN** and `finalClosure=false`.
+The Phase 1 audit reports under `docs/phase1-audit/` remain read-only snapshots of the inspected commit. F-02, F-03, and F-07 are implemented for the decided deployment model and verified by CI run `52060243050`; owner review remains open. Phase B remains **OPEN** and `finalClosure=false`.
 
 ## 5. Hosted Preview Fix (post-decision follow-up)
 

@@ -1,6 +1,6 @@
 # AeroPlan â€” Audit Integrity Option A: Design and Test Plan
 
-**Status:** Option A implementation has been applied to `selfhost/admin.mjs`. Runtime/test verification completed for the covered self-host SQLite paths: `tests/audit-initialization.integration.mjs` (T9–T21, 58 checks) and `selfhost/audit-integrity.test.mjs` (21 checks) pass; GitHub Actions runs #979 (commit `17a8efc`) and #52056357801 (commit `485ff77`) completed successfully. F-02/F-03/F-07 deployment-trust repairs are applied after `485ff77`: D1 preview-only guard, worker identity-header sanitization, and external audit key/anchor file paths. Local Bun tests pass; CI verification for the new commit is pending. Phase B remains OPEN. finalClosure=false.
+**Status:** Option A implementation has been applied to `selfhost/admin.mjs`. Runtime/test verification completed for the covered self-host SQLite paths: `tests/audit-initialization.integration.mjs` (T9–T21, 58 checks) and `selfhost/audit-integrity.test.mjs` (21 checks) pass; GitHub Actions runs #979 (commit `17a8efc`) and #52056357801 (commit `485ff77`) completed successfully. F-02/F-03/F-07 deployment-trust repairs are applied after `485ff77`: D1 preview-only guard, worker identity-header sanitization, and external audit key/anchor file paths. Local Bun tests pass. GitHub Actions run #52060243050 (commit `1360287`) completed successfully, including `npx tsc --noEmit`, `npm run lint:gate`, the coverage suite with the new tests, `npm run build:docker`, `docker build`, and `node selfhost/http.test.mjs`. Phase B remains OPEN. finalClosure=false.
 **Ownership:** The owner explicitly authorized Option A implementation. This document records the design and implementation status; no production deployment or Phase B closure is authorized.
 **Source evidence base:** design evidence at commit `5ef27a1` (documentation commit; source code unchanged since `75ddc6a`); current verification state at commit `485ff77`, including `selfhost/audit-integrity.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, `selfhost/runtime.mjs`, `selfhost/server.mjs`, `selfhost/admin.mjs`, `selfhost/migrate.mjs`, `selfhost/full-backup.mjs`, and `selfhost/audit-integrity.test.mjs`.
 
@@ -1299,7 +1299,7 @@ The owner has authorized Option A, implemented inline in `selfhost/admin.mjs`. T
 
 ## 20. Final Recommendation
 
-**Verdict: OPTION A IMPLEMENTED â€” AWAITING GITHUB ACTIONS AND TEST VERIFICATION**
+**Verdict: OPTION A IMPLEMENTED AND CI-VERIFIED â€” PHASE B OPEN**
 
 Reason:
 
@@ -1309,7 +1309,7 @@ Reason:
 - It does not require new migrations or schema changes.
 - It does not silently replace keys or anchors on existing installations.
 - It preserves existing fail-closed, backup/restore, and server behavior.
-- The pre-existing audit-integrity test suite passed during the earlier design activity; this is not a test result for the new admin integration. The new integration remains unverified until the current commit's workflow and targeted tests complete.
+- The new admin integration is verified by `tests/audit-initialization.integration.mjs` (58 checks) and GitHub Actions run #52060243050.
 
 Implementation applied:
 
@@ -1319,11 +1319,11 @@ Implementation applied:
 - Call `verify()` and stop before either owner operation unless the result is valid.
 - Preserve existing owner initialization, recovery, membership repair, password prompts, and optional MFA reset behavior.
 
-Verification status at commit time:
+Verification status (updated after CI run #52060243050):
 
-- JavaScript syntax check: NOT RUN on this commit.
+- JavaScript/TypeScript checks: PASS in CI run #52060243050 (`npx tsc --noEmit`, `npm run build:docker`); local syntax check was not run in this environment.
 - Targeted admin integration tests: RUN - `bun tests/audit-initialization.integration.mjs` passed (58 checks, exit 0).
-- GitHub Actions: pending for this commit.
+- GitHub Actions: PASS - run #52060243050 for commit `1360287` completed successfully and covered `tsc`, lint, the coverage suite with the new tests, Docker build, and HTTP checks.
 - No production database migration or deployment was performed.
 - Add integration tests for fresh-setup ordering, signed first audit event, post-init guards, existing-chain reuse, legacy backfill, missing key/anchor/invalid chain failures, and anchor-failure handling.
 - Verify against the existing audit integrity test suite and relevant Phase B and selfhost integration tests.
