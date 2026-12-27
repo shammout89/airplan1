@@ -1,3 +1,24 @@
+# 2026-12-27 — توثيق نجاح CI لتحديث F-08 ودفع تنفيذ F-09
+
+- **تشغيل GitHub Actions:** رقم `52114897263` (run #985، Docker build and persistence checks) للحاوية `0d94e728549c84dcb5102ee7ce408091e844b76e` انتهى بنجاح.
+- **الالتزام السابق:** `0d94e72` «docs: record CI run 52113733284 for F-08 migration gate» — سجلات التقدم وتقارير التدقيق التي توثق قبول بوابة F-08.
+- **الحالة:** Phase B تبقى **OPEN** و`finalClosure=false`. تنفيذ F-09 منفذ محليًا ومرفوع مع هذا التحديث، وتنتظر تحقق CI منه.
+- **التالي:** التحقق من تشغيل CI لالتزام F-09 والتأكد من تشغيل `tests/auth-schema-baseline.test.mjs` ضمن حزمة التغطية ونجاح البناء وفحوص Docker/HTTP، ثم تسجيل الأدلة وبدء F-01/F-04.
+
+# 2026-12-27 — خط أساس جداول المصادقة F-09 (تنفيذ محلي واختبارات؛ CI معلّق)
+
+- **النطاق:** بدء F-09 من خطة F-01/F-04/F-09: نقل جداول المصادقة والأمان الخاصة بالاستضافة الذاتية إلى مشغّل الترحيلات دون إضافة قيود مفاتيح أجنبية أو محفزات F-01/F-04.
+- **التنفيذ:** إضافة `db/migrations/0.75.0_auth_baseline.sql` وهو ترحيل أساسي خامل التكرار (`IF NOT EXISTS`) للجداول العشرة `_local_users`، `_local_auth_meta`، `_local_sessions`، `_local_enrollment`، `_local_login_limits`، `_local_auth_audit`، `_local_mfa`، `_local_sso`، `_local_sso_state`، `_local_scim_tokens` وفهرس `_local_scim_tokens_hash`، وإدراجه في `db/migrations/manifest.json` بعد `0.74.0`. إزالة إنشاء الجداول من `selfhost/auth.mjs` و`selfhost/mfa.mjs` و`selfhost/sso.mjs` و`selfhost/scim.mjs` و`selfhost/runtime.mjs`. ترتيب بدء الخادم و`admin.mjs` كان يشغّل `migrate()` قبل `LocalAuth`، فبقي دون تغيير.
+- **التوافق:** قواعد البيانات القائمة تحتفظ بجداولها وصفوفها؛ الترحيل الأساسي لا يعيد كتابة البيانات. أُحدث `tests/settings-upgrade.test.mjs` لإنشاء جداول المصادقة القديمة قبل ترقية قاعدة قديمة (كما كانت النسخة القديمة تفعل)، وأُحدث `selfhost/rate-limit.test.mjs` ليشغّل `migrate()` قبل تهيئة المالك.
+- **الاختبارات المنفذة (Bun 1.4.2، Windows):**
+  - `tests/auth-schema-baseline.test.mjs` (جديد، مضاف إلى `selfhost/test.mjs`): 51 فحصًا ناجحًا — قاعدة جديدة، تطابق المخطط مع DDL القديم، عدم إنشاء الجداول في المُنشئات، ترقية قاعدة قديمة مع الاحتفاظ بالبيانات، ترقية قاعدة أقدم بإضافة جداول SSO/SCIM الناقصة.
+  - `tests/migration-gate.test.mjs`: 107؛ `tests/settings-upgrade.test.mjs`: 17؛ `selfhost/accounts.test.mjs`: 98؛ `selfhost/mfa.test.mjs`: 56؛ `selfhost/sso.test.mjs`: 64؛ `selfhost/scim.test.mjs`: 66؛ `selfhost/audit-integrity.test.mjs`: 21؛ `selfhost/full-backup.test.mjs`: 35؛ `tests/audit-initialization.integration.mjs`: 58؛ `tests/audit-key-isolation.test.mjs`: 20؛ `selfhost/rate-limit.test.mjs`: 38؛ `selfhost/services.test.mjs`: 34 — كلها ناجحة.
+  - `selfhost/storage.test.mjs`: طُبعت PASS ثم خرجت العملية 1 بسبب EBUSY عند حذف مجلد مؤقت على Windows/Bun؛ لا تُسجل نجاحًا.
+  - اختبارات الحزم المتكاملة `tests/security-policy.integration.mjs` وغيرها لم تعمل لغياب `node_modules` (`zod` و`drizzle-orm` غير محلولين)؛ لا تُسجل نجاحًا.
+- **ما لم يُنفذ:** `tsc` وlint والبناء وDocker/HTTP وCI — لغياب Node و`node_modules`. لم يُضف أي قيد أو محفز F-01/F-04. جداول `_local_objects` و`_local_services_meta` وجداول سلسلة التدقيق خارج نطاق F-09.
+- **الحالة:** F-09 منفذة محليًا وتنتظر تحقق CI. Phase B تبقى **OPEN** و`finalClosure=false`.
+- **التالي:** رفع التغيير وتشغيل CI والتأكد من تشغيل `tests/auth-schema-baseline.test.mjs` ضمن حزمة التغطية؛ بعد نجاحه بدء F-01/F-04 وفق الخطة. التفاصيل في `docs/AUTH_SCHEMA_BASELINE.md`.
+
 # 2026-12-27 — توثيق نجاح CI لبوابة مشغّل الترحيلات F-08
 
 - **الالتزام المدفوع:** `5f04776` على `main` (بوابة مشغّل الترحيلات F-08: `selfhost/migrate.mjs`، `db/migrations/manifest.json`، مزامنة `drizzle/meta/_journal.json`، الاختبار `tests/migration-gate.test.mjs`، وسجلات التقدم المحلية).

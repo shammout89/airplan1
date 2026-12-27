@@ -8,6 +8,7 @@ import path from 'node:path';
 import {ApiRateLimiter,isRateLimitedPath,rateLimitSettings,requestIdentity} from '../lib/api-rate-limit.mjs';
 import {LocalDatabase} from './storage.mjs';
 import {LocalAuth} from './auth.mjs';
+import {migrate} from './migrate.mjs';
 
 // Unit level: the limiter is pure and deterministic, so the budget, the window
 // reset and the input hardening are checked without any server.
@@ -64,6 +65,7 @@ try{
   // The gateway refuses API calls for an installation without an owner, so the
   // owner is created first; that keeps the 401-vs-429 ordering observable.
   const seeded=new LocalDatabase(path.join(directory,'aeroplan.sqlite'));
+  await migrate(seeded);
   await new LocalAuth(seeded).initializeOwner('rate-owner@example.test','Rate Test Owner','Rate-test-only!123');
   seeded.close();
   child=spawn(process.execPath,['selfhost/server.mjs'],{env:{...process.env,AEROPLAN_DATA_DIR:directory,PORT:'0',HOST:'127.0.0.1',PUBLIC_URL:origin,AEROPLAN_API_RATE_LIMIT:'3',AEROPLAN_API_RATE_WINDOW_MS:'60000'},stdio:['ignore','pipe','pipe']});

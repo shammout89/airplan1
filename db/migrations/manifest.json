@@ -2,6 +2,7 @@
   "schemaVersion": 1,
   "files": [
     "0.73.0_triggers.sql",
-    "0.74.0_ad_compliance_history.sql"
+    "0.74.0_ad_compliance_history.sql",
+    "0.75.0_auth_baseline.sql"
   ]
 }

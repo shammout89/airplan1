@@ -50,12 +50,10 @@ function userFilter(raw) {
 
 export class SCIMService {
   constructor(db, options = {}) {
+    // _local_scim_tokens and its index are created by versioned migration db/migrations/0.75.0_auth_baseline.sql (F-09).
     this.db = db;
-    this.sql = db.sqlite;
     this.auth = options.auth;
     this.now = options.now || Date.now;
-    this.sql.exec(`CREATE TABLE IF NOT EXISTS _local_scim_tokens(id TEXT PRIMARY KEY,name TEXT NOT NULL,token_hash TEXT NOT NULL UNIQUE,created_by TEXT NOT NULL,created TEXT NOT NULL,revoked TEXT,last_used TEXT);
-CREATE INDEX IF NOT EXISTS _local_scim_tokens_hash ON _local_scim_tokens(token_hash);`);
   }
 
   // ---- token management (owner-only at the HTTP boundary) ----

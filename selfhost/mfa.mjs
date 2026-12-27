@@ -12,9 +12,10 @@ export function normalizeTOTP(value){
  return value.replace(/[\u0660-\u0669\u06f0-\u06f9]/g,char=>String(char.charCodeAt(0)-(char.charCodeAt(0)>=0x6f0?0x6f0:0x660))).replace(/\s/gu,'');
 }
 export class MFAStore{
- constructor(db,{clock=Date.now,initialize=true}={}){this.db=db;this.clock=clock;this.keyFile=path.join(path.dirname(db.filename),'authentication.key');this.ready=initialize?db.exec("CREATE TABLE IF NOT EXISTS _local_mfa(user_id TEXT PRIMARY KEY,secret TEXT NOT NULL,enabled INTEGER NOT NULL DEFAULT 0,last_step INTEGER NOT NULL DEFAULT -1,pending_expires INTEGER,recovery TEXT NOT NULL DEFAULT '[]')"):null}
- async #first(sql,...args){await this.ready;return this.db.prepare(sql).bind(...args).first()}
- async #run(sql,...args){await this.ready;return this.db.prepare(sql).bind(...args).run()}
+ // _local_mfa is created by versioned migration db/migrations/0.75.0_auth_baseline.sql (F-09).
+ constructor(db,{clock=Date.now}={}){this.db=db;this.clock=clock;this.keyFile=path.join(path.dirname(db.filename),'authentication.key')}
+ async #first(sql,...args){return this.db.prepare(sql).bind(...args).first()}
+ async #run(sql,...args){return this.db.prepare(sql).bind(...args).run()}
  key(create=false){let bytes;try{const st=lstatSync(this.keyFile);if(!st.isFile()||st.isSymbolicLink()||(process.platform!=='win32'&&(st.mode&0o077)!==0))throw Error('مفتاح المصادقة يحتاج ملفًا خاصًا محميًا');bytes=readFileSync(this.keyFile)}catch(e){if(e.code!=='ENOENT')throw Error('مفتاح حماية المصادقة غير متاح؛ يلزم استعادته مع النسخة الكاملة');try{writeFileSync(this.keyFile,randomBytes(32),{mode:0o600,flag:'wx'})}catch(error){if(error.code!=='EEXIST')throw error}return this.key(false)}if(bytes.length!==32)throw Error('ملف مفتاح المصادقة غير صالح');return bytes}
  encrypt(userId,secret){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',this.key(true),iv);cipher.setAAD(Buffer.from('AeroPlan:totp:'+userId));const bytes=Buffer.concat([cipher.update(secret,'utf8'),cipher.final()]);return JSON.stringify({v:1,iv:iv.toString('base64url'),data:bytes.toString('base64url'),tag:cipher.getAuthTag().toString('base64url')})}
  decrypt(userId,value){try{const p=JSON.parse(value);if(p.v!==1)throw Error();const decipher=createDecipheriv('aes-256-gcm',this.key(),Buffer.from(p.iv,'base64url'));decipher.setAAD(Buffer.from('AeroPlan:totp:'+userId));decipher.setAuthTag(Buffer.from(p.tag,'base64url'));return Buffer.concat([decipher.update(Buffer.from(p.data,'base64url')),decipher.final()]).toString('utf8')}catch{throw Error('تعذر توثيق مفتاح المصادقة؛ لم تُتجاوز الحماية')}}

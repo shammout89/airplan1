@@ -58,10 +58,8 @@ export class SSOStore {
     }
 
   async init() {
-    await this.db.exec(`CREATE TABLE IF NOT EXISTS _local_sso(id INTEGER PRIMARY KEY CHECK (id=1),enabled INTEGER NOT NULL,issuer TEXT,client_id TEXT,secret TEXT,domains TEXT NOT NULL DEFAULT '[]',default_role TEXT NOT NULL,role_map TEXT NOT NULL DEFAULT '{}',updated TEXT,updated_by TEXT);
-CREATE TABLE IF NOT EXISTS _local_sso_state(state_hash TEXT PRIMARY KEY,nonce TEXT NOT NULL,verifier TEXT NOT NULL,return_to TEXT,created INTEGER NOT NULL,expires INTEGER NOT NULL);`);
+    // _local_sso and _local_sso_state are created by versioned migration db/migrations/0.75.0_auth_baseline.sql (F-09).
     await this.db.prepare('DELETE FROM _local_sso_state WHERE expires<=?').bind(this.now()).run();
-
   }
 
   // The client secret is sealed with a key that only the server data directory holds.

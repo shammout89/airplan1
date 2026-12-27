@@ -12,16 +12,10 @@ async function verifyPassword(password,encoded){const [salt,key]=String(encoded|
 // the same module can later run on a driver that is not node:sqlite. Because a
 // facade call is a Promise, no predicate here may be left unawaited: an
 // unawaited `if (!user.enabled)` would evaluate a Promise and read as true.
-// The only direct sqlite access left is the schema bootstrap in the
-// constructor, which cannot await.
+// The auth and security tables are created by the versioned migration
+// db/migrations/0.75.0_auth_baseline.sql (F-09). No table DDL lives here.
 export class LocalAuth{
- constructor(db,options={}){this.db=db;this.mfa=new MFAStore(db,options);this.sql=db.sqlite;this.sql.exec(`
- CREATE TABLE IF NOT EXISTS _local_users(id TEXT PRIMARY KEY,email TEXT NOT NULL UNIQUE,name TEXT NOT NULL,password TEXT,enabled INTEGER NOT NULL DEFAULT 1,created TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_auth_meta(key TEXT PRIMARY KEY,value TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_sessions(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires INTEGER NOT NULL,created INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_enrollment(token_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,expires INTEGER NOT NULL,created_by TEXT NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_login_limits(key TEXT PRIMARY KEY,failures INTEGER NOT NULL,window_start INTEGER NOT NULL,blocked_until INTEGER NOT NULL);
- CREATE TABLE IF NOT EXISTS _local_auth_audit(id TEXT PRIMARY KEY,actor TEXT NOT NULL,action TEXT NOT NULL,target TEXT NOT NULL,created TEXT NOT NULL);`);this.pendingLogins=new Map()}
+ constructor(db,options={}){this.db=db;this.mfa=new MFAStore(db,options);this.pendingLogins=new Map()}
  #first(sql,...args){return this.db.prepare(sql).bind(...args).first()}
  async #all(sql,...args){return (await this.db.prepare(sql).bind(...args).all()).results}
  #run(sql,...args){return this.db.prepare(sql).bind(...args).run()}

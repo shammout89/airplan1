@@ -2,6 +2,8 @@
 
 Read-only review at `485ff7707a7cf82a84124b0c42353f73cbb3ca15` (2026-12-27). No SQL was executed against production or development data. Schema evidence comes from `db/schema.ts`, `drizzle/*.sql`, `drizzle/meta/_journal.json`, `drizzle/pg/0001_initial.sql`, `db/migrations/*.sql`, `selfhost/migrate.mjs`, `selfhost/storage.mjs`, `selfhost/auth.mjs`, and the test files listed below.
 
+**Repair status update (2026-12-27):** F-08 migration runner and metadata issues are repaired in commit `5f04776` and CI-verified by run `52113733284`; see `docs/MIGRATION_RUNNER_GATE.md`. F-09 auth schema baseline is implemented locally (see `docs/AUTH_SCHEMA_BASELINE.md`); CI verification is pending. The audit text below describes the inspected commit `485ff77` and is kept as history. D1 remains preview-only.
+
 ## 1. Database Platforms and Schema Layers
 
 | Layer | Location | Purpose | Observed |

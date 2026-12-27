@@ -173,6 +173,7 @@ For every finding, the repair plan answers: what must change, why, how, affected
 
 ## F-08 — Migration metadata drift and fragile SQL trigger runner; no D1 SQL migration path
 
+- **Repair status (2026-12-27):** Repaired in commit `5f04776` and CI-verified by GitHub Actions run `52113733284` (success). `selfhost/migrate.mjs` now uses `db/migrations/manifest.json`, fail-closed checksum and order preflight, and one transaction per migration file with its ledger row; `drizzle/meta/_journal.json` lists `0000`–`0020`; missing snapshots after `0008` are documented in `drizzle/meta/README.md`. D1 remains preview-only under `docs/DEPLOYMENT_TRUST_DECISION.md`, so no D1 runner is claimed. Details and limits: `docs/MIGRATION_RUNNER_GATE.md`. The original audit text below is kept as history.
 - **Severity:** P2
 - **Type:** Verified defect (migration reliability)
 - **Problem:** (a) `drizzle/meta/_journal.json` has 9 entries (0000–0008) while 20 SQL migration files exist (0009–0020 missing from journal/meta). (b) `applySqlMigrations()` splits `db/migrations/*.sql` with regex (`\n\s*\n`, `(?=CREATE\s+TRIGGER)`) and only enqueues pieces containing exactly one `CREATE TRIGGER` — other statements are silently ignored. (c) No call to `applySqlMigrations` exists outside `selfhost/migrate.mjs`; the Cloudflare/D1 worker has no SQL trigger migration runner in the repository.
@@ -196,6 +197,7 @@ For every finding, the repair plan answers: what must change, why, how, affected
 
 ## F-09 — Auth/security tables created imperatively outside the migration runner
 
+- **Repair status (2026-12-27):** Implemented locally: `db/migrations/0.75.0_auth_baseline.sql` creates the 10 self-host auth/security tables and the SCIM token index through the F-08 runner, and runtime DDL was removed from `auth.mjs`, `mfa.mjs`, `sso.mjs`, `scim.mjs`, and `runtime.mjs`. Local checks: `tests/auth-schema-baseline.test.mjs` 51, plus related auth and upgrade suites. CI verification is pending. Details: `docs/AUTH_SCHEMA_BASELINE.md`. The original audit text below is kept as history.
 - **Severity:** P2
 - **Type:** Verified architectural risk
 - **Problem:** `_local_users`, `_local_auth_meta`, `_local_auth_audit`, `_local_sessions`, `_local_enrollment`, `_local_login_limits`, `_local_mfa`, `_local_sso`, `_local_sso_state`, `_local_scim_tokens` are created with `CREATE TABLE IF NOT EXISTS` inside `selfhost/auth.mjs`, `mfa.mjs`, `sso.mjs`, `scim.mjs` constructors/methods, not through the migration runner or Drizzle schema. Changes to their columns rely on ad-hoc code and are not covered by `_local_migrations` checksums.
