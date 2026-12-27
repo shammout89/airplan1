@@ -11,6 +11,7 @@ import os from 'node:os';
 import http from 'node:http';
 import {LocalDatabase} from './storage.mjs';
 import {LocalAuth} from './auth.mjs';
+import {migrate} from './migrate.mjs';
 
 const directory=await mkdtemp(path.join(os.tmpdir(),'aeroplan-http-test-'));
 const containerMode=process.env.AEROPLAN_HTTP_DOCKER==='1';
@@ -70,9 +71,10 @@ async function login(email,password='Docker-test-only!123'){
 try{
   if(containerMode){
     docker('volume','create',volume);
-    docker('run','--rm','--network','none','--volume',volume+':/var/lib/aeroplan','--entrypoint','node',image,'--input-type=module','-e',"import {localRuntime} from './selfhost/runtime.mjs';import {LocalAuth} from './selfhost/auth.mjs';const {db}=localRuntime();await new LocalAuth(db).initializeOwner('docker-owner@example.test','Synthetic owner','Docker-test-only!123');db.close();");
+    docker('run','--rm','--network','none','--volume',volume+':/var/lib/aeroplan','--entrypoint','node',image,'--input-type=module','-e',"import {localRuntime} from './selfhost/runtime.mjs';import {migrate} from './migrate.mjs';import {LocalAuth} from './selfhost/auth.mjs';const {db}=localRuntime();await migrate(db);await new LocalAuth(db).initializeOwner('docker-owner@example.test','Synthetic owner','Docker-test-only!123');db.close();");
   }else{
     const db=new LocalDatabase(path.join(directory,'aeroplan.sqlite'));
+    await migrate(db);
     await new LocalAuth(db).initializeOwner('docker-owner@example.test','مدير تجريبي','Docker-test-only!123');db.close();
   }
   await launch();
