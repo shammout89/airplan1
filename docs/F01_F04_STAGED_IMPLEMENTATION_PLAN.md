@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-28 |
-| Stage | Owner approved D1–D8 and the F-04 rule catalogue on 2026-12-28. **Stage 0 only is implemented and CI verified (run #993, commit `402079f`); no migration, schema, trigger, cleanup, or application behavior change is started.** |
+| Stage | Owner approved D1–D8 and the F-04 rule catalogue on 2026-12-28. **Stage 0 is CI verified (run #993, commit `402079f`). F-01 Stage A (migration `0.76.0`) is implemented and CI verified (run #1000, commit `414d4d4`) on branch `feat/f01-f04-stage-a`; evidence is in `docs/F01_F04_STAGE_A_CORE_FOREIGN_KEYS.md`. F-01 Stage B/C and F-04 stages are not started.** |
 | Precondition gates | F-08 migration runner gate accepted (CI run 52113733284, commit `5f04776`); F-09 auth schema baseline `software_verified` (CI run 52152857590 / run #990, commit `cb77fe9a22252a4e51c5401502eaeaea7c594687`) |
 | Baseline commit | `cb77fe9a22252a4e51c5401502eaeaea7c594687` |
 | Findings covered | F-01 (foreign keys / relationship integrity, P1), F-04 (JSON and domain-data integrity, P2) |
 | Supported production runtime | Self-host Docker, Node 24, SQLite. D1 is preview-only. PostgreSQL is a schema-parity candidate only. |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
-| Owner approval | D1–D8 and the F-04 rule catalogue approved 2026-12-28; F-01/F-04 migration stages not started. |
+| Owner approval | D1–D8 and the F-04 rule catalogue approved 2026-12-28; F-01 Stage A implemented on 2026-12-28; later migration stages not started. |
 
 Related reports: `docs/F01_DATA_INTEGRITY_ASSESSMENT.md`, `docs/F04_JSON_INTEGRITY_ASSESSMENT.md`, `docs/MIGRATION_RUNNER_GATE.md`, `docs/AUTH_SCHEMA_BASELINE.md`.
 
@@ -49,6 +49,8 @@ All stages are documentation/proposal now. Each implementation stage requires th
 ### F-01 Implementation Stages
 
 #### F-01 Stage A — Core workspace/relational links (lowest risk)
+
+- **Status 2026-12-28:** Implemented and CI verified on branch `feat/f01-f04-stage-a` (GitHub Actions run #1000, id `52266381949`, commit `414d4d4`, conclusion success): `db/migrations/0.76.0_f01_foreign_keys_core.sql` rebuilds 13 tables with 15 `RESTRICT` FKs, adds three `settings_versions.previous_id` triggers, and `app/api/data/route.ts` field history now links the previous settings version id. Local 120-check Stage A test, migration gate, auth baseline, preflight, restore drill, full-backup, accounts/MFA/SSO/SCIM, audit-initialization, and PostgreSQL candidate parity checks passed. Disposable local preflight + encrypted backup/restore + 0.74.0→0.76.0 copy upgrade passed; production preflight/backup is still an operator precondition. Evidence: `docs/F01_F04_STAGE_A_CORE_FOREIGN_KEYS.md`. No Stage B/C or F-04 stage started.
 
 New versioned migration file (proposed name `db/migrations/0.76.0_f01_foreign_keys_core.sql`, added to `db/migrations/manifest.json` after `0.75.0`; do not edit any applied file).
 Tables (all rebuilt with their exact columns, unique indexes, and existing rows preserved; order chosen so child tables reference existing parents):
@@ -208,6 +210,6 @@ SELECT 'task_bad_status', count(*) FROM records WHERE kind='task' AND json_extra
 5. No rejection of approved legacy data shapes; existing suites green.
 6. Docs and `PROGRESS_STATE.json` / `IMPLEMENTATION_PROGRESS_AR.md` record evidence, limits and the next step.
 
-## 8. Explicit Non-Actions in This Stage
+## 8. Explicit Non-Actions in Stage 0 (Historical)
 
-No schema constraint, FK, trigger, SQL migration, manifest edit, Drizzle schema edit, source code edit, data cleanup, backfill, deletion, or production database change was executed. `db/migrations/*`, `drizzle/*`, `db/schema.ts`, `selfhost/*`, `lib/*` and `app/*` are unchanged. Only documentation was added/updated. Owner review is required before coding starts.
+These non-actions applied to Stage 0 only; F-01 Stage A (migration `0.76.0`) is now implemented separately as recorded above. No Stage B/C, JSON trigger, F-04 trigger, data cleanup, backfill, deletion, or production database change has been executed. `db/migrations/*`, `drizzle/*`, `db/schema.ts`, `selfhost/*`, `lib/*` and `app/*` are unchanged. Only documentation was added/updated. Owner review is required before coding starts.
