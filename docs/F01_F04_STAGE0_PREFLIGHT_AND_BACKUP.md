@@ -5,7 +5,7 @@
 | Date | 2026-12-28 |
 | Stage | **Stage 0 only** — preflight tooling, documented backup rehearsal, restore drill |
 | Owner approval | D1–D8 and the F-04 rule catalogue approved by the owner on 2026-12-28 |
-| Implementation status | Stage 0 implemented locally; CI pending for the Stage 0 branch. **No F-01/F-04 migration, table rebuild, constraint, trigger, cleanup, or data rewrite was started.** |
+| Implementation status | Stage 0 implemented and CI verified (GitHub Actions run 52260469365 / run #993, 2026-12-28, 32/32 steps success; commit `402079f4d7441934f91320d0426e63d2e28a291b`). **No F-01/F-04 migration, table rebuild, constraint, trigger, cleanup, or data rewrite was started.** |
 | Supported production target | Self-host Docker, Node 24, SQLite. D1 is preview/development only. PostgreSQL is a schema-parity candidate only. |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
@@ -58,7 +58,12 @@ Environment: Bun 1.4.2 on Windows. Node/Docker are not available in this local e
 | `bun scripts/check-consistency.mjs` | PASS — release 0.72.0 consistent, CSP identical, LICENSE proprietary |
 | `git diff --check` | PASS |
 
-Limitations of this verification: the local database is a small development sample, not production or real company data. It has 23 migrations recorded (pre-F-09 ledger) and was not migrated or modified. The preflight command was run on a temporary copy only. No browser, Docker, PostgreSQL runtime, D1 preview, or production acceptance check was run.
+Limitations of this verification: the local database is a small development sample, not production or real company data. It has 23 migrations recorded (pre-F-09 ledger) and was not migrated or modified. The preflight command was run on a temporary copy only. No browser, PostgreSQL runtime, D1 preview, or production acceptance check was run.
+
+### 2.0 CI verification
+
+- GitHub Actions run **#993** (run id `52260469365`, workflow "Docker build and persistence checks", branch `feat/f01-f04-stage0`, commit `402079f4d7441934f91320d0426e63d2e28a291b`): **conclusion success**, created 2026-12-28T08:52:11Z, completed 2026-12-28T08:56:25Z. One job (`docker`), **32/32 steps success**, including `Run coverage suite` (which runs `selfhost/test.mjs` and now includes `tests/f01-f04-preflight.test.mjs`, 105 checks, and exits non-zero on failure), `npm run build:docker`, and Docker build/HTTP checks. Run URL: https://github.com/shammout89/airplan1/actions/runs/52260469365
+- Stage 0 is recorded as `software_verified` on the feature branch. Phase B remains OPEN and `finalClosure=false`; the branch is not merged into `main`.
 
 ### 2.1 Read-only preflight result on the local development sample
 
@@ -110,7 +115,7 @@ These steps were **not** run on production data in Stage 0. Run them before F-01
 ## 4. Limitations and Boundaries
 
 - Stage 0 tooling and rehearsals only. No F-01/F-04 migration, table rebuild, constraint, trigger, cleanup, backfill, or application source change started or completed.
-- Local verification used Bun 1.4.2 on Windows and a development sample copy. CI for this branch has not run yet; `software_verified` is not recorded for Stage 0 until CI passes.
+- Local verification used Bun 1.4.2 on Windows and a development sample copy. CI run #993 passed on the feature branch (32/32 steps), so Stage 0 is recorded as `software_verified`; the branch is not merged into `main`.
 - The preflight checks are Stage 0 validation of existing data against the approved rule catalogue; they do not enforce validation on future writes. Enforcement is in the later F-01/F-04 migration stages.
 - Legacy shapes approved under D4 remain accepted: extra JSON keys, blank optional strings, legacy `aircraft_certificate` in `records` vs `extension_items`, and `records` vs `planning_items` component storage.
 - PostgreSQL is a schema-parity candidate only; D1 is preview-only.
@@ -118,5 +123,5 @@ These steps were **not** run on production data in Stage 0. Run them before F-01
 
 ## 5. Next Step
 
-1. Commit and push `feat/f01-f04-stage0`; verify GitHub Actions on the branch.
-2. After CI passes and the owner authorizes starting the first migration stage, implement **F-01 Stage A** (`0.76.0` core foreign keys) in a new migration file after a fresh production preflight and verified backup. Do not edit applied migration files. No migration starts automatically from Stage 0.
+1. Stage 0 is committed, pushed, and CI verified on `feat/f01-f04-stage0` (run #993, 32/32 steps). The branch is not merged; merge is not requested.
+2. After the owner authorizes starting the first migration stage, implement **F-01 Stage A** (`0.76.0` core foreign keys) in a new migration file after a fresh production preflight and verified backup. Do not edit applied migration files. No migration starts automatically from Stage 0.
