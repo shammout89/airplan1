@@ -32,6 +32,8 @@ try{
   // A 20k-row fixture makes the planner difference measurable rather than theoretical.
   const scope='maintenance-department';
   const now=new Date().toISOString();
+  db.sqlite.exec("INSERT OR IGNORE INTO workspaces(id,name,owner_user_id,created) VALUES('maintenance-department','Maintenance Department','test-owner','"+now+"')");
+  db.sqlite.exec("INSERT OR IGNORE INTO workspaces(id,name,owner_user_id,created) VALUES('another-workspace','Another Workspace','test-owner','"+now+"')");
   db.sqlite.exec('BEGIN');
   const insert=db.sqlite.prepare('INSERT INTO records (id,owner,kind,data,updated) VALUES (?,?,?,?,?)');
   for(let plane=0;plane<200;plane++)insert.run('ac-'+plane,scope,'aircraft',JSON.stringify({name:'JY-'+plane,identityKey:'A320-'+plane}),now);
