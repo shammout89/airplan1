@@ -2,7 +2,8 @@ import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
-import {CheckCircle2, XCircle, AlertTriangle, Download, RefreshCw, Search, Copy, Trash2, ExternalLink, FileJson, FileSpreadsheet, Clock, Plane, ShieldCheck, Package, Wrench, FileText, ChevronRight} from 'lucide-react';
+import {COLORS} from '../../lib/design-tokens';
+import {CheckCircle2, XCircle, AlertTriangle, RefreshCw, Search, ExternalLink, FileJson, FileSpreadsheet, Clock, Plane, ShieldCheck, Package, Wrench, FileText} from 'lucide-react';
 
 export default function ReturnToLessorPackage({permissions, onNavigate}:{permissions:string[]; onNavigate?:(tab:string)=>void}){
   const {lang}=useLanguage();
@@ -79,8 +80,6 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     a.href=url;a.download=`return-package-${String(pkg.aircraftName||pkg.aircraftId).replace(/[^\\w.-]+/g,'_')}-${String(pkg.generatedAt).slice(0,10)}.csv`;
     a.click();URL.revokeObjectURL(url);
   }
-  function printPkg(){ if(!pkg)return; window.print(); }
-
   const stat=(label:string,value:any)=> <div className="stat" key={label}><div>{label}</div><strong>{value==null?'—':String(value)}</strong></div>;
   const viaFallback:Record<string,string>={direct:'رابط مباشر',task:'مهمة',execution:'سجل تنفيذ',work_card:'بطاقة عمل',package:'حزمة عمل',program:'إصدار برنامج',assembly:'تجميعة',deferral:'تأجيل / إصلاح',ad_citation:'استشهاد امتثال AD'};
   const viaLabel=(via:string)=>t(lang,'returnpkg.via.'+via,viaFallback[via]||via);
@@ -164,14 +163,14 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
         <div className="sectionhead"><h2>{t(lang,'returnpkg.readiness','جاهزية الإرجاع')}</h2><span className={readiness.ready?'badge ok':'badge soon'}>{readiness.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')} · {readiness.checks?.filter((c:any)=>c.ok).length||0}/{readiness.checks?.length||0}</span></div>
         <ul className="plainlist" style={{display:'grid',gap:6}}>
           {(readiness.checks||[]).map((c:any)=><li key={c.key} style={{display:'flex',alignItems:'center',gap:8}}>
-            {c.ok?<CheckCircle2 size={16} color="var(--color-success, #16a34a)"/>:<XCircle size={16} color="var(--color-danger, #dc2626)"/>}
+            {c.ok?<CheckCircle2 size={16} color={COLORS.successIndicator}/>:<XCircle size={16} color={COLORS.dangerStrong}/>}
             <strong style={{minWidth:140}}>{checkLabel(c.key)}</strong>
             <span style={{color:'var(--color-neutral-7)'}}>{c.detail}</span>
           </li>)}
         </ul>
         {readiness.blockers?.length>0 && <div style={{marginTop:8}}>
           <strong>{t(lang,'returnpkg.blockers','موانع')}</strong>
-          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:'var(--color-danger, #dc2626)'}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {b}</li>)}</ul>
+          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:COLORS.dangerStrong}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {b}</li>)}</ul>
         </div>}
       </section>}
 
@@ -216,7 +215,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
           <div className="sectionhead"><h2>{currentSection.label}</h2><span className="badge">{currentSection.count}</span></div>
           {filteredItems(currentSection.items||[]).length?(
             <ul className="plainlist" style={{display:'grid',gap:8}}>
-              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:'1px solid var(--color-neutral-3,#e5e7eb)',borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
+              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:`1px solid ${COLORS.borderNeutral3}`,borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
                 <span className={'badge '+(stateBadge(item.state))}>{item.state}</span>
                 {item.via && <span className="badge" title={item.via}>{item.viaLabel||viaLabel(item.via)}</span>}
                 <span style={{flex:1,minWidth:200}}>{item.summary}</span>

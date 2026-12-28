@@ -13,6 +13,10 @@ export const COLORS = {
   warning: '#b45309',
   /** Compliant or healthy state. */
   success: '#15803d',
+  /** High-contrast success marker used by checklist icons. */
+  successIndicator: '#16a34a',
+  /** Existing translucent separator from the neutral-3 CSS token. */
+  borderNeutral3: '#0003',
   /** Inactive / not applicable state. */
   neutral: '#6b7280',
   /** Informational state (in progress). */

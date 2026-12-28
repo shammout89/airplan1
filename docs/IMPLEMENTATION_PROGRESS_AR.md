@@ -11363,3 +11363,12 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق:** `tsc --noEmit` ناجح؛ `tests/i18n-english.test.mjs` (4356 سلسلة، 0 فشل)؛ `tests/return-package.test.mjs` (31)؛ `tests/return-package.integration.mjs` (14)؛ بناء الإنتاج ناجح.
 - **الحدود:** لا تغيير في API أو البيانات. عرض only; built-in labels still Arabic in storage.
 - **الحالة:** `software_verified`.
+
+# 2026-12-28 — إصلاح بوابات فشل إعادة تصميم حزمة الإرجاع
+
+- **المشكلة:** تشغيل GitHub Actions `52330711153` توقف عند `lint:gate`: 197 تحذيرًا مقابل خط أساس 193؛ لم تصل المهمة إلى فحوص Docker. أظهر التحقق المحلي أيضاً أربعة ألوان HEX مباشرة في الشاشة.
+- **الإصلاح:** حذف خمسة عناصر غير مستخدمة من شاشة `ReturnToLessorPackage.tsx`، ونقل الألوان المطابقة إلى `COLORS` مع رمز نجاح إضافي مطابق للون الأصلي؛ لم يُرفع خط الأساس ولم تتغير ألوان العرض.
+- **التحقق المحلي:** `lint:gate` مرّ (3134 خطأً/192 تحذيراً، مقابل 3247/193)؛ `tsc --noEmit`؛ فحوص التناسق/الألوان/الإتاحة/i18n/API/SBOM/قاعدة PostgreSQL؛ 31 اختبار حزمة و14 تكاملياً؛ اختبارات CI للحوكمة وETL؛ `build:docker`؛ اختبار الاستعادة (38 جدولاً، حساب وجلسة وملف)؛ `docker build`؛ واختبار Docker HTTP/الاستمرارية (316 فحصاً). فحوص bundle وimport-diff وevidence وcoverage اجتازت؛ أعيدت مجموعة التغطية بعد تعثر مؤقت في اختبار ETL DOM ونجحت في الإعادة.
+- **الحدود:** لم يتوفر Docker Compose CLI المحلي، لذا لم ينفذ `docker compose config --quiet` هنا؛ ينتظر فحص GitHub Actions بعد الدفع. لم يُجر اختبار متصفح مرئي؛ لم يتغير سلوك الشاشة أو API/البيانات.
+- **الحالة:** التحقق المحلي ناجح؛ التحقق البعيد قيد الانتظار. `finalClosure=false` وتبقى خطوة F-01 التشغيلية الأصلية كما هي.
+- **الخطوة التالية:** دفع الإصلاح ومراجعة تشغيل Actions الكامل؛ عند نجاحه سجّل رقم التشغيل ثم استأنف تنفيذ مشغل F-01 Stage A على الإنتاج وفق runbook.
