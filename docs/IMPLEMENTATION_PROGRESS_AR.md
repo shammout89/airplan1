@@ -11349,3 +11349,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **النتائج:** migrations 0.77.0, backup-engine restore delete/insert ordering, pg-schema 32 FKs, tests passed (business 235, restore-ordering 11, pg-schema 19, core 120).
 - **الحدود:** Stage A production operator runbook still pending execution; finalClosure=false. No Stage C or F-04.
 - **الخطوة التالية:** Operator executes runbook on production and records fields; owner signs gate.
+
+# 2026-12-28 — إعادة تصميم شاشة عقود الإيجار واحتياطي الصيانة (MR)
+
+- **النطاق:** تحسين UI/UX لشاشة `Leasing.tsx` (0.48.0).
+- **التغييرات:** دمج زري تصدير ERP (CSV/JSON) في قائمة منسدلة واحدة؛ إضافة حقل بحث (رمز العقد، المؤجر، الطائرة)؛ إضافة زر تحديث؛ دمج زري «عرض» و«تعديل» في زر واحد لتسوية الإرجاع؛ إضافة CSS لحقل البحث.
+- **التحقق:** `tsc --noEmit` ناجح؛ `tests/i18n-english.test.mjs` (4334 سلسلة، 0 فشل)؛ `tests/lease-settlement-ui.integration.mjs` (41 فحص)؛ `tests/lease.test.mjs` (60 فحص)؛ بناء الإنتاج ناجح.
+- **الحدود:** تغيير UI فقط؛ لا تغيير في البيانات أو API.
+- **الحالة:** `software_verified` (بناء + فحوصات DOM/CSS).
