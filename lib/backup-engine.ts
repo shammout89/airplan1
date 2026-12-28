@@ -2,8 +2,15 @@ import {copyBackupFiles,verifiedFile} from './backup-files';
 import {AccessError} from './permissions';
 import {backupTables,orderedRows,sealSnapshot,validateSnapshot,tableDigest,restoredBusinessTables,backupSchema} from './backup-format';
 // D3: RESTRICT foreign keys need child-first deletes and parent-first inserts inside the restore batch.
-const restoreDeleteOrder=['flights','accomplishments','effective_values','extension_items','document_versions','import_batches','approval_bindings','records','corrections','planning_items','program_revisions'];
-const restoreInsertOrder=['records','corrections','planning_items','program_revisions','extension_items','document_versions','import_batches','approval_bindings','flights','accomplishments','effective_values'];
+export const restoreDeleteOrder=['flights','accomplishments','effective_values','counter_versions','extension_items','document_versions','import_batches','approval_bindings','records','corrections','planning_items','program_revisions'];
+export const restoreInsertOrder=['records','corrections','planning_items','program_revisions','extension_items','document_versions','import_batches','approval_bindings','flights','accomplishments','effective_values','counter_versions'];
+// Verify every restored business table is covered by both ordering lists.
+for (const t of restoredBusinessTables) {
+  if (!restoreDeleteOrder.includes(t)) throw new Error('restoreDeleteOrder is missing restored business table: ' + t);
+  if (!restoreInsertOrder.includes(t)) throw new Error('restoreInsertOrder is missing restored business table: ' + t);
+}
+if (!restoreDeleteOrder.includes('counter_versions')) throw new Error('restoreDeleteOrder is missing counter_versions');
+if (!restoreInsertOrder.includes('counter_versions')) throw new Error('restoreInsertOrder is missing counter_versions');
 
 export async function captureBackup(db:any,bucket:any,scope:string,actor:string){if(!bucket)throw Error('مخزن النسخ الخاص غير متاح');const tables=Object.keys(backupTables);const stats=await db.batch(tables.map(t=>db.prepare(`SELECT count(*) AS n FROM ${t} WHERE ${backupTables[t].scope}=?`).bind(scope)));if(stats.reduce((n:number,s:any)=>n+Number(s.results[0].n),0)>20000)throw Error('عدد الصفوف يتجاوز سعة النسخ المدعومة');
  // D1 batch is a single transaction: every table belongs to the same database snapshot.
@@ -21,8 +28,8 @@ export async function applyLiveRestore(db:any,bucket:any,scope:string,runId:stri
  // Read the staged rows again before touching business data.
  const staged:any={};for(const table of Object.keys(backupTables)){const rows=await db.prepare('SELECT payload FROM restore_rows WHERE workspace_id=? AND run_id=? AND table_name=?').bind(scope,runId,table).all();staged[table]=orderedRows(table,rows.results.map((r:any)=>JSON.parse(r.payload)))}await validateSnapshot({...snapshot,tables:staged},scope,snapshot.digest);
  const before=await captureBackup(db,bucket,scope,actor+' / pre-restore');for(const f of snapshot.files){const bytes=await verifiedFile(bucket,f.backupKey,f.digest,f.size);await bucket.put(f.sourceKey,bytes,{customMetadata:{digest:f.digest}});await verifiedFile(bucket,f.sourceKey,f.digest,f.size)}const now=new Date().toISOString(),epoch=crypto.randomUUID();const guard="EXISTS(SELECT 1 FROM recovery_control WHERE workspace_id=? AND mode='restoring' AND epoch=?) AND NOT EXISTS(SELECT 1 FROM write_leases WHERE workspace_id=?)";const statements=[];
- for(const table of restoreDeleteOrder){const spec=backupTables[table];statements.push(db.prepare(`DELETE FROM ${table} WHERE ${spec.scope}=? AND ${guard}`).bind(scope,scope,control.epoch,scope));}
- for(const table of restoreInsertOrder){const spec=backupTables[table];const expr=spec.columns.map(c=>`json_extract(payload,'$.${c}')`).join(',');statements.push(db.prepare(`INSERT INTO ${table}(${spec.columns.join(',')}) SELECT ${expr} FROM restore_rows WHERE workspace_id=? AND run_id=? AND table_name=? AND ${guard}`).bind(scope,runId,table,scope,control.epoch,scope));}
+ for(const table of restoreDeleteOrder){const spec=backupTables[table];if(!spec)continue;statements.push(db.prepare(`DELETE FROM ${table} WHERE ${spec.scope}=? AND ${guard}`).bind(scope,scope,control.epoch,scope));}
+ for(const table of restoreInsertOrder){const spec=backupTables[table];if(!spec)continue;const expr=spec.columns.map(c=>`json_extract(payload,'$.${c}')`).join(',');statements.push(db.prepare(`INSERT INTO ${table}(${spec.columns.join(',')}) SELECT ${expr} FROM restore_rows WHERE workspace_id=? AND run_id=? AND table_name=? AND ${guard}`).bind(scope,runId,table,scope,control.epoch,scope));}
  statements.push(db.prepare(`INSERT INTO planning_mutex(workspace_id,version) SELECT ?,? WHERE ${guard} ON CONFLICT(workspace_id) DO UPDATE SET version=excluded.version`).bind(scope,epoch,scope,control.epoch,scope));
  statements.push(db.prepare(`UPDATE recovery_control SET epoch=?,updated=? WHERE workspace_id=? AND ${guard}`).bind(epoch,now,scope,scope,control.epoch,scope));await db.batch(statements);const appliedControl= await db.prepare('SELECT epoch FROM recovery_control WHERE workspace_id=?').bind(scope).first();appliedEpoch=epoch;if(appliedControl.epoch!==epoch)throw new AccessError('تغيرت حالة الصيانة؛ لم تُطبق هذه المحاولة',409);
  const verified:any={};for(const t of restoredBusinessTables){const rows=await db.prepare(`SELECT ${backupTables[t].columns.join(',')} FROM ${t} WHERE ${backupTables[t].scope}=?`).bind(scope).all();verified[t]=await tableDigest(t,rows.results);if(verified[t]!==report.tableDigests[t])throw Error('عدم تطابق بعد الاستعادة؛ بقيت الكتابة متوقفة. النسخة السابقة محفوظة');}
