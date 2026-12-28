@@ -125,6 +125,8 @@ The environment has no production database or production credentials. The pre-mi
 
 **Required production action before deploying 0.76.0:** run the read-only preflight on a fresh copy of the production database (`node scripts/f01-f04-preflight.mjs --db <copy> --json`), capture and verify a fresh encrypted production backup outside the project, restore it into a new empty disposable target, confirm preflight has 0 blocking findings, and retain the receipt id/archive SHA-256 in the production change record. Do not apply this migration to production with blocking preflight findings unless the owner records a written waiver per class.
 
+**Operator runbook:** step-by-step procedure, stop conditions, and required record fields are in `docs/F01_F04_STAGE_A_PRODUCTION_OPERATOR_RUNBOOK_AR.md` (Arabic). The runbook was prepared on 2026-12-28 and has not been executed on production.
+
 ## 5. Limitations and Boundaries
 
 - Stage A only. F-01 Stage B restored business tables, records/flights/documents links, restore-engine ordering (D3), `counter_versions.reverses` trigger, and F-01 Stage C JSON reference triggers are **not started**. F-04 trigger fixes/stages are not started.
