@@ -281,7 +281,7 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  {tab==='powerunits'&&<PowerUnits permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
  {tab==='defects'&&<Defects permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
 {tab==='etl'&&<ElectronicTechnicalLog permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
-{tab==='return_package'&&<ReturnToLessorPackage permissions={session?.permissions||[]}/>}
+{tab==='return_package'&&<ReturnToLessorPackage permissions={session?.permissions||[]} onNavigate={(next:string)=>nav(next)}/>}
 {tab==='webhooks'&&<Webhooks permissions={session?.permissions||[]}/>}
 
  {tab==='acceptance'&&<Acceptance permissions={session?.permissions||[]}/>}

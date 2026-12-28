@@ -11357,3 +11357,9 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق:** `tsc --noEmit` ناجح؛ `tests/i18n-english.test.mjs` (4334 سلسلة، 0 فشل)؛ `tests/lease-settlement-ui.integration.mjs` (41 فحص)؛ `tests/lease.test.mjs` (60 فحص)؛ بناء الإنتاج ناجح.
 - **الحدود:** تغيير UI فقط؛ لا تغيير في البيانات أو API.
 - **الحالة:** `software_verified` (بناء + فحوصات DOM/CSS).
+
+- **النطاق:** إعادة تصميم UI/UX لشاشة `ReturnToLessorPackage.tsx` (0.49.0).
+- **التغييرات:** بطاقة جاهزية الإرجاع (checks + blockers)؛ شبكة KPI (AD: منطبقة/ممتثلة/متجاوزة/قريبة/معلقة، مكونات: مركبة/بلغت الحد/حرجة، MR: مستحق/متوقع/مستحقات، شواهد)؛ تبويبات للأقسام (AD، مكونات، MR، شواهد، افتراضات)；بحث في العناصر؛ تصدير CSV من العميل؛ أزرار روابط سريعة (أسطول، توجيهات، إيجار، وثائق، مكونات)；تحسين بوابة المؤجر (اسم الطائرة، انتهاء، آخر استخدام). ربط الشاشة بـ onNavigate. إضافة 20 خريطة phraseBySource.
+- **التحقق:** `tsc --noEmit` ناجح؛ `tests/i18n-english.test.mjs` (4356 سلسلة، 0 فشل)؛ `tests/return-package.test.mjs` (31)؛ `tests/return-package.integration.mjs` (14)؛ بناء الإنتاج ناجح.
+- **الحدود:** لا تغيير في API أو البيانات. عرض only; built-in labels still Arabic in storage.
+- **الحالة:** `software_verified`.
