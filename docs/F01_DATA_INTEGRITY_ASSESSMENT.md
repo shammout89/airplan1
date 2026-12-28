@@ -161,3 +161,9 @@ Proposed policy, evaluated per relationship (not a blanket cascade):
 6. Confirm PostgreSQL parity treatment for FKs (generated candidate + unit checks only, no runtime claim).
 
 **No F-01 implementation, schema change, trigger, or cleanup is approved or completed. Phase B remains OPEN and `finalClosure=false`.**
+
+## 9. Stage 0 Addendum (2026-12-28)
+
+Owner approved D1–D8 and the F-04 rule catalogue on 2026-12-28. Stage 0 added a read-only preflight tool (`scripts/f01-f04-preflight.mjs`) and a disposable backup/restore rehearsal log (`docs/F01_F04_STAGE0_PREFLIGHT_AND_BACKUP.md`); no migration or schema change was made.
+
+Additional verified document-version families were found in route code while building the preflight: component release documents (`document_id = 'component|' + componentId`), aircraft opening-balance documents (`aircraftId + '|opening_balance'`), aircraft certificate composite IDs (`aircraftId + '|' + certificateType + '|' + recordId`), and record attachments (`document_id = record id`). The preflight `document_versions_parent` check accepts these families in addition to library documents, directives, lease contracts, and corrections. This corrects the narrower family list in R11 for preflight purposes only; the decision not to add a single FK to `extension_items` is unchanged. Migration stages have not started.

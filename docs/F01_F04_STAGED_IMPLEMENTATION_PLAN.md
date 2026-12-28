@@ -3,14 +3,14 @@
 | Field | Value |
 |---|---|
 | Date | 2026-12-28 |
-| Stage | Proposal only. **No implementation, schema change, trigger, migration, cleanup, or source change is approved or done.** |
+| Stage | Owner approved D1–D8 and the F-04 rule catalogue on 2026-12-28. **Stage 0 only is implemented locally; no migration, schema, trigger, cleanup, or application behavior change is started.** |
 | Precondition gates | F-08 migration runner gate accepted (CI run 52113733284, commit `5f04776`); F-09 auth schema baseline `software_verified` (CI run 52152857590 / run #990, commit `cb77fe9a22252a4e51c5401502eaeaea7c594687`) |
 | Baseline commit | `cb77fe9a22252a4e51c5401502eaeaea7c594687` |
 | Findings covered | F-01 (foreign keys / relationship integrity, P1), F-04 (JSON and domain-data integrity, P2) |
 | Supported production runtime | Self-host Docker, Node 24, SQLite. D1 is preview-only. PostgreSQL is a schema-parity candidate only. |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
-| Owner approval required | **Yes — before any implementation begins** |
+| Owner approval | D1–D8 and the F-04 rule catalogue approved 2026-12-28; F-01/F-04 migration stages not started. |
 
 Related reports: `docs/F01_DATA_INTEGRITY_ASSESSMENT.md`, `docs/F04_JSON_INTEGRITY_ASSESSMENT.md`, `docs/MIGRATION_RUNNER_GATE.md`, `docs/AUTH_SCHEMA_BASELINE.md`.
 
@@ -41,6 +41,7 @@ All stages are documentation/proposal now. Each implementation stage requires th
 
 ### Stage 0 — Preflight tooling and baseline (no schema change)
 
+- **Status 2026-12-28:** `scripts/f01-f04-preflight.mjs` (read-only, 61 checks, redacted output, exit 0/1/2), `tests/f01-f04-preflight.test.mjs` (105 checks, added to coverage suite), and npm script `preflight:f01-f04` are added. Local dev-copy preflight: 0 blocking findings, 1 warning (blank optional `evidenceVersionId`). A disposable encrypted backup/verify/restore rehearsal and `scripts/restore-drill.mjs` passed; `selfhost/full-backup.test.mjs` 35 checks passed. Evidence: `docs/F01_F04_STAGE0_PREFLIGHT_AND_BACKUP.md`. CI is pending; no F-01/F-04 migration stage has started.
 - Add a read-only preflight script (owner-approved implementation step) that runs the orphan and JSON-quality queries from the two assessment reports against the database file and prints a redacted report. Exit non-zero on blocking findings. Run against a copy of the production DB and upgrade fixtures before each migration stage.
 - Capture a fresh full encrypted backup and record its digest/verification; run `npm run drill:restore` (Node/CI) and the backup/restore tests before and after each schema stage.
 - Repeatedly run the pre-existing regression suites (see §7).
