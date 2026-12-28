@@ -50,7 +50,8 @@ async function legacyReleaseRoot(){
 
 try{
  const manifest=JSON.parse(await readFile('db/migrations/manifest.json','utf8'));
- eq(manifest.files[manifest.files.length-1],'0.75.0_auth_baseline.sql','auth baseline is the latest SQL migration in the manifest');
+ eq(manifest.files.includes('0.75.0_auth_baseline.sql'),true,'auth baseline is registered in the manifest');
+ const laterSqlMigrations=manifest.files.length-2;
  const baselineSql=(await readFile('db/migrations/0.75.0_auth_baseline.sql','utf8')).replace(/\r\n?/g,'\n');
  const baselineDigest=createHash('sha256').update(baselineSql).digest('hex');
 
@@ -112,7 +113,7 @@ try{
   const beforeSchema=authSchema(upgrade),beforeIndexes=indexNames(upgrade,'_local_scim_tokens');
   const beforeRows=Object.fromEntries(authTables.map(table=>[table,upgrade.sqlite.prepare('SELECT * FROM '+table+' ORDER BY rowid').all()]));
   eq(ledgerRow(upgrade),undefined,'legacy database has no auth baseline ledger row');
-  eq(await migrate(upgrade,process.cwd()),1,'upgrade applies only the auth baseline migration');
+  eq(await migrate(upgrade,process.cwd()),laterSqlMigrations,'upgrade applies the auth baseline and later pending SQL migrations');
   eq({...ledgerRow(upgrade)},{name:AUTH_MIGRATION,digest:baselineDigest},'upgrade records the auth baseline digest');
   eq(authSchema(upgrade),beforeSchema,'upgrade keeps the auth table schema unchanged');
   eq(indexNames(upgrade,'_local_scim_tokens'),beforeIndexes,'upgrade keeps the SCIM token index unchanged');
@@ -132,7 +133,7 @@ try{
   await bootstrapWorkspace(partial,owner);
   const beforeUsers=partial.sqlite.prepare('SELECT * FROM _local_users ORDER BY rowid').all();
   eq(names(partial,'table').filter(name=>['_local_sso','_local_sso_state','_local_scim_tokens'].includes(name)),[],'older database lacks SSO and SCIM tables');
-  eq(await migrate(partial,process.cwd()),1,'older database applies the auth baseline migration');
+  eq(await migrate(partial,process.cwd()),laterSqlMigrations,'older database applies the auth baseline and later pending SQL migrations');
   const tables=names(partial,'table');
   for(const table of ['_local_sso','_local_sso_state','_local_scim_tokens'])ok(tables.includes(table),'baseline adds missing table '+table);
   ok(names(partial,'index').includes('_local_scim_tokens_hash'),'baseline adds the missing SCIM index');
