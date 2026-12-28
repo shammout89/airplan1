@@ -64,7 +64,7 @@ assert.match(schema.sql, /"ingest_tokens" \([\s\S]*"expires_at" text/, 'additive
 checks++;
 assert.equal(schema.sql, readFileSync(path.join(root, 'drizzle', 'pg', '0001_initial.sql'), 'utf8'), 'checked-in PostgreSQL schema matches the generator');
 checks++;
-assert.equal(schema.foreignKeys.length, 15, 'F-01 Stage A emits fifteen RESTRICT foreign keys');
+assert.equal(schema.foreignKeys.length, 32, 'F-01 Stage A and Stage B emit thirty-two RESTRICT foreign keys');
 checks++;
 assert.ok(schema.foreignKeys.every((statement) => /ON DELETE RESTRICT ON UPDATE NO ACTION;$/.test(statement)), 'every generated foreign key uses RESTRICT and NO ACTION');
 checks++;

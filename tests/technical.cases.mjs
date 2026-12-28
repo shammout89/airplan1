@@ -72,6 +72,7 @@ export async function runTechnical({api,call,callMultipart,bucket,db,owner,revie
  const revRow=await db.prepare('SELECT * FROM counter_versions WHERE reverses=?').bind(lc.id).first();assert(revRow,'reversal row references the original version');assert.equal(revRow.target_kind,'aircraft','reversal keeps the target kind');
  await assert.rejects(()=>test(owner,'operate',{action:'reverseCounterVersion',reversalOf:lc.id,reason:'Synthetic reversal for ledger regression'}),/سبق التراجع|409/,'a version cannot be reversed twice');count++;
  // 0.58.0 — backfill counter versions for corrections approved before versioning existed
+ await db.prepare('DELETE FROM counter_versions WHERE reverses=?').bind(lc.id).run();
  await db.prepare('DELETE FROM counter_versions WHERE correction_id=?').bind(lc.id).run();
  const bf=await test(owner,'operate',{action:'backfillCounterVersions'});assert(bf.ok&&bf.inserted>=1,'backfill reports the inserted rows');
  const back=await db.prepare('SELECT * FROM counter_versions WHERE correction_id=?').bind(lc.id).first();assert(back,'backfill recreates the missing version row');assert.equal(back.effective_as_of,effDate,'backfill keeps the stored effective date');assert(Number(back.delta_hours)>0,'backfill derives the hours delta');

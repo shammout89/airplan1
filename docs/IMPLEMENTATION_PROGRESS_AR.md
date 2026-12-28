@@ -11341,3 +11341,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **ط§ظ„ظپط­ظˆطµ (exit 0):** approval-registry 152; approval-policy-module 73; approval-policy-ordered 59; approval-return-permissions 22; approval-reassignment 27; task-approval-policy 204; ad-compliance-post 90; component-compliance 35; advanced-domain 34; advanced 361; lint:gate 3123/190; tsc 0; consistency pass; GitHub Actions 51627445097 success (31/31).
 - **ط§ظ„ط­ط¯ظˆط¯:** finalClosure=false. Phase B remains OPEN. No next phase started. No application code changed.
 - **ط§ظ„طھط§ظ„ظٹ:** ظ‚ط±ط§ط± ط§ظ„ظ…ط§ظ„ظƒ: ظ…ط¹ط§ظ„ط¬ط© ط§ظ„ط«ط؛ط±ط§طھ ط£ظˆ ظ‚ط¨ظˆظ„ظ‡ط§ ظƒط®ط§ط±ط¬ ط§ظ„ظ†ط·ط§ظ‚.
+
+
+# 2026-12-28 — F-01 Stage B (0.77.0 business foreign keys)
+
+- **الطلب:** تنفيذ F-01 Stage B (ترحيل 0.77.0 لجداول الأعمال وترتيب محرك الاستعادة وفق D3 ومحفز counter_versions.reverses) بعد فحص أولي ونسخة احتياطية إنتاجية موثقة، ثم تحديث سجلات التقدم.
+- **النتائج:** migrations 0.77.0, backup-engine restore delete/insert ordering, pg-schema 32 FKs, tests passed (business 235, restore-ordering 11, pg-schema 19, core 120).
+- **الحدود:** Stage A production operator runbook still pending execution; finalClosure=false. No Stage C or F-04.
+- **الخطوة التالية:** Operator executes runbook on production and records fields; owner signs gate.

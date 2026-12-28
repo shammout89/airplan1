@@ -133,8 +133,9 @@ try {
     const beforeIndexes = indexNamesOf(up75);
     const beforeLedger = up75.sqlite.prepare('SELECT count(*) AS n FROM _local_migrations').get().n;
     eq(fksOf(up75), [], '0.75.0 fixture starts with no FKs on Stage A tables');
-    eq(await migrate(up75, process.cwd()), 1, '0.75.0 database applies only 0.76.0');
-    eq(up75.sqlite.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, beforeLedger + 1, 'one ledger row is added');
+    const up75Pending = (await readdir('db/migrations')).filter((name) => /^[0-9.]+_.+\.sql$/.test(name) && !['0.73.0_triggers.sql','0.74.0_ad_compliance_history.sql','0.75.0_auth_baseline.sql'].includes(name)).length;
+    eq(await migrate(up75, process.cwd()), up75Pending, '0.75.0 database applies every later SQL migration, including 0.76.0');
+    eq(up75.sqlite.prepare('SELECT count(*) AS n FROM _local_migrations').get().n, beforeLedger + up75Pending, 'later SQL ledger rows are added');
     eq(up75.sqlite.prepare("SELECT count(*) AS n FROM _local_migrations WHERE name='sql:0.76.0_f01_foreign_keys_core.sql'").get().n, 1, '0.76.0 ledger row exists after upgrade');
     eq(fksOf(up75), EXPECTED_FKS, 'upgraded database has all 15 FKs');
     eq(indexNamesOf(up75), beforeIndexes, 'all Stage A index names are preserved');
@@ -154,8 +155,10 @@ try {
     seedStageA(up74);
     ok(!tableExists(up74, '_local_users'), '0.74.0 fixture has no auth tables yet');
     const beforeRows = snapshotRows(up74);
-    eq(await migrate(up74, process.cwd()), 2, '0.74.0 database applies 0.75.0 and 0.76.0');
-    eq(up74.sqlite.prepare("SELECT name FROM _local_migrations WHERE name IN ('sql:0.75.0_auth_baseline.sql','sql:0.76.0_f01_foreign_keys_core.sql') ORDER BY name").all().map((row) => row.name), ['sql:0.75.0_auth_baseline.sql','sql:0.76.0_f01_foreign_keys_core.sql'], 'both pending SQL migrations are recorded');
+    const up74Pending = (await readdir('db/migrations')).filter((name) => /^[0-9.]+_.+\.sql$/.test(name) && !['0.73.0_triggers.sql','0.74.0_ad_compliance_history.sql'].includes(name)).length;
+    eq(await migrate(up74, process.cwd()), up74Pending, '0.74.0 database applies every later SQL migration, including 0.75.0 and 0.76.0');
+    const up74Ledger = up74.sqlite.prepare('SELECT name FROM _local_migrations ORDER BY name').all().map((row) => row.name).filter((name) => name === 'sql:0.75.0_auth_baseline.sql' || name === 'sql:0.76.0_f01_foreign_keys_core.sql');
+    eq(up74Ledger, ['sql:0.75.0_auth_baseline.sql','sql:0.76.0_f01_foreign_keys_core.sql'], 'the 0.75.0 and 0.76.0 SQL migrations are recorded');
     eq(fksOf(up74), EXPECTED_FKS, '0.74.0 upgrade gets all 15 FKs');
     eq(snapshotRows(up74), beforeRows, '0.74.0 upgrade keeps every Stage A row');
     ok(tableExists(up74, '_local_users'), '0.74.0 upgrade adds auth baseline tables');

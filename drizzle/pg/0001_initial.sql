@@ -2,7 +2,7 @@
 -- Stage B of docs/P3_POSTGRES_PLAN_AR.md: text payload columns become jsonb and gain GIN
 -- indexes, SQLite expression indexes are translated to jsonb operators, and every table
 -- and index of the SQLite schema has a counterpart here.
--- Foreign keys mirror approved F-01 Stage A db/migrations constraints (RESTRICT).
+-- Foreign keys mirror approved F-01 Stage A and Stage B db/migrations constraints (RESTRICT).
 
 CREATE TABLE IF NOT EXISTS "audit" (
   "id" text PRIMARY KEY NOT NULL,
@@ -293,6 +293,23 @@ ALTER TABLE "planning_mutex" ADD CONSTRAINT "planning_mutex_workspace_id_fkey" F
 ALTER TABLE "recovery_control" ADD CONSTRAINT "recovery_control_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 ALTER TABLE "acceptance_checks" ADD CONSTRAINT "acceptance_checks_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 ALTER TABLE "import_batches" ADD CONSTRAINT "import_batches_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "records" ADD CONSTRAINT "records_owner_fkey" FOREIGN KEY ("owner") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "flights" ADD CONSTRAINT "flights_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "flights" ADD CONSTRAINT "flights_aircraft_id_fkey" FOREIGN KEY ("aircraft_id") REFERENCES "records" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "accomplishments" ADD CONSTRAINT "accomplishments_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "accomplishments" ADD CONSTRAINT "accomplishments_task_id_fkey" FOREIGN KEY ("task_id") REFERENCES "records" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "planning_items" ADD CONSTRAINT "planning_items_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "extension_items" ADD CONSTRAINT "extension_items_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "program_revisions" ADD CONSTRAINT "program_revisions_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "corrections" ADD CONSTRAINT "corrections_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "effective_values" ADD CONSTRAINT "effective_values_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "effective_values" ADD CONSTRAINT "effective_values_version_fkey" FOREIGN KEY ("version") REFERENCES "corrections" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "counter_versions" ADD CONSTRAINT "counter_versions_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "counter_versions" ADD CONSTRAINT "counter_versions_aircraft_id_fkey" FOREIGN KEY ("aircraft_id") REFERENCES "records" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "counter_versions" ADD CONSTRAINT "counter_versions_correction_id_fkey" FOREIGN KEY ("correction_id") REFERENCES "corrections" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "counter_versions" ADD CONSTRAINT "counter_versions_component_id_fkey" FOREIGN KEY ("component_id") REFERENCES "planning_items" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "document_versions" ADD CONSTRAINT "document_versions_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
+ALTER TABLE "approval_bindings" ADD CONSTRAINT "approval_bindings_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces" ("id") ON DELETE RESTRICT ON UPDATE NO ACTION;
 
 CREATE INDEX IF NOT EXISTS "records_data_gin" ON "records" USING gin ("data");
 CREATE INDEX IF NOT EXISTS "program_revisions_data_gin" ON "program_revisions" USING gin ("data");

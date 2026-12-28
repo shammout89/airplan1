@@ -24,7 +24,8 @@ export const outFile = path.join(outDirectory, '0001_initial.sql');
 // Column names whose text payload is a JSON document in the application code.
 const JSON_COLUMNS = new Set(['data', 'manifest', 'report', 'payload']);
 
-// Approved F-01 foreign keys declared in db/migrations/0.76.0_f01_foreign_keys_core.sql.
+// Approved F-01 foreign keys declared in db/migrations/0.76.0_f01_foreign_keys_core.sql and
+// db/migrations/0.77.0_f01_foreign_keys_business.sql.
 // tests/pg-schema.test.mjs compares this list with the SQLite schema after migrate().
 const FOREIGN_KEYS = [
   {table: 'members', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
@@ -42,6 +43,23 @@ const FOREIGN_KEYS = [
   {table: 'recovery_control', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
   {table: 'acceptance_checks', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
   {table: 'import_batches', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'records', column: 'owner', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'flights', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'flights', column: 'aircraft_id', parent: 'records', parentColumn: 'id'},
+  {table: 'accomplishments', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'accomplishments', column: 'task_id', parent: 'records', parentColumn: 'id'},
+  {table: 'planning_items', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'extension_items', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'program_revisions', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'corrections', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'effective_values', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'effective_values', column: 'version', parent: 'corrections', parentColumn: 'id'},
+  {table: 'counter_versions', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'counter_versions', column: 'aircraft_id', parent: 'records', parentColumn: 'id'},
+  {table: 'counter_versions', column: 'correction_id', parent: 'corrections', parentColumn: 'id'},
+  {table: 'counter_versions', column: 'component_id', parent: 'planning_items', parentColumn: 'id'},
+  {table: 'document_versions', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'approval_bindings', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
 ];
 
 const splitTopLevel = (text) => {
@@ -146,7 +164,7 @@ export function generatePgSchema() {
     '-- Stage B of docs/P3_POSTGRES_PLAN_AR.md: text payload columns become jsonb and gain GIN',
     '-- indexes, SQLite expression indexes are translated to jsonb operators, and every table',
     '-- and index of the SQLite schema has a counterpart here.',
-    '-- Foreign keys mirror approved F-01 Stage A db/migrations constraints (RESTRICT).',
+    '-- Foreign keys mirror approved F-01 Stage A and Stage B db/migrations constraints (RESTRICT).',
     '',
   ];
   const indexNames = [...gin, ...indexes].map((statement) => statement.match(/INDEX IF NOT EXISTS "([a-z_]+)"/)[1]);
