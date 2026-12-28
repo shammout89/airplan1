@@ -1,3 +1,11 @@
+# 2026-12-28 — توثيق نجاح CI لفرع تحليل F-01/F-04 (run #991)
+
+- **تشغيل GitHub Actions:** رقم `52253927443` (رقم التشغيل `991`، workflow «Docker build and persistence checks») انتهى بنجاح `success` على الفرع `docs/f01-f04-analysis` للالتزام `0e0c3d7d67184308bf52342bb1077c1a4d9e3a8d`؛ أُنشئ 2026-12-28T08:09:17Z واكتمل 2026-12-28T08:14:44Z. الوظيفة `docker` نجحت بجميع خطواتها الـ32 (32/32). الرابط: https://github.com/shammout89/airplan1/actions/runs/52253927443.
+- **النطاق:** التحقق يخص التزام توثيق فقط يسجل تحقق F-09 (run #990) وتقارير تحليل F-01/F-04 الثلاثة. لم يتضمن أي تغيير في الشيفرة أو المخطط أو الترحيلات أو البيانات.
+- **الحالة:** F-01/F-04 ما زالت في مرحلة التحليل والتوثيق فقط؛ لم يُعتمد ولم يُنفذ أي قيد أو مفتاح أجنبي أو محفز أو ترحيل أو تنظيف بيانات. Phase B تبقى **OPEN** و`finalClosure=false`.
+- **الحدود:** CI يعمل على Linux Node 24 باختبارات اصطناعية. لا تحقق من المتصفح أو المعاينة المستضافة أو صلاحيات Windows أو قبول بيانات شركة حقيقية.
+- **التالي:** مراجعة المالك للتقارير الثلاثة والموافقة على القرارات D1–D8 في `docs/F01_F04_STAGED_IMPLEMENTATION_PLAN.md` قبل أي تنفيذ.
+
 # 2026-12-28 — تحقق F-09 (run #990) واكتمال تحليل F-01/F-04 (مرحلة التوثيق فقط)
 
 - **تحقق F-09:** GitHub Actions run `52152857590` (رقم التشغيل `990`، workflow «Docker build and persistence checks») انتهى بنجاح `success` على `main` للالتزام `cb77fe9a22252a4e51c5401502eaeaea7c594687`؛ أُنشئ 2026-12-27T18:31:16Z واكتمل 2026-12-27T18:36:00Z. جميع الخطوات الـ32 نجحت، بما فيها `Run node selfhost/http.test.mjs` (27 فحص HTTP) وحزمة التغطية التي تتضمن `tests/auth-schema-baseline.test.mjs` (51 فحصًا). الالتزام المختبر يحتوي `db/migrations/0.75.0_auth_baseline.sql` وإدراجه في `db/migrations/manifest.json` و`tests/auth-schema-baseline.test.mjs`. الرابط: https://github.com/shammout89/airplan1/actions/runs/52152857590. F-09 = `software_verified`. ملاحظة: رقم التشغيل الفعلي هو #990 وليس #989 كما ورد سابقًا (السجل السابق يُحفظ كتاريخ).
