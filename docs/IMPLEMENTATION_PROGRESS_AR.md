@@ -1,3 +1,12 @@
+# 2026-12-28 — دمج F-01 Stage A (الالتزام 9be3f82) في main ونجاح CI (run #1002)
+
+- **الدمج:** دُمج الفرع `feat/f01-f04-stage-a` في `main` بدمج الالتزام `9be3f82ed6026e3ce9e3c752ffea89df334db35d` (2026-12-28 12:44:50 +03:00، «Merge F-01 Stage A (0.76.0 core foreign keys) into main»)، ويجمع التزام الشيفرة `414d4d4` والتزام الوثائق `79e59f9`. حُلَّ تعارض التاريخ المكرر لـ Stage 0 لصالح فرع Stage A مع إبقاء تحديثات dependabot لـ `package.json` و`package-lock.json` من `main`. دُفع `9be3f82` إلى `origin/main`.
+- **CI:** تشغيل GitHub Actions رقم `52267771828` (رقم التشغيل `1001`) على الفرع `feat/f01-f04-stage-a` للالتزام `79e59f9` انتهى بنجاح، وتشغيل GitHub Actions رقم `52268867563` (رقم التشغيل `1002`، workflow «Docker build and persistence checks») على `main` للالتزام `9be3f82` انتهى بنجاح (`completed successfully`) في 2026-12-28. الرابط: https://github.com/shammout89/airplan1/actions/runs/52268867563. هذا تحقق اصطناعي على Linux Node 24 فقط.
+- **السجلات المحدثة:** `docs/PROGRESS_STATE.json` (سجل تحقق جديد `phase1-f01-f04-stage-a-core-fk-merge-main-ci-52268867563-2026-12-28` وتحديث `updatedAt` و`nextAction`)، و`docs/IMPLEMENTATION_PROGRESS_AR.md`، و`docs/F01_F04_STAGE_A_CORE_FOREIGN_KEYS.md`، و`docs/F01_F04_STAGED_IMPLEMENTATION_PLAN.md`، و`docs/F01_DATA_INTEGRITY_ASSESSMENT.md`. السجل السابق الذي ذكر أن الفرع لم يُدمج بعد يبقى كتاريخ.
+- **الحالة:** Stage A مدموج في `main` ومسجل `software_verified` عبر CI رقم #1002. Phase B تبقى **OPEN** و`finalClosure=false`.
+- **الحدود:** الفحص الإنتاجي والنسخة الإنتاجية الموثقة قبل ترحيل الإنتاج ما زالا مسؤولية المشغّل ولم يُنفذا. لا متصفح ولا PostgreSQL فعلي ولا D1 ولا قبول شركة حقيقي. لم يبدأ Stage B/C ولا محفزات JSON ولا مراحل F-04 ولا تنظيف بيانات ولا تغيير إنتاج.
+- **التالي:** انتظار موافقة المالك على بدء F-01 Stage B (0.77.0) بعد فحص أولي إنتاجي ونسخة احتياطية موثقة جديدة.
+
 # 2026-12-28 — F-01 Stage A: ترحيل 0.76.0 للمفاتيح الأجنبية الأساسية ونجاح CI (run #1000)
 
 - **الفرع والالتزام:** نُفِّذ Stage A على الفرع `feat/f01-f04-stage-a` بالتزام التنفيذ `414d4d40cbca618017f163722a310ab337eef391`، ثم أضيف تحديث الوثائق وسجلات التقدم. لم يُدمج بعد إلى `main` عند كتابة هذا السجل.

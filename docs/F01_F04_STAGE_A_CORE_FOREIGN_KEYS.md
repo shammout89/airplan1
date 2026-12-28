@@ -5,7 +5,8 @@
 | Date | 2026-12-28 |
 | Stage | **F-01 Stage A only** — core workspace/relational links, migration `0.76.0_f01_foreign_keys_core.sql` |
 | Owner decisions applied | D1 RESTRICT default; D2 Option A (real FKs + triggers for self-links); D4 blank optional values preserved; D5 no `_local_users` FK; D8 PostgreSQL candidate parity |
-| Implementation status | Implemented and CI verified on branch `feat/f01-f04-stage-a`: GitHub Actions run 52266381949 (run #1000), 2026-12-28, conclusion success; implementation commit `414d4d40cbca618017f163722a310ab337eef391` |
+| Implementation status | Implemented and CI verified on branch `feat/f01-f04-stage-a`: GitHub Actions run 52266381949 (run #1000), 2026-12-28, conclusion success; implementation commit `414d4d40cbca618017f163722a310ab337eef391`. Merged into `main` and CI verified on `main`: GitHub Actions run 52268867563 (run #1002), 2026-12-28, conclusion success; merge commit `9be3f82ed6026e3ce9e3c752ffea89df334db35d` |
+| Merge to main | Merge commit `9be3f82ed6026e3ce9e3c752ffea89df334db35d` (2026-12-28 12:44:50 +03:00, "Merge F-01 Stage A (0.76.0 core foreign keys) into main") merges implementation `414d4d4` and docs `79e59f9` from `feat/f01-f04-stage-a`; pushed to `origin/main` |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
 | Production preflight / backup | **Not available in this environment.** The available local development copy was rehearsed; the operator must run the production preflight and retain a verified production backup before applying the migration to production (see §4). |
@@ -83,6 +84,9 @@ Not run locally: `tsc --noEmit`, lint gate, production build, full coverage suit
 
 - GitHub Actions run **#1000** (run id `52266381949`, workflow "Docker build and persistence checks", branch `feat/f01-f04-stage-a`, commit `414d4d40cbca618017f163722a310ab337eef391`): **completed successfully** on 2026-12-28. Run page: https://github.com/shammout89/airplan1/actions/runs/52266381949
 - The run covers the Linux Node 24 coverage suite (`selfhost/test.mjs` now lists `tests/f01-foreign-keys-core.test.mjs`), build, and Docker persistence checks. This is synthetic CI verification only; production preflight/backup and production acceptance were not run by CI.
+- GitHub Actions run **#1001** (run id `52267771828`, workflow "Docker build and persistence checks", branch `feat/f01-f04-stage-a`, docs commit `79e59f9`): **completed successfully** on 2026-12-28. Run page: https://github.com/shammout89/airplan1/actions/runs/52267771828
+- GitHub Actions run **#1002** (run id `52268867563`, workflow "Docker build and persistence checks", branch `main`, merge commit `9be3f82ed6026e3ce9e3c752ffea89df334db35d`): **completed successfully** on 2026-12-28. Run page: https://github.com/shammout89/airplan1/actions/runs/52268867563
+- The merge of `feat/f01-f04-stage-a` into `main` resolved duplicated Stage 0 history in favor of the Stage A branch while keeping `main` dependabot updates to `package.json` and `package-lock.json`. No code, migration, test, or documentation file changed in that merge relative to `414d4d4` and `79e59f9`.
 
 ## 3. Migration Tests Covered
 
