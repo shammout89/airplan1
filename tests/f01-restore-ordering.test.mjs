@@ -4,8 +4,19 @@ import os from 'node:os';
 import path from 'node:path';
 import {LocalDatabase, LocalBucket} from '../selfhost/storage.mjs';
 import {migrate} from '../selfhost/migrate.mjs';
-import {captureBackup, stageRestore, applyLiveRestore, loadBackup} from '../lib/backup-engine.ts';
-import {normalizeAircraft} from '../lib/aircraft.ts';
+import {build} from 'esbuild';
+const __restoreOrderingBundle = './.f01-restore-ordering-bundle.mjs';
+const __restoreOrderingBundlePath = 'tests/.f01-restore-ordering-bundle.mjs';
+await build({
+  stdin: { contents: `export {captureBackup, stageRestore, applyLiveRestore, loadBackup} from './lib/backup-engine'; export {normalizeAircraft} from './lib/aircraft';`, resolveDir: process.cwd(), loader: 'ts' },
+  outfile: __restoreOrderingBundlePath,
+  bundle: true,
+  platform: 'node',
+  format: 'esm',
+  plugins: [{ name: 'bindings', setup(b) { b.onResolve({ filter: /^(next\/headers|cloudflare:workers)$/ }, a => ({ path: a.path, namespace: 'fixture' })); b.onLoad({ filter: /.*/, namespace: 'fixture' }, a => ({ contents: a.path === 'next/headers' ? 'export async function headers(){return globalThis.__headers}' : 'export const env=globalThis.__env', loader: 'js' })); } }],
+});
+const { captureBackup, stageRestore, applyLiveRestore, loadBackup } = await import(__restoreOrderingBundle);
+const { normalizeAircraft } = await import(__restoreOrderingBundle);
 
 const tempRoot = await mkdtemp(path.join(os.tmpdir(), 'aeroplan-f01-restore-order-'));
 const now = '2026-12-28T00:00:00.000Z';
@@ -77,6 +88,7 @@ try {
   }
   console.log(`${checks} F-01 Stage B restore-ordering checks passed: child-first delete and parent-first insert live restore with flights, accomplishments and effective_values under RESTRICT FKs.`);
 } finally {
+  try { await rm(__restoreOrderingBundlePath, {force: true}); } catch {}
   for (let attempt = 0; attempt < 6; attempt++) {
     try {
       await rm(tempRoot, {recursive: true, force: true});

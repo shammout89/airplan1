@@ -1600,11 +1600,13 @@ export function sectionLabel(lang: Lang, id: string): string {
 }
 
 export function settingsTitle(lang: Lang, id: string): string {
-  return t(lang, 'set.' + id + '.title', id);
+  const ar = translations.ar['set.' + id + '.title'] ?? id;
+  return t(lang, 'set.' + id + '.title', ar);
 }
 
 export function settingsDescription(lang: Lang, id: string): string {
-  return t(lang, 'set.' + id + '.desc', '');
+  const ar = translations.ar['set.' + id + '.desc'] ?? '';
+  return t(lang, 'set.' + id + '.desc', ar);
 }
 
 // Translates a sentence produced outside the components (lib/ domain labels and

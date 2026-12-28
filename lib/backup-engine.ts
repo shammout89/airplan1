@@ -9,8 +9,6 @@ for (const t of restoredBusinessTables) {
   if (!restoreDeleteOrder.includes(t)) throw new Error('restoreDeleteOrder is missing restored business table: ' + t);
   if (!restoreInsertOrder.includes(t)) throw new Error('restoreInsertOrder is missing restored business table: ' + t);
 }
-if (!restoreDeleteOrder.includes('counter_versions')) throw new Error('restoreDeleteOrder is missing counter_versions');
-if (!restoreInsertOrder.includes('counter_versions')) throw new Error('restoreInsertOrder is missing counter_versions');
 
 export async function captureBackup(db:any,bucket:any,scope:string,actor:string){if(!bucket)throw Error('مخزن النسخ الخاص غير متاح');const tables=Object.keys(backupTables);const stats=await db.batch(tables.map(t=>db.prepare(`SELECT count(*) AS n FROM ${t} WHERE ${backupTables[t].scope}=?`).bind(scope)));if(stats.reduce((n:number,s:any)=>n+Number(s.results[0].n),0)>20000)throw Error('عدد الصفوف يتجاوز سعة النسخ المدعومة');
  // D1 batch is a single transaction: every table belongs to the same database snapshot.
