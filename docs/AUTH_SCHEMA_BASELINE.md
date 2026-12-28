@@ -4,7 +4,7 @@
 |---|---|
 | Date | 2026-12-27 |
 | Scope | F-09 auth/security tables moved into the versioned migration runner (self-host only) |
-| Status | Implemented and locally tested; CI run #987 completed — tests/auth-schema-baseline.test.mjs (51 checks) passed in coverage suite; standalone selfhost/http.test.mjs failed (pre-existing, also failed on 9f94099) |
+| Status | Implemented and CI verified; F-09 `software_verified` (GitHub Actions run 52152857590, run #990, 2026-12-27, 32/32 steps success; commit cb77fe9a22252a4e51c5401502eaeaea7c594687) |
 | Phase B | **OPEN** |
 | `finalClosure` | `false` |
 | F-01/F-04 constraints or triggers | Not started |
@@ -74,7 +74,7 @@ Not run locally: `tsc --noEmit`, lint ratchet, production build, Docker build, `
 
 ## 5. Limitations and Boundaries
 
-- CI has not verified this change yet. Run the workflow and confirm `selfhost/test.mjs` includes `tests/auth-schema-baseline.test.mjs` before marking F-09 `software_verified`.
+- CI verified this change: GitHub Actions run 52152857590 (run #990, workflow "Docker build and persistence checks") completed success on 2026-12-27 for commit `cb77fe9a22252a4e51c5401502eaeaea7c594687`; all 32 steps passed, including `Run coverage suite` (with `tests/auth-schema-baseline.test.mjs`, 51 checks) and `Run node selfhost/http.test.mjs` (27 HTTP checks). Earlier run #987 remains recorded as history.
 - This migration covers self-host auth and security tables only. Cloudflare/D1 remains preview-only and has no auth tables in this runtime.
 - `_local_objects`, `_local_services_meta`, and audit-integrity tables are outside F-09 scope and were not changed.
 - Backup/restore tests confirm the migrated tables work with full backup and restore. Real company data acceptance and Windows ACL checks remain unperformed.
@@ -82,9 +82,10 @@ Not run locally: `tsc --noEmit`, lint ratchet, production build, Docker build, `
 
 ## 6. CI Verification
 
-- CI run #987 (commit 95d6ce6, 2026-12-27): coverage suite passed (tsc, lint, consistency, build:docker, docker build, coverage suite, restore drill, import-diff, evidence, coverage threshold all succeeded). tests/auth-schema-baseline.test.mjs (51 checks) ran and passed in the coverage suite. Standalone step 'Run node selfhost/http.test.mjs' failed; this failure also occurred on the original F-09 commit 9f94099 (run #986), indicating it is a pre-existing issue not introduced by F-09 changes.
-- F-09 is not marked `software_verified` until selfhost/http.test.mjs passes in CI.
+- CI run #987 (commit 95d6ce6, 2026-12-27): historical failure record — coverage suite passed (tsc, lint, consistency, build:docker, docker build, coverage suite, restore drill, import-diff, evidence, coverage threshold). `tests/auth-schema-baseline.test.mjs` (51 checks) ran and passed in the coverage suite. Standalone step 'Run node selfhost/http.test.mjs' failed; this failure also occurred on the original F-09 commit 9f94099 (run #986).
+- **CI run #990** (run id 52152857590, workflow "Docker build and persistence checks", commit `cb77fe9a22252a4e51c5401502eaeaea7c594687`, branch `main`): **conclusion success**, created 2026-12-27T18:31:16Z, completed 2026-12-27T18:36:00Z. One job (`docker`), **32/32 steps success**, including `Run coverage suite` (with `tests/auth-schema-baseline.test.mjs`, 51 checks) and `Run node selfhost/http.test.mjs` (27 HTTP checks). The tested commit contains `db/migrations/0.75.0_auth_baseline.sql`, its `db/migrations/manifest.json` entry, and `tests/auth-schema-baseline.test.mjs`. Run URL: https://github.com/shammout89/airplan1/actions/runs/52152857590
+- **F-09 is `software_verified`** based on this CI evidence. Phase B remains OPEN; `finalClosure=false`.
 
 ## 7. Next Step
 
-Fix the pre-existing selfhost/http.test.mjs CI failure, then re-verify F-09. After F-09 CI passes, record CI evidence and start the F-01/F-04 staged data-integrity work. Phase B remains **OPEN** and `finalClosure=false`.
+F-09 is complete as `software_verified`. The next work package is F-01/F-04 staged data-integrity work. The analysis/evidence stage is documented in `docs/F01_DATA_INTEGRITY_ASSESSMENT.md`, `docs/F04_JSON_INTEGRITY_ASSESSMENT.md`, and `docs/F01_F04_STAGED_IMPLEMENTATION_PLAN.md`; no F-01/F-04 implementation, constraint, trigger, migration, or cleanup is approved or completed. Owner review is required before implementation. Phase B remains **OPEN** and `finalClosure=false`.

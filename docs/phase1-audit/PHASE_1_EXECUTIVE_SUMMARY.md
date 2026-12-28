@@ -7,7 +7,7 @@
 | Inspected commit | `485ff7707a7cf82a84124b0c42353f73cbb3ca15` (`main`, equal to `origin/main`, clean tree) |
 | Audit mode | Read-only. Reports only; no code/schema/config/dependency/commit changes. |
 | Overall status | Phase B **OPEN**; `finalClosure=false`. CI-green at inspected HEAD. |
-| Repair status update (2026-12-27) | F-08 is repaired in commit `5f04776` and CI-verified by run `52113733284` (success). F-09 auth schema baseline is implemented locally and CI verification is pending. The rest of this report is the read-only audit snapshot at `485ff77`. See `docs/MIGRATION_RUNNER_GATE.md` and `docs/AUTH_SCHEMA_BASELINE.md`. |
+| Repair status update (2026-12-27) | F-08 is repaired in commit `5f04776` and CI-verified by run `52113733284` (success). F-09 auth schema baseline is implemented and CI verified in GitHub Actions run 52152857590 (run #990, 2026-12-27, commit `cb77fe9a`); F-09 is `software_verified`. The rest of this report is the read-only audit snapshot at `485ff77`. See `docs/MIGRATION_RUNNER_GATE.md` and `docs/AUTH_SCHEMA_BASELINE.md`. |
 
 ## 1. What Was Verified
 

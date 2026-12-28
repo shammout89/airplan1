@@ -32,6 +32,7 @@
     "benchmark:recovery": "node tests/recovery-load.mjs",
     "perf:budget": "node scripts/perf-budget.mjs",
     "drill:restore": "node scripts/restore-drill.mjs",
+    "preflight:f01-f04": "node scripts/f01-f04-preflight.mjs",
     "package:release": "node scripts/package-docker-release.mjs",
     "drill:pg": "node scripts/pg-backup-restore.mjs",
     "drill:pg-rls": "node scripts/pg-rls-test.mjs",
