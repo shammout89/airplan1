@@ -194,8 +194,9 @@ async function seed(name) {
 async function dirty(file) {
   const db = new LocalDatabase(file);
   try {
-    // Remove triggers only in this disposable fixture so deliberately invalid
-    // JSON can be inserted for the preflight detection test.
+    // Disable foreign keys and remove triggers only in this disposable fixture
+    // so deliberately invalid rows can be inserted for the preflight detection test.
+    db.sqlite.exec('PRAGMA foreign_keys=OFF');
     for (const trigger of db.sqlite.prepare("SELECT name FROM sqlite_master WHERE type='trigger'").all()) {
       db.sqlite.exec(`DROP TRIGGER IF EXISTS "${String(trigger.name).replaceAll('"', '""')}"`);
     }

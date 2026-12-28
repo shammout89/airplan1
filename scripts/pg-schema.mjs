@@ -24,6 +24,26 @@ export const outFile = path.join(outDirectory, '0001_initial.sql');
 // Column names whose text payload is a JSON document in the application code.
 const JSON_COLUMNS = new Set(['data', 'manifest', 'report', 'payload']);
 
+// Approved F-01 foreign keys declared in db/migrations/0.76.0_f01_foreign_keys_core.sql.
+// tests/pg-schema.test.mjs compares this list with the SQLite schema after migrate().
+const FOREIGN_KEYS = [
+  {table: 'members', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'settings_versions', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'ingest_tokens', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'ingest_rate', column: 'token_id', parent: 'ingest_tokens', parentColumn: 'id'},
+  {table: 'alert_receipts', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'backup_catalog', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'restore_runs', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'restore_runs', column: 'backup_id', parent: 'backup_catalog', parentColumn: 'id'},
+  {table: 'restore_rows', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'restore_rows', column: 'run_id', parent: 'restore_runs', parentColumn: 'id'},
+  {table: 'write_leases', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'planning_mutex', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'recovery_control', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'acceptance_checks', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+  {table: 'import_batches', column: 'workspace_id', parent: 'workspaces', parentColumn: 'id'},
+];
+
 const splitTopLevel = (text) => {
   const parts = [];
   let depth = 0;
@@ -105,6 +125,16 @@ export function generatePgSchema() {
       indexes.push(`CREATE ${unique}INDEX IF NOT EXISTS "${name}" ON "${table}" (${items})${predicate};`);
     }
   }
+  const foreignKeyDefinitions = FOREIGN_KEYS.map((fk) => {
+    const columns = tableColumns.get(fk.table);
+    const parentColumns = tableColumns.get(fk.parent);
+    if (!columns || !columns.some((column) => column.startsWith(`  "${fk.column}"`))) throw Error(`pg-schema: FK column ${fk.table}.${fk.column} is missing`);
+    if (!parentColumns || !parentColumns.some((column) => column.startsWith(`  "${fk.parentColumn}"`))) throw Error(`pg-schema: FK parent ${fk.parent}.${fk.parentColumn} is missing`);
+    return {...fk, onDelete: 'RESTRICT', onUpdate: 'NO ACTION'};
+  });
+  const foreignKeys = foreignKeyDefinitions.map((fk) =>
+    `ALTER TABLE "${fk.table}" ADD CONSTRAINT "${fk.table}_${fk.column}_fkey" FOREIGN KEY ("${fk.column}") REFERENCES "${fk.parent}" ("${fk.parentColumn}") ON DELETE ${fk.onDelete} ON UPDATE ${fk.onUpdate};`,
+  );
   for (const [name, columns] of tableColumns) {
     tables.push({name, sql: `CREATE TABLE IF NOT EXISTS "${name}" (\n${columns.join(',\n')}\n);`});
     for (const columnName of columns.map((column) => column.match(/^\s+"([a-z_]+)"/)[1]).filter((columnName) => JSON_COLUMNS.has(columnName))) {
@@ -116,10 +146,14 @@ export function generatePgSchema() {
     '-- Stage B of docs/P3_POSTGRES_PLAN_AR.md: text payload columns become jsonb and gain GIN',
     '-- indexes, SQLite expression indexes are translated to jsonb operators, and every table',
     '-- and index of the SQLite schema has a counterpart here.',
+    '-- Foreign keys mirror approved F-01 Stage A db/migrations constraints (RESTRICT).',
     '',
   ];
   const indexNames = [...gin, ...indexes].map((statement) => statement.match(/INDEX IF NOT EXISTS "([a-z_]+)"/)[1]);
-  return {sql: [...header, ...tables.map((table) => table.sql), '', ...gin, '', ...indexes, ''].join('\n'), tables: tables.map((t) => t.name), gin, indexes, indexNames};
+  return {
+    sql: [...header, ...tables.map((table) => table.sql), '', ...foreignKeys, '', ...gin, '', ...indexes, ''].join('\n'),
+    tables: tables.map((t) => t.name), foreignKeys, foreignKeyDefinitions, gin, indexes, indexNames,
+  };
 }
 
 const invokedDirectly = process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url);
@@ -140,11 +174,13 @@ if (!invokedDirectly) {
   const tables = run(['-tAc', "SELECT count(*) FROM information_schema.tables WHERE table_schema='public' AND table_type='BASE TABLE'"]);
   const indexNames = run(['-tAc', "SELECT indexname FROM pg_indexes WHERE schemaname='public' ORDER BY indexname"]).split(/\r?\n/).filter(Boolean);
   const json = run(['-tAc', "SELECT count(*) FROM information_schema.columns WHERE table_schema='public' AND data_type='jsonb'"]);
+  const foreignKeys = run(['-tAc', "SELECT count(*) FROM information_schema.table_constraints WHERE table_schema='public' AND constraint_type='FOREIGN KEY'"]);
   const missing = schema.indexNames.filter((name) => !indexNames.includes(name));
   const problems = [];
   if (Number(tables) !== schema.tables.length) problems.push(`tables ${tables} != ${schema.tables.length}`);
   if (missing.length) problems.push(`missing indexes: ${missing.join(', ')}`);
   if (Number(json) !== schema.gin.length) problems.push(`jsonb columns ${json} != ${schema.gin.length}`);
+  if (Number(foreignKeys) !== schema.foreignKeys.length) problems.push(`foreign keys ${foreignKeys} != ${schema.foreignKeys.length}`);
   if (problems.length) {
     console.error('pg-schema verification FAILED: ' + problems.join('; '));
     process.exit(1);

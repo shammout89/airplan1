@@ -3,6 +3,7 @@
   "files": [
     "0.73.0_triggers.sql",
     "0.74.0_ad_compliance_history.sql",
-    "0.75.0_auth_baseline.sql"
+    "0.75.0_auth_baseline.sql",
+    "0.76.0_f01_foreign_keys_core.sql"
   ]
 }
