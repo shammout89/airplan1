@@ -177,6 +177,8 @@ interface ComplianceRecord{
 
  workOrderId?:string;
 
+ requiredPartNumber?:string;
+
  crsReference?:string;
 
  verifiedBy?:string;
@@ -222,6 +224,7 @@ type EvidenceDocsPayload={documents?:{id:string;code:string}[];versions?:{id:str
 type CompliancePayload={directiveId:string;aircraftId:string;id?:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;
  workOrderReference?:string;
  workOrderId?:string;
+ requiredPartNumber?:string;
  crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;
  evidenceVersionId?:string;
 evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
@@ -406,6 +409,7 @@ interface ComplianceModalState{
 
  workOrderReference:string;
  workOrderId:string;
+ requiredPartNumber:string;
  crsReference:string;
 
  verifiedBy:string;
@@ -1062,6 +1066,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    workOrderReference:comp?.workOrderReference||'',
    workOrderId:comp?.workOrderId||'',
+   requiredPartNumber:comp?.requiredPartNumber||'',
    crsReference:comp?.crsReference||'',
 
    verifiedBy:comp?.verifiedBy||'',
@@ -1246,6 +1251,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    workOrderReference:cell.compliance?.workOrderReference||'',
    workOrderId:cell.compliance?.workOrderId||'',
+   requiredPartNumber:cell.compliance?.requiredPartNumber||'',
 
    crsReference:cell.compliance?.crsReference||'',
 
@@ -1339,7 +1345,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    workOrderReference:complianceModal.workOrderReference,
    workOrderId:complianceModal.workOrderId,
-
+   requiredPartNumber:complianceModal.requiredPartNumber,
    crsReference:complianceModal.crsReference,
 
    verifiedBy:complianceModal.verifiedBy,
@@ -1973,6 +1979,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input ref={complianceReferenceRef} type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} aria-invalid={!!complianceFieldErrors.reference} aria-describedby={complianceFieldErrors.reference?'ad-compliance-reference-error':undefined} onChange={e=>{setComplianceModal({...complianceModal,complianceReference:e.target.value});if(complianceFieldErrors.reference)setComplianceFieldErrors({...complianceFieldErrors,reference:undefined})}}/>{complianceFieldErrors.reference&&<small id="ad-compliance-reference-error" className="error" role="alert">{complianceFieldErrors.reference}</small>}</label>
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.linkedWorkOrder","حزمة عمل مرتبطة (WO)")}<select value={complianceModal.workOrderId||''} disabled={busy||!can} onChange={e=>{const pkg=planningPackages.find(p=>p.id===e.target.value);setComplianceModal({...complianceModal,workOrderId:e.target.value,workOrderReference:pkg?pkg.code:complianceModal.workOrderReference})}}><option value="">{t(lang,"ad.noLinkedWorkOrder","— بدون ربط —")}</option>{planningPackages.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name} ({p.state})</option>)}</select>{complianceModal.workOrderId&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,"ad.openWorkOrder","فتح حزمة العمل ↖")}</a></small>}</label>
+   <label>{t(lang,'ad.requiredPartNumber','رقم القطعة المطلوبة (مخزون)')}<input value={complianceModal.requiredPartNumber||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,requiredPartNumber:e.target.value})} placeholder="PN-12345"/>{complianceModal.requiredPartNumber&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=inventory" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,'ad.openInventory','فتح المخزون ↖')}</a></small>}</label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>
   <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>
