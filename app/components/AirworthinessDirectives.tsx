@@ -175,6 +175,8 @@ interface ComplianceRecord{
 
  workOrderReference?:string;
 
+ workOrderId?:string;
+
  crsReference?:string;
 
  verifiedBy?:string;
@@ -217,7 +219,12 @@ type FeedItem={ok:boolean;index:number;directiveNumber?:string;directive?:Record
 
 type EvidenceDocsPayload={documents?:{id:string;code:string}[];versions?:{id:string;document_id:string;published?:boolean;file_name:string;revision:string}[]};
 
-type CompliancePayload={directiveId:string;aircraftId:string;id?:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;workOrderReference?:string;crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;evidenceVersionId?:string;evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
+type CompliancePayload={directiveId:string;aircraftId:string;id?:string;action?:string;rejectionReason?:string;status?:string;applicability?:string;applicabilityReason?:string;complianceDate?:string;complianceReference?:string;
+ workOrderReference?:string;
+ workOrderId?:string;
+ crsReference?:string;verifiedBy?:string;complianceMethodUsed?:string;
+ evidenceVersionId?:string;
+evidenceVersionIds?:string[];accomplishedParts?:string[];plannedDate?:string;dueDate?:string;autoPlan?:boolean;notes?:string;complianceHours?:string;complianceCycles?:string};
 
 type FeedPreview={items:FeedItem[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}};
 
@@ -398,7 +405,7 @@ interface ComplianceModalState{
  complianceReference:string;
 
  workOrderReference:string;
-
+ workOrderId:string;
  crsReference:string;
 
  verifiedBy:string;
@@ -508,6 +515,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [scopeFilter,setScopeFilter]=useState('all');
 
  const [aircraftFilter,setAircraftFilter]=useState(focusAircraftId||'all');
+ const [planningPackages,setPlanningPackages]=useState<{id:string;code:string;name:string;state:string}[]>([]);
+ async function loadPlanningPackages(){try{const r=await apiFetch('/api/planning');if(!r.ok)return;const j=await r.json() as {items?:{id:string;kind:string;code:string;state:string;data:{name?:string;aircraftId?:string}}[]};const pkgs=(j.items||[]).filter(i=>i.kind==='package').map(i=>({id:i.id,code:i.code,name:String(i.data?.name||''),state:i.state}));setPlanningPackages(pkgs)}catch{/* ignore */}}
 
   const [sortBy,setSortBy]=useState('deadline');
  const [showArchived,setShowArchived]=useState(false);
@@ -601,7 +610,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  }
 
- useEffect(()=>{void load();void loadAuthorities();void loadModelCatalog();void loadProviders()},[]);
+ useEffect(()=>{void load();void loadAuthorities();void loadModelCatalog();void loadProviders();void loadPlanningPackages()},[]);
  useEffect(()=>{if(focusAircraftId&&onFocusAircraftConsumed)onFocusAircraftConsumed()},[]);
 
  useEffect(()=>{
@@ -1052,7 +1061,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    complianceReference:comp?.complianceReference||'',
 
    workOrderReference:comp?.workOrderReference||'',
-
+   workOrderId:comp?.workOrderId||'',
    crsReference:comp?.crsReference||'',
 
    verifiedBy:comp?.verifiedBy||'',
@@ -1236,6 +1245,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    complianceReference:cell.compliance?.complianceReference||'',
 
    workOrderReference:cell.compliance?.workOrderReference||'',
+   workOrderId:cell.compliance?.workOrderId||'',
 
    crsReference:cell.compliance?.crsReference||'',
 
@@ -1328,6 +1338,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    complianceReference:complianceModal.complianceReference,
 
    workOrderReference:complianceModal.workOrderReference,
+   workOrderId:complianceModal.workOrderId,
 
    crsReference:complianceModal.crsReference,
 
@@ -1652,6 +1663,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
     <strong className="mono" style={{fontSize:12}}>{d.directiveNumber}</strong>
     <span style={{fontSize:12}}>{d.subject}</span>
     <span style={{fontSize:11,color:COLORS.neutral}}>· {name}{next?' · '+next:''}</span>
+    {cell.compliance?.workOrderId&&<span style={{fontSize:10,color:COLORS.info,fontStyle:'italic'}}>{t(lang,"ad.linkedWO","WO: ")+ (planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'')}</span>}
     {can&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} style={{padding:2}}><FileCheck2 size={14}/></button>}
    </li>})}
   </ul>
@@ -1959,6 +1971,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <div className="ad-card ad-wide"><div className="ad-card-grid">
   <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input ref={complianceReferenceRef} type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} aria-invalid={!!complianceFieldErrors.reference} aria-describedby={complianceFieldErrors.reference?'ad-compliance-reference-error':undefined} onChange={e=>{setComplianceModal({...complianceModal,complianceReference:e.target.value});if(complianceFieldErrors.reference)setComplianceFieldErrors({...complianceFieldErrors,reference:undefined})}}/>{complianceFieldErrors.reference&&<small id="ad-compliance-reference-error" className="error" role="alert">{complianceFieldErrors.reference}</small>}</label>
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
+  <label>{t(lang,"ad.linkedWorkOrder","حزمة عمل مرتبطة (WO)")}<select value={complianceModal.workOrderId||''} disabled={busy||!can} onChange={e=>{const pkg=planningPackages.find(p=>p.id===e.target.value);setComplianceModal({...complianceModal,workOrderId:e.target.value,workOrderReference:pkg?pkg.code:complianceModal.workOrderReference})}}><option value="">{t(lang,"ad.noLinkedWorkOrder","— بدون ربط —")}</option>{planningPackages.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name} ({p.state})</option>)}</select>{complianceModal.workOrderId&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,"ad.openWorkOrder","فتح حزمة العمل ↖")}</a></small>}</label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>
   <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>

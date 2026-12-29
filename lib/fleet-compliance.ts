@@ -414,6 +414,9 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  const workOrderReference=(typeof raw.workOrderReference==='string'?raw.workOrderReference.trim():'');
  if(workOrderReference&&!text(workOrderReference,1,200))throw Error('مرجع أمر العمل غير صالح');
  if(workOrderReference)result.workOrderReference=workOrderReference;
+ const workOrderId=(typeof raw.workOrderId==='string'?raw.workOrderId.trim():'');
+ if(workOrderId&&!text(workOrderId,1,100))throw Error('معرف أمر العمل غير صالح');
+ if(workOrderId)result.workOrderId=workOrderId;
  const crsReference=(typeof raw.crsReference==='string'?raw.crsReference.trim():'');
  if(crsReference&&!text(crsReference,1,200))throw Error('مرجع CRS غير صالح');
  if(crsReference)result.crsReference=crsReference;
