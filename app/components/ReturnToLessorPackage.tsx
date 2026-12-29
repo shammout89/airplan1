@@ -3,6 +3,7 @@ import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t, tr} from '../../lib/i18n';
 import {leaseReference} from '../../lib/lease-view';
+import {COLORS} from '../../lib/design-tokens';
 import {CheckCircle2, XCircle, AlertTriangle, Download, RefreshCw, Search, Copy, Trash2, ExternalLink, FileJson, FileSpreadsheet, Clock, Plane, ShieldCheck, Package, Wrench, FileText, ChevronRight} from 'lucide-react';
 
 export default function ReturnToLessorPackage({permissions, onNavigate}:{permissions:string[]; onNavigate?:(tab:string)=>void}){
@@ -210,7 +211,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
         <div className="sectionhead"><h2>{t(lang,'returnpkg.readiness','جاهزية الإرجاع')}</h2><span className={readiness.ready?'badge ok':'badge soon'}>{readiness.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')} · {readiness.checks?.filter((c:any)=>c.ok).length||0}/{readiness.checks?.length||0}</span></div>
         <ul className="plainlist" style={{display:'grid',gap:6}}>
           {(readiness.checks||[]).map((c:any)=><li key={c.key} style={{display:'flex',alignItems:'center',gap:8}}>
-            {c.ok?<CheckCircle2 size={16} color="var(--color-success, #16a34a)"/>:<XCircle size={16} color="var(--color-danger, #dc2626)"/>}
+            {c.ok?<CheckCircle2 size={16} color="COLORS.successIndicator"/>:<XCircle size={16} color="COLORS.dangerStrong"/>}
             <strong style={{minWidth:140}}>{checkLabel(c.key)}</strong>
             <span style={{color:'var(--color-neutral-7)'}}>{checkDetail(c)}</span>
           </li>)}
@@ -262,7 +263,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
           <div className="sectionhead"><h2>{sectionLabelFor(currentSection)}</h2><span className="badge">{currentSection.count}</span></div>
           {filteredItems(currentSection.items||[]).length?(
             <ul className="plainlist" style={{display:'grid',gap:8}}>
-              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:'1px solid var(--color-neutral-3,#e5e7eb)',borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
+              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:'1px solid COLORS.borderSubtle',borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
                 <span className={'badge '+(stateBadge(item.state))}>{stateText(item.state)}</span>
                 {item.via && <span className="badge" title={item.via}>{lang==='en'?viaLabel(item.via):(item.viaLabel||viaLabel(item.via))}</span>}
                 <span style={{flex:1,minWidth:200}}>{itemSummary(item)}</span>
