@@ -5,9 +5,6 @@ import {newDependencies} from './domain';
 // Amendments never edit the approved contract; they record the new clause versions
 // that take effect on a stated date.
 
-const LIMIT = 1e12;
-const round = (value: number, digits = 2) => Math.round(value * 10 ** digits) / 10 ** digits;
-
 type AmendmentRow = {id: string; code: string; state?: string; kind?: string; etag?: string; data: Record<string, unknown>};
 type AmendmentContext = {items: AmendmentRow[]; records?: AmendmentRow[]};
 

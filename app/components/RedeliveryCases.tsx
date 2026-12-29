@@ -4,6 +4,8 @@ import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t,type Lang} from '../../lib/i18n';
 import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates} from '../../lib/redelivery-case-model';
+import {contractAmendmentTimeline} from '../../lib/contract-amendment';
+import {contractualConditionsMatrix} from '../../lib/contractual-condition';
 import {RefreshCw,AlertTriangle,CheckCircle2,XCircle,Clock,Plane,ShieldCheck,FileText,Package,Wrench} from 'lucide-react';
 
 type CaseItem = {
@@ -101,6 +103,12 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const [cases,setCases]=useState<CaseItem[]>([]);
   const [aircraft,setAircraft]=useState<any[]>([]);
   const [evidence,setEvidence]=useState<EvidenceVersion[]>([]);
+  const [amendments,setAmendments]=useState<any[]>([]);
+  const [conditionsList,setConditionsList]=useState<any[]>([]);
+  const [govBusy,setGovBusy]=useState(false);
+  const [govError,setGovError]=useState('');
+  const [amendmentForm,setAmendmentForm]=useState({reference:'',amendmentType:'amendment',effectiveDate:'',signedDate:'',title:'',summary:'',clauses:'',notes:''});
+  const [conditionForm,setConditionForm]=useState({code:'',clause:'',title:'',description:'',category:'technical',comparator:'none',threshold:'',thresholdMax:'',unit:'none',evidenceRequired:true,waived:false,waiverReason:''});
   const [selectedId,setSelectedId]=useState<string|null>(null);
   const [loading,setLoading]=useState(true);
   const [busy,setBusy]=useState(false);
@@ -131,6 +139,8 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       const docCodes=new Map((dj.documents||[]).map((d:any)=>[d.id,d.code]));
       setCases(next);
       setAircraft(Array.isArray(j.aircraft)?j.aircraft:[]);
+      setAmendments(Array.isArray(j.contractAmendments)?j.contractAmendments:[]);
+      setConditionsList(Array.isArray(j.contractualConditions)?j.contractualConditions:[]);
       setEvidence((dj.versions||[]).filter((v:any)=>v.published).map((v:any)=>({
         id:String(v.id),
         label:`${docCodes.get(v.document_id)||v.document_id||''} / ${v.revision||''} — ${v.file_name||v.id}`,
@@ -153,6 +163,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const fin:any=data.financial||{};
   const cu:any=data.custody||{};
   const canAct=permissions.includes('manage_technical')||permissions.includes('approve');
+  const canSave=permissions.includes('manage_technical');
+  const canReview=permissions.includes('review');
+  const canApprove=permissions.includes('approve');
   const canSubmit=canAct&&selected?.state==='approved'&&selected?.stage!=='closed';
   const canReopen=canAct&&selected?.state==='approved'&&selected?.stage==='closed'&&permissions.includes('approve');
   const currentIndex=selected?stageIndex(selected.stage):-1;
@@ -228,6 +241,91 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       requireEvidence();
       await postAction({action:'exception_decide',id:String(form.exceptionId||''),decision:String(form.decision||''),note:String(form.note||''),evidenceVersionIds:evidenceIds});
     }catch(err:any){setActionError(err.message||String(err))}
+  }
+
+  const selectedContractId=String(data.contractId||'');
+  const selectedAmendments=amendments.filter((r:any)=>String(r?.data?.contractId||'')===selectedContractId);
+  const selectedConditions=conditionsList.filter((r:any)=>String(r?.data?.contractId||'')===selectedContractId);
+  const amendmentTimeline=contractAmendmentTimeline(selectedAmendments.map((r:any)=>({id:r.id,code:r.code,state:r.state,kind:'contract_amendment',data:r.data||{}})));
+  const conditionMatrix=contractualConditionsMatrix(selectedConditions.map((r:any)=>({id:r.id,code:r.code,state:r.state,kind:'contractual_condition',data:r.data||{}})));
+
+  async function saveAmendment(e:any){
+    e.preventDefault();
+    if(!selected||!selectedContractId)return;
+    setGovBusy(true);setGovError('');
+    try{
+      const clauses=amendmentForm.clauses.split('\n').map((line:string)=>{
+        const parts=line.split('|');
+        return {clause:String(parts[0]||'').trim(),version:String(parts[1]||'').trim()||'v1',text:parts.slice(2).join('|').trim(),previousText:''};
+      }).filter((c:any)=>c.clause&&c.text);
+      if(!clauses.length)throw Error(t(lang,'rdc.amendmentClausesRequired','أدخل بندًا واحدًا على الأقل (clause | version | text).'));
+      const payload={
+        contractId:selectedContractId,
+        contractReference:String(data.contractReference||''),
+        aircraftId:String(data.aircraftId||''),
+        reference:String(amendmentForm.reference||'').trim(),
+        amendmentType:String(amendmentForm.amendmentType||'amendment'),
+        effectiveDate:String(amendmentForm.effectiveDate||'').trim(),
+        signedDate:String(amendmentForm.signedDate||'').trim(),
+        title:String(amendmentForm.title||'').trim(),
+        summary:String(amendmentForm.summary||'').trim(),
+        clauses,
+        notes:String(amendmentForm.notes||'').trim(),
+        evidenceVersionIds:evidenceIds,
+      };
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',kind:'contract_amendment',data:payload})});
+      const j:any=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
+      setAmendmentForm({reference:'',amendmentType:'amendment',effectiveDate:'',signedDate:'',title:'',summary:'',clauses:'',notes:''});
+      setEvidenceIds([]);
+      await load(selected.id);
+    }catch(err:any){setGovError(err.message||String(err))}
+    finally{setGovBusy(false)}
+  }
+
+  async function saveCondition(e:any){
+    e.preventDefault();
+    if(!selected||!selectedContractId)return;
+    setGovBusy(true);setGovError('');
+    try{
+      const payload={
+        contractId:selectedContractId,
+        contractReference:String(data.contractReference||''),
+        aircraftId:String(data.aircraftId||''),
+        code:String(conditionForm.code||'').trim(),
+        clause:String(conditionForm.clause||'').trim(),
+        title:String(conditionForm.title||'').trim(),
+        description:String(conditionForm.description||'').trim(),
+        category:String(conditionForm.category||'technical'),
+        comparator:String(conditionForm.comparator||'none'),
+        threshold:conditionForm.threshold===''?null:Number(conditionForm.threshold),
+        thresholdMax:conditionForm.thresholdMax===''?null:Number(conditionForm.thresholdMax),
+        unit:String(conditionForm.unit||'none'),
+        evidenceRequired:!!conditionForm.evidenceRequired,
+        waived:!!conditionForm.waived,
+        waiverReason:String(conditionForm.waiverReason||'').trim(),
+        evidenceVersionIds:evidenceIds,
+      };
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',kind:'contractual_condition',data:payload})});
+      const j:any=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
+      setConditionForm({code:'',clause:'',title:'',description:'',category:'technical',comparator:'none',threshold:'',thresholdMax:'',unit:'none',evidenceRequired:true,waived:false,waiverReason:''});
+      setEvidenceIds([]);
+      await load(selected.id);
+    }catch(err:any){setGovError(err.message||String(err))}
+    finally{setGovBusy(false)}
+  }
+
+  async function workflowGovernance(kind:string,id:string,etag:string,action:string){
+    if(!selected)return;
+    setGovBusy(true);setGovError('');
+    try{
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind,id,etag})});
+      const j:any=await r.json().catch(()=>({}));
+      if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
+      await load(selected.id);
+    }catch(err:any){setGovError(err.message||String(err))}
+    finally{setGovBusy(false)}
   }
 
   const evidencePicker=()=><div className="configblock">
@@ -519,6 +617,142 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           <p className="hint">{t(lang,'rdc.reopenHint','تعيد إعادة الفتح حالة مغلقة إلى الوثائق النهائية والتسوية. يبقى سجل الإغلاق في تاريخ الحالة.')}</p>
           <div className="formgrid"><label>{t(lang,'rdc.reopenNote','سبب إعادة الفتح')}<textarea required maxLength={2000} value={form.note||''} onChange={e=>setField('note',e.target.value)}/></label></div>
           <button type="submit" className="primary" disabled={busy}>{busy?t(lang,'rdc.working','جارٍ الحفظ…'):t(lang,'rdc.applyReopen','إعادة فتح الحالة')}</button>
+        </form>}
+      </section>
+      <section className="panel modulepanel">
+        <div className="sectionhead"><h2>{t(lang,'rdc.contractGovernance','حوكمة العقد: التعديلات والشروط')}</h2></div>
+        {govError&&<div className="error" role="alert">{govError}</div>}
+        <div className="configblock">
+          <h4>{t(lang,'rdc.amendmentVersion','نسخة العقد الحالية')}: {amendmentTimeline.currentVersion||0}</h4>
+          <p className="hint">{t(lang,'rdc.amendmentHint','التعديلات المُعتمدة تُظهر نسخة العقد السارية (v0 = العقد الأساسي).')}</p>
+        </div>
+        <div className="tablewrap"><table>
+          <thead><tr>
+            <th>{t(lang,'rdc.amendmentRef','مرجع التعديل')}</th>
+            <th>{t(lang,'rdc.amendmentType','النوع')}</th>
+            <th>{t(lang,'rdc.amendmentVersionCol','النسخة')}</th>
+            <th>{t(lang,'rdc.amendmentEffective','تاريخ السريان')}</th>
+            <th>{t(lang,'rdc.amendmentState','الحالة')}</th>
+            <th>{t(lang,'rdc.actions','إجراءات')}</th>
+          </tr></thead>
+          <tbody>
+            {selectedAmendments.map((r:any)=><tr key={r.id}>
+              <td><strong>{r.data?.reference||r.code||r.id}</strong><br/><small>{r.data?.title||''}</small></td>
+              <td>{r.data?.amendmentType||'—'}</td>
+              <td>v{r.data?.version||0}</td>
+              <td>{r.data?.effectiveDate||'—'}</td>
+              <td><span className={'badge '+badgeClass(r.state)}>{stateText(r.state)}</span></td>
+              <td style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+                {r.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contract_amendment',r.id,r.etag,'submit')}>{t(lang,'rdc.submit','تقديم')}</button>}
+                {r.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contract_amendment',r.id,r.etag,'review')}>{t(lang,'rdc.review','مراجعة')}</button>}
+                {r.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={govBusy} onClick={()=>void workflowGovernance('contract_amendment',r.id,r.etag,'approve')}>{t(lang,'rdc.approve','اعتماد')}</button>}
+              </td>
+            </tr>)}
+            {!selectedAmendments.length&&<tr><td colSpan={6}>{t(lang,'rdc.noAmendments','لا توجد تعديلات مسجلة.')}</td></tr>}
+          </tbody>
+        </table></div>
+        {canSave&&<form onSubmit={saveAmendment} className="configblock">
+          <h4>{t(lang,'rdc.newAmendment','تعديل جديد (مسودة)')}</h4>
+          <div className="formgrid">
+            <label>{t(lang,'rdc.amendmentRef','مرجع التعديل')}<input required maxLength={100} value={amendmentForm.reference} onChange={e=>setAmendmentForm(p=>({...p,reference:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.amendmentType','النوع')}<select value={amendmentForm.amendmentType} onChange={e=>setAmendmentForm(p=>({...p,amendmentType:e.target.value}))}>
+              <option value="amendment">{t(lang,'rdc.amendmentTypeAmendment','تعديل')}</option>
+              <option value="extension">{t(lang,'rdc.amendmentTypeExtension','تمديد')}</option>
+              <option value="side_letter">{t(lang,'rdc.amendmentTypeSideLetter','خطاب جانبي')}</option>
+              <option value="restatement">{t(lang,'rdc.amendmentTypeRestatement','إعادة صياغة')}</option>
+            </select></label>
+            <label>{t(lang,'rdc.amendmentEffective','تاريخ السريان')}<input required type="date" value={amendmentForm.effectiveDate} onChange={e=>setAmendmentForm(p=>({...p,effectiveDate:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.amendmentSigned','تاريخ التوقيع')}<input type="date" value={amendmentForm.signedDate} onChange={e=>setAmendmentForm(p=>({...p,signedDate:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.amendmentTitle','العنوان')}<input required maxLength={200} value={amendmentForm.title} onChange={e=>setAmendmentForm(p=>({...p,title:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.amendmentSummary','الملخص')}<textarea maxLength={2000} value={amendmentForm.summary} onChange={e=>setAmendmentForm(p=>({...p,summary:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.amendmentClauses','البنود (clause | version | text)')}<textarea required maxLength={20000} value={amendmentForm.clauses} onChange={e=>setAmendmentForm(p=>({...p,clauses:e.target.value}))} placeholder="8.2 | v2 | New clause text"/></label>
+            <label>{t(lang,'rdc.amendmentNotes','ملاحظات')}<textarea maxLength={2000} value={amendmentForm.notes} onChange={e=>setAmendmentForm(p=>({...p,notes:e.target.value}))}/></label>
+          </div>
+          {evidencePicker()}
+          <button type="submit" className="primary" disabled={govBusy}>{govBusy?t(lang,'rdc.working','جارٍ الحفظ…'):t(lang,'rdc.saveAmendment','حفظ تعديل (مسودة)')}</button>
+        </form>}
+
+        <div className="configblock">
+          <h4>{t(lang,'rdc.conditionsMatrix','مصفوفة الشروط')}</h4>
+          <p className="hint">{t(lang,'rdc.conditionsHint','الحالة: معتمد = ممتثل، معفى = معفى، مسودة/مقدم/مراجع = قيد المراجعة، مرفوض = فاشل.')}</p>
+          <div className="programmeta">
+            <div><small>{t(lang,'rdc.conditionsTotal','الإجمالي')}</small><strong>{conditionMatrix.summary.total}</strong></div>
+            <div><small>{t(lang,'rdc.conditionsCompliant','ممتثل')}</small><strong>{conditionMatrix.summary.compliant}</strong></div>
+            <div><small>{t(lang,'rdc.conditionsWaived','معفى')}</small><strong>{conditionMatrix.summary.waived}</strong></div>
+            <div><small>{t(lang,'rdc.conditionsPending','قيد المراجعة')}</small><strong>{conditionMatrix.summary.pending}</strong></div>
+            <div><small>{t(lang,'rdc.conditionsFailed','فاشل')}</small><strong>{conditionMatrix.summary.failed}</strong></div>
+          </div>
+          <div className="tablewrap"><table>
+            <thead><tr>
+              <th>{t(lang,'rdc.conditionCode','الرمز')}</th>
+              <th>{t(lang,'rdc.conditionClause','البند')}</th>
+              <th>{t(lang,'rdc.conditionTitle','العنوان')}</th>
+              <th>{t(lang,'rdc.conditionThreshold','الحد')}</th>
+              <th>{t(lang,'rdc.conditionUnit','الوحدة')}</th>
+              <th>{t(lang,'rdc.conditionWaiver','الإعفاء')}</th>
+              <th>{t(lang,'rdc.amendmentState','الحالة')}</th>
+              <th>{t(lang,'rdc.actions','إجراءات')}</th>
+            </tr></thead>
+            <tbody>
+              {conditionMatrix.conditions.map((r:any)=><tr key={r.id}>
+                <td><strong>{r.code}</strong></td>
+                <td>{r.clause}</td>
+                <td>{r.title}</td>
+                <td>{r.threshold===null?'—':r.threshold}{r.thresholdMax!==null?` – ${r.thresholdMax}`:''}</td>
+                <td>{r.unit}</td>
+                <td>{r.waived?(r.waiverReason||t(lang,'rdc.waived','معفى')):'—'}</td>
+                <td><span className={'badge '+badgeClass(r.state)}>{stateText(r.state)}</span> <span className={'badge '+(r.status==='failed'?'overdue':r.status==='waived'?'ok':r.status==='compliant'?'ok':'soon')}>{r.status}</span></td>
+                <td style={{display:'flex',gap:4,flexWrap:'wrap'}}>
+                  {r.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'submit')}>{t(lang,'rdc.submit','تقديم')}</button>}
+                  {r.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'review')}>{t(lang,'rdc.review','مراجعة')}</button>}
+                  {r.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'approve')}>{t(lang,'rdc.approve','اعتماد')}</button>}
+                </td>
+              </tr>)}
+              {!conditionMatrix.conditions.length&&<tr><td colSpan={8}>{t(lang,'rdc.noConditions','لا توجد شروط تعاقديّة مسجلة.')}</td></tr>}
+            </tbody>
+          </table></div>
+        </div>
+        {canSave&&<form onSubmit={saveCondition} className="configblock">
+          <h4>{t(lang,'rdc.newCondition','شرط تعاقدي جديد (مسودة)')}</h4>
+          <div className="formgrid">
+            <label>{t(lang,'rdc.conditionCode','الرمز')}<input required maxLength={40} value={conditionForm.code} onChange={e=>setConditionForm(p=>({...p,code:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.conditionClause','البند/ال clause')}<input required maxLength={80} value={conditionForm.clause} onChange={e=>setConditionForm(p=>({...p,clause:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.conditionTitle','العنوان')}<input required maxLength={200} value={conditionForm.title} onChange={e=>setConditionForm(p=>({...p,title:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.conditionDescription','الوصف')}<textarea maxLength={2000} value={conditionForm.description} onChange={e=>setConditionForm(p=>({...p,description:e.target.value}))}/></label>
+            <label>{t(lang,'rdc.conditionCategory','الفئة')}<select value={conditionForm.category} onChange={e=>setConditionForm(p=>({...p,category:e.target.value}))}>
+              <option value="technical">{t(lang,'rdc.catTechnical','فني')}</option>
+              <option value="records">{t(lang,'rdc.catRecords','سجلات')}</option>
+              <option value="financial">{t(lang,'rdc.catFinancial','مالي')}</option>
+              <option value="custody">{t(lang,'rdc.catCustody','حيازة')}</option>
+              <option value="regulatory">{t(lang,'rdc.catRegulatory','تنظيمي')}</option>
+              <option value="commercial">{t(lang,'rdc.catCommercial','تجاري')}</option>
+              <option value="other">{t(lang,'rdc.catOther','أخرى')}</option>
+            </select></label>
+            <label>{t(lang,'rdc.conditionComparator','المقارنة')}<select value={conditionForm.comparator} onChange={e=>setConditionForm(p=>({...p,comparator:e.target.value,unit:e.target.value==='none'?'none':conditionForm.unit}))}>
+              <option value="none">{t(lang,'rdc.cmpNone','بدون مقارنة')}</option>
+              <option value="lte">{t(lang,'rdc.cmpLte','أقل أو يساوي')}</option>
+              <option value="gte">{t(lang,'rdc.cmpGte','أكبر أو يساوي')}</option>
+              <option value="eq">{t(lang,'rdc.cmpEq','يساوي')}</option>
+              <option value="range">{t(lang,'rdc.cmpRange','ضمن مجال')}</option>
+            </select></label>
+            <label>{t(lang,'rdc.conditionThreshold','الحد')}<input type="number" min="0" value={conditionForm.threshold} onChange={e=>setConditionForm(p=>({...p,threshold:e.target.value}))} disabled={conditionForm.comparator==='none'}/></label>
+            <label>{t(lang,'rdc.conditionThresholdMax','الحد الأعلى')}<input type="number" min="0" value={conditionForm.thresholdMax} onChange={e=>setConditionForm(p=>({...p,thresholdMax:e.target.value}))} disabled={conditionForm.comparator!=='range'}/></label>
+            <label>{t(lang,'rdc.conditionUnit','الوحدة')}<select value={conditionForm.unit} onChange={e=>setConditionForm(p=>({...p,unit:e.target.value}))} disabled={conditionForm.comparator==='none'}>
+              <option value="none">{t(lang,'rdc.unitNone','بدون')}</option>
+              <option value="flight_hours">{t(lang,'rdc.unitHours','ساعات طيران')}</option>
+              <option value="flight_cycles">{t(lang,'rdc.unitCycles','دورات')}</option>
+              <option value="calendar_days">{t(lang,'rdc.unitDays','أيام')}</option>
+              <option value="calendar_months">{t(lang,'rdc.unitMonths','أشهر')}</option>
+              <option value="count">{t(lang,'rdc.unitCount','عدد')}</option>
+              <option value="currency">{t(lang,'rdc.unitCurrency','مبلغ')}</option>
+              <option value="percent">{t(lang,'rdc.unitPercent','نسبة')}</option>
+            </select></label>
+            <label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={conditionForm.evidenceRequired} onChange={e=>setConditionForm(p=>({...p,evidenceRequired:e.target.checked}))}/>{t(lang,'rdc.conditionEvidenceRequired','يتطلب شاهدًا')}</label>
+            <label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={conditionForm.waived} onChange={e=>setConditionForm(p=>({...p,waived:e.target.checked}))}/>{t(lang,'rdc.conditionWaived','معفى')}</label>
+            {conditionForm.waived&&<label>{t(lang,'rdc.conditionWaiverReason','سبب الإعفاء')}<textarea required maxLength={2000} value={conditionForm.waiverReason} onChange={e=>setConditionForm(p=>({...p,waiverReason:e.target.value}))}/></label>}
+          </div>
+          {evidencePicker()}
+          <button type="submit" className="primary" disabled={govBusy}>{govBusy?t(lang,'rdc.working','جارٍ الحفظ…'):t(lang,'rdc.saveCondition','حفظ شرط (مسودة)')}</button>
         </form>}
       </section>
     </>}
