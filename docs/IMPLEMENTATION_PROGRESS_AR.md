@@ -1,3 +1,13 @@
+# 2026-12-29 — إصلاح i18n: ترجمات إنجليزية لمفاتيح AD/SB
+
+- **Commit:** a53116a.
+- **المشكلة:** عند اختيار اللغة الإنجليزية في شاشة AD/SB، ظهرت كلمات عربية (خاصة في عرض المصفوفة Matrix view) لأن 12 مفتاحاً جديداً (من Priorities 3-10) لم يكن لديها ترجمة إنجليزية.
+- **الإصلاح:** إضافة ترجمات إنجليزية في lib/i18n-phrases.ts (phraseEn) للمفاتيح: ad.filterAuthority, ad.allAuthorities, ad.lastFeedRun, adReport.view, ad.linkedWorkOrder, ad.noLinkedWorkOrder, ad.openWorkOrder, ad.requiredPartNumber, ad.openInventory, ad.evidence, defect.relatedAd, defect.noRelatedAd.
+- **الاختبارات:** i18n-english.test.mjs = 0 failures (4539 strings)؛ tsc --noEmit = 0؛ build = Build complete.
+- **الحالة:** software_verified؛ finalClosure=false.
+
+
+
 # 2026-12-29 — تطوير شاشة Airworthiness Directives (AD/SB): Priorities 3-10 + إعادة هيكلة شريط Leasing
 
 ## AD/SB Priorities 3-10
