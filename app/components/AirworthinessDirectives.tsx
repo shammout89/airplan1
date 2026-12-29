@@ -1687,6 +1687,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   </details>
   {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="primary ad-import-open" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void loadProviders()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
+ {providers&&providers.some(p=>p.state)&&<span style={{fontSize:11,color:COLORS.muted,display:'inline-flex',alignItems:'center',gap:4}} title={t(lang,'ad.lastFeedRun','آخر سحب تلقائي')}>{t(lang,'ad.lastFeedRun','آخر سحب تلقائي')}: {providers.filter(p=>p.state).sort((a,b)=>String(b.state?.at||'').localeCompare(String(a.state?.at||'')))[0]?.state?.at?.slice(0,16).replace('T',' ')||'—'}{providers.some(p=>p.state?.status==='failed')&&<span style={{color:COLORS.dangerStrong,marginInlineStart:4}}>⚠</span>}</span>}
  </div>
  </div>
 

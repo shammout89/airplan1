@@ -206,6 +206,20 @@ async function syncFeed(db:D1Database,scope:string,provider:AdFeedProvider,{fetc
     total=list.length;
     const run=await importAdPublications(db,{scope,actor:{userId:actor,email:actor},list,note:(directive,publication)=>`سحب موجز AD ${directive.directiveNumber} (${publication.authority}) — ${provider.name} — جدولة الخادم`,provenance:{id:provider.id,name:provider.name}});
     imported=run.imported.length;skipped=run.skipped.length;failed=run.failed.length;
+    // Auto-feed update: notify active members when new AD/SB directives are imported.
+    if(run.imported.length>0){
+      try{
+        const members=(await db.prepare("SELECT user_id FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL").bind(scope).all()).results||[];
+        const now=new Date().toISOString();
+        for(const imp of run.imported){
+          for(const m of members){
+            const uid=String((m as any).user_id||'');
+            if(!uid)continue;
+            await db.prepare("INSERT OR IGNORE INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)").bind(crypto.randomUUID(),scope,'user_notification','ad-feed:'+imp.id+':'+uid,'open',JSON.stringify({userId:uid,title:'منشور AD/SB جديد: '+imp.directiveNumber,entity:'ad_directives',targetId:imp.id,step:-1,createdAt:now}),crypto.randomUUID(),actor,now,now).run();
+          }
+        }
+      }catch{/* notification failure must not break the feed import */}
+    }
   }catch(e){error=text(e)}
   return {at:now.toISOString(),url:provider.url,status:error?'failed':failed?(imported?'partial':'failed'):'ok',total,imported,skipped,failed,error};
 }
