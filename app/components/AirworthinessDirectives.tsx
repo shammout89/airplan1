@@ -511,6 +511,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [query,setQuery]=useState('');
 
  const [typeFilter,setTypeFilter]=useState('all');
+ const [authorityFilter,setAuthorityFilter]=useState('all');
 
  const [stateFilter,setStateFilter]=useState('all');
 
@@ -745,6 +746,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   else rows.sort((a,b)=>a.directive.data.directiveNumber.localeCompare(b.directive.data.directiveNumber,'en'));
 
   if(typeFilter!=='all')rows=rows.filter(r=>r.directive.data.directiveType===typeFilter);
+ if(authorityFilter!=='all')rows=rows.filter(r=>(r.directive.data.authority||'')===authorityFilter);
 
   if(q)rows=rows.filter(r=>[r.directive.data.directiveNumber,r.directive.data.subject,r.directive.data.authority||'',r.directive.data.supersedesNumber||''].some(v=>v.toLowerCase().includes(q)));
 
@@ -781,7 +783,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  },[matrix,query,typeFilter,stateFilter,scopeFilter,sortBy]);
 
  const shownAircraft=aircraftFilter==='all'?aircraftList:aircraftList.filter(p=>p.id===aircraftFilter);
- const hasActiveFilters=query.trim()!==''||typeFilter!=='all'||stateFilter!=='all'||scopeFilter!=='all'||aircraftFilter!=='all'||sortBy!=='deadline';
+ const hasActiveFilters=query.trim()!==''||typeFilter!=='all'||stateFilter!=='all'||scopeFilter!=='all'||aircraftFilter!=='all'||authorityFilter!=='all'||sortBy!=='deadline';
  const aircraftAdRows=useMemo(()=>{
   if(adViewMode!=='aircraft'||!adAircraftViewId) return [];
   const out: {row:MatrixRow; cell:any}[]=[];
@@ -1686,12 +1688,13 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    <summary>{t(lang,"ad.moreFilters","مرشحات إضافية")}</summary>
    <div className="ad-more-grid">
     <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
+    <select aria-label={t(lang,'ad.filterAuthority','تصفية الجهة')} value={authorityFilter} onChange={e=>setAuthorityFilter(e.target.value)}><option value="all">{t(lang,'ad.allAuthorities','كل الجهات')}</option>{[...new Set(matrix.map(r=>r.directive.data.authority).filter(Boolean))].map((a:any)=><option key={a} value={a}>{a}</option>)}</select>
     <select aria-label={t(lang,"pcf89294e","تصفية الانطباق")} value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">{t(lang,"p11c05a3b","كل الانطباقات")}</option><option value="in">{t(lang,"p47f2fcbd","داخل النطاق")}</option><option value="out">{t(lang,"pb55f394f","خارج النطاق")}</option><option value="unverified">{t(lang,"pc6749bfb","MSN غير مسجل")}</option></select>
     <select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={aircraftFilter} onChange={e=>{setAircraftFilter(e.target.value)}}><option value="all">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
     <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
    </div>
   </details>
-  {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
+  {hasActiveFilters&&<button type="button" className="iconbutton ad-reset" onClick={()=>{setQuery('');setTypeFilter('all');setStateFilter('all');setScopeFilter('all');setAircraftFilter('all');setAuthorityFilter('all');setSortBy('deadline');requestAnimationFrame(()=>searchRef.current?.focus())}}><RotateCcw size={14} aria-hidden="true"/> {t(lang,"ad.ui.resetFilters","إعادة ضبط الفلاتر")}</button>}
   {can&&<button type="button" className="primary ad-import-open" onClick={()=>{setImportOpen(true);setImportPreview(null);setFeedPreview(null);setImportError('');void loadProviders()}}><Upload size={15}/> {t(lang,"adImport.open","استيراد منشور AD")}</button>}
  {providers&&providers.some(p=>p.state)&&<span style={{fontSize:11,color:COLORS.muted,display:'inline-flex',alignItems:'center',gap:4}} title={t(lang,'ad.lastFeedRun','آخر سحب تلقائي')}>{t(lang,'ad.lastFeedRun','آخر سحب تلقائي')}: {providers.filter(p=>p.state).sort((a,b)=>String(b.state?.at||'').localeCompare(String(a.state?.at||'')))[0]?.state?.at?.slice(0,16).replace('T',' ')||'—'}{providers.some(p=>p.state?.status==='failed')&&<span style={{color:COLORS.dangerStrong,marginInlineStart:4}}>⚠</span>}</span>}
  </div>
