@@ -11380,3 +11380,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق:** `node tests/settings-ui.test.mjs` (59)؛ `node tests/settings-reference-tabs.test.mjs` (49)؛ `node tests/f01-restore-ordering.test.mjs` (11)؛ `node tests/i18n-english.test.mjs` (4356 سلسلة، 0 فشل)؛ `npm run check:consistency`؛ `npx eslint tests/settings-reference-tabs.test.mjs`؛ `npx tsc --noEmit`؛ `npm run build` (Build complete). قُتل تشغيل TypeScript المتوازي أول مرة بسبب ضغط الموارد (exit 137)، ثم نجح عند إعادته منفردًا.
 - **الحدود:** اختبارات SSR/الحالة وليست تحققًا بصريًا في المتصفح. أدوات secret scanning وparallel validation لم تكن متاحة؛ CI البعيد ينتظر الدفع. `finalClosure=false` ولا تزال بوابة F-01 التشغيلية على الإنتاج مطلوبة.
 - **الخطوة التالية:** دفع سجل الاختبار إلى `main` والتحقق من GitHub Actions؛ بعدها استئناف runbook الخاص بـF-01 Stage A وموافقة المالك دون تغيير ترتيب المراحل.
+
+# 2026-12-29 — واجهة حوكمة العقد: تعديلات العقد ومصفوفة الشروط
+
+- **النطاق:** إضافة لوحات في شاشة حالات الإرجاع لإنشاء ومراجعة واعتماد تعديلات العقد (S-06) وعرض/إنشاء مصفوفة الشروط (S-07) باستخدام `/api/control` (حفظ، تقديم، مراجعة، اعتماد).
+- **التغيير:** تحديث `app/components/RedeliveryCases.tsx` (لوحات، نماذج، جداول، إجراءات سير العمل)، تبسيط `lib/contract-amendment.ts` (إزالة ثوابت غير مستخدمة) و`lib/backup-format.ts` (إزالة فرع تحقق زائد).
+- **التحقق:** `node tests/contract-amendment.test.mjs` (7)؛ `node tests/contractual-condition.test.mjs` (7)؛ `node tests/redelivery-case.test.mjs` (22)؛ `tsc --noEmit` (نظيف)؛ `node scripts/run-framework.mjs build` (Build complete).
+- **الحدود:** لم يُجر اختبار مرئي في المتصفح. CI البعيد لم يُتحقق. `finalClosure=false`.
+- **الخطوة التالية:** التحقق من GitHub Actions للـcommit `4d8bbc3`، ثم قبول بصري في المتصفح للوحات حوكمة العقد؛ بعد ذلك استئناف إجراء F-01 Stage A. ترتيب المراحل محفوظ.
