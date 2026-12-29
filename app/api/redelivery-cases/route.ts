@@ -30,6 +30,8 @@ export async function GET(req: Request) {
       cases,
       aircraft: c.records.filter((r: any) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id)))).map((r: any) => ({id: r.id, name: r.data?.name, msn: r.data?.msn})),
       contracts: c.items.filter((r: any) => r.kind === 'lease_contract').map((r: any) => ({id: r.id, code: r.code, state: r.state, reference: r.data?.reference, aircraftId: r.data?.aircraftId, lessor: r.data?.lessor})),
+      contractAmendments: c.items.filter((r: any) => r.kind === 'contract_amendment' && (!allowed || allowed.has(String(r.data?.aircraftId)))).map((r: any) => ({id: r.id, code: r.code, state: r.state, etag: r.etag, data: r.data})),
+      contractualConditions: c.items.filter((r: any) => r.kind === 'contractual_condition' && (!allowed || allowed.has(String(r.data?.aircraftId)))).map((r: any) => ({id: r.id, code: r.code, state: r.state, etag: r.etag, data: r.data})),
     });
   } catch (e) {
     return failure(e);

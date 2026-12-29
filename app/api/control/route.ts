@@ -18,7 +18,7 @@ import {attachmentCategoriesFromSetting,attachmentCategoryFileError} from '../..
 export const dynamic='force-dynamic';
 function controlAircraftIds(kind:string,d:any,c:any):string[]|null{
  if(!d)return null;
- if(kind==='lease_contract'||kind==='lease_settlement'||kind==='lease_invoice'||kind==='damage_finding'||kind==='component_reserve'||kind==='redelivery_settlement'||kind==='redelivery_case')return d.aircraftId?[d.aircraftId]:[];
+ if(kind==='lease_contract'||kind==='lease_settlement'||kind==='lease_invoice'||kind==='damage_finding'||kind==='component_reserve'||kind==='redelivery_settlement'||kind==='redelivery_case'||kind==='contract_amendment'||kind==='contractual_condition')return d.aircraftId?[d.aircraftId]:[];
  if(['repair_order','repair_receipt','pool_loan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
  if(kind==='component_pool')return [];
  if(['storage_plan','return_to_service','sector_plan'].includes(kind))return d.aircraftId?[d.aircraftId]:[];
