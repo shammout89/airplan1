@@ -211,14 +211,14 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
         <div className="sectionhead"><h2>{t(lang,'returnpkg.readiness','جاهزية الإرجاع')}</h2><span className={readiness.ready?'badge ok':'badge soon'}>{readiness.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')} · {readiness.checks?.filter((c:any)=>c.ok).length||0}/{readiness.checks?.length||0}</span></div>
         <ul className="plainlist" style={{display:'grid',gap:6}}>
           {(readiness.checks||[]).map((c:any)=><li key={c.key} style={{display:'flex',alignItems:'center',gap:8}}>
-            {c.ok?<CheckCircle2 size={16} color="COLORS.successIndicator"/>:<XCircle size={16} color="COLORS.dangerStrong"/>}
+            {c.ok?<CheckCircle2 size={16} color={COLORS.successIndicator}/>:<XCircle size={16} color={COLORS.dangerStrong}/>}
             <strong style={{minWidth:140}}>{checkLabel(c.key)}</strong>
             <span style={{color:'var(--color-neutral-7)'}}>{checkDetail(c)}</span>
           </li>)}
         </ul>
         {readiness.blockers?.length>0 && <div style={{marginTop:8}}>
           <strong>{t(lang,'returnpkg.blockers','موانع')}</strong>
-          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:'var(--color-danger, #dc2626)'}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {blockerText(b)}</li>)}</ul>
+          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:'COLORS.dangerStrong'}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {blockerText(b)}</li>)}</ul>
         </div>}
       </section>}
 
@@ -263,7 +263,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
           <div className="sectionhead"><h2>{sectionLabelFor(currentSection)}</h2><span className="badge">{currentSection.count}</span></div>
           {filteredItems(currentSection.items||[]).length?(
             <ul className="plainlist" style={{display:'grid',gap:8}}>
-              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:'1px solid COLORS.borderSubtle',borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
+              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:`1px solid ${COLORS.borderSubtle}`,borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
                 <span className={'badge '+(stateBadge(item.state))}>{stateText(item.state)}</span>
                 {item.via && <span className="badge" title={item.via}>{lang==='en'?viaLabel(item.via):(item.viaLabel||viaLabel(item.via))}</span>}
                 <span style={{flex:1,minWidth:200}}>{itemSummary(item)}</span>
