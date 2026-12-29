@@ -13,7 +13,7 @@ import {useEffect,useState,type FormEvent} from 'react';
 import {apiFetch} from '../client-fetch';
 
 
-import {Plus, Search, RefreshCw} from 'lucide-react';
+import {Plus, Search} from 'lucide-react';
 
 
 import {leaseReserveBases,leaseReturnLabels,leaseFormDefaults,leaseReturnConditions,leaseSettlementDefaults,leaseBillingDefaults,leaseInvoiceDefaults,leaseReference} from '../../lib/lease-view';
@@ -458,7 +458,24 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    <div><h2>{t(lang, "p61fa8823", "عقود الإيجار واحتياطي الصيانة (MR)")}</h2><p>{t(lang, "p784baf22", "تراكم الاحتياطي من دفتر الرحلات، توقع شروط إعادة التسليم، وتسوية كشوف المؤجر بفترات مطابقة لمطالباته.")}</p></div>
 
 
-   <div className="programactions"><div className="lease-search"><Search size={14} style={{color:'var(--color-neutral-6)'}}/><input type="search" aria-label={t(lang, "lease.search", "بحث في العقود")} placeholder={t(lang, "lease.search.placeholder", "بحث: رمز العقد، المؤجر، الطائرة")} value={search} onChange={e=>setSearch(e.target.value)}/></div><select aria-label={t(lang, "lease.export", "تصدير محاسبي")} onChange={e=>{const f=e.target.value;if(f){window.location.href='/api/erp-export?format='+f;e.target.value='';}}} style={{maxWidth:170}}><option value="">{t(lang, "lease.export.label", "تصدير محاسبي")}</option><option value="csv">{t(lang, "lease.erpExport.csv", "CSV")}</option><option value="json">{t(lang, "lease.erpExport.json", "JSON")}</option></select><select aria-label={t(lang, "pa975d12d", "تركيز العقود")} value={focus} onChange={e=>setFocus(e.target.value)} style={{maxWidth:210}}><option value="all">{t(lang, "p2413e564", "كل العقود")}</option><option value="notice">{t(lang, "p380c1402", "إشعار إرجاع مفتوح")}</option><option value="settlement">{t(lang, "pe8781be9", "تسوية متأخرة")}</option><option value="claim">{t(lang, "p567e8a4e", "مطالبة غير مطابقة")}</option></select><button type="button" className="secondary" disabled={busy} onClick={()=>load().catch(e=>setError(e.message))} title={t(lang, "lease.refresh", "تحديث")}><RefreshCw size={14}/></button>{canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "عقد إيجار جديد")}</button>}</div>
+   <div className="programactions" style={{display:'flex',alignItems:'center',gap:12,flexWrap:'wrap'}}>
+  <div className="lease-search" style={{display:'flex',alignItems:'center',gap:6}}>
+    <Search size={14} style={{color:'var(--color-neutral-6)'}}/>
+    <input type="search" aria-label={t(lang, "lease.search", "بحث في العقود")} placeholder={t(lang, "lease.search.placeholder", "بحث: رمز العقد، المؤجر، الطائرة")} value={search} onChange={e=>setSearch(e.target.value)} style={{minWidth:160,padding:'4px 8px',fontSize:'13px'}} />
+  </div>
+  <select aria-label={t(lang, "lease.export", "تصدير محاسبي")} onChange={e=>{const f=e.target.value;if(f){window.location.href='/api/erp-export?format='+f;e.target.value='';}}} style={{padding:'4px 8px',fontSize:'13px',minWidth:150}}>
+    <option value="">{t(lang, "lease.export.label", "تصدير محاسبي")}</option>
+    <option value="csv">{t(lang, "lease.erpExport.csv", "CSV")}</option>
+    <option value="json">{t(lang, "lease.erpExport.json", "JSON")}</option>
+  </select>
+  <select aria-label={t(lang, "pa975d12d", "تركيز العقود")} value={focus} onChange={e=>setFocus(e.target.value)} style={{padding:'4px 8px',fontSize:'13px',minWidth:180}}>
+    <option value="all">{t(lang, "p2413e564", "كل العقود")}</option>
+    <option value="notice">{t(lang, "p380c1402", "إشعار إرجاع مفتوح")}</option>
+    <option value="settlement">{t(lang, "pe8781be9", "تسوية متأخرة")}</option>
+    <option value="claim">{t(lang, "p567e8a4e", "مطالبة غير مطابقة")}</option>
+  </select>
+  {canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>open()}><Plus size={16}/> {t(lang, "pae147fb8", "عقد إيجار جديد")}</button>}
+</div>
 
 
   </div>
