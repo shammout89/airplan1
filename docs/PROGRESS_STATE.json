@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-29T12:50:00.000Z",
+  "updatedAt": "2026-12-29T18:00:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "amos-gap-p2-5-aircraft-status-2026-12-19",
+  "currentPhase": "ad-sb-priorities-3-10-and-leasing-toolbar-refactor-2026-12-29",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -1052,6 +1052,78 @@
       "command": "bun tests/approval-policy-ordered.integration.mjs=59 pass; bun tests/approval-policy-module.integration.mjs=71 pass; bun tests/notifications-p1.integration.mjs=13 pass; bun tests/ad-compliance-post.integration.mjs=90 pass; bun run tsc --noEmit=0; git commit 746b299; git push origin main",
       "evidence": "lib/approval-policy.ts, lib/compliance-workflow.ts, app/components/AirworthinessDirectives.tsx",
       "results": "Role-based approval notifications activated (submit notifies reviewers, review notifies approvers, approve notifies requester+reviewers, return notifies reviewer/approver roles). Deduped approvers. Compliance workflow guards against review/approve without submitted_by. Busy guard prevents double-click in complianceAction. Missing bind fixed in pending user_notification insert. All tests pass."
+    },
+    {
+      "id": "ad-sb-priority-3-esignatures-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit b3bb4e1; git push origin main",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; lib/compliance-workflow.ts; app/api/evidence/route.ts; app/components/AirworthinessDirectives.tsx",
+      "results": "Priority 3 E-Signatures: persisted actor identities (modifiedBy/submittedBy/reviewedBy/approvedBy) in compliance data; evidence API queries extension_items for ad_compliance/component_compliance; added evidence bundle download link in compliance modal."
+    },
+    {
+      "id": "ad-sb-priority-4-bulk-compliance-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 525f8e1; git push origin main",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts",
+      "results": "Priority 4 Bulk Compliance: added bulk-update action to compliance route (up to 200 records per batch) updating status for multiple ad_compliance/component_compliance records."
+    },
+    {
+      "id": "ad-sb-priority-5-defect-integration-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 86026c0; git push origin main",
+      "evidence": "lib/defects.ts; app/components/Defects.tsx",
+      "results": "Priority 5 Defect Integration: added relatedAdDirectiveId field to defect data; load AD directives in Defects component; added related AD directive dropdown in defect form."
+    },
+    {
+      "id": "ad-sb-priority-6-advanced-reporting-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 1868248; git push origin main",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx",
+      "results": "Priority 6 Advanced Reporting: added format=report to compliance API returning per-directive and per-aircraft compliance statistics; added report link in AD screen toolbar."
+    },
+    {
+      "id": "ad-sb-priority-7-mobile-execution-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 3129a57; git push origin main",
+      "evidence": "app/globals.css",
+      "results": "Priority 7 Mobile Execution: tablet-friendly CSS (full-screen compliance modal, touch-friendly cell buttons min 32px, improved matrix font sizing, single-column summary on phones)."
+    },
+    {
+      "id": "ad-sb-priority-8-stores-integration-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 14e9bff; git push origin main",
+      "evidence": "lib/fleet-compliance.ts; app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx",
+      "results": "Priority 8 Stores Integration: added requiredPartNumber field to compliance records; show inventory link in compliance modal; store part number in compliance data."
+    },
+    {
+      "id": "ad-sb-priority-9-multisite-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 5e0dbc5; git push origin main",
+      "evidence": "app/components/AirworthinessDirectives.tsx",
+      "results": "Priority 9 Multi-site: added authority filter dropdown in AD screen toolbar; filter matrix by issuing authority; include authority in filter reset."
+    },
+    {
+      "id": "ad-sb-priority-10-etl-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 23b6a6d; git push origin main",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts",
+      "results": "Priority 10 ETL: added etl-import action to compliance API for bulk compliance import from external MRO systems; validates against existing directives/aircraft."
+    },
+    {
+      "id": "leasing-toolbar-refactor-2026-12-29",
+      "status": "software_verified",
+      "at": "2026-12-29T18:00:00.000Z",
+      "command": "tsc --noEmit=0; build=Build complete; git commit 4aefbe3; git push origin main",
+      "evidence": "app/components/Leasing.tsx; app/globals.css",
+      "results": "Leasing toolbar refactor: removed refresh icon (RefreshCw); moved inline styles to CSS classes (.lease-toolbar, .lease-toolbar-select, .lease-toolbar-select-export, .lease-toolbar-select-focus, .lease-toolbar-search-icon, .lease-search-input); visual result identical."
     }
   ],
   "pending": [
@@ -1260,7 +1332,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Verify the GitHub Actions run for commits 857f1eb/c590eff/09f041a/66b564a, then perform browser acceptance of the Aircraft Certificates screen; keep finalClosure=false.",
+  "nextAction": "All AD/SB priorities 3-10 and Leasing toolbar refactor complete (software_verified). Pending: browser acceptance, CI verification, finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -7010,7 +7082,10 @@
       "command": "Browser visual acceptance at http://localhost:8080",
       "modalVerified": true,
       "notificationBellVerified": true,
-      "screenshots": ["docs/screenshots/correction-modal.png", "docs/screenshots/notification-bell.png"]
+      "screenshots": [
+        "docs/screenshots/correction-modal.png",
+        "docs/screenshots/notification-bell.png"
+      ]
     }
   ]
 }

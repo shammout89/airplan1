@@ -1,3 +1,34 @@
+# 2026-12-29 — تطوير شاشة Airworthiness Directives (AD/SB): Priorities 3-10 + إعادة هيكلة شريط Leasing
+
+## AD/SB Priorities 3-10
+
+- **ال Commits:** b3bb4e1 (P3 E-Signatures)، 525f8e1 (P4 Bulk Compliance)، 86026c0 (P5 Defect Integration)، 1868248 (P6 Advanced Reporting)، 3129a57 (P7 Mobile Execution)، 14e9bff (P8 Stores Integration)، 5e0dbc5 (P9 Multi-site)، 23b6a6d (P10 ETL).
+- **التطويرات:**
+  1. P3 E-Signatures: حفظ هويات المشاركين (modifiedBy/submittedBy/reviewedBy/approvedBy) في بيانات الامتثال. تمديد API الأدلة. إضافة رابط إنشاء أدلة.
+  2. P4 Bulk Compliance: إضافة action bulk-update (حتى 200 سجل).
+  3. P5 Defect Integration: إضافة حقل relatedAdDirectiveId. قائمة منسدلة لاختيار توجيه AD.
+  4. P6 Advanced Reporting: إضافة format=report. رابط تقرير متقدم.
+  5. P7 Mobile Execution: تحسينات CSS للعرض اللوحي.
+  6. P8 Stores Integration: إضافة حقل requiredPartNumber. رابط فتح المخزون.
+  7. P9 Multi-site: فلتر authority. تصفية المصفوفة حسب الجهة.
+  8. P10 ETL: إضافة etl-import (حتى 500 سجل).
+- **الملفات:** app/api/airworthiness-directives/compliance/route.ts, lib/fleet-compliance.ts, lib/defects.ts, app/components/AirworthinessDirectives.tsx, app/components/Defects.tsx, app/globals.css.
+- **الاختبارات:** tsc --noEmit ناجح؛ build ناجح (Build complete.) لجميع Priorities.
+- **الحالة:** software_verified محليًا؛ finalClosure=false.
+
+## Leasing Toolbar Refactor
+
+- **ال Commits:** 17cf0a1 (إزالة رمز التحديث وإعادة هيكلة)، 4aefbe3 (نقل الأنماط المضمنة إلى CSS classes).
+- **التغييرات:**
+  1. إزالة زر RefreshCw (رمز التحديث).
+  2. إعادة هيكلة شريط الأدوات: بحث، تصدير محاسبي، تصفية العقود، عقد إيجار جديد على سطر واحد.
+  3. نقل جميع أنماط style المضمنة إلى CSS classes.
+- **الملفات:** app/components/Leasing.tsx, app/globals.css.
+- **الاختبارات:** tsc --noEmit ناجح؛ build ناجح (Build complete.).
+- **الحالة:** software_verified محليًا؛ finalClosure=false.
+
+
+
 # 2026-12-29 — إصلاح شاشة شهادات الطائرة (Aircraft Certificates): ترجمة حالة الشهادة، زر عرض المرفق، وتوسيط عمود الحالة
 
 - **ال Commit:** `857f1eb` (ترجمة status label + زر عرض المرفق)، `c590eff` (جعل الزر مرئياً ومميزاً)، `09f041a` (توسيط badge وdays remaining)، `66b564a` (push to main).
