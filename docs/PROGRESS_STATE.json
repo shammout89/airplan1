@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-29T07:00:00.000Z",
+  "updatedAt": "2026-12-29T08:30:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -1260,7 +1260,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "Verify the GitHub Actions run for commit 4d8bbc3, then perform browser acceptance of the new Redelivery Cases contract governance panels; keep finalClosure=false.",
+  "nextAction": "Verify the GitHub Actions run for commits 857f1eb/c590eff/09f041a/66b564a, then perform browser acceptance of the Aircraft Certificates screen; keep finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -6982,6 +6982,26 @@
       "results": "Contract amendment version control and contractual conditions matrix UI panels added to Redelivery Cases. Contract amendments: draft creation, submit/review/approve actions, version timeline, clause versions. Contractual conditions: matrix summary (total/compliant/waived/pending/failed), draft creation, submit/review/approve actions. Backup validation and control registration confirmed. Typecheck clean; production build complete; unit tests: 7+7+22 checks passed.",
       "limitations": "Browser visual acceptance not performed. Remote CI not yet verified. No production deployment or Docker rebuild performed for this UI change.",
       "nextAction": "Verify the GitHub Actions run for commit 4d8bbc3, then perform browser acceptance of the new Redelivery Cases contract governance panels; keep finalClosure=false."
+    },
+    {
+      "id": "aircraft-certificates-view-attachment-status-translation-2026-12-29",
+      "status": "local_verified_remote_ci_pending",
+      "at": "2026-12-29T08:30:00.000Z",
+      "command": "npx tsc --noEmit; node tests/i18n-english.test.mjs; node scripts/lint-baseline.mjs; git push origin main",
+      "evidence": "app/components/AircraftCertificates.tsx; lib/i18n.ts; git commit 857f1eb (status label translation + view-attachment button); git commit c590eff (visible/distinct button); git commit 09f041a (status column centering); git push origin main -> 66b564a",
+      "results": "Aircraft Certificates screen fixes: (1) Status badge now uses localized tr(lang,...) based on cert.status id instead of API-provided Arabic statusLabel, so English users see English labels (Active/Expiring soon/Expired/No expiry date). (2) Added a clearly visible and distinct view-attachment button (secondary style with ExternalLink icon + text label) next to each attachment in both the table row and the edit modal, opening files inline without downloading. (3) Centered the status badge and days-remaining text in the status column using a flex column layout with text-align:center. TypeScript clean; i18n-english test: 4527 strings, 0 failures; lint baseline unchanged (3281/201). Pushed to main.",
+      "limitations": "Browser visual acceptance not performed. Remote CI not yet verified for these commits. No production deployment or Docker rebuild performed for this UI change.",
+      "nextAction": "Verify the GitHub Actions run for commits 857f1eb/c590eff/09f041a/66b564a, then perform browser acceptance of the Aircraft Certificates screen; keep finalClosure=false."
+    },
+    {
+      "id": "aircraft-certificates-view-attachment-status-translation-2026-12-29",
+      "status": "local_verified_remote_ci_pending",
+      "at": "2026-12-29T08:30:00.000Z",
+      "command": "npx tsc --noEmit; node tests/i18n-english.test.mjs; node scripts/lint-baseline.mjs; git push origin main",
+      "evidence": "app/components/AircraftCertificates.tsx; lib/i18n.ts; git commit 857f1eb (status label translation + view-attachment button); git commit c590eff (visible/distinct button); git commit 09f041a (status column centering); git push origin main -> 66b564a",
+      "results": "Aircraft Certificates screen fixes: (1) Status badge now uses localized tr(lang,...) based on cert.status id instead of API-provided Arabic statusLabel, so English users see English labels (Active/Expiring soon/Expired/No expiry date). (2) Added a clearly visible and distinct view-attachment button (secondary style with ExternalLink icon + text label) next to each attachment in both the table row and the edit modal, opening files inline without downloading. (3) Centered the status badge and days-remaining text in the status column using a flex column layout with text-align:center. TypeScript clean; i18n-english test: 4527 strings, 0 failures; lint baseline unchanged (3281/201). Pushed to main.",
+      "limitations": "Browser visual acceptance not performed. Remote CI not yet verified for these commits. No production deployment or Docker rebuild performed for this UI change.",
+      "nextAction": "Verify the GitHub Actions run for commits 857f1eb/c590eff/09f041a/66b564a, then perform browser acceptance of the Aircraft Certificates screen; keep finalClosure=false."
     }
   ]
 }

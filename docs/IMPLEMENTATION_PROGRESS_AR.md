@@ -1,3 +1,27 @@
+# 2026-12-29 — إصلاح شاشة شهادات الطائرة (Aircraft Certificates): ترجمة حالة الشهادة، زر عرض المرفق، وتوسيط عمود الحالة
+
+- **ال Commit:** `857f1eb` (ترجمة status label + زر عرض المرفق)، `c590eff` (جعل الزر مرئياً ومميزاً)، `09f041a` (توسيط badge وdays remaining)، `66b564a` (push to main).
+- **الإصلاحات:**
+  1. **ترجمة تسمية الحالة:** استُبدلت `cert.statusLabel` (عربي من API) بـ `tr(lang, ...)` يعتمد على `cert.status` id (`valid`→ساري/Active، `expiring_soon`→قريب الانتهاء/Expiring soon، `expired`→منتهي/Expired، `no_expiry`→بلا تاريخ انتهاء/No expiry date)، لكي يرى المستخدم الإنجليزي تسميات إنجليزية.
+  2. **زر عرض المرفق:** تمت إضافة زر بأسلوب `secondary` مع أيقونة `ExternalLink` ونص "عرض" بجانب كل مرفق في كل من صف الجدول ونافذة التعديل. يفتح الملف inline (بدون تحميل) في نافذة جديدة.
+  3. **توسيط عمود الحالة:** تم تغليف badge ونص "Ends in X days" في `<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>` مع `textAlign:'center'` على `<td>`, ليظهر badge في الأعلى والنص في الأسفل والمنتصف لجميع الشهادات.
+- **الملف:** `app/components/AircraftCertificates.tsx` (3 insertions، 3 deletions × 3 commits).
+- **الاختبارات:** `tsc --noEmit` ناجح؛ `i18n-english.test.mjs`: 4527 strings، 0 failures؛ lint baseline ثابت (3281/201).
+- **الحالة:** `software_verified` محليًا؛ `finalClosure=false`. قبول المتصفح وCI remote ما زالا معلّقين.
+- **التالي:** التحقق من تشغيل GitHub Actions لل commits أعلاه، ثم قبول المتصفح لشاشة Aircraft Certificates؛ إبقاء `finalClosure=false`.
+
+# 2026-12-29 — إصلاح شاشة شهادات الطائرة (Aircraft Certificates): ترجمة حالة الشهادة، زر عرض المرفق، وتوسيط عمود الحالة
+
+- **ال Commit:** `857f1eb` (ترجمة status label + زر عرض المرفق)، `c590eff` (جعل الزر مرئياً ومميزاً)، `09f041a` (توسيط badge وdays remaining)، `66b564a` (push to main).
+- **الإصلاحات:**
+  1. **ترجمة تسمية الحالة:** استُبدلت `cert.statusLabel` (عربي من API) بـ `tr(lang, ...)` يعتمد على `cert.status` id (`valid`→ساري/Active، `expiring_soon`→قريب الانتهاء/Expiring soon، `expired`→منتهي/Expired، `no_expiry`→بلا تاريخ انتهاء/No expiry date)، لكي يرى المستخدم الإنجليزي تسميات إنجليزية.
+  2. **زر عرض المرفق:** تمت إضافة زر بأسلوب `secondary` مع أيقونة `ExternalLink` ونص "عرض" بجانب كل مرفق في كل من صف الجدول ونافذة التعديل. يفتح الملف inline (بدون تحميل) في نافذة جديدة.
+  3. **توسيط عمود الحالة:** تم تغليف badge ونص "Ends in X days" في `<div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:4}}>` مع `textAlign:'center'` على `<td>`، ليظهر badge في الأعلى والنص في الأسفل والمنتصف لجميع الشهادات.
+- **الملف:** `app/components/AircraftCertificates.tsx` (3 insertions، 3 deletions × 3 commits).
+- **الاختبارات:** `tsc --noEmit` ناجح؛ `i18n-english.test.mjs`: 4527 strings، 0 failures؛ lint baseline ثابت (3281/201).
+- **الحالة:** `software_verified` محليًا؛ `finalClosure=false`. قبول المتصفح وCI remote ما زالا معلّقين.
+- **التالي:** التحقق من تشغيل GitHub Actions لل commits أعلاه، ثم قبول المتصفح لشاشة Aircraft Certificates؛ إبقاء `finalClosure=false`.
+
 # 2026-12-28 — إضافة دليل المشغّل للفحص الإنتاجي والنسخة الاحتياطية المشفرة والتحقق والاستعادة قبل ترحيل 0.76.0
 
 - **المستند الجديد:** `docs/F01_F04_STAGE_A_PRODUCTION_OPERATOR_RUNBOOK_AR.md` (إجراء تشغيلي بالعربية، 368 سطرًا تقريبًا) يغطي: قواعد إلزامية، الأدوار، المتطلبات المسبقة، إيقاف الكتابة، نسخة عمل للفحص، الفحص الأولي للقراءة فقط بـ `scripts/f01-f04-preflight.mjs`، أخذ نسخة مشفرة كاملة بـ `selfhost/full-backup-cli.mjs capture`، التحقق بـ `verify`، الاستعادة إلى مجلد مؤقت جديد فارغ مع فحص ما بعد الاستعادة وتمرين `npm run drill:restore`، بوابة قرار من 9 شروط، خطوات الترحيل والتحقق بعده، والتراجع. ويضم حقول التسجيل: سجل الجلسة، نتيجة الفحص الأولي، بيانات النسخة والإيصال، نتيجة التحقق، نتيجة الاستعادة والتمرين، بوابة القرار والتوقيعات، وسجل ما بعد الترحيل.
