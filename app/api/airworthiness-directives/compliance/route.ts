@@ -64,6 +64,27 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
  if(JSON.stringify(b).length>12000)throw Error('حجم السجل كبير');
  if(b.action==='backfillObligations'){requirePermission(a,'manage_technical');const result=await backfillAircraftCompliance(db,a.scope,a.userId,new Date().toISOString());await releaseWrite(lease);lease=null;return Response.json({ok:true,...result});}
+ if(b.action==='bulk-update'){
+  requirePermission(a,'manage_technical');
+  const ids=Array.isArray(b.ids)?b.ids.filter((x:any)=>typeof x==='string'):[];
+  if(!ids.length)throw new AccessError('لا توجد سجلات للتحديث',400);
+  if(ids.length>200)throw new AccessError('الحد الأقصى 200 سجل في عملية واحدة',400);
+  const newStatus=String(b.status||'').trim();
+  if(!newStatus)throw new AccessError('الحالة مطلوبة',400);
+  const c2=await domainContext(db,a.scope);
+  const updated:number[]=[];
+  for(const id of ids){
+   const old=(c2.items as DomainRow[]).find(r=>r.id===id&&(r.kind==='ad_compliance'||r.kind==='component_compliance'));
+   if(!old)continue;
+   const lock=await domainLock(db,a.scope);
+   const data={...old.data,status:newStatus};
+   const actors={modified:a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by};
+   await commitDomain(db,a,lock,old,old.kind,old.code||String(old.id),data,old.state||'draft',actors,[],()=>[],`امتثال ${String(old.data.directiveId||'')}: تحديث مجمّع → ${newStatus}`);
+   updated.push(1);
+  }
+  await releaseWrite(lease);lease=null;
+  return Response.json({ok:true,updated:updated.length,total:ids.length});
+ }
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const isComponent=!!b.componentId;
  const kind=isComponent?'component_compliance':'ad_compliance';
