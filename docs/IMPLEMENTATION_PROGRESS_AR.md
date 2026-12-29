@@ -11372,3 +11372,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الحدود:** لم يتوفر Docker Compose CLI المحلي، لذا لم ينفذ `docker compose config --quiet` هنا؛ ينتظر فحص GitHub Actions بعد الدفع. لم يُجر اختبار متصفح مرئي؛ لم يتغير سلوك الشاشة أو API/البيانات.
 - **الحالة:** التحقق المحلي ناجح؛ التحقق البعيد قيد الانتظار. `finalClosure=false` وتبقى خطوة F-01 التشغيلية الأصلية كما هي.
 - **الخطوة التالية:** دفع الإصلاح ومراجعة تشغيل Actions الكامل؛ عند نجاحه سجّل رقم التشغيل ثم استأنف تنفيذ مشغل F-01 Stage A على الإنتاج وفق runbook.
+
+# 2026-12-29 — تغطية تسميات الإعدادات بحسب اللغة وترتيب الاستعادة
+
+- **النطاق:** تثبيت السلوك الحالي باختبار انحدار للإنجليزية في تبويبات إعداد المطارات والجهات المصدرة للتوجيهات ومصادر منشورات AD، مع إعادة تشغيل اختبار ترتيب الاستعادة. مراجع GitHub رقم `#1010` غير موجودة في هذا المستودع؛ لم يُعثر على issue أو PR بهذا الرقم.
+- **التغيير:** إضافة عرض ثابت باللغة الإنجليزية إلى `tests/settings-reference-tabs.test.mjs` والتحقق من عناوين التبويبات وأزرارها. كان استخدام الترجمات في الواجهة وترتيب الاستعادة موجودًا مسبقًا؛ لم يلزم تعديل تنفيذ الاستعادة أو مخطط البيانات.
+- **التحقق:** `node tests/settings-ui.test.mjs` (59)؛ `node tests/settings-reference-tabs.test.mjs` (49)؛ `node tests/f01-restore-ordering.test.mjs` (11)؛ `node tests/i18n-english.test.mjs` (4356 سلسلة، 0 فشل)؛ `npm run check:consistency`؛ `npx eslint tests/settings-reference-tabs.test.mjs`؛ `npx tsc --noEmit`؛ `npm run build` (Build complete). قُتل تشغيل TypeScript المتوازي أول مرة بسبب ضغط الموارد (exit 137)، ثم نجح عند إعادته منفردًا.
+- **الحدود:** اختبارات SSR/الحالة وليست تحققًا بصريًا في المتصفح. أدوات secret scanning وparallel validation لم تكن متاحة؛ CI البعيد ينتظر الدفع. `finalClosure=false` ولا تزال بوابة F-01 التشغيلية على الإنتاج مطلوبة.
+- **الخطوة التالية:** دفع سجل الاختبار إلى `main` والتحقق من GitHub Actions؛ بعدها استئناف runbook الخاص بـF-01 Stage A وموافقة المالك دون تغيير ترتيب المراحل.

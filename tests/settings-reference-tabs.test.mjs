@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';import {build} from 'esbuild';import {mkdir} from 'node:fs/promises';import React from 'react';import {renderToStaticMarkup} from 'react-dom/server';
 // 0.60.1 — «المطارات» و«الجهات المصدرة للتوجيهات» انتقلت من صالة الإعدادات إلى تبويبَي «تهيئة النظام».
-await mkdir('.sites-runtime',{recursive:true});await build({stdin:{contents:"export {default as SettingsHub} from './app/components/SettingsHub';export {default as Configuration} from './app/components/Configuration';export {permittedSettings} from './lib/settings-navigation';export {buildNavUrl,parseNavUrl} from './lib/nav-url';",loader:'ts',resolveDir:process.cwd()},outfile:'.sites-runtime/settings-reference-tabs.mjs',bundle:true,platform:'node',format:'esm',external:['react','react-dom'],jsx:'automatic',banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"}});
-const {SettingsHub,Configuration,permittedSettings,buildNavUrl,parseNavUrl}=await import('../.sites-runtime/settings-reference-tabs.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},has=(s,t)=>{assert(s.includes(t),t);checks++},not=(s,t)=>{assert(!s.includes(t),t);checks++};
+await mkdir('.sites-runtime',{recursive:true});await build({stdin:{contents:"export {default as SettingsHub} from './app/components/SettingsHub';export {default as Configuration} from './app/components/Configuration';export {permittedSettings} from './lib/settings-navigation';export {buildNavUrl,parseNavUrl} from './lib/nav-url';export {loadEnglishPhrases} from './lib/i18n';",loader:'ts',resolveDir:process.cwd()},outfile:'.sites-runtime/settings-reference-tabs.mjs',bundle:true,platform:'node',format:'esm',external:['react','react-dom'],jsx:'automatic',plugins:[{name:'language-fixture',setup(b){b.onResolve({filter:/LanguageProvider/},()=>({path:'language-provider',namespace:'fixture'}));b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export function useLanguage(){return {lang:globalThis.__settingsLang||'ar'}}",loader:'js'}));}}],banner:{js:"import {createRequire} from 'node:module';const require=createRequire(import.meta.url);"}});
+const {SettingsHub,Configuration,permittedSettings,buildNavUrl,parseNavUrl,loadEnglishPhrases}=await import('../.sites-runtime/settings-reference-tabs.mjs');let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},has=(s,t)=>{assert(s.includes(t),t);checks++},not=(s,t)=>{assert(!s.includes(t),t);checks++};
+globalThis.__settingsLang='ar';
 const owner={isOwner:true,authProvider:'local',permissions:['configure','manage_members','audit','manage_aircraft_manufacturers','manage_aircraft_families','manage_aircraft_variants','manage_aircraft_countries','manage_aircraft_authorities','manage_aircraft_maintenance_bases']};
 eq(permittedSettings(owner).map(s=>s.id),['company','policy','catalog','ingest','field','team','audit','recovery'],'the two reference lists are no longer standalone sections');
 eq(permittedSettings({permissions:['read']}),[],'viewer still has no settings');
@@ -21,6 +22,15 @@ const authoritiesTab=renderToStaticMarkup(React.createElement(Configuration,{fie
 has(authoritiesTab,'إضافة جهة');has(authoritiesTab,'>الجهات المصدرة للتوجيهات</h3>');not(authoritiesTab,'الحقول المعرّفة');not(authoritiesTab,'إضافة مطار');
 const adSourcesTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:'ad_feed_providers'}));
 has(adSourcesTab,'إضافة مصدر');has(adSourcesTab,'>مصادر منشورات AD</h3>');not(adSourcesTab,'الحقول المعرّفة');not(adSourcesTab,'إضافة مطار');not(adSourcesTab,'إضافة جهة');
+await loadEnglishPhrases();globalThis.__settingsLang='en';
+const englishFieldsTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:null}));
+for(const label of ['Airports','Directive issuing authorities','AD publication sources'])has(englishFieldsTab,label);
+const englishAirportsTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:'airports'}));
+has(englishAirportsTab,'>Airports</h3>');has(englishAirportsTab,'Add airport');
+const englishAuthoritiesTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:'directive_authorities'}));
+has(englishAuthoritiesTab,'>Directive source authorities</h3>');has(englishAuthoritiesTab,'Add authority');
+const englishAdSourcesTab=renderToStaticMarkup(React.createElement(Configuration,{fields:[],onChanged:async()=>{},initialTopic:'ad_feed_providers'}));
+has(englishAdSourcesTab,'>AD publication sources</h3>');has(englishAdSourcesTab,'Add source');
 // Deep link and legacy bookmark compatibility.
 eq(buildNavUrl({section:'settings',tab:'settings',settingsSection:'field',settingsTopic:'airports'}),'?section=settings&settings=field&topic=airports');
 eq(parseNavUrl('https://app.local/?settings=field&topic=airports'),{section:'settings',tab:'settings',settingsSection:'field',settingsTopic:'airports'});
@@ -33,4 +43,4 @@ eq(parseNavUrl('https://app.local/?settings=policy'),{section:'settings',tab:'se
 eq(parseNavUrl('https://app.local/?section=settings&settings=field'),{section:'settings',tab:'settings',settingsSection:'field',settingsTopic:null});
 eq(parseNavUrl('https://app.local/?section=settings&settings=ingest'),{section:'settings',tab:'settings',settingsSection:'ingest',settingsTopic:null});
 eq(parseNavUrl('https://app.local/'),{section:'dashboard',tab:'dashboard',settingsSection:null,settingsTopic:null});
-console.log(`${checks} settings reference-tab checks passed: eight hub cards, both lists reachable as tabs inside System Setup, deep links and legacy ?settings= bookmarks resolve to the same topic. Static SSR/state checks; no browser-interaction claim.`);
+console.log(`${checks} settings reference-tab checks passed: eight hub cards, locale-aware reference labels, both lists reachable as tabs inside System Setup, and deep links/legacy bookmarks resolve to the same topic. Static SSR/state checks; no browser-interaction claim.`);
