@@ -24,6 +24,7 @@ export async function GET(req: Request) {
     if (!id) throw new AccessError('معرّف السجل مطلوب', 400);
     const row =
       (await env.DB!.prepare('SELECT id,kind,state,data FROM planning_items WHERE id=? AND workspace_id=?').bind(id, a.scope).first<Row>()) ||
+      (await env.DB!.prepare('SELECT id,kind,state,data FROM extension_items WHERE id=? AND workspace_id=? AND kind IN (\'ad_compliance\',\'component_compliance\')').bind(id, a.scope).first<Row>()) ||
       (await env.DB!.prepare('SELECT id,kind,data FROM records WHERE id=? AND owner=?').bind(id, a.scope).first<Row>());
     if (!row) throw new AccessError('السجل غير موجود', 404);
     const data = JSON.parse(row.data) as Record<string, unknown>;

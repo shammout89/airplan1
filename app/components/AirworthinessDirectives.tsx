@@ -1978,8 +1978,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <label>{t(lang,"ad.complianceMethodUsed","طريقة الامتثال المستخدمة")}<input type="text" value={complianceModal.complianceMethodUsed||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,complianceMethodUsed:e.target.value})} maxLength={2000}/></label>
  </div></div>
 
-  <div className="ad-card ad-wide" style={{padding:12}}>
+  <div className="ad-card ad-wide" style={{padding:12,display:'flex',gap:8,flexWrap:'wrap'}}>
   <button type="button" className="secondary" disabled={busy||!complianceModal.id} onClick={async()=>{if(historyOpen){setHistoryOpen(false);return}setHistoryLoading(true);setHistoryOpen(true);try{const r=await fetch('/api/airworthiness-directives/compliance?history=1&id='+encodeURIComponent(complianceModal.id));const j:any=await r.json();setComplianceHistory(Array.isArray(j.history)?j.history:[])}catch{setComplianceHistory([])}finally{setHistoryLoading(false)}}}>{t(lang,"ad.history","سجل التغييرات")}</button>
+  {complianceModal.id&&<a href={'/api/evidence?id='+encodeURIComponent(complianceModal.id)} target="_blank" rel="noreferrer" className="secondary" style={{textDecoration:'none',display:'inline-flex',alignItems:'center',gap:4}}><FileCheck2 size={14}/> {t(lang,'ad.evidence','حزمة الأدلة (E-Signature)')}</a>}
   {historyOpen&&<div className="ad-wide" style={{maxHeight:220,overflow:'auto',border:`1px solid ${COLORS.borderMedium}`,padding:8}}>{historyLoading&&<p>{t(lang,"common.loading","جارٍ التحميل…")}</p>}{!historyLoading&&complianceHistory.length===0&&<p>{t(lang,"ad.noHistory","لا توجد تغييرات مسجلة.")}</p>}{complianceHistory.map((h:any)=><div key={h.id} style={{borderBottom:`1px solid ${COLORS.borderLight}`,padding:'4px 0'}}><strong>{h.data?.actor||'—'}</strong> <span className="mono">{h.created}</span><br/><small>{Array.isArray(h.data?.changedFields)?h.data.changedFields.join(', '):''}</small>{h.data?.previousStatus!=null&&<small> · {h.data.previousStatus} → {h.data.newStatus}</small>}</div>)}</div>}
  </div>
 

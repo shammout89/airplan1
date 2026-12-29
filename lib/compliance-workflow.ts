@@ -55,6 +55,8 @@ export async function runComplianceWorkflow(opts:{db:D1Database;a:AccessContext;
   state=String(next.reviewState ?? '');
   actors={modified:old.modified_by,submitted:next.submittedBy as string,reviewed:next.reviewedBy as string,approved:next.approvedBy as string};
  }
+ // E-signatures: persist actor identities in data so the evidence bundle can carry them.
+ data.modifiedBy=actors.modified;data.submittedBy=actors.submitted||null;data.reviewedBy=actors.reviewed||null;data.approvedBy=actors.approved||null;
  const code=old.code||String(old.id);
  const entityLabel=isComponent?'مكوّن':'توجيه';
  const target=isComponent?String(old.data.componentId||''):String(old.data.directiveId||'');

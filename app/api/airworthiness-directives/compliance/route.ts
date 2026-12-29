@@ -122,6 +122,8 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const state=old?(old.state||'draft'):'draft';
  data.state=state;
  const actors={modified:old?.modified_by||a.userId,submitted:old?.submitted_by,reviewed:old?.reviewed_by,approved:old?.approved_by};
+ // E-signatures: persist actor identities in data so the evidence bundle can carry them.
+ data.modifiedBy=actors.modified;data.submittedBy=actors.submitted||null;data.reviewedBy=actors.reviewed||null;data.approvedBy=actors.approved||null;
  // Audit trail: capture which fields changed on this save.
  const previousData=(old?.data&&typeof old.data==='object')?old.data:null;
  const changedFields=previousData?Object.keys(data).filter(k=>JSON.stringify(previousData[k])!==JSON.stringify(data[k])):Object.keys(data);
