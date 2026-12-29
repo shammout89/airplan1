@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-29T08:30:00.000Z",
+  "updatedAt": "2026-12-29T12:50:00.000Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -7002,6 +7002,15 @@
       "results": "Aircraft Certificates screen fixes: (1) Status badge now uses localized tr(lang,...) based on cert.status id instead of API-provided Arabic statusLabel, so English users see English labels (Active/Expiring soon/Expired/No expiry date). (2) Added a clearly visible and distinct view-attachment button (secondary style with ExternalLink icon + text label) next to each attachment in both the table row and the edit modal, opening files inline without downloading. (3) Centered the status badge and days-remaining text in the status column using a flex column layout with text-align:center. TypeScript clean; i18n-english test: 4527 strings, 0 failures; lint baseline unchanged (3281/201). Pushed to main.",
       "limitations": "Browser visual acceptance not performed. Remote CI not yet verified for these commits. No production deployment or Docker rebuild performed for this UI change.",
       "nextAction": "Verify the GitHub Actions run for commits 857f1eb/c590eff/09f041a/66b564a, then perform browser acceptance of the Aircraft Certificates screen; keep finalClosure=false."
+    },
+    {
+      "id": "browser-visual-acceptance-correction-modal-notification-bell-2026-12-29",
+      "status": "browser_verified",
+      "at": "2026-12-29T12:50:00.000Z",
+      "command": "Browser visual acceptance at http://localhost:8080",
+      "modalVerified": true,
+      "notificationBellVerified": true,
+      "screenshots": ["docs/screenshots/correction-modal.png", "docs/screenshots/notification-bell.png"]
     }
   ]
 }

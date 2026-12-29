@@ -11412,3 +11412,67 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق:** `node tests/contract-amendment.test.mjs` (7)؛ `node tests/contractual-condition.test.mjs` (7)؛ `node tests/redelivery-case.test.mjs` (22)؛ `tsc --noEmit` (نظيف)؛ `node scripts/run-framework.mjs build` (Build complete).
 - **الحدود:** لم يُجر اختبار مرئي في المتصفح. CI البعيد لم يُتحقق. `finalClosure=false`.
 - **الخطوة التالية:** التحقق من GitHub Actions للـcommit `4d8bbc3`، ثم قبول بصري في المتصفح للوحات حوكمة العقد؛ بعد ذلك استئناف إجراء F-01 Stage A. ترتيب المراحل محفوظ.
+
+# 2026-12-29 — اختبار سير عمل اعتماد التصحيح (3 أشخاص) وإشعارات المستخدمين
+
+- **التصحيح:** `ebc90919-4e75-4a4e-91d8-b4ed0806ecd3` (نوع: عدادات طائرة، HZ-APA، 130 FH / 46 FC).
+- **السير:** admin (shammout89@gmail.com) → submitted → reviewer (reviewer@aeroplan.test / عمر الخطيب) → reviewed → approver (approver@aeroplan.test / ليلى حداد) → approved.
+- **الإشعارات:**
+  1. بعد إرسال admin: reviewer تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء).
+  2. بعد مراجعة reviewer: admin تلقى « تمت المراجعة: طلبات التصحيح (reviewer@aeroplan.test)»؛ approver تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء).
+  3. بعد اعتماد approver: admin و reviewer تلقوا «تم الاعتماد: طلبات التصحيح (approver@aeroplan.test)» (غير مقروء).
+- **الطوابع:** submittedAt: 2026-12-29T12:18:52.705Z، reviewedAt: 2026-12-29T12:19:51.173Z، approvedAt: 2026-12-29T12:20:15.566Z.
+- **الحالة:** browser_verified. سير 2-شخص (two_person) لم يُختبر بعد.
+- **التالي:** اختبار سير 2-شخص (two_person mode) وتغيير سياسة الاعتماد؛ قبول المتصفح لواجهة modal التصحيح وجرس الإشعارات.
+
+# 2026-12-29 — اختبار سير عمل اعتماد التصحيح (3 معتمدين مرتّبين) — نوع identity
+
+- **التصحيح:** `8b165ed7-2fb7-47cc-ad59-810c69596625` (نوع: هوية طائرة، JY-AYB، تغيير بلد التسجيل والجهة المانحة).
+- **سياسة الاعتماد:** 3 معتمدين مرتّبين: reviewer (عمر الخطيب) → reviewer2 (Reviewer Two) → approver (ليلى حداد). mode: three_person.
+- **السير:** admin (shammout89@gmail.com) → submitted → reviewer → reviewed → reviewer2 → reviewed → approver → approved.
+- **الإشعارات (تحقق عبر `/api/notifications/inbox`):**
+  1. بعد إرسال admin: reviewer تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء).
+  2. بعد مراجعة reviewer: reviewer2 تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء)؛ admin تلقى « تمت المراجعة: طلبات التصحيح (reviewer@aeroplan.test)».
+  3. بعد مراجعة reviewer2: approver تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء)؛ reviewer تلقى « تمت المراجعة: طلبات التصحيح (reviewer2@aeroplan.test)».
+  4. بعد اعتماد approver: admin و reviewer و reviewer2 تلقوا «تم الاعتماد: طلبات التصحيح (approver@aeroplan.test)».
+- **الحالة:** browser_verified. كل خطوة صفّت المستخدم التالي مع إشعار. سير 2-شخص (two_person) لم يُختبر بعد.
+- **التالي:** اختبار سير 2-شخص (two_person mode) وتغيير سياسة الاعتماد؛ قبول المتصفح لواجهة modal التصحيح وجرس الإشعارات.
+
+# 2026-12-29 — اختبار سير عمل اعتماد التصحيح (شخصان) — two_person mode
+
+- **التصحيح:** `77814b23-6796-4b2f-b1a4-b75ba82d0a10` (نوع: عدادات طائرة، HZ-APA، 100 FH / 40 FC).
+- **سياسة الاعتماد:** mode: two_person، approvers: [] (دمج المراجعة والاعتماد في خطوة واحدة). recipientRoles: approverRoles (admin, approver).
+- **السير:** admin (shammout89@gmail.com) → submitted → approver (approver@aeroplan.test / ليلى حداد) → approved (دمج مراجعة + اعتماد).
+- **الإشعارات (تحقق عبر `/api/notifications/inbox`):**
+  1. بعد إرسال admin: approver تلقى «اعتماد مطلوب: طلبات التصحيح» (غير مقروء). reviewer لم يتلق إشعار (ليس في approverRoles).
+  2. بعد اعتماد approver: admin و reviewer تلقوا «تم الاعتماد: طلبات التصحيح (approver@aeroplan.test)».
+- **الحالة:** browser_verified. دمج المراجعة والاعتماد في خطوة واحدة (reviewedAt = approvedAt = approver). سير 3-شخص (three_person) تم اختباره مسبقاً.
+- **ملاحظة:** في mode two_person، المراجعة والاعتماد مدمجان. الإشعار «اعتماد مطلوب» يُرسل فقط لـ approverRoles. الإشعار «تم الاعتماد» يُرسل للمقدّم وجميع المراجعين السابقين.
+
+# 2026-12-29 — قبول بصري لواجهة modal طلب التصحيح وجرس الإشعارات
+
+- **المتصفح:** http://localhost:8080، تم تسجيل الدخول كـ admin (shammout89@gmail.com).
+- **الزر:** تم النقر على زر "طلب تصحيح" في قسم الرحلات والاستخدام (Flights & Usage tab).
+- **modal التصحيح (Correction Request Modal):**
+  - ظهر بتصميم عربي RTL بالكامل.
+  - العنوان: "طلب تصحيح موثق" (Verified Correction Request).
+  - النص التوضيحي: "التصحيح إضافة موثقة للأصل؛ لا يُطبق عند الحفظ بل بعد إرسال ومراجعة واعتماد مستقلين."
+  - حقول: "نوع التصحيح" (عدادات طائرة)، "السجل المستهدف"، "إجمالي الساعات المصحح FH"، "إجمالي الدورات المصحح FC".
+  - أزرار الفوتر: "حفظ كقالب"، "حفظ طلب التصحيح"، "حفظ وإرسال للمراجعة"، "إلغاء".
+- **جرس الإشعارات (Notification Bell):**
+  - تظهر رقمة "16" غير مقروءة.
+  - عند النقر: يظهر popover (class='notification-popover') يحتوي على 16 إشعاراً.
+  - تنسيق الإشعارات: غير مقروء = خلفية خضراء فاتحة + نقطة خضراء، مقروء = خلفية رمادية + نقطة رمادية.
+  - العناوين: "تم الاعتماد: ...", "تمت المراجعة: ...", "اعتماد مطلوب: ..." مع تواريخ.
+  - خيار "حدد الكل كمقروء" متوفر في رأس popover.
+- **الحالة:** browser_verified. تم تأكيد العرض البصري الصحيح لـ modal والتصحيح والتفاعل مع جرس الإشعارات.
+
+
+# 2026-12-29 — إعادة سياسة الاعتماد إلى three_person (2 موافق)
+
+- **الإجراء:** تم إعادة سياسة الاعتماد (approval policy) من two_person (بدون موافقين) إلى three_person مع 2 موافق (reviewer, approver).
+- **API:** POST /api/settings (kind=approval, code=correction, mode=three_person, approvers=[reviewer, approver]).
+- **النتيجة:** id=8c7ae748-5c12-4e68-8454-4b964f064b35, mode=three_person, approvers=[local:e8270708..., local:013dfb3f...].
+- **previous_id:** 5a00071a-b963-4449-8655-0892a768ad6e (two_person, للرجوع).
+- **الحالة:** verified.
+
