@@ -90,7 +90,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   await releaseWrite(lease);lease=null;
   return Response.json({ok:true,updated:updated.length,total:ids.length});
  }
- if(b.action==='etl-import'){
+ if(b.action==='etl-import'||b.format==='etl-import'){
   requirePermission(a,'manage_technical');
   const records=Array.isArray(b.records)?b.records:[];
   if(!records.length)throw new AccessError('لا توجد سجلات لل importing',400);
