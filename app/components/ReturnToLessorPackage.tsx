@@ -218,7 +218,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
         </ul>
         {readiness.blockers?.length>0 && <div style={{marginTop:8}}>
           <strong>{t(lang,'returnpkg.blockers','موانع')}</strong>
-          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:'COLORS.dangerStrong'}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {blockerText(b)}</li>)}</ul>
+          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:COLORS.dangerStrong}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {blockerText(b)}</li>)}</ul>
         </div>}
       </section>}
 
