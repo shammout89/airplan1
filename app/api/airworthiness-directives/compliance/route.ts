@@ -51,6 +51,11 @@ export async function GET(req?:Request){try{
   return {directive:d,aircraft:aircraftCells,components:componentCells};
  });
  const format=req?new URL(req.url).searchParams.get('format'):null;
+ if(format==='report'){
+  const perDirective=matrix.map((m:any)=>({directiveId:m.directive?.id,directiveNumber:m.directive?.data?.directiveNumber,subject:m.directive?.data?.subject,type:m.directive?.data?.directiveType,total:m.aircraft?.length||0,compliant:(m.aircraft||[]).filter((c:any)=>c.compliance?.status==='compliant').length,overdue:(m.aircraft||[]).filter((c:any)=>c.compliance?.status==='overdue'||c.forecast?.dueState==='overdue').length,pending:(m.aircraft||[]).filter((c:any)=>!c.compliance?.status||c.compliance?.status==='pending').length,notApplicable:(m.aircraft||[]).filter((c:any)=>c.compliance?.status==='not_applicable').length}));
+  const perAircraft=aircraft.map((p:any)=>({aircraftId:p.id,name:String(p.data?.name||''),model:String(p.data?.model||''),msn:String(p.data?.msn||''),total:matrix.length,compliant:matrix.filter((m:any)=>m.aircraft?.find((c:any)=>c.aircraft?.id===p.id)?.compliance?.status==='compliant').length,overdue:matrix.filter((m:any)=>m.aircraft?.find((c:any)=>c.aircraft?.id===p.id)?.compliance?.status==='overdue'||m.aircraft?.find((c:any)=>c.aircraft?.id===p.id)?.forecast?.dueState==='overdue').length}));
+  return Response.json({summary:adMatrixSummary(matrix),perDirective,perAircraft,generatedAt:new Date().toISOString()});
+ }
  if(format==='csv'){
   const lang=req&&new URL(req.url).searchParams.get('lang')==='en'?'en':'ar';
   const list=aircraft.map((p:any)=>({...p,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||'')}));
