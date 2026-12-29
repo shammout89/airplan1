@@ -90,6 +90,35 @@ export async function POST(req:Request){let lease:string|null=null;try{
   await releaseWrite(lease);lease=null;
   return Response.json({ok:true,updated:updated.length,total:ids.length});
  }
+ if(b.action==='etl-import'){
+  requirePermission(a,'manage_technical');
+  const records=Array.isArray(b.records)?b.records:[];
+  if(!records.length)throw new AccessError('لا توجد سجلات لل importing',400);
+  if(records.length>500)throw new AccessError('الحد الأقصى 500 سجل في عملية ETL',400);
+  const c2=await domainContext(db,a.scope);
+  const directives=(c2.items as DomainRow[]).filter(r=>r.kind==='ad_directive');
+  const aircraft=(c2.records as DomainRow[]).filter(r=>r.kind==='aircraft');
+  let imported=0,skipped=0,errors:string[]=[];
+  for(const rec of records){
+   try{
+    const dirNum=String(rec.directiveNumber||'').trim();
+    const acReg=String(rec.aircraftRegistration||rec.aircraftId||'').trim();
+    const dir=directives.find(d=>String(d.data.directiveNumber||'')===dirNum);
+    if(!dir){errors.push('توجيه غير موجود: '+dirNum);skipped++;continue;}
+    const ac=aircraft.find(p=>String(p.data.name||'')===acReg||p.id===acReg);
+    if(!ac){errors.push('طائرة غير موجودة: '+acReg);skipped++;continue;}
+    const existing=(c2.items as DomainRow[]).find(r=>r.kind==='ad_compliance'&&r.data.directiveId===dir.id&&r.data.aircraftId===ac.id);
+    if(existing){errors.push('امتثال موجود مسبقًا: '+dirNum+' / '+acReg);skipped++;continue;}
+    const lock=await domainLock(db,a.scope);
+    const data={directiveId:dir.id,aircraftId:ac.id,status:String(rec.status||'pending'),complianceDate:String(rec.complianceDate||''),complianceReference:String(rec.complianceReference||''),notes:String(rec.notes||''),state:'active',code:dir.id+'|'+ac.id,source:'etl'};
+    const actors={modified:a.userId,submitted:a.userId,reviewed:a.userId,approved:a.userId};
+    await commitDomain(db,a,lock,null,'ad_compliance',dir.id+'|'+ac.id,data,'active',actors,[],()=>[],'ETL import: '+dirNum+' / '+acReg);
+    imported++;
+   }catch(e){errors.push(String(e));skipped++;}
+  }
+  await releaseWrite(lease);lease=null;
+  return Response.json({ok:true,imported,skipped,total:records.length,errors:errors.slice(0,50)});
+ }
  const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
  const isComponent=!!b.componentId;
  const kind=isComponent?'component_compliance':'ad_compliance';
