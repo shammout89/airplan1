@@ -75,7 +75,7 @@ function normalizeClauses(raw: unknown): ContractAmendmentClause[] {
   return clauses;
 }
 
-export function normalizeContractAmendment(raw: unknown, old: AmendmentRow | null | undefined, c: AmendmentContext, now = Date.now()) {
+export function normalizeContractAmendment(raw: unknown, old: AmendmentRow | null | undefined, c: AmendmentContext) {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('بيانات تعديل العقد غير صالحة');
   const source = raw as Record<string, unknown>;
   const dep = newDependencies();
@@ -83,7 +83,7 @@ export function normalizeContractAmendment(raw: unknown, old: AmendmentRow | nul
   const contract = dep.add('extension_items', (c.items || []).find((r) => r.id === contractId && r.kind === 'lease_contract'));
   if (contract.state !== 'approved') throw Error('التعديلات تُسجل فقط لعقد إيجار معتمد');
   const aircraftId = String(contract.data.aircraftId || '');
-  const plane = dep.add('records', (c.records || []).find((r: any) => r.kind === 'aircraft' && r.id === aircraftId));
+  dep.add('records', (c.records || []).find((r: any) => r.kind === 'aircraft' && r.id === aircraftId));
   const oldData = old ? (old.data || {}) : null;
   if (oldData && (String(oldData.contractId) !== contractId || String(oldData.aircraftId) !== aircraftId)) throw Error('العقد والطائرة ثابتان بعد إنشاء التعديل');
   const existing = (c.items || []).filter((r) => r.kind === 'contract_amendment' && String(r.data?.contractId) === contractId);

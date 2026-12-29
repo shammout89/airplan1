@@ -2,11 +2,11 @@
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
-import {t,type Lang} from '../../lib/i18n';
+import {t} from '../../lib/i18n';
 import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates} from '../../lib/redelivery-case-model';
 import {contractAmendmentTimeline} from '../../lib/contract-amendment';
 import {contractualConditionsMatrix} from '../../lib/contractual-condition';
-import {RefreshCw,AlertTriangle,CheckCircle2,XCircle,Clock,Plane,ShieldCheck,FileText,Package,Wrench} from 'lucide-react';
+import {RefreshCw,AlertTriangle} from 'lucide-react';
 
 type CaseItem = {
   id:string; state:string; etag:string; caseReference?:string; aircraftId?:string; contractReference?:string; caseType?:string;
@@ -149,7 +149,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     }catch(e:any){setLoadError(e.message||String(e))}
     finally{setLoading(false)}
   }
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{void load()},[]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selected=cases.find(c=>c.id===selectedId)||null;
   const data:any=selected?.data||{};
