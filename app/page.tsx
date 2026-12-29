@@ -8,6 +8,7 @@ const PowerUnits = dynamic(() => import('./components/PowerUnits'));
 const Defects = dynamic(() => import('./components/Defects'));
 const ElectronicTechnicalLog = dynamic(() => import('./components/ElectronicTechnicalLog'));
 const ReturnToLessorPackage = dynamic(() => import('./components/ReturnToLessorPackage'));
+const RedeliveryCases = dynamic(() => import('./components/RedeliveryCases'));
 const Webhooks = dynamic(() => import('./components/Webhooks'));
 const Services = dynamic(() => import('./components/Services'));
 const Notifications = dynamic(() => import('./components/Services').then(module => ({default: module.Notifications})));
@@ -282,6 +283,7 @@ export default function Page(){const {lang,setLang}=useLanguage();const [exportC
  {tab==='defects'&&<Defects permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
 {tab==='etl'&&<ElectronicTechnicalLog permissions={session?.permissions||[]} onChanged={()=>refresh(true)}/>}
 {tab==='return_package'&&<ReturnToLessorPackage permissions={session?.permissions||[]} onNavigate={(next:string)=>nav(next)}/>}
+{tab==='redelivery_cases'&&<RedeliveryCases permissions={session?.permissions||[]}/>}
 {tab==='webhooks'&&<Webhooks permissions={session?.permissions||[]}/>}
 
  {tab==='acceptance'&&<Acceptance permissions={session?.permissions||[]}/>}

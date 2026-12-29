@@ -1,7 +1,7 @@
 'use client';
 import {t, type Lang} from '../../lib/i18n';
 import {X} from 'lucide-react';
-import {leaseSettlementCycles,leaseClaimTolerancePct} from '../../lib/lease-view';
+import {leaseSettlementCycles,leaseClaimTolerancePct,leaseReference} from '../../lib/lease-view';
 
 const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
 
@@ -23,7 +23,7 @@ export function LeasingSettlementModal({lang, busy, canSave, form, setForm, sett
   if (!form) return null;
   return (
 <div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label={t(lang, "p2a49b90c", "تسوية احتياطي الصيانة مع كشف المؤجر")}>
-   <div className="sectionhead"><div><h2>{t(lang,"pa95e3764","كشف المؤجر — {a}",{a:settleContract?settleContract.code:'—'})}</h2><p>{settleContract?settleContract.data.lessor+t(lang, "p5d46dbb8", " · دورة ")+t(lang,'lease.cycle.'+(settleContract.data.settlementCycle||'monthly'),leaseSettlementCycles[settleContract.data.settlementCycle||'monthly']):'—'}{settlePeriod?t(lang, "pad9564d6", " · الفترة #")+(settlePeriod.index+1)+' ('+settlePeriod.label+')':''}</p></div><button type="button" className="iconbutton" aria-label={t(lang, "p5bf826c5", "إغلاق")} onClick={onClose}><X size={18}/></button></div>
+   <div className="sectionhead"><div><h2>{t(lang,"pa95e3764","كشف المؤجر — {a}",{a:settleContract?leaseReference(settleContract):'—'})}</h2><p>{settleContract?settleContract.data.lessor+t(lang, "p5d46dbb8", " · دورة ")+t(lang,'lease.cycle.'+(settleContract.data.settlementCycle||'monthly'),leaseSettlementCycles[settleContract.data.settlementCycle||'monthly']):'—'}{settlePeriod?t(lang, "pad9564d6", " · الفترة #")+(settlePeriod.index+1)+' ('+settlePeriod.label+')':''}</p></div><button type="button" className="iconbutton" aria-label={t(lang, "p5bf826c5", "إغلاق")} onClick={onClose}><X size={18}/></button></div>
    <form onSubmit={onSave}>
     <fieldset disabled={busy}>
      {error&&<div className="error" role="alert">{error}</div>}

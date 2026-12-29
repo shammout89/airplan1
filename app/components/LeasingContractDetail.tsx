@@ -1,7 +1,7 @@
 'use client';
 import {t, type Lang} from '../../lib/i18n';
 import {FileText} from 'lucide-react';
-import {leaseTypes,leaseNoticeStates,leaseStateLabels,leaseSettlementCycles,leaseClaimStates,leaseCreditStates,leaseSettlementStates,leaseClaimTolerancePct} from '../../lib/lease-view';
+import {leaseTypes,leaseNoticeStates,leaseStateLabels,leaseSettlementCycles,leaseClaimStates,leaseCreditStates,leaseSettlementStates,leaseClaimTolerancePct,leaseReference} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 import {EvidenceList} from './OperationalForm';
 import {LeasingBillingPanel} from './LeasingBillingPanel';
@@ -51,7 +51,7 @@ export function LeasingContractDetail({lang, busy, canSave, can, active, detail,
   if (!active) return null;
   return (
 <section className="panel planningdetail lease-detail">
-   <div className="sectionhead"><div><h2>{active.code} — {active.data.lessor}</h2><p>{t(lang,'lease.type.'+active.data.leaseType,leaseTypes[active.data.leaseType])}  {t(lang,"p56394d65","· مرجع {a}",{a:active.data.reference})}</p></div><span className={'badge '+badgeFor(active.state)}>{t(lang,planningStateLabels[active.state])||active.state}</span></div>
+   <div className="sectionhead"><div><h2>{leaseReference(active)} — {active.data.lessor}</h2><p>{t(lang,'lease.type.'+active.data.leaseType,leaseTypes[active.data.leaseType])}</p></div><span className={'badge '+badgeFor(active.state)}>{t(lang,planningStateLabels[active.state])||active.state}</span></div>
    {actions(active)}
    {detail?<>
     <div className="programmeta">

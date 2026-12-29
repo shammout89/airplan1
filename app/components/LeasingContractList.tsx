@@ -1,7 +1,7 @@
 'use client';
 import {t, type Lang} from '../../lib/i18n';
 import {Plane} from 'lucide-react';
-import {leaseTypes,leaseReturnLabels,leaseNoticeStates,leaseStateLabels} from '../../lib/lease-view';
+import {leaseTypes,leaseReturnLabels,leaseNoticeStates,leaseStateLabels,leaseReference} from '../../lib/lease-view';
 import {planningStateLabels} from '../../lib/planning';
 
 const fmt=(n:any)=>{if(n===null||n===undefined||n==='')return '—';const v=Number(n);return Number.isFinite(v)?v.toLocaleString('en-US',{maximumFractionDigits:1}):'—'};
@@ -24,7 +24,7 @@ export function LeasingContractList({lang, visibleContracts, status, setSelected
    {visibleContracts.map((row:any)=>{const s=status(row);return <tr key={row.id}>
 
 
-    <td><button type="button" className="cellbutton" aria-label={t(lang, "p4bbf53d6", "تفاصيل العقد ")+row.code} onClick={()=>setSelected(row.id)}><strong>{row.code}</strong></button><small className="mono">{row.data.reference}</small><small><Plane size={12}/> {s?.aircraft||data.aircraft.find((a:{id:string;name?:string})=>a.id===row.data.aircraftId)?.name||'—'}</small></td>
+    <td><button type="button" className="cellbutton" aria-label={t(lang, "p4bbf53d6", "تفاصيل العقد ")+leaseReference(row)} onClick={()=>setSelected(row.id)}><strong>{leaseReference(row)}</strong></button><small><Plane size={12}/> {s?.aircraft||(()=>{const a=data.aircraft.find((x:any)=>x.id===row.data.aircraftId);return a?.data?.name||a?.name||'—'})()}</small></td>
 
 
     <td>{row.data.lessor}<small>{t(lang,'lease.type.'+row.data.leaseType,leaseTypes[row.data.leaseType]||row.data.leaseType)}</small></td>

@@ -1,0 +1,37 @@
+import {env} from 'cloudflare:workers';
+import {access, failure, scopedAircraftSet, requireAircraftIdInScope} from '../../../lib/access';
+import {domainContext} from '../../../lib/domain';
+import {redeliveryCaseSummary} from '../../../lib/redelivery-case';
+import {caseLiveReadiness} from '../../../lib/redelivery-readiness';
+
+export const dynamic = 'force-dynamic';
+
+// Read-only redelivery case portfolio. Case actions (lifecycle, dimensions, lessor decision,
+// handover, financial, custody, exceptions) run through /api/control kind=redelivery_case.
+// Each case carries a live readiness overlay derived from authoritative modules (AD compliance,
+// component life, lease return limits, reserve settlements, forecast tasks, published evidence)
+// and the case's own acceptance/handover/custody/financial records.
+export async function GET(req: Request) {
+  try {
+    const a = await access(), c: any = await domainContext(env.DB!, a.scope), u = new URL(req.url), aircraftId = u.searchParams.get('aircraftId');
+    if (aircraftId) await requireAircraftIdInScope(a, aircraftId);
+    const allowed = await scopedAircraftSet(a, c.records.filter((r: Record<string, unknown>) => r.kind === 'aircraft'));
+    const rows = c.items.filter((r: any) => r.kind === 'redelivery_case' && (!aircraftId || String(r.data?.aircraftId) === aircraftId) && (!allowed || allowed.has(String(r.data?.aircraftId))));
+    const cases = [];
+    for (const row of rows) {
+      const summary = redeliveryCaseSummary(row);
+      const aircraft = c.records.find((r: any) => r.kind === 'aircraft' && r.id === row.data?.aircraftId);
+      const liveReadiness = !aircraft
+        ? {overall: 'PENDING', dimensions: [], error: 'Aircraft not found'}
+        : await caseLiveReadiness(c, aircraft, row.data).catch(() => ({overall: 'PENDING', dimensions: [], error: 'Live readiness could not be derived'}));
+      cases.push({...summary, data: row.data || {}, liveReadiness});
+    }
+    return Response.json({
+      cases,
+      aircraft: c.records.filter((r: any) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id)))).map((r: any) => ({id: r.id, name: r.data?.name, msn: r.data?.msn})),
+      contracts: c.items.filter((r: any) => r.kind === 'lease_contract').map((r: any) => ({id: r.id, code: r.code, state: r.state, reference: r.data?.reference, aircraftId: r.data?.aircraftId, lessor: r.data?.lessor})),
+    });
+  } catch (e) {
+    return failure(e);
+  }
+}

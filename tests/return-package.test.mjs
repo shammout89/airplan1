@@ -210,6 +210,35 @@ assert.equal(pkg.readiness.ready, false);
 assert.ok(pkg.readiness.blockers.some((b) => b.includes('متجاوز')));
 checks++;
 
+// readiness gate: compliant ADs with clean components, evidence, contract and reserve
+const readyInput = {
+  aircraft, directives: [directives[1]], compliance: [compliance[1]],
+  components: [components[1]], leaseContracts, documents, versions, flights, generatedAt,
+};
+const readyPkg = await M.buildReturnPackage(readyInput);
+assert.equal(readyPkg.totals.adPending, 0);
+assert.equal(readyPkg.readiness.ready, true, JSON.stringify(readyPkg.readiness));
+checks++;
+
+// 31. a pending AD (applicable, no compliance record) blocks readiness
+const pendingDirective = { id: 'd4', kind: 'ad_directive', state: 'active', code: 'AD-4', data: { applicableModels: ['A320'], deadline: '2027-01-01' } };
+const pendingPkg = await M.buildReturnPackage({ ...readyInput, directives: [directives[1], pendingDirective] });
+assert.equal(pendingPkg.totals.adPending, 1);
+assert.equal(pendingPkg.readiness.ready, false);
+assert.equal(pendingPkg.readiness.checks.find((c) => c.key === 'ad_compliance').ok, false);
+assert.ok(pendingPkg.readiness.blockers.some((b) => b.includes('معلق')));
+checks++;
+
+// 32. an unverified AD (MSN not registered, no compliance record) blocks readiness
+const noMsnAircraft = { id: 'ac1', kind: 'aircraft', data: { name: 'SYN-A', model: 'A320', msn: '', hours: 1000, cycles: 500 } };
+const unverifiedDirective = { id: 'd5', kind: 'ad_directive', state: 'active', code: 'AD-5', data: { applicableModels: ['A320'], msnFrom: 1, msnTo: 5000 } };
+const unverifiedPkg = await M.buildReturnPackage({ ...readyInput, aircraft: noMsnAircraft, directives: [directives[1], unverifiedDirective] });
+assert.equal(unverifiedPkg.totals.adPending, 1);
+assert.equal(unverifiedPkg.readiness.ready, false);
+assert.equal(unverifiedPkg.readiness.checks.find((c) => c.key === 'ad_compliance').ok, false);
+assert.ok(unverifiedPkg.readiness.blockers.some((b) => b.includes('غير محقق')));
+checks++;
+
 // 26. every evidence item carries the chain it was found through
 const viaOf = (id) => pkg2.sections.find(s => s.kind === 'evidence').items.find(i => i.id === id)?.via;
 assert.equal(viaOf('v1'), 'direct');

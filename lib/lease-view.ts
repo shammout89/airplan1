@@ -1,6 +1,18 @@
 // Shared presentation constants for aircraft lease contracts (0.48.0).
 // Kept free of server imports so client components can use the Arabic labels.
 export const maxLeaseReserves = 12;
+
+// Readable label for a lease contract: the contract reference when recorded,
+// else the stored code unless it is the auto-generated kind-id placeholder.
+export function leaseReference(row: any): string {
+  const data = row?.data || {};
+  const reference = String(data.reference || '').trim();
+  if (reference) return reference;
+  const code = String(row?.code || '').trim();
+  if (code && !/^lease_contract-[0-9a-f-]{8,}$/i.test(code)) return code;
+  const lessor = String(data.lessor || '').trim();
+  return lessor || '—';
+}
 export const maxLeaseAttachments = 10;
 
 export const leaseTypes: Record<string, string> = {

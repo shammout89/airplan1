@@ -1,14 +1,15 @@
 import {useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
-import {t} from '../../lib/i18n';
-import {COLORS} from '../../lib/design-tokens';
-import {CheckCircle2, XCircle, AlertTriangle, RefreshCw, Search, ExternalLink, FileJson, FileSpreadsheet, Clock, Plane, ShieldCheck, Package, Wrench, FileText} from 'lucide-react';
+import {t, tr} from '../../lib/i18n';
+import {leaseReference} from '../../lib/lease-view';
+import {CheckCircle2, XCircle, AlertTriangle, Download, RefreshCw, Search, Copy, Trash2, ExternalLink, FileJson, FileSpreadsheet, Clock, Plane, ShieldCheck, Package, Wrench, FileText, ChevronRight} from 'lucide-react';
 
 export default function ReturnToLessorPackage({permissions, onNavigate}:{permissions:string[]; onNavigate?:(tab:string)=>void}){
   const {lang}=useLanguage();
   const canGenerate=permissions.includes('read');
   const [aircraft,setAircraft]=useState<any[]>([]);
+  const [contracts,setContracts]=useState<any[]>([]);
   const [aircraftId,setAircraftId]=useState('');
   const [sign,setSign]=useState(false);
   const [pkg,setPkg]=useState<any>(null);
@@ -26,7 +27,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
   async function loadTokens(){try{const r=await apiFetch('/api/lessor-portal/tokens');const j:any=await r.json();if(r.ok)setTokens(j.tokens||[])}catch{}}
   useEffect(()=>{loadTokens()},[]);
 
-  useEffect(()=>{(async()=>{try{const r=await apiFetch('/api/leasing'),j:any=await r.json();if(!r.ok)throw Error(j.error);const planes=j.aircraft||[];setAircraft(planes);if(planes[0])setAircraftId(planes[0].id)}catch(e:any){setError(e.message)}finally{setLoading(false)}})()},[]);
+  useEffect(()=>{(async()=>{try{const [lr,cr]=await Promise.all([apiFetch('/api/leasing'),apiFetch('/api/control?kind=lease_contract')]);const j:any=await lr.json();if(!lr.ok)throw Error(j.error);const cj:any=await cr.json().catch(()=>({}));const planes=j.aircraft||[];setAircraft(planes);const controlRows=Array.isArray(cj.items)?cj.items.filter((x:any)=>x.kind==='lease_contract'):[];const leasingRows=(Array.isArray(j.contracts)?j.contracts:[]).map((c:any)=>({id:c.contractId||c.id,code:c.code,data:{reference:c.reference,lessor:c.lessor}}));const merged=[...controlRows];for(const row of leasingRows)if(row.id&&!merged.some((x:any)=>x.id===row.id))merged.push(row);setContracts(merged);if(planes[0])setAircraftId(planes[0].id)}catch(e:any){setError(e.message)}finally{setLoading(false)}})()},[]);
 
   async function generate(){
     if(!aircraftId)return;
@@ -80,23 +81,69 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     a.href=url;a.download=`return-package-${String(pkg.aircraftName||pkg.aircraftId).replace(/[^\\w.-]+/g,'_')}-${String(pkg.generatedAt).slice(0,10)}.csv`;
     a.click();URL.revokeObjectURL(url);
   }
+  function printPkg(){ if(!pkg)return; window.print(); }
+
   const stat=(label:string,value:any)=> <div className="stat" key={label}><div>{label}</div><strong>{value==null?'—':String(value)}</strong></div>;
   const viaFallback:Record<string,string>={direct:'رابط مباشر',task:'مهمة',execution:'سجل تنفيذ',work_card:'بطاقة عمل',package:'حزمة عمل',program:'إصدار برنامج',assembly:'تجميعة',deferral:'تأجيل / إصلاح',ad_citation:'استشهاد امتثال AD'};
   const viaLabel=(via:string)=>t(lang,'returnpkg.via.'+via,viaFallback[via]||via);
   const checkFallback:Record<string,string>={ad_compliance:'امتثال التوجيهات',components:'المكوّنات',evidence:'الشواهد',lease_contract:'عقد الإيجار',reserve:'احتياطي الصيانة'};
   const checkLabel=(key:string)=>t(lang,'returnpkg.check.'+key,checkFallback[key]||key);
 
-  const aircraftName=(id:string)=>aircraft.find(a=>a.id===id)?.data?.name || id;
+  const uuidLike=(value:unknown)=>/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(String(value??'').trim());
+  const readable=(value:unknown)=>{const text=String(value??'').trim();return text&&!uuidLike(text)?text:'';};
+  const planeName=(a:any)=>{for(const value of [a?.registration,a?.tailNumber,a?.data?.registration,a?.data?.tailNumber,a?.name,a?.data?.name]){const text=readable(value);if(text)return text;}return '';};
+  const aircraftName=(id:string)=>planeName(aircraft.find(a=>a.id===id))||(pkg&&pkg.aircraftId===id?readable(pkg.aircraftName):'')||'—';
+  const pkgPlaneName=()=>pkg?aircraftName(pkg.aircraftId):'—';
+  const leaseRef=(id:string|null|undefined)=>{if(!id)return '—';const c=contracts.find(x=>x.id===id);return c?leaseReference(c):'—';};
+  const sectionKeys:Record<string,string>={ad_compliance:'ad',components:'components',maintenance_reserve:'reserve',evidence:'evidence'};
+  const sectionFallback:Record<string,string>={ad:'امتثال التوجيهات',components:'حالة المكوّنات',reserve:'احتياطي الصيانة',evidence:'الشواهد المنشورة'};
+  const sectionLabelFor=(s:any)=>{if(!s)return '';const key=sectionKeys[s.kind]||s.kind;return t(lang,'returnpkg.section.'+key,sectionFallback[key]||String(s.label||s.kind));};
   const totals=pkg?.totals||{};
   const readiness=pkg?.readiness;
   const sections=pkg?.sections||[];
-  const currentSection=sections.find((s:any)=>s.kind===section)||sections[0];
+  const sectionKinds:Record<string,string>={ad:'ad_compliance',components:'components',reserve:'maintenance_reserve',evidence:'evidence'};
+  const currentSection=sections.find((s:any)=>s.kind===(sectionKinds[section]||section))||sections[0];
 
   const filteredItems=(items:any[])=>{
     if(!q.trim())return items;
     const qq=q.toLowerCase();
     return items.filter((it:any)=>String(it.summary||'').toLowerCase().includes(qq) || String(it.state||'').toLowerCase().includes(qq) || String(it.viaLabel||'').toLowerCase().includes(qq));
   };
+
+  const stateText=(state:string)=>t(lang,'returnpkg.state.'+String(state||'').toLowerCase(),String(state||''));
+
+  // English presentation for readiness details/blockers derived from the same checks.
+  const checkDetail=(c:any)=>{
+    if(lang!=='en')return c.detail;
+    switch(c.key){
+      case 'ad_compliance': return c.ok?'No pending or overdue directives':[Number(totals.adOverdue||0)>0?`${totals.adOverdue} overdue directive(s)`: '',Number(totals.adPending||0)>0?`${totals.adPending} pending or unverified directive(s)`:''].filter(Boolean).join(' · ');
+      case 'components': return c.ok?'No components at limit':`${totals.componentsExpired||0} at limit · ${totals.componentsCritical||0} critical`;
+      case 'evidence': return c.ok?`${totals.evidencePublished||0} published evidence`:'No published evidence';
+      case 'lease_contract': return c.ok?'Approved lease contract':'No approved lease contract';
+      case 'reserve': return totals.reserveOutstanding==null?'No reserve data':Number(totals.reserveOutstanding)<=0?'No outstanding reserve':`Outstanding: ${totals.reserveOutstanding}`;
+      default: return c.detail;
+    }
+  };
+  const blockerText=(b:string)=>{const c=(readiness?.checks||[]).find((x:any)=>!x.ok&&x.detail===b);return lang==='en'&&c?checkDetail(c):b;};
+
+  // The package file keeps its stored Arabic summaries; English mode translates the
+  // fixed wording so the screen shows English labels and values only.
+  const summaryEn=(text:string)=>String(text||'')
+    .replace('تعذر احتساب احتياطي الصيانة من بيانات العقد والرحلات المسجلة','Maintenance reserve could not be calculated from the contract and flight data')
+    .replaceAll('تعذر احتساب العمر','Unable to calculate life')
+    .replaceAll('بلغ حد العمر','Life limit reached')
+    .replaceAll('قريب من الحد','Near limit')
+    .replaceAll('ضمن الحدود المسجلة','Within recorded limits')
+    .replaceAll('لا حدود مسجلة','No recorded limits')
+    .replaceAll(' · التالي ',' · Next ')
+    .replaceAll(' · تجاوز الموعد',' · Overdue')
+    .replaceAll(' · المتبقي ',' · Remaining ')
+    .replaceAll(' يوم',' days')
+    .replaceAll('المستحق ','Accrued ')
+    .replaceAll('/ السقف ','/ Cap ')
+    .replaceAll(' · المتوقع عند الإرجاع ',' · Projected at redelivery ')
+    .replaceAll('إصدار ','Rev ');
+  const itemSummary=(item:any)=>lang==='en'?summaryEn(item.summary):String(item.summary||'');
 
   const stateBadge=(state:string)=>{
     const s=String(state||'').toLowerCase();
@@ -119,7 +166,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     </div>
 
     <div className="opactions" style={{flexWrap:'wrap',gap:8}}>
-      <label>{t(lang,'returnpkg.aircraft','الطائرة')}<select value={aircraftId} onChange={e=>setAircraftId(e.target.value)} disabled={loading||busy}><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{a.data?.name||a.id}</option>)}</select></label>
+      <label>{t(lang,'returnpkg.aircraft','الطائرة')}<select value={aircraftId} onChange={e=>setAircraftId(e.target.value)} disabled={loading||busy}><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{planeName(a)||'—'}</option>)}</select></label>
       <label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={sign} onChange={e=>setSign(e.target.checked)} disabled={busy}/>{t(lang,'returnpkg.sign','توقيع الحزمة بمفتاح ختم التدقيق')}</label>
       <button type="button" className="primary" onClick={generate} disabled={busy||!aircraftId}>{busy?t(lang,'common.saving','جارٍ…'):t(lang,'returnpkg.generate','توليد الحزمة')}</button>
       {pkg&&<>
@@ -142,13 +189,13 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       <section className="panel">
         <div className="sectionhead">
           <div>
-            <h2>{pkg.aircraftName}</h2>
-            <small className="mono">{t(lang,'returnpkg.aircraft','الطائرة')}: {pkg.aircraftId}</small>
+            <h2>{pkgPlaneName()}</h2>
+            <small className="mono">{t(lang,'returnpkg.aircraft','الطائرة')}: {pkgPlaneName()}</small>
           </div>
           <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
             <span className={readiness?.ready?'badge ok':'badge soon'}>{readiness?.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')}</span>
             <span className={pkg.signature?'badge ok':'badge'}>{pkg.signature?t(lang,'returnpkg.signed','موقّعة'):t(lang,'returnpkg.unsigned','غير موقّعة (مفتاح الختم غير مهيأ)')}</span>
-            {pkg.leaseContractId && <span className="badge">{t(lang,'nav.leasing','عقد إيجار')}: {pkg.leaseContractId}</span>}
+            {pkg.leaseContractId && <span className="badge">{t(lang,'returnpkg.leaseContract','عقد الإيجار')}: {leaseRef(pkg.leaseContractId)}</span>}
           </div>
         </div>
         <div style={{display:'flex',gap:16,flexWrap:'wrap',fontSize:13,marginTop:8}}>
@@ -163,14 +210,14 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
         <div className="sectionhead"><h2>{t(lang,'returnpkg.readiness','جاهزية الإرجاع')}</h2><span className={readiness.ready?'badge ok':'badge soon'}>{readiness.ready?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')} · {readiness.checks?.filter((c:any)=>c.ok).length||0}/{readiness.checks?.length||0}</span></div>
         <ul className="plainlist" style={{display:'grid',gap:6}}>
           {(readiness.checks||[]).map((c:any)=><li key={c.key} style={{display:'flex',alignItems:'center',gap:8}}>
-            {c.ok?<CheckCircle2 size={16} color={COLORS.successIndicator}/>:<XCircle size={16} color={COLORS.dangerStrong}/>}
+            {c.ok?<CheckCircle2 size={16} color="var(--color-success, #16a34a)"/>:<XCircle size={16} color="var(--color-danger, #dc2626)"/>}
             <strong style={{minWidth:140}}>{checkLabel(c.key)}</strong>
-            <span style={{color:'var(--color-neutral-7)'}}>{c.detail}</span>
+            <span style={{color:'var(--color-neutral-7)'}}>{checkDetail(c)}</span>
           </li>)}
         </ul>
         {readiness.blockers?.length>0 && <div style={{marginTop:8}}>
           <strong>{t(lang,'returnpkg.blockers','موانع')}</strong>
-          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:COLORS.dangerStrong}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {b}</li>)}</ul>
+          <ul className="plainlist">{readiness.blockers.map((b:string)=><li key={b} style={{color:'var(--color-danger, #dc2626)'}}><AlertTriangle size={14} style={{verticalAlign:'middle'}}/> {blockerText(b)}</li>)}</ul>
         </div>}
       </section>}
 
@@ -212,13 +259,13 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       {/* Active section */}
       {section!=='assumptions' && currentSection && (
         <section className="panel">
-          <div className="sectionhead"><h2>{currentSection.label}</h2><span className="badge">{currentSection.count}</span></div>
+          <div className="sectionhead"><h2>{sectionLabelFor(currentSection)}</h2><span className="badge">{currentSection.count}</span></div>
           {filteredItems(currentSection.items||[]).length?(
             <ul className="plainlist" style={{display:'grid',gap:8}}>
-              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:`1px solid ${COLORS.borderNeutral3}`,borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
-                <span className={'badge '+(stateBadge(item.state))}>{item.state}</span>
-                {item.via && <span className="badge" title={item.via}>{item.viaLabel||viaLabel(item.via)}</span>}
-                <span style={{flex:1,minWidth:200}}>{item.summary}</span>
+              {filteredItems(currentSection.items||[]).map((item:any)=><li key={item.id} style={{padding:'8px 10px',border:'1px solid var(--color-neutral-3,#e5e7eb)',borderRadius:8,display:'flex',flexWrap:'wrap',gap:8,alignItems:'flex-start'}}>
+                <span className={'badge '+(stateBadge(item.state))}>{stateText(item.state)}</span>
+                {item.via && <span className="badge" title={item.via}>{lang==='en'?viaLabel(item.via):(item.viaLabel||viaLabel(item.via))}</span>}
+                <span style={{flex:1,minWidth:200}}>{itemSummary(item)}</span>
                 {onNavigate && section==='evidence' && <button type="button" className="secondary" style={{padding:'2px 8px'}} onClick={()=>onNavigate('documents')}><FileText size={12}/></button>}
               </li>)}
             </ul>
@@ -228,7 +275,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       {section==='assumptions' && (
         <section className="panel">
           <div className="sectionhead"><h2>{t(lang,'returnpkg.assumptions','الافتراضات وحدود البيانات')}</h2></div>
-          <ul className="plainlist">{(pkg.assumptions||[]).map((line:string)=><li key={line}>{line}</li>)}</ul>
+          <ul className="plainlist">{(pkg.assumptions||[]).map((line:string)=><li key={line}>{tr(lang,line)}</li>)}</ul>
         </section>
       )}
 
@@ -260,7 +307,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
           <span className={'badge '+(tokenStateBadge(tk.state))}>{tk.state}</span>
           <div style={{flex:1}}>
             <strong>{tk.label}</strong>
-            <small style={{display:'block'}}>{aircraftName(tk.aircraftId)} · {tk.aircraftId} · {tk.expiresAt?new Date(tk.expiresAt).toLocaleDateString():t(lang,'lp.noExpiry','بلا انتهاء')}{tk.lastUsedAt?` · ${t(lang,'lp.lastUsed','آخر استخدام')}: ${new Date(tk.lastUsedAt).toLocaleDateString()}`:''}</small>
+            <small style={{display:'block'}}>{aircraftName(tk.aircraftId)} · {tk.expiresAt?new Date(tk.expiresAt).toLocaleDateString(lang==='en'?'en-GB':'ar-JO'):t(lang,'lp.noExpiry','بلا انتهاء')}{tk.lastUsedAt?` · ${t(lang,'lp.lastUsed','آخر استخدام')}: ${new Date(tk.lastUsedAt).toLocaleDateString(lang==='en'?'en-GB':'ar-JO')}`:''}</small>
           </div>
           {tk.state==='active'&&<button type="button" className="secondary" onClick={()=>revokeToken(tk.id)} disabled={tokenBusy}>{t(lang,'lp.revoke','إلغاء')}</button>}
         </div>)}

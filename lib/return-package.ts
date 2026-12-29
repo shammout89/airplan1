@@ -276,7 +276,7 @@ export async function buildReturnPackage(input: {
   // Redelivery readiness: a single gate that aggregates the aircraft's AD, component,
   // reserve and evidence state so a lessor can see whether the tail is ready.
   const readinessChecks: ReturnPackageReadinessCheck[] = [
-    { key: 'ad_compliance', ok: adOverdue === 0, detail: adOverdue === 0 ? 'لا توجيهات متجاوزة' : `${adOverdue} توجيه متجاوز` },
+    { key: 'ad_compliance', ok: adOverdue === 0 && adPending === 0, detail: adOverdue === 0 && adPending === 0 ? 'لا توجيهات معلقة أو متجاوزة' : [adOverdue > 0 ? `${adOverdue} توجيه متجاوز` : '', adPending > 0 ? `${adPending} توجيه معلق أو غير محقق` : ''].filter(Boolean).join(' · ') },
     { key: 'components', ok: componentsExpired === 0 && componentsCritical === 0, detail: componentsExpired === 0 && componentsCritical === 0 ? 'لا مكونات بلغت الحد' : `${componentsExpired} بلغت الحد · ${componentsCritical} حرجة` },
     { key: 'evidence', ok: evidenceItems.length > 0, detail: evidenceItems.length > 0 ? `${evidenceItems.length} شاهد منشور` : 'لا شواهد منشورة' },
     { key: 'lease_contract', ok: !!contract, detail: contract ? 'عقد إيجار معتمد' : 'لا عقد إيجار معتمد' },

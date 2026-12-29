@@ -4483,4 +4483,8 @@ export const phraseBySource: Record<string,string> = {
   "موانع": "Blockers",
   "جاهز": "Ready",
   "غير جاهز": "Not ready",
+  "امتثال التوجيهات مشتق من سجلات الامتثال المسجلة ومن انطباق النطاق والطراز وMSN؛ لا يُصدر حكمًا نيابة عن السلطة.": "AD compliance is derived from recorded compliance records and from scope, model and MSN effectivity; it does not make a finding on behalf of the authority.",
+  "حالة المكوّنات مشتقة من العدادات والحدود المسجلة في سجل المكوّن والطائرة.": "Component status is derived from the counters and limits recorded on the component and aircraft record.",
+  "احتياطي الصيانة يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي تراكم سابق مُدخل يدويًا.": "The maintenance reserve accrues from the recorded flight log only; the opening balance is prior accrual entered manually.",
+  "الشواهد المدرجة هي إصدارات منشورة ومرتبطة بهذه الطائرة أو مكوّناتها أو أعطالها أو عقدها.": "The evidence listed is published revisions linked to this aircraft, its components, defects or lease contract.",
 };

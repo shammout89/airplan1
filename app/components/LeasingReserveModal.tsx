@@ -1,6 +1,7 @@
 'use client';
 import {t, type Lang} from '../../lib/i18n';
 import {Plus, X, Trash2} from 'lucide-react';
+import {leaseReference} from '../../lib/lease-view';
 
 export interface LeasingReserveModalProps {
   lang: Lang;
@@ -26,7 +27,7 @@ export function LeasingReserveModal({lang, busy, canSave, form, setForm, data, p
           <div className="lease-form-body">
             <div className="lease-form-section"><h3>{t(lang,'cr.identity','المكون والطائرة')}</h3><div className="formgrid">
               <label>{t(lang,'cr.aircraft','الطائرة')}<select required value={crForm.aircraftId} onChange={e=>setCrForm({...crForm,aircraftId:e.target.value,componentId:'',contractId:''})}><option value="">{t(lang,'pbd1c8c01','اختر…')}</option>{(data.aircraft||[]).filter((a:any)=>a?.data?.profileStatus==='verified').map((a:any)=><option key={a.id} value={a.id}>{a.data.name}{a.data?.model?' · '+a.data.model:''}</option>)}</select></label>
-              <label>{t(lang,'cr.contract','عقد الإيجار المرتبط (اختياري)')}<select value={crForm.contractId||''} onChange={e=>setCrForm({...crForm,contractId:e.target.value})}><option value="">{t(lang,'cr.noContract','بدون ربط بعقد')}</option>{contracts.filter((c:any)=>c.state==='approved'&&(!crForm.aircraftId||c.data?.aircraftId===crForm.aircraftId)).map((c:any)=><option key={c.id} value={c.id}>{c.code}</option>)}</select></label>
+              <label>{t(lang,'cr.contract','عقد الإيجار المرتبط (اختياري)')}<select value={crForm.contractId||''} onChange={e=>setCrForm({...crForm,contractId:e.target.value})}><option value="">{t(lang,'cr.noContract','بدون ربط بعقد')}</option>{contracts.filter((c:any)=>c.state==='approved'&&(!crForm.aircraftId||c.data?.aircraftId===crForm.aircraftId)).map((c:any)=><option key={c.id} value={c.id}>{leaseReference(c)}</option>)}</select></label>
               <label>{t(lang,'cr.component','المكوّن')}<select value={crForm.componentId||''} onChange={e=>{const comp=planningComponents.find((c:any)=>c.id===e.target.value);setCrForm({...crForm,componentId:e.target.value,name:comp?comp.data?.name||crForm.name:crForm.name})}}><option value="">{t(lang,'pbd1c8c01','اختر… (اختياري)')}</option>{planningComponents.filter((c:any)=>!crForm.aircraftId||(c.data?.installation?.aircraftId===crForm.aircraftId)).map((c:any)=><option key={c.id} value={c.id}>{c.code} — {c.data?.name}</option>)}</select></label>
               <label>{t(lang,'cr.type','النوع')}<select value={crForm.componentType} onChange={e=>setCrForm({...crForm,componentType:e.target.value})}><option value="engine">{t(lang,'cr.type.engine','محرك')}</option><option value="apu">{t(lang,'cr.type.apu','APU')}</option><option value="landing_gear">{t(lang,'cr.type.landing_gear',' معدات الهبوط')}</option></select></label>
               <label>{t(lang,'cr.name','الاسم')}<input required maxLength={150} value={crForm.name} onChange={e=>setCrForm({...crForm,name:e.target.value})}/></label>

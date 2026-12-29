@@ -76,7 +76,7 @@ try{
  ok(list.textContent.includes('نافذة إشعار الإرجاع مفتوحة'));
 
  // Opening a contract detail must not require saving the contract form.
- await click(getByRole(page(),'button',{name:'تفاصيل العقد lease_contract-'+contract.id}));
+ await click(getByRole(page(),'button',{name:'تفاصيل العقد LEASE-DOM-1'}));
  const detail=page().querySelector('.lease-settlement');
  ok(detail,'settlement section rendered');
  ok(detail.querySelector('h3').textContent.includes('تسويات احتياطي الصيانة — دورة شهري'));
@@ -106,14 +106,14 @@ try{
 
  // The settlement dialog derives its period from the contract cadence and saves a
  // controlled statement, closing back on the contract detail.
- await click(getByRole(page(),'button',{name:'تفاصيل العقد lease_contract-'+contract.id}));
+ await click(getByRole(page(),'button',{name:'تفاصيل العقد LEASE-DOM-1'}));
  const detailAgain=page().querySelector('.lease-settlement');
  const unreserved=[...detailAgain.querySelectorAll('tbody tr')].find(row=>row.textContent.includes('تسجيل كشف المؤجر'));
  ok(unreserved,'an elapsed period offers statement entry');
  await click(getByRole(unreserved,'button',{name:'تسجيل كشف المؤجر'}));
  const dialog=()=>win.document.querySelector('[role=dialog]');
  ok(dialog(),'settlement dialog opened');
- ok(dialog().textContent.includes('كشف المؤجر — lease_contract-'+contract.id));
+ ok(dialog().textContent.includes('كشف المؤجر — LEASE-DOM-1'));
  const periodField=[...dialog().querySelectorAll('label')].find(l=>l.textContent.startsWith('فترة التسوية')).querySelector('input');
  eq(periodField.readOnly,true);
  eq(periodField.value,'#3 · 2025-03-01 → 2025-03-31');
