@@ -121,6 +121,15 @@ export const phraseEn: Record<string,string> = {
   "ad.ui.fleetView": "Fleet view",
   "ad.ui.aircraftView": "Aircraft view",
   "ad.ui.matrixView": "Matrix view",
+  "ad.filterAuthority": "Filter by authority",
+  "ad.allAuthorities": "All authorities",
+  "ad.lastFeedRun": "Last automatic pull",
+  "ad.linkedWorkOrder": "Linked work package (WO)",
+  "ad.noLinkedWorkOrder": "— Not linked —",
+  "ad.openWorkOrder": "Open work package ↖",
+  "ad.requiredPartNumber": "Required part number (inventory)",
+  "ad.openInventory": "Open inventory ↖",
+  "ad.evidence": "Evidence bundle (E-Signature)",
   "ad.ui.viewMode": "View mode",
   "ad.ui.fleetSummary": "Fleet summary",
   "ad.ui.fleetSummaryCounts": "{a} directives · {b} applicable · {c} compliant · {d} due · {e} overdue",
@@ -177,6 +186,7 @@ export const phraseEn: Record<string,string> = {
   "ins.workCostTotal": "Total {a} {b} · labor {c} · materials {d} · excluded materials {e}",
   "adCsv.duplicate": "Duplicate — skipped",
   "adCsv.exportMatrix": "Export matrix CSV",
+  "adReport.view": "Advanced report",
   "adCsv.failed": "Could not process the CSV file",
   "adCsv.hint": "One row per publication; type AD or SB, models separated by semicolon or pipe. Each row is validated, then matched by model and MSN.",
   "adCsv.import": "Import CSV",
@@ -625,6 +635,8 @@ export const phraseEn: Record<string,string> = {
   "ptsohours": "TSO hours",
   "ptsocycles": "TSO cycles",
   "pc7d1fea4": "Back-to-Birth (BTB) tracking is continuous — the chain is fully documented from new at the factory",
+  "defect.relatedAd": "Related AD/SB — optional",
+  "defect.noRelatedAd": "— Not linked —",
 };;
 
 // Source-text table filled by tools/merge_phrases.py: Arabic fallback -> English.
