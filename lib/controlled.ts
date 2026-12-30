@@ -11,7 +11,7 @@ import {normalizeLeaseSettlement} from './lease-settlement';
 import {normalizeLeaseInvoice} from './lease-billing';
 import {normalizeComponentReserve} from './component-reserve';
 import {normalizeRedeliverySettlement} from './redelivery-settlement';
-import {normalizeRedeliveryCase} from './redelivery-case';
+import {normalizeRedeliveryCase,redeliveryCaseEffects} from './redelivery-case';
 import {normalizeContractAmendment} from './contract-amendment';
 import {normalizeContractualCondition} from './contractual-condition';
 import {normalizeDamageFinding} from './damage';
@@ -28,4 +28,4 @@ export async function normalizeControlled(kind:string,raw:any,old:any,c:any,db:a
  if(historical)sameContext(old.data.evidenceSnapshot,evidence);if(strict)sameContext(old.data.context,context);
  return {...v,data:{...v.data,evidenceVersionIds:evidence.map((e:any)=>e.versionId),evidenceSnapshot:evidence,context},checks:dep.checks};
 }
-export function controlledEffects(db:any,scope:string,kind:string,data:any,c:any,w:any){return integrationControlKinds.includes(kind)?[]:reportingKinds.includes(kind)?reportingEffects(db,scope,kind,data,c,w):kind==='access_grant'?accessGrantEffects(db,scope,data,c,w):qualityKinds.includes(kind)?qualityEffects(db,scope,kind,data,c,w):engineeringKinds.includes(kind)?engineeringEffects(db,scope,kind,data,c,w):kind==='sector_plan'?sectorPlanEffects(db,scope,data,w):kind==='program_transition'?transitionEffects(db,scope,data,c,w):['lease_contract','lease_settlement','lease_invoice','damage_finding','repair_order','repair_receipt','component_pool','pool_loan','component_reserve','redelivery_settlement','redelivery_case','contract_amendment','contractual_condition'].includes(kind)?[]:unitTaskEffects(db,scope,kind,data,c,w)}
+export function controlledEffects(db:any,scope:string,kind:string,data:any,c:any,w:any){return integrationControlKinds.includes(kind)?[]:reportingKinds.includes(kind)?reportingEffects(db,scope,kind,data,c,w):kind==='access_grant'?accessGrantEffects(db,scope,data,c,w):qualityKinds.includes(kind)?qualityEffects(db,scope,kind,data,c,w):engineeringKinds.includes(kind)?engineeringEffects(db,scope,kind,data,c,w):kind==='sector_plan'?sectorPlanEffects(db,scope,data,w):kind==='program_transition'?transitionEffects(db,scope,data,c,w):kind==='redelivery_case'?redeliveryCaseEffects(db,scope,data,w):['lease_contract','lease_settlement','lease_invoice','damage_finding','repair_order','repair_receipt','component_pool','pool_loan','component_reserve','redelivery_settlement','contract_amendment','contractual_condition'].includes(kind)?[]:unitTaskEffects(db,scope,kind,data,c,w)}

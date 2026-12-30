@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-29T19:00:00.000Z",
+  "updatedAt": "2026-12-30T06:25:42.914Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "ad-sb-priorities-3-10-and-leasing-toolbar-refactor-2026-12-29",
+  "currentPhase": "aircraft-transition-main-push-2026-12-30",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -1124,6 +1124,22 @@
       "command": "tsc --noEmit=0; build=Build complete; git commit 4aefbe3; git push origin main",
       "evidence": "app/components/Leasing.tsx; app/globals.css",
       "results": "Leasing toolbar refactor: removed refresh icon (RefreshCw); moved inline styles to CSS classes (.lease-toolbar, .lease-toolbar-select, .lease-toolbar-select-export, .lease-toolbar-select-focus, .lease-toolbar-search-icon, .lease-search-input); visual result identical."
+    },
+    {
+      "id": "aircraft-transition-ui-verification-2026-12-30",
+      "status": "browser_verified",
+      "at": "2026-12-30T06:06:31.599Z",
+      "command": "node tests/redelivery-case-ui.integration.mjs; browser check at http://127.0.0.1:5173/?section=fleet&tab=redelivery_cases (portable Node 24.11.1); tsc --noEmit",
+      "evidence": "tests/redelivery-case-ui.integration.mjs; app/components/RedeliveryCases.tsx; docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md",
+      "results": "Fixed JSDOM startup under Bun by supplying the installed undici decompress interceptor before jsdom loads. UI test passes 90 checks covering English labels, 18 readiness rows, Phase 2/3/4 forms and panels, payloads, receiving-party non-lease flow, closed/reopen and viewer read-only. Real browser rendered all new action tabs (Package through Final report) and panels (contractual scope/parties/responsibilities/milestones, contract basis snapshots, package/digital history, notifications, final reports, readiness snapshots); Contract scope, Party, Notify and Final report submissions returned saved and persisted after reload. Console errors: none. Limits: local dev server with synthetic D1 data only; no real-company acceptance; no NVDA/Windows/Docker acceptance; finalClosure=false."
+    },
+    {
+      "id": "aircraft-transition-main-push-2026-12-30",
+      "status": "delivered_to_main",
+      "at": "2026-12-30T06:25:42.914Z",
+      "command": "git add -A && git commit && git push origin HEAD:main",
+      "evidence": "Aircraft Transition Management Phases 0-4, docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md, tests/redelivery-case-ui.integration.mjs",
+      "results": "Explicit user request to push the accumulated Aircraft Transition Management update to the main repository. Committed and pushed to origin/main. No source changes were made after the last passed UI verification, tsc and production build. The fresh read-only review was in progress and applied no fixes in this push. Limits: no real company/operational/external acceptance; finalClosure=false."
     }
   ],
   "pending": [
@@ -1332,7 +1348,7 @@
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
     }
   ],
-  "nextAction": "AD/SB i18n fix: added English translations for 12 missing keys (a53116a). All AD/SB priorities 3-10 and Leasing toolbar refactor complete (software_verified). Pending: browser acceptance, CI verification, finalClosure=false.",
+  "nextAction": "Aircraft Transition Management Phases 0-4 committed and pushed to origin/main on explicit user request. Remaining: complete the fresh review follow-up if requested, external/operational acceptance, NVDA/visual acceptance if required; finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5638,6 +5654,22 @@
       "results": "Added English-mode static-render assertions for airports, directive authorities and AD publication sources in settings setup. settings-reference-tabs: 49 checks; settings UI: 59; F-01 restore ordering: 11; English i18n: 4356 strings and 0 failures; consistency, targeted ESLint, TypeScript and production build passed. The restore behavior and locale-aware labels were already implemented; this milestone adds regression coverage.",
       "limitations": "Initial TypeScript run was killed (exit 137) while running concurrently with the production build; rerun alone passed. No browser interaction was performed. GitHub reference #1010 was not found in this repository. Local secret-scanning and coordinated review/CodeQL tools are unavailable; remote Actions verification remains pending.",
       "nextAction": "Commit and push this regression coverage to main, verify the resulting GitHub Actions run, then resume the existing F-01 Stage A production operator runbook and owner gate; keep finalClosure=false."
+    },
+    {
+      "id": "aircraft-transition-ui-verification-2026-12-30",
+      "status": "browser_verified",
+      "at": "2026-12-30T06:06:31.599Z",
+      "command": "node tests/redelivery-case-ui.integration.mjs; real-browser check via agent-browser on http://127.0.0.1:5173/?section=fleet&tab=redelivery_cases",
+      "evidence": "tests/redelivery-case-ui.integration.mjs; docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md; docs/IMPLEMENTATION_PROGRESS_AR.md",
+      "results": "JSDOM UI test: 90 checks passed. Browser: 1 synthetic approved lease-redelivery case; all 18 new/updated action forms rendered expected fields; all Phase 3/4 panels rendered; live POST /api/control actions contract_scope_save, party_save, notify and final_report succeeded and persisted after page reload; no page errors."
+    },
+    {
+      "id": "aircraft-transition-main-push-2026-12-30",
+      "status": "delivered_to_main",
+      "at": "2026-12-30T06:25:42.914Z",
+      "command": "git add -A && git commit && git push origin HEAD:main",
+      "evidence": "Aircraft Transition Management Phases 0-4, docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md, tests/redelivery-case-ui.integration.mjs",
+      "results": "Explicit user request to push the accumulated Aircraft Transition Management update to the main repository. Committed and pushed to origin/main. No source changes were made after the last passed UI verification, tsc and production build. The fresh read-only review was in progress and applied no fixes in this push. Limits: no real company/operational/external acceptance; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -7086,6 +7118,22 @@
         "docs/screenshots/correction-modal.png",
         "docs/screenshots/notification-bell.png"
       ]
+    },
+    {
+      "id": "aircraft-transition-ui-verification-2026-12-30",
+      "status": "browser_verified",
+      "at": "2026-12-30T06:06:31.599Z",
+      "command": "node tests/redelivery-case-ui.integration.mjs (exit 0); browser check with agent-browser session task-53ebaeb481c4 at http://127.0.0.1:5173/?section=fleet&tab=redelivery_cases using portable Node v24.11.1 dev server",
+      "result": "90 redelivery case UI checks passed (English labels, recorded/live readiness including applicable/basis columns, 18 dimensions, all Phase 2/3/4 forms and panels, payloads, receiving-party non-lease flow, closed/reopen, viewer read-only). Real browser rendered all tabs and panels; contract_scope_save, party_save, notify and final_report saved via live API and stayed after reload; no page errors. JSDOM startup compatibility patch added in tests/redelivery-case-ui.integration.mjs.",
+      "limitations": "Local development server and synthetic D1 data only; previous dev DB state restored after check; no production/company data, no NVDA/Windows/Docker acceptance, no commit/push/merge/deploy; finalClosure=false."
+    },
+    {
+      "id": "aircraft-transition-main-push-2026-12-30",
+      "status": "delivered_to_main",
+      "at": "2026-12-30T06:25:42.914Z",
+      "command": "git add -A && git commit && git push origin HEAD:main",
+      "result": "Explicit user request to push the accumulated Aircraft Transition Management update to the main repository. Committed and pushed to origin/main. No source changes were made after the last passed UI verification, tsc and production build. The fresh read-only review was in progress and applied no fixes in this push. Limits: no real company/operational/external acceptance; finalClosure=false.",
+      "limitations": "Source unchanged since prior passed checks; no real company/operational/external acceptance; finalClosure=false."
     }
   ]
 }

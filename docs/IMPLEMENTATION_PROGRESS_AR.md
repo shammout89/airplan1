@@ -11517,3 +11517,26 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **previous_id:** 5a00071a-b963-4449-8655-0892a768ad6e (two_person, للرجوع).
 - **الحالة:** verified.
 
+
+
+# 2026-12-30 — إصلاح بدء اختبار JSDOM والتحقق من واجهة إدارة انتقال الطائرات في متصفح حقيقي
+
+- **الطلب:** إصلاح خطأ بدء اختبار واجهة JSDOM، والتحقق من نماذج ولوحات إدارة انتقال الطائرات الجديدة في متصفح حقيقي، ووصف ما يظهر فعليًا، وإصلاح أي فشل في الواجهة أو التكامل، دون commit أو push أو merge أو deploy.
+- **إصلاح بدء JSDOM:** كان `tests/redelivery-case-ui.integration.mjs` يفشل قبل التشغيل بـ `TypeError: undiciInterceptors.decompress is not a function` لأن Bun يعيد نسخة `undici` مدمجة بلا interceptor ‏`decompress` بينما jsdom 31 يحتاجه. أُضيف توافق في بداية الاختبار يستخدم `decompress` من حزمة `node_modules/undici` المثبتة قبل تحميل jsdom؛ لم يُعدّل كود الواجهة ولا التبعيات.
+- **نتيجة اختبار JSDOM:** `tests/redelivery-case-ui.integration.mjs` يعمل وينجح بـ 90 فحصًا (exit 0) بعد تحديث التوقعات للواجهة الحالية: أعمدة Effective/Applicable/Basis/Live/Recorded، النماذج الجديدة (Package manifest، Handover facts/checklist/inventory، Financial amounts، Custody responsibilities، Receiving-party decision، Contract scope، Party، Responsibility، Milestone، Notify، Final report)، ولوحات Phase 3/4، وقرار الطرف المستلم لحالة غير إيجارية، والإغلاق/إعادة الفتح، وواجهة العرض فقط.
+- **التحقق في متصفح حقيقي:** شُغّل خادم التطوير عبر Node 24.11.1 محمول مؤقتًا على `http://127.0.0.1:5173` (لأن Bun فشل في تشغيل خادم Cloudflare dev الداخلي)؛ سُجّل الدخول المحلي `seedy@sites.test`، وفُتحت `/?section=fleet&tab=redelivery_cases` في Chrome عبر agent-browser ببيانات D1 تطويرية اصطناعية.
+- **ما ظهر فعليًا:**
+  - حالة إيجار مُعتمدة `LEASE-SYN-001 · End-of-Lease Redelivery` في مرحلة Handover preparation، مع جدول الجاهزية الحية بأعمدة Effective state / Applicable / Basis / Live state / Recorded state / Detail / Source و18 بُعدًا.
+  - لوحات: Live readiness blockers، Exceptions، Physical inspections، Findings، Technical records audit، Regulatory transition assessment، Digital data handover، Contractual scope parties and coordination (نطاق + أطراف + مسؤوليات + معالم)، Contract basis snapshots bound to decisions، Package and digital handover history، Case notifications، Final transition reports (append-only)، Readiness snapshots (recorded history, immutable).
+  - جميع تبويبات الإجراءات الجديدة/الموسعة ظهرت بحقولها وأزرارها: Package (manifest)، Handover (time/configuration/condition/keys/checklist/inventory)، Financial (currency/calculated/approved/disputed/settled/linked settlement)، Custody (effective time/physical possession/operational/risk/insurance responsibility)، Receiving-party decision (بما فيها leaseCase hint)، Contract scope، Party، Responsibility، Milestone، Notify (قائمة مستلمين فعلية)، Final report، Inspection، Add finding، Rectify / verify finding، Records audit، Regulatory transition، Digital receipt، Readiness snapshot.
+  - إرسال حقيقي عبر الواجهة: `contract_scope_save` أضاف `LEASE-SYN-001-ADD` / `Browser-added scope entry`؛ `party_save` أضاف `SYNTHETIC LESSOR AERO` / `Browser Lessor Rep`؛ `notify` أضاف `Browser notification check`؛ `final_report` أضاف تقريرًا ثانيًا `Browser-generated final report` مع بقاء التقرير الأول. كلها أعادت رسالة `Case action saved.` وظهرت في اللوحات وبقيت بعد إعادة تحميل الصفحة كاملة؛ استجابات `/api/control` كانت 200 ولا أخطاء صفحة في الـ console.
+- **الحدود:** فحص محلي على خادم التطوير وبيانات D1 اصطناعية فقط؛ أُعيدت نسخة قاعدة التطوير السابقة بعد الفحص؛ لم يُجرَ قبول شركة حقيقي ولا NVDA/Windows/Docker acceptance ولا اختبار خارجي للأطراف؛ لم يُنفذ commit/push/merge/deploy؛ `finalClosure=false`.
+- **الخطوة التالية الدقيقة:** إعادة تشغيل فحوص الانحدار/البناء الإنتاجي عند الحاجة، ثم قبول تشغيلي/خارجي منفصل، ولا يُنفذ commit/push/merge/deploy إلا بطلب صريح من المستخدم.
+
+# 2026-12-30 — رفع تحديث إدارة انتقال الطائرات إلى المستودع الرئيسي
+
+- **الطلب:** رفع التحديث إلى المستودع الرئيسي (طلب صريح من المستخدم).
+- **الإجراء:** أُضيف سجل التقدم وتم إنشاء commit لكل تغييرات إدارة انتقال الطائرات غير المثبتة (المراحل 0–4 والوثائق والاختبارات)، ثم دُفع إلى `origin/main`.
+- **التحقق:** لم تُجرَ تغييرات على الكود المصدري بعد آخر نجاح لاختبار واجهة JSDOM (90 فحصًا) وفحص TypeScript والبناء الإنتاجي. المراجعة الجديدة كانت قراءة فقط ولم تُطبَّق إصلاحات مراجعة في هذا الدفع.
+- **الحدود:** لا قبول شركة حقيقي ولا قبول تشغيلي/خارجي ولا NVDA/Windows/Docker acceptance؛ `finalClosure=false`.
+- **الخطوة التالية الدقيقة:** إكمال متابعة المراجعة إن طُلبت، ثم القبول التشغيلي/الخارجي المنفصل.

@@ -60,7 +60,8 @@ assert.equal(dim(r, 'custody_transfer').state, 'PENDING');
 assert.equal(dim(r, 'physical_handover').state, 'PENDING');
 assert.equal(dim(r, 'financial_settlement').state, 'PENDING');
 assert.equal(dim(r, 'records_completeness').state, 'PENDING');
-assert.equal(dim(r, 'records_completeness').derived, false);
+assert.equal(dim(r, 'records_completeness').derived, true);
+assert.equal(dim(r, 'records_completeness').live, 'PENDING');
 assert.equal(r.dimensions.length, 18);
 assert.equal(r.overall, 'PENDING');
 checks++;
@@ -209,11 +210,12 @@ r = await M.deriveLiveReadiness(base({ caseData: caseData({ financial: { state: 
 assert.equal(dim(r, 'financial_settlement').state, 'WARNING');
 checks++;
 
-// 12. a recorded manual assessment fills a dimension with no live derivation
+// 12. a recorded manual assessment can fill a live PENDING dimension but stays clearly recorded, not live PASS
 r = await M.deriveLiveReadiness(base({ caseData: caseData({ dimensions: { records_completeness: { state: 'PASS' } } }) }));
 assert.equal(dim(r, 'records_completeness').state, 'PASS');
-assert.equal(dim(r, 'records_completeness').live, null);
-assert.equal(dim(r, 'records_completeness').derived, false);
+assert.equal(dim(r, 'records_completeness').live, 'PENDING');
+assert.equal(dim(r, 'records_completeness').derived, true);
+assert.equal(dim(r, 'records_completeness').basis, 'recorded_assessment');
 checks++;
 
 // 13. open exceptions warn and block nothing into PASS

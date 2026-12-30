@@ -3,7 +3,8 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope,sc
 import {AccessError,allowed,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain,newDependencies,publishedEvidence} from '../../../lib/domain';
-import {applyRedeliveryCaseAction,redeliveryStages,stageIndex} from '../../../lib/redelivery-case';
+import {applyRedeliveryCaseAction,redeliveryStages,stageIndex,validateTransitionCaseReferences,redeliveryContractBasis} from '../../../lib/redelivery-case';
+import {sha256,canonical} from '../../../lib/backup-format';
 import {caseLiveReadiness} from '../../../lib/redelivery-readiness';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
 import {controlledKinds,controlPermission,normalizeControlled,controlledEffects} from '../../../lib/controlled';
@@ -153,7 +154,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   const evidence=await publishedEvidence(c,ids,dep,env.BUCKET,false,false);
   const action=String(b.data?.action||''),fromStage=String(old.data?.stage||'');
   const nextStage=redeliveryStages[stageIndex(fromStage)+1];
-  const needsLive=action==='package'||action==='handover'||(action==='advance'&&['package_preparation','closed'].includes(String(nextStage)));
+  const needsLive=action==='package'||action==='handover'||action==='readiness_snapshot'||action==='final_report'||(action==='advance'&&['package_preparation','closed'].includes(String(nextStage)));
   let live:any=null;
   if(needsLive){
     const aircraft=c.records.find((r:any)=>r.kind==='aircraft'&&r.id===old.data?.aircraftId);
@@ -162,7 +163,19 @@ export async function POST(req:Request){let lease:string|null=null;try{
     try{live=await caseLiveReadiness(c,aircraft,old.data);}catch{throw Error('تعذر التحقق من الجاهزية الحية للحالة');}
     if(!live||!Array.isArray(live.dimensions)||live.dimensions.length!==18)throw Error('تعذر التحقق من الجاهزية الحية للحالة');
   }
-  const next=applyRedeliveryCaseAction(old.data,b.data,{actor:a.userId,role:a.role,at:new Date().toISOString(),evidence,live});
+  const contractBasis=redeliveryContractBasis(c,old.data);
+  let manifestDigest='';
+  if(action==='package'&&Array.isArray(b.data?.manifest)&&b.data.manifest.length){
+    try{manifestDigest=await sha256(canonical(b.data.manifest));}catch{throw Error('تعذر احتساب بصمة بيان الحزمة');}
+  }
+  const next=applyRedeliveryCaseAction(old.data,b.data,{actor:a.userId,role:a.role,at:new Date().toISOString(),evidence,live,contractBasis,manifestDigest});
+  if(action==='notify'){
+    const notice=Array.isArray(next.notifications)&&next.notifications.length?next.notifications[next.notifications.length-1]:null;
+    const member=await db.prepare("SELECT role,user_id FROM members WHERE workspace_id=? AND user_id=? AND state='active'").bind(a.scope,notice?.toUserId||'').first();
+    if(!member)throw Error('مستلم الإشعار غير موجود أو غير نشط');
+    if(!['admin','owner','approver','reviewer','planner'].includes(String((member as any).role)))throw new AccessError('مستلم الإشعار لا يملك صلاحية الوصول إلى حالات الانتقال',403);
+  }
+  validateTransitionCaseReferences(next,c);
   valid={checks:dep.checks,data:next};state='approved';actors={modified:a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by};
  }
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}

@@ -2,7 +2,7 @@ import {buildReturnPackage} from './return-package';
 import {componentLife, forecastOne} from './planning';
 import {componentStatus} from './component-status';
 import {leaseAccrual} from './lease';
-import {redeliveryDimensions, redeliveryReadiness} from './redelivery-case';
+import {redeliveryDimensions, redeliveryReadiness, transitionTypeOf, leaseBasedTransitionTypes, dimensionApplicability, recordsAuditRequirements} from './redelivery-case';
 
 // Live redelivery readiness: derives the dimensions that have authoritative source data
 // (AD compliance, component life, lease contract/return limits, reserve settlements,
@@ -55,6 +55,7 @@ export async function deriveLiveReadiness(input: {
   const caseData = input.caseData || {};
   const derived: Record<string, Derived> = {};
   const sources: Record<string, string[]> = {};
+  const refOf = (row: any): string => row ? `${String(row.id || '')}@${String(row.etag ?? row.updated ?? row.published ?? '').slice(0, 16)}` : '';
 
   // Authoritative package totals (AD compliance, installed components, reserve and evidence).
   const pkg = await buildReturnPackage({
@@ -97,17 +98,26 @@ export async function deriveLiveReadiness(input: {
   sources.regulatory_compliance = ['ad_directive', 'ad_compliance'];
 
   // 2. Contractual compliance: explicit case contract, return limits forecast and status.
+  // Non-lease transitions are never failed for the absence of a lease contract.
+  const transitionType = transitionTypeOf(caseData);
+  const leaseBased = leaseBasedTransitionTypes.includes(transitionType) || (!transitionType && !!caseData.contractId);
   const contract = (input.leaseContracts || []).find((r) => r.kind === 'lease_contract' && r.id === caseData.contractId);
-  const contractFailure = !contract ? 'Contract locked on the case is missing'
-    : contract.state !== 'approved' ? 'Lease contract is not approved'
-    : caseData.contractEtag && String(contract.etag || '') !== String(caseData.contractEtag) ? 'Lease contract changed after the case locked its version'
-    : null;
+  const contractFailure = leaseBased
+    ? (!contract ? 'Contract locked on the case is missing'
+      : contract.state !== 'approved' ? 'Lease contract is not approved'
+      : caseData.contractEtag && String(contract.etag || '') !== String(caseData.contractEtag) ? 'Lease contract changed after the case locked its version'
+      : null)
+    : (contract && contract.state !== 'approved' ? 'Lease contract is not approved'
+      : contract && caseData.contractEtag && String(contract.etag || '') !== String(caseData.contractEtag) ? 'Lease contract changed after the case locked its version'
+      : null);
   let accrual = null;
   if (!contractFailure && contract && caseData.contractEtag) {
     try { accrual = leaseAccrual(contract, {records: [aircraft], flights: input.flights || [], planning: []}, now, (input.settlements || []) as any[]); } catch { accrual = null; }
   }
   if (contractFailure) {
     derived.contractual_compliance = {state: 'FAIL', detail: contractFailure};
+  } else if (!contract && !leaseBased) {
+    derived.contractual_compliance = {state: 'PENDING', detail: 'No lease contract; contractual scope is recorded separately'};
   } else if (!accrual) {
     derived.contractual_compliance = {state: 'PENDING', detail: 'Contractual return limits could not be derived'};
   } else {
@@ -165,6 +175,101 @@ export async function deriveLiveReadiness(input: {
   else derived.evidence_verification = {state: 'PENDING', detail: 'No approved published evidence linked to the aircraft'};
   sources.evidence_verification = ['document', 'document_versions'];
 
+  // 4b. Technical records completeness: structural source presence plus the recorded
+  // records audit. Missing source categories stay PENDING; audit gaps are never PASS.
+  const caseInspections = Array.isArray(caseData.inspections) ? caseData.inspections : [];
+  const caseFindings = Array.isArray(caseData.findings) ? caseData.findings : [];
+  const caseAudit = Array.isArray(caseData.recordsAudit) ? caseData.recordsAudit : [];
+  const aircraftData = (aircraft.data || {}) as Record<string, any>;
+  const structuralMissing: string[] = [];
+  if (String(aircraftData.profileStatus || '') !== 'verified') structuralMissing.push('unverified aircraft card');
+  const hasCounters = aircraftData.hours !== null && aircraftData.hours !== '' && aircraftData.hours !== undefined && Number.isFinite(Number(aircraftData.hours))
+    && aircraftData.cycles !== null && aircraftData.cycles !== '' && aircraftData.cycles !== undefined && Number.isFinite(Number(aircraftData.cycles))
+    && aircraftData.counterConfirmed === true && !!String(aircraftData.counterAsOf || '').trim();
+  if (!hasCounters) structuralMissing.push('unconfirmed aircraft counters');
+  if (!installed.length) structuralMissing.push('no installed component records');
+  const aircraftTasks = (input.tasks || []).filter((t: any) => t.kind === 'task' && t.data?.aircraftId === aircraftId);
+  const aircraftTaskIds = new Set(aircraftTasks.map((t: any) => String(t.id)));
+  const completionCount = (input.completions || []).filter((r: any) => aircraftTaskIds.has(String(r.task_id ?? r.taskId))).length;
+  const workCardCount = (input.workCards || []).filter((r: any) => r.kind === 'work_card' && aircraftTaskIds.has(String(r.data?.taskId))).length;
+  if (!aircraftTasks.length || completionCount + workCardCount === 0) structuralMissing.push('no maintenance execution records');
+  const aircraftCompliance = (input.compliance || []).filter((r: any) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId).length;
+  if (pkg && pkg.totals.adApplicable > 0 && aircraftCompliance === 0) structuralMissing.push('no AD compliance records');
+  if (structuralMissing.length) {
+    derived.records_completeness = {state: 'PENDING', detail: `Source records missing: ${structuralMissing.join(', ')}`};
+  } else if (!caseAudit.length) {
+    derived.records_completeness = {state: 'PENDING', detail: 'Source records present; technical records audit not recorded'};
+  } else {
+    const requiredCategories = recordsAuditRequirements(transitionType);
+    const incomplete: string[] = [];
+    const gaps: string[] = [];
+    const checkEntry = (category: string, entry: any) => {
+      if (!entry) { incomplete.push(category); return; }
+      if (entry.applicability === 'not_required') {
+        if (!entry.confirmedBy || !entry.confirmedAt || String(entry.note || '').trim().length < 3) incomplete.push(`${category} (not-required confirmation missing)`);
+        return;
+      }
+      if (entry.state === 'gap') { gaps.push(category); return; }
+      if (entry.state !== 'complete') { incomplete.push(category); return; }
+      if (!Array.isArray(entry.evidenceVersionIds) || !entry.evidenceVersionIds.length || !entry.verifiedBy) incomplete.push(`${category} (completion not verified)`);
+    };
+    for (const category of requiredCategories) checkEntry(category, caseAudit.find((e: any) => e.category === category));
+    for (const entry of caseAudit) {
+      if (requiredCategories.includes(entry.category)) continue;
+      if (entry.applicability === 'not_required') {
+        if (!entry.confirmedBy || !entry.confirmedAt || String(entry.note || '').trim().length < 3) incomplete.push(`${entry.category} (not-required confirmation missing)`);
+        continue;
+      }
+      if (entry.applicability === 'conditional' && !String(entry.requirementSource || '').trim() && !String(entry.reference || '').trim()) continue;
+      checkEntry(entry.category, entry);
+    }
+    if (gaps.length) derived.records_completeness = {state: 'FAIL', detail: `Technical records audit gap(s): ${gaps.join(', ')}`};
+    else if (incomplete.length) derived.records_completeness = {state: 'PENDING', detail: `Technical records audit incomplete: ${incomplete.join(', ')}`};
+    else derived.records_completeness = {state: 'PASS', detail: `Technical records audit complete for ${requiredCategories.length} required category(ies); source records present`};
+  }
+  sources.records_completeness = ['aircraft', 'component', 'task', 'accomplishments', 'work_card', 'ad_compliance', 'redelivery_case.recordsAudit'];
+
+  // 4c. Physical inspection: only recorded inspection events count; completion needs
+  // a performance date and published evidence. No inspection record stays PENDING.
+  if (!caseInspections.length) derived.physical_inspection = {state: 'PENDING', detail: 'No physical inspection recorded'};
+  else {
+    const completed = caseInspections.filter((x: any) => x?.status === 'completed');
+    const missingEvidence = completed.filter((x: any) => !x.performedDate || (!(Array.isArray(x.evidenceVersionIds) && x.evidenceVersionIds.length) && !(Array.isArray(x.evidenceSnapshot) && x.evidenceSnapshot.length)));
+    const open = caseInspections.filter((x: any) => ['planned', 'in_progress'].includes(String(x?.status || '')));
+    if (missingEvidence.length) derived.physical_inspection = {state: 'PENDING', detail: 'Completed inspection missing performance date or evidence'};
+    else if (open.length) derived.physical_inspection = {state: 'PENDING', detail: `${open.length} inspection(s) planned or in progress`};
+    else if (completed.length === caseInspections.length && completed.length > 0) derived.physical_inspection = {state: 'PASS', detail: `${completed.length} physical inspection(s) completed`};
+    else derived.physical_inspection = {state: 'PENDING', detail: 'No completed inspection recorded'};
+  }
+  sources.physical_inspection = ['redelivery_case.inspections'];
+
+  // 4d. Regulatory transition: no authority rules are hard-coded. A recorded,
+  // approved assessment with source references and evidence is required to pass.
+  const regAssessment = caseData.regulatoryTransitionAssessment || null;
+  if (!regAssessment) {
+    derived.regulatory_transition = {state: 'PENDING', detail: 'Regulatory transition assessment not recorded; no unverified authority rules are hard-coded'};
+  } else if (!regAssessment.fromAuthority || !regAssessment.fromCountry || !regAssessment.toAuthority || !regAssessment.toCountry || !regAssessment.summary || !Array.isArray(regAssessment.sourceReferences) || !regAssessment.sourceReferences.length || !Array.isArray(regAssessment.evidenceVersionIds) || !regAssessment.evidenceVersionIds.length || !regAssessment.confirmedBy) {
+    derived.regulatory_transition = {state: 'PENDING', detail: 'Regulatory transition assessment is incomplete or not approved'};
+  } else {
+    derived.regulatory_transition = {state: 'PASS', detail: `Recorded regulatory transition assessment: ${regAssessment.fromAuthority} → ${regAssessment.toAuthority} (${regAssessment.sourceReferences.length} source reference(s))`};
+  }
+  sources.regulatory_transition = ['redelivery_case.regulatoryTransitionAssessment', 'redelivery_case.aircraftSnapshot'];
+
+  // 4e. Digital data handover: package registration alone is not handover. A matching
+  // recipient receipt, verification outcome and evidence are required.
+  const receiptHistory: any[] = Array.isArray(caseData.digitalHandoverHistory) ? caseData.digitalHandoverHistory.filter((r: any) => String(r?.packageDigest || '') === String(caseData.package?.digest || '')) : [];
+  const digital = receiptHistory.length ? receiptHistory[receiptHistory.length - 1] : (caseData.digitalHandover || null);
+  if (!caseData.package?.digest) derived.digital_data_handover = {state: 'PENDING', detail: 'No digital handover package registered'};
+  else if (!digital) derived.digital_data_handover = {state: 'PENDING', detail: 'Package registered; delivery and recipient receipt not recorded'};
+  else if (String(digital.packageDigest || '') !== String(caseData.package.digest)) derived.digital_data_handover = {state: 'PENDING', detail: 'Digital handover receipt refers to a different package version'};
+  else if (digital.verification === 'failed') derived.digital_data_handover = {state: 'FAIL', detail: 'Recipient verification of the digital package failed'};
+  else if (!digital.deliveredAt) derived.digital_data_handover = {state: 'PENDING', detail: 'Digital package delivery date not recorded'};
+  else if (!digital.receiptAt) derived.digital_data_handover = {state: 'PENDING', detail: 'Digital package delivered; recipient receipt not recorded'};
+  else if (digital.verification !== 'verified') derived.digital_data_handover = {state: 'PENDING', detail: 'Recipient verification outcome not verified'};
+  else if (!Array.isArray(digital.evidenceVersionIds) || !digital.evidenceVersionIds.length) derived.digital_data_handover = {state: 'PENDING', detail: 'Digital receipt verification has no published evidence'};
+  else derived.digital_data_handover = {state: 'PASS', detail: `Digital handover receipt verified for package ${String(caseData.package.digest).slice(0, 12)}…`};
+  sources.digital_data_handover = ['redelivery_case.package', 'redelivery_case.digitalHandover'];
+
   // 5. Reserve reconciliation from the lease settlement summary.
   if (!accrual) derived.reserve_reconciliation = {state: 'PENDING', detail: 'Reserve settlements could not be evaluated'};
   else {
@@ -200,20 +305,28 @@ export async function deriveLiveReadiness(input: {
   }
   sources.maintenance_forecast = ['task', 'lease_contract', 'flights'];
 
-  // 7. Dimensions owned by the case record: lessor acceptance, custody, handover, financial, exceptions.
-  const la = caseData.lessorAcceptance || {};
-  if (la.state === 'accepted') derived.lessor_review_acceptance = {state: 'PASS', detail: 'Lessor final acceptance recorded'};
+  // 7. Dimensions owned by the case record: lessor / receiving-party acceptance, custody, handover, financial, exceptions.
+  const useLessorAcceptance = leaseBased || !transitionType || !!caseData.contractId;
+  const acceptanceField = useLessorAcceptance ? 'lessorAcceptance' : 'receivingAcceptance';
+  const la = (caseData[acceptanceField] || {}) as Record<string, any>;
+  const counterpartyLabel = useLessorAcceptance ? 'Lessor' : 'Receiving party';
+  if (la.state === 'accepted') derived.lessor_review_acceptance = {state: 'PASS', detail: useLessorAcceptance ? 'Lessor final acceptance recorded' : 'Receiving-party acceptance recorded'};
   else if (la.state === 'conditionally_accepted') {
     const open = (la.conditions || []).filter((c: any) => !c.resolved).length;
     derived.lessor_review_acceptance = {state: 'WARNING', detail: open ? `Conditional acceptance: ${open} condition(s) unresolved` : 'Conditional acceptance: all conditions resolved'};
-  } else if (la.state === 'rejected') derived.lessor_review_acceptance = {state: 'FAIL', detail: 'Lessor rejected the package'};
-  else derived.lessor_review_acceptance = {state: 'PENDING', detail: 'Lessor review not decided'};
-  sources.lessor_review_acceptance = ['redelivery_case.lessorAcceptance'];
+  } else if (la.state === 'rejected') derived.lessor_review_acceptance = {state: 'FAIL', detail: `${counterpartyLabel} rejected the package`};
+  else if (la.state === 'further_info_required') derived.lessor_review_acceptance = {state: 'PENDING', detail: 'Receiving party requires further information'};
+  else derived.lessor_review_acceptance = {state: 'PENDING', detail: `${counterpartyLabel} review not decided`};
+  sources.lessor_review_acceptance = [`redelivery_case.${acceptanceField}`];
 
   const handover = caseData.handover || {};
-  derived.physical_handover = handover.state === 'completed'
-    ? {state: 'PASS', detail: `Physical handover recorded ${handover.date || ''}`.trim()}
-    : {state: 'PENDING', detail: 'Physical handover not recorded'};
+  if (handover.state === 'completed') {
+    const missingChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: any) => c?.status === 'missing') : [];
+    const acceptedChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: any) => c?.status === 'accepted_exception') : [];
+    derived.physical_handover = missingChecklist.length
+      ? {state: 'WARNING', detail: `Physical handover recorded ${handover.date || ''}; ${missingChecklist.length} checklist item(s) missing`.trim()}
+      : {state: 'PASS', detail: `Physical handover recorded ${handover.date || ''}${acceptedChecklist.length ? ` (${acceptedChecklist.length} accepted exception(s))` : ''}`.trim()};
+  } else derived.physical_handover = {state: 'PENDING', detail: 'Physical handover not recorded'};
   sources.physical_handover = ['redelivery_case.handover'];
 
   const custody = caseData.custody || {};
@@ -232,12 +345,44 @@ export async function deriveLiveReadiness(input: {
 
   const openExceptions = (caseData.exceptions || []).filter((e: any) => e?.state === 'open').length;
   const approvedExceptions = (caseData.exceptions || []).filter((e: any) => e?.state === 'approved').length;
-  derived.open_findings_exceptions = openExceptions > 0
-    ? {state: 'WARNING', detail: `${openExceptions} open exception(s)`}
-    : approvedExceptions > 0 ? {state: 'PASS', detail: `${approvedExceptions} approved exception(s); no open items`} : {state: 'PASS', detail: 'No exceptions recorded'};
-  sources.open_findings_exceptions = ['redelivery_case.exceptions'];
+  const openFindings = caseFindings.filter((f: any) => ['open', 'rectified'].includes(String(f?.state || '')));
+  const groundingFindings = openFindings.filter((f: any) => f?.severity === 'grounding');
+  if (groundingFindings.length) derived.open_findings_exceptions = {state: 'FAIL', detail: `${groundingFindings.length} open grounding finding(s)`};
+  else if (openExceptions > 0 || openFindings.length > 0) {
+    const parts: string[] = [];
+    if (openExceptions > 0) parts.push(`${openExceptions} open exception(s)`);
+    if (openFindings.length > 0) parts.push(`${openFindings.length} open finding(s)`);
+    derived.open_findings_exceptions = {state: 'WARNING', detail: parts.join(' · ')};
+  } else if (approvedExceptions > 0) derived.open_findings_exceptions = {state: 'PASS', detail: `${approvedExceptions} approved exception(s); no open items`};
+  else derived.open_findings_exceptions = {state: 'PASS', detail: 'No exceptions or findings recorded'};
+  sources.open_findings_exceptions = ['redelivery_case.exceptions', 'redelivery_case.findings'];
+
+  // 7b. Compact source references with relevant row versions for traceable snapshots.
+  const settlementRows = (input.settlements || []).filter((r: any) => r.kind === 'lease_settlement' && r.data?.aircraftId === aircraftId);
+  const sourceRefsByKey: Record<string, string[]> = {
+    regulatory_compliance: [...(input.compliance || []).filter((r: any) => r.data?.aircraftId === aircraftId).map(refOf), ...(input.directives || []).filter((r: any) => r.kind === 'ad_directive' && r.state === 'active').map(refOf)].filter(Boolean),
+    contractual_compliance: [contract ? refOf(contract) : '', ...(Array.isArray(caseData.contractBasisHistory) && caseData.contractBasisHistory.length ? [`contractBasis@${caseData.contractBasisHistory[caseData.contractBasisHistory.length - 1].capturedAt || ''}`] : []), ...settlementRows.map(refOf)].filter(Boolean),
+    aircraft_technical_condition: installed.map(refOf).filter(Boolean),
+    engine_apu_condition: engineApu.map(refOf).filter(Boolean),
+    landing_gear_llp: gearLlp.map(refOf).filter(Boolean),
+    component_status: installed.map(refOf).filter(Boolean),
+    maintenance_forecast: [...openTasks.map(refOf), contract ? refOf(contract) : ''].filter(Boolean),
+    records_completeness: [refOf(aircraft), ...installed.map(refOf), ...aircraftTasks.map(refOf), ...caseAudit.map((a: any) => `${a.id || a.category}@${a.updatedAt || ''}`)].filter(Boolean),
+    evidence_verification: linkedEvidence.map((v: any) => `${v.id}@${String(v.published || '').slice(0, 16)}#${String(v.digest || '').slice(0, 12)}`).filter(Boolean),
+    reserve_reconciliation: settlementRows.map(refOf).filter(Boolean),
+    physical_inspection: caseInspections.map((x: any) => `${x.id}@${x.updatedAt || ''}`).filter(Boolean),
+    open_findings_exceptions: [...(caseData.exceptions || []).map((e: any) => `${e.id}@${e.decidedAt || e.state || ''}`), ...caseFindings.map((f: any) => `${f.id}@${f.updatedAt || f.state || ''}`)].filter(Boolean),
+    lessor_review_acceptance: la?.decidedAt ? [`${acceptanceField}@${la.decidedAt}`] : [],
+    custody_transfer: caseData.custody?.transferredAt ? [`custody@${caseData.custody.transferredAt}`] : [],
+    physical_handover: caseData.handover?.completedAt ? [`handover@${caseData.handover.completedAt}`] : [],
+    financial_settlement: caseData.financial ? [`financial@${caseData.financial.state || ''}`] : [],
+    regulatory_transition: regAssessment ? [`regulatoryTransitionAssessment@${regAssessment.confirmedAt || ''}`, ...(regAssessment.evidenceVersionIds || [])] : [],
+    digital_data_handover: [caseData.package?.digest ? `package@${String(caseData.package.digest).slice(0, 16)}` : '', digital ? `digitalHandover@${digital.recordedAt || ''}` : '', ...(Array.isArray(caseData.digitalHandoverHistory) && caseData.digitalHandoverHistory.length ? [`digitalHandoverHistory@${caseData.digitalHandoverHistory.length}`] : []), ...(digital?.evidenceVersionIds || [])].filter(Boolean),
+  };
 
   // 8. Combine live and recorded assessments for the 18 dimensions.
+  const applicability = dimensionApplicability(caseData);
+  const caseRecordedBasis = new Set(['lessor_review_acceptance', 'physical_handover', 'custody_transfer', 'financial_settlement', 'open_findings_exceptions', 'physical_inspection', 'regulatory_transition', 'digital_data_handover']);
   const effective: Record<string, any> = {};
   const dimensions: any[] = [];
   for (const key of redeliveryDimensions) {
@@ -252,14 +397,25 @@ export async function deriveLiveReadiness(input: {
     // A live PASS is authoritative (from source records); only a stricter recorded finding stays.
     else state = ['FAIL', 'BLOCKED', 'UNDER_REVIEW', 'WARNING'].includes(recordedState) ? recordedState : 'PASS';
     effective[key] = {state};
+    const app = applicability[key] || {applicable: true, reason: ''};
+    let liveBasis = caseRecordedBasis.has(key) ? 'case_recorded' : 'source_derived';
+    if (key === 'records_completeness') liveBasis = 'source_and_recorded_audit';
+    let basis = liveBasis;
+    if (recordedState === 'WAIVED' || recordedState === 'NOT_APPLICABLE') basis = 'recorded_approval';
+    else if (live.state === 'PENDING' && recordedState === state && recordedState !== 'PENDING') basis = 'recorded_assessment';
     dimensions.push({
       key,
       state,
       recorded: recordedState,
       live: hasLive ? live.state : null,
       derived: hasLive,
+      basis,
+      liveBasis,
+      applicable: app.applicable,
+      applicabilityReason: app.reason,
       detail: live.detail,
       source: sources[key] || [],
+      sourceRefs: sourceRefsByKey[key] || [],
     });
   }
   const summary = redeliveryReadiness({dimensions: effective});

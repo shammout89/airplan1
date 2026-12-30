@@ -2,6 +2,7 @@ import {env} from 'cloudflare:workers';
 import {access, failure, scopedAircraftSet, requireAircraftIdInScope} from '../../../lib/access';
 import {domainContext} from '../../../lib/domain';
 import {redeliveryCaseSummary} from '../../../lib/redelivery-case';
+import {transitionTypes, partyRoles, contractScopeKinds, inspectionStatuses, findingClasses, findingSeverities, findingStates, recordAuditCategories, recordAuditApplicabilities, recordAuditStates, recordsAuditDefaults, digitalVerificationStates, receivingAcceptanceStates, handoverChecklistStates} from '../../../lib/redelivery-case-model';
 import {caseLiveReadiness} from '../../../lib/redelivery-readiness';
 
 export const dynamic = 'force-dynamic';
@@ -28,7 +29,11 @@ export async function GET(req: Request) {
     }
     return Response.json({
       cases,
-      aircraft: c.records.filter((r: any) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id)))).map((r: any) => ({id: r.id, name: r.data?.name, msn: r.data?.msn})),
+      aircraft: c.records.filter((r: any) => r.kind === 'aircraft' && (!allowed || allowed.has(String(r.id)))).map((r: any) => ({id: r.id, name: r.data?.name, msn: r.data?.msn, model: r.data?.model, owner: r.data?.owner, operator: r.data?.operator, authority: r.data?.authority, registrationCountry: r.data?.registrationCountry})),
+      transitionTypes, partyRoles, contractScopeKinds,
+      inspectionStatuses, findingClasses, findingSeverities, findingStates,
+      recordAuditCategories, recordAuditApplicabilities, recordAuditStates, recordsAuditDefaults, digitalVerificationStates, receivingAcceptanceStates, handoverChecklistStates,
+      notifyRecipients: ((await env.DB!.prepare("SELECT user_id,role,email FROM members WHERE workspace_id=? AND state='active' AND user_id IS NOT NULL AND role IN ('admin','owner','approver','reviewer','planner') ORDER BY role,email").bind(a.scope).all()).results || []).map((m: any) => ({userId: m.user_id, role: m.role, email: m.email})),
       contracts: c.items.filter((r: any) => r.kind === 'lease_contract').map((r: any) => ({id: r.id, code: r.code, state: r.state, reference: r.data?.reference, aircraftId: r.data?.aircraftId, lessor: r.data?.lessor})),
       contractAmendments: c.items.filter((r: any) => r.kind === 'contract_amendment' && (!allowed || allowed.has(String(r.data?.aircraftId)))).map((r: any) => ({id: r.id, code: r.code, state: r.state, etag: r.etag, data: r.data})),
       contractualConditions: c.items.filter((r: any) => r.kind === 'contractual_condition' && (!allowed || allowed.has(String(r.data?.aircraftId)))).map((r: any) => ({id: r.id, code: r.code, state: r.state, etag: r.etag, data: r.data})),
