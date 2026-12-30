@@ -1,0 +1,17 @@
+EASA
+Airworthiness Directive
+AD No.: 2024-0178R1
+Issued: 14 October 2024
+Effective Date: 28 October 2024
+Design Approval Holder's Name: AIRBUS S.A.S.
+Manufacturer(s): Airbus
+ATA 32 - Landing Gear - Inspection
+Applicability: Airbus A330-243 aeroplanes, manufacturer serial numbers 1200 and subsequent, except those on which Airbus modification 200000 has been embodied in production.
+Required Action(s) and Compliance Time(s):
+Required as indicated, unless accomplished previously:
+(1) Within 90 days after the effective date of this AD, inspect the landing gear.
+Ref. Publications: Airbus SB A330-32-1001.
+Remarks: None.
+EASA AD No.: 2024-0178R1
+Page 1 of 3
+An agency of the European Union

@@ -527,7 +527,7 @@ try{
  ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.xlsx'),'Excel option accepts xlsx files');
  await act(async()=>{fireEvent.click(pkgPdf)});
  ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.pdf'),'PDF option accepts pdf files');
- const pdfLines=['EASA','Airworthiness Directive','AD No.: 2026-0133R1','Issued: 22 July 2026','Effective Date: 26 November 2026','ATA 53 - Fuselage - Inspection','Required Action and Compliance Time:','Required as indicated:','1. Within 30 days, inspect the forward pressure bulkhead.'];
+ const pdfLines=['EASA','Airworthiness Directive','AD No.: 2026-0133R1','Issued: 22 July 2026','Effective Date: 26 November 2026','ATA 53 - Fuselage - Inspection', 'Applicability: Airbus A318 and A320 aeroplanes, manufacturer serial numbers 1000 to 5000, except those on which Airbus modification 160000 has been embodied in production.','Required Action and Compliance Time:','Required as indicated:','1. Within 30 days, inspect the forward pressure bulkhead.'];
  const pdfContent=pdfLines.map((t,i)=>'BT /F1 12 Tf 1 0 0 1 60 '+(740-i*14)+' Tm ('+t+') Tj ET').join('\n');
  const pdfText='%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length '+pdfContent.length+' >>\nstream\n'+pdfContent+'\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n%%EOF';
  const pkgPdfFile=new win.File([pdfText],'easa-ad.pdf',{type:'application/pdf'});
@@ -535,13 +535,26 @@ try{
  await waitFor(()=>{if(!importDialog.querySelector('input[type=date]'))throw Error('pdf review form not shown')},'pdf review form shown');
  ok([...importDialog.querySelectorAll('label')].some(l=>l.textContent.includes('رقم التوجيه')&&l.querySelector('input')?.value==='2026-0133'),'parsed directive number is shown for manual review');
  ok(importDialog.textContent.includes('بلا التزامات'),'review form states that no obligations are created');
+ const easaScopeField=[...importDialog.querySelectorAll('label')].find(l=>l.textContent.includes('فقرة الانطباق')&&l.querySelector('textarea'));
+ ok(easaScopeField&&easaScopeField.querySelector('textarea').value.includes('Airbus A318 and A320 aeroplanes'),'EASA extracted applicability paragraph is shown for review');
+ const easaScopeSummary=[...importDialog.querySelectorAll('[aria-label]')].find(el=>el.getAttribute('aria-label')==='نطاق الانطباق المستخرج');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('A318, A320'),'EASA extracted models are shown in the review form');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('1000–5000'),'EASA extracted MSN range is shown in the review form');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('Airbus modification 160000'),'EASA extracted exclusion is shown in the review form');
  const confirmPdf=[...importDialog.querySelectorAll('button')].find(b=>b.textContent==='تأكيد الاستيراد بلا التزامات');
- ok(confirmPdf&&!confirmPdf.disabled,'confirm PDF import is enabled after parsing');
+ ok(confirmPdf&&confirmPdf.disabled,'EASA import is blocked until the unverified applicability review is confirmed');
+ const easaReview=[...importDialog.querySelectorAll('label')].find(l=>l.textContent.includes('راجعت فقرة الانطباق'))?.querySelector('input[type=checkbox]');
+ ok(easaReview,'EASA unverified applicability requires a review checkbox');
+ await act(async()=>{fireEvent.click(easaReview)});
+ ok(confirmPdf&&!confirmPdf.disabled,'confirm PDF import is enabled after the EASA review checkbox');
  await act(async()=>{fireEvent.click(confirmPdf)});
  await waitFor(()=>{if(!posts.some(p=>p.body?.action==='manual-import'))throw Error('manual-import not posted')},'manual-import posted');
  const pdfPost=posts.filter(p=>p.body?.action==='manual-import')[0];
  ok(pdfPost.body.publication.directiveNumber==='2026-0133'&&pdfPost.body.publication.revision==='R1','manual-import sends the reviewed fields');
  ok(pdfPost.body.publication.complianceMethod.includes('Within 30 days'),'manual-import sends the parsed compliance method');
+ ok(pdfPost.body.publication.applicabilityUnverified===true,'manual-import persists EASA extracted applicability as unverified');
+ ok(String(pdfPost.body.publication.applicabilityDetails||'').includes('Airbus A318 and A320 aeroplanes'),'manual-import sends the EASA applicability paragraph');
+ ok(Array.isArray(pdfPost.body.publication.applicableModels)&&pdfPost.body.publication.applicableModels.includes('A318')&&pdfPost.body.publication.applicableModels.includes('A320'),'manual-import sends extracted EASA models');
  // FAA AD PDF: fields are parsed, complex applicability stays unverified and requires review.
  const faaLines=['Federal Register / Vol. 91, No. 227 / Friday, November 20, 2026 / Rules and Regulations','DEPARTMENT OF TRANSPORTATION','Federal Aviation Administration','14 CFR Part 39','[Docket No. FAA-2026-3876; Amendment 39-23522; AD 2026-23-05]','Airworthiness Directives; The Boeing Company Airplanes','DATES: This AD is effective December 28, 2026.','This AD applies to The Boeing Company Model 757-200 and 757-300 airplanes, certificated in any category, as identified in Boeing Alert Requirements Bulletin 757-53A0129 RB, dated December 8, 2025.','Comply with this AD within the compliance times specified, unless already done.'];
  const faaContent=faaLines.map((t,i)=>'BT /F1 12 Tf 1 0 0 1 60 '+(700-i*14)+' Tm ('+t+') Tj ET').join('\n');

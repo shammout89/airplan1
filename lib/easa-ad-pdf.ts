@@ -1,11 +1,51 @@
-import {clean,dayMonthYearDate,layoutText,type AdPdfDraft} from './ad-pdf-common';
+import {clean,dayMonthYearDate,layoutText,type AdPdfDraft,type AdPdfMsnRange} from './ad-pdf-common';
 
-// Stage 1 EASA AD PDF parser: reads the positioned text (with font ToUnicode
-// mapping), then extracts the header fields for manual review. Applicability and
-// compliance obligations are NOT inferred here; the reviewed directive is saved
-// without creating obligations.
+// Stage 2 EASA AD PDF parser: reads the positioned text (with font ToUnicode
+// mapping), then extracts the header fields and applicability scope (models, MSN
+// ranges, exclusions) for manual review. The scope stays unverified; compliance
+// obligations are NOT inferred here and the reviewed directive is saved without
+// creating obligations.
 
 const NOISE_LINE=/^(EASA\s+AD\s+No\.?\s*:|TE\.CAP\.|Page\s+\d+\s+of\s+\d+\b|An agency of the European Union|Proprietary document|Copies are not controlled|Confirm revision status|Airworthiness Directive$)/i;
+const SECTION_HEADING=/^(Manufacturer|Applicability|Definitions|Groups|Effective\s*Date|Design\s+Approval|Type\/Model|TCDS|Foreign\s+AD|Supersedure|EASA\s+AD\s+No|Page\s+\d|Required\s+Action|Ref\.?\s*Publications|Remarks|Rev\.?|Subject|Compliance|Note\s*:)/i;
+const EXCLUSION_START=/\b(?:except|excluding|other\s+than)\b/i;
+
+function extractEasaModels(paragraph:string):string[]{
+  const head=paragraph.split(EXCLUSION_START)[0].split(/\b(?:MSN|manufacturer\s+serial\s+numbers?|serial\s+numbers?|s\/n)\b/i)[0];
+  const tokens=head.match(/\b(?:[A-Z]{1,4}-?\d{1,4}(?:-[A-Z0-9]+)*|\d{2,4}-[A-Z0-9]+)\b/g)||[];
+  const models:string[]=[];
+  for(const raw of tokens){
+    const token=raw.toUpperCase();
+    if(token.length<3||token.length>30||models.includes(token))continue;
+    models.push(token);
+    if(models.length>=50)break;
+  }
+  return models;
+}
+
+function extractEasaMsnRanges(paragraph:string):AdPdfMsnRange[]{
+  const beforeExclusion=paragraph.split(EXCLUSION_START)[0];
+  const clause=/\b(?:MSN|manufacturer\s+serial\s+numbers?|serial\s+numbers?|s\/n)\b[\s\S]*/i.exec(beforeExclusion)?.[0];
+  if(!clause)return [];
+  const ranges:AdPdfMsnRange[]=[];
+  const add=(from:number,to:number|null)=>{
+    if(!Number.isSafeInteger(from)||from<0||(to!=null&&(!Number.isSafeInteger(to)||to<from)))return;
+    if(!ranges.some(r=>r.from===from&&r.to===to))ranges.push({from,to});
+  };
+  for(const m of clause.matchAll(/(\d{1,7})\s*(?:up\s+to|to|through|thru|until|[–—-])\s*(\d{1,7})/gi))add(Number(m[1]),Number(m[2]));
+  for(const m of clause.matchAll(/(\d{1,7})\s+(?:and\s+(?:subsequent|following)|onwards?)\b/gi))add(Number(m[1]),null);
+  return ranges;
+}
+
+function extractEasaExclusions(paragraph:string):string[]{
+  const out:string[]=[];
+  for(const m of paragraph.matchAll(/\b(?:except|excluding|other\s+than)\b\s*([^.;]+)/gi)){
+    const clause=clean(m[1]).replace(/^[,:;\s-]+|[,;\s]+$/g,'');
+    if(clause&&!out.includes(clause))out.push(clause);
+    if(out.length>=10)break;
+  }
+  return out;
+}
 
 /** Extract fields from the text lines of one EASA AD PDF. Throws when the file is
  * clearly not an EASA AD or when a required core field cannot be read. */
@@ -54,7 +94,7 @@ export function parseEasaAdText(input:string):AdPdfDraft{
     const parts=[lines[ataIndex]];
     for(let i=ataIndex+1;i<lines.length;i++){
       const line=lines[i];
-      if(/^(Manufacturer|Applicability|Definitions|Groups|Effective\s*Date|Design\s+Approval|Type\/Model|TCDS|Foreign\s+AD|Supersedure|EASA\s+AD\s+No|Page\s+\d|Required\s+Action|Ref\.?\s*Publications|Remarks|Rev\.?)/i.test(line))break;
+      if(SECTION_HEADING.test(line))break;
       if(/\bATA\s*\d{2}\b/i.test(line))break;
       parts.push(line);
       if(parts.join(' ').length>=500)break;
@@ -65,6 +105,26 @@ export function parseEasaAdText(input:string):AdPdfDraft{
     subject=`Airworthiness Directive ${directiveNumber}${revision?' '+revision:''}`;
     warnings.push('subject');
   }
+
+  // Extract the applicability paragraph and its scope summary; EASA scope still
+  // stays unverified and requires manual review before import.
+  let applicabilityDetails='';
+  const applicabilityIndex=lines.findIndex(l=>/^Applicability\s*:?/i.test(l));
+  if(applicabilityIndex>=0){
+    const parts=[lines[applicabilityIndex].replace(/^Applicability\s*:?\s*/i,'')];
+    for(let i=applicabilityIndex+1;i<lines.length;i++){
+      const line=lines[i];
+      if(SECTION_HEADING.test(line))break;
+      if(/\bATA\s*\d{2}\b/i.test(line))break;
+      parts.push(line);
+      if(parts.join(' ').length>=4000)break;
+    }
+    applicabilityDetails=clean(parts.join(' ')).slice(0,4000);
+  }
+  const applicabilityStatus=applicabilityDetails?'unverified':'missing';
+  const scope=applicabilityDetails
+    ?{applicableModels:extractEasaModels(applicabilityDetails),msnRanges:extractEasaMsnRanges(applicabilityDetails),exclusions:extractEasaExclusions(applicabilityDetails)}
+    :{applicableModels:[],msnRanges:[],exclusions:[]};
 
   let complianceMethod='';
   const headingRe=/Required\s+Action(?:\(s\))?\s+and\s+Compliance\s+Time(?:\(s\))?/i;
@@ -80,7 +140,7 @@ export function parseEasaAdText(input:string):AdPdfDraft{
   }
   if(!complianceMethod)warnings.push('complianceMethod');
 
-  warnings.push('scope');
+  warnings.push(applicabilityStatus==='unverified'?'applicabilityUnverified':'scope');
   const sourceReference=`EASA AD ${directiveNumber}${revision?' '+revision:''}`.slice(0,200);
 
   return {
@@ -96,9 +156,11 @@ export function parseEasaAdText(input:string):AdPdfDraft{
     publishedAt:issueDate,
     warnings,
     pdfKind:'easa',
-    applicabilityDetails:'',
-    applicabilityStatus:'missing',
-    applicableModels:[],
+    applicabilityDetails,
+    applicabilityStatus,
+    applicableModels:scope.applicableModels,
+    msnRanges:scope.msnRanges,
+    exclusions:scope.exclusions,
   };
 }
 

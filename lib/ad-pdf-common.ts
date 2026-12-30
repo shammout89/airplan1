@@ -6,6 +6,7 @@ import {extractPdfLayout} from './pdf-layout';
 
 export type AdPdfKind='easa'|'faa';
 export type AdPdfApplicabilityStatus='simple'|'unverified'|'missing';
+export type AdPdfMsnRange={from:number;to:number|null};
 export type AdPdfDraft={
   authority:string;
   directiveNumber:string;
@@ -22,6 +23,8 @@ export type AdPdfDraft={
   applicabilityDetails:string;
   applicabilityStatus:AdPdfApplicabilityStatus;
   applicableModels:string[];
+  msnRanges:AdPdfMsnRange[];
+  exclusions:string[];
 };
 
 const MONTHS:Record<string,number>={

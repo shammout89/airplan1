@@ -84,7 +84,26 @@ try {
   eq(faaData.applicabilityDetails, faaPublication.applicabilityDetails, 'stored directive keeps the applicability paragraph');
   eq(await kinds(), [{kind: 'ad_directive', n: 2}], 'still no compliance obligation rows after the FAA import');
 
-  console.log(`${checks} manual AD publication import checks passed: permission gate, directive-only insert, duplicate skip, validation, zero compliance obligations, and persisted unverified applicability.`);
+  // 5. EASA extracted-but-unparsed applicability also persists as unverified.
+  const easaPublication = {
+    authority: 'EASA', directiveNumber: '2026-9004', directiveType: 'ad', revision: 'R1',
+    issueDate: '2026-07-22', effectiveDate: '2026-12-09',
+    subject: 'ATA 53 - Fuselage - Inspection', complianceMethod: 'Within 30 days, inspect the forward pressure bulkhead.',
+    sourceReference: 'EASA AD 2026-9004 R1', publishedAt: '2026-07-22',
+    applicabilityDetails: 'Airbus A318 and A320 aeroplanes, all MSN.',
+    applicableModels: ['A318', 'A320'],
+    applicabilityUnverified: true,
+  };
+  const easaImported = await post({action: 'manual-import', publication: easaPublication});
+  eq(easaImported.imported.length, 1, 'EASA manual import with unverified applicability succeeds');
+  const easaRow = await db.prepare("SELECT data FROM extension_items WHERE kind='ad_directive' AND code='2026-9004'").first();
+  const easaData = JSON.parse(easaRow.data);
+  eq(easaData.applicabilityUnverified, true, 'stored EASA directive keeps the unverified applicability flag');
+  eq(easaData.applicabilityDetails, easaPublication.applicabilityDetails, 'stored EASA directive keeps the applicability paragraph');
+  eq(easaData.applicableModels, ['A318', 'A320'], 'stored EASA directive keeps extracted models');
+  eq(await kinds(), [{kind: 'ad_directive', n: 3}], 'still no compliance obligation rows after the EASA import');
+
+  console.log(`${checks} manual AD publication import checks passed: permission gate, directive-only insert, duplicate skip, validation, zero compliance obligations, and persisted FAA/EASA unverified applicability.`);
 } finally {
   db.close();
   await rm(dir, {recursive: true, force: true, maxRetries: 5, retryDelay: 100});

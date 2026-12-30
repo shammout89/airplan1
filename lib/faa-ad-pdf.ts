@@ -172,6 +172,8 @@ export function parseFaaAdText(input:string):AdPdfDraft{
     applicabilityDetails:applicability.slice(0,4000),
     applicabilityStatus,
     applicableModels,
+    msnRanges:[],
+    exclusions:[],
   };
 }
 

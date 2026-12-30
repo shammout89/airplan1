@@ -469,12 +469,12 @@ const wfStateLabels=(lang: Lang):Record<string,string>=>({draft:t(lang,"ad.wfDra
 
 function pdfWarningText(lang:Lang,w:string):string{
  switch(w){
-  case 'scope':return t(lang,'adPdf.warn.scope','لم يُستخرج نطاق الانطباق (الطرازات وMSN) في هذه المرحلة؛ راجعه لاحقًا. لا تُنشئ هذه العملية التزامات امتثال.');
+  case 'scope':return t(lang,'adPdf.warn.scope','تعذر قراءة نطاق الانطباق؛ راجعه يدويًا. لا تُنشئ هذه العملية التزامات امتثال.');
   case 'effectiveDate':return t(lang,'adPdf.warn.effectiveDate','تعذر قراءة تاريخ السريان؛ أدخله يدويًا.');
   case 'subject':return t(lang,'adPdf.warn.subject','تعذر قراءة الموضوع من سطر ATA؛ راجع الموضوع.');
   case 'complianceMethod':return t(lang,'adPdf.warn.complianceMethod','تعذر قراءة طريقة الامتثال؛ أدخلها يدويًا.');
   case 'revision':return t(lang,'adPdf.warn.revision','لم يُحدد رقم الإصدار؛ راجعه.');
-  case 'applicabilityUnverified':return t(lang,'adPdf.warn.applicabilityUnverified','الانطباق معقد ومُعلَّم كغير مُتحقق؛ راجعه يدويًا.');
+  case 'applicabilityUnverified':return t(lang,'adPdf.warn.applicabilityUnverified','نطاق الانطباق غير مُتحقق؛ راجعه يدويًا.');
   case 'applicability':return t(lang,'adPdf.warn.applicability','تعذر قراءة فقرة الانطباق؛ أدخلها يدويًا.');
   case 'complianceTime':return t(lang,'adPdf.warn.complianceTime','تعذر قراءة وقت الامتثال؛ أدخله يدويًا.');
   case 'issueDate':return t(lang,'adPdf.warn.issueDate','تعذر قراءة تاريخ النشر؛ أدخله يدويًا.');
@@ -2088,8 +2088,14 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
         <label>{t(lang,"adPdf.effectiveDate","تاريخ السريان")}<input type="date" value={pdfDraft.effectiveDate} onChange={e=>setPdfDraft({...pdfDraft,effectiveDate:e.target.value})}/></label>
         <label className="ad-wide">{t(lang,"adPdf.subject","الموضوع")}<input value={pdfDraft.subject} onChange={e=>setPdfDraft({...pdfDraft,subject:e.target.value})}/></label>
         <label className="ad-wide">{pdfIsFaa?t(lang,"adPdf.complianceTime","وقت الامتثال"):t(lang,"adPdf.complianceMethod","طريقة الامتثال")}<textarea style={{minHeight:110}} value={pdfDraft.complianceMethod} onChange={e=>setPdfDraft({...pdfDraft,complianceMethod:e.target.value})}/></label>
-        {pdfIsFaa&&<label className="ad-wide">{t(lang,"adPdf.applicability","فقرة الانطباق")}<textarea style={{minHeight:90}} value={pdfDraft.applicabilityDetails} onChange={e=>setPdfDraft({...pdfDraft,applicabilityDetails:e.target.value})}/></label>}
-        {pdfIsFaa&&pdfDraft.applicabilityStatus==='unverified'&&<label className="check ad-wide"><input type="checkbox" checked={pdfReviewed} onChange={e=>setPdfReviewed(e.target.checked)}/>{t(lang,"adPdf.reviewConfirm","راجعت فقرة الانطباق وأؤكد الاستيراد.")}</label>}
+        {(pdfDraft.applicableModels.length>0||pdfDraft.msnRanges.length>0||pdfDraft.exclusions.length>0)&&<div className="notice ad-wide" role="status" aria-label={t(lang,"adPdf.scopeSummary","نطاق الانطباق المستخرج")}>
+          <strong>{t(lang,"adPdf.scopeSummary","نطاق الانطباق المستخرج")}</strong>
+          {pdfDraft.applicableModels.length>0&&<p>{t(lang,"adPdf.models","الطرازات")}: {pdfDraft.applicableModels.join(', ')}</p>}
+          {pdfDraft.msnRanges.length>0&&<p>{t(lang,"adPdf.msnRanges","مجالات MSN")}: {pdfDraft.msnRanges.map(r=>r.to==null?`${r.from}+`:`${r.from}–${r.to}`).join(', ')}</p>}
+          {pdfDraft.exclusions.length>0&&<p>{t(lang,"adPdf.exclusions","الاستثناءات")}: {pdfDraft.exclusions.join('; ')}</p>}
+        </div>}
+        {(pdfIsFaa||pdfDraft.applicabilityStatus==='unverified')&&<label className="ad-wide">{t(lang,"adPdf.applicability","فقرة الانطباق")}<textarea style={{minHeight:90}} value={pdfDraft.applicabilityDetails} onChange={e=>setPdfDraft({...pdfDraft,applicabilityDetails:e.target.value})}/></label>}
+        {pdfDraft.applicabilityStatus==='unverified'&&<label className="check ad-wide"><input type="checkbox" checked={pdfReviewed} onChange={e=>setPdfReviewed(e.target.checked)}/>{t(lang,"adPdf.reviewConfirm","راجعت فقرة الانطباق وأؤكد الاستيراد.")}</label>}
         <label className="ad-wide">{t(lang,"adPdf.sourceReference","مرجع المصدر")}<input className="mono" value={pdfDraft.sourceReference} onChange={e=>setPdfDraft({...pdfDraft,sourceReference:e.target.value})}/></label>
         <div className="modalfoot ad-wide"><button type="button" className="primary" disabled={busy||!pdfDraft.directiveNumber.trim()||!pdfDraft.issueDate||!pdfDraft.subject.trim()||!pdfDraft.complianceMethod.trim()||(pdfDraft.applicabilityStatus==='unverified'&&!pdfReviewed)} onClick={()=>void importPdfDraft()}>{t(lang,"adPdf.confirm","تأكيد الاستيراد بلا التزامات")}</button></div>
       </div>}

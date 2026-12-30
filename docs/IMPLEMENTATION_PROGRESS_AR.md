@@ -11630,3 +11630,32 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - الالتزام: `14af77e` على `feat/easa-ad-pdf-layout-import`.
 - الدفع: `git push -u origin feat/easa-ad-pdf-layout-import` نجح؛ الفرع موجود على origin.
 - لم يُدمج في `main` بعد. المتبقي: تشغيل CI على الفرع، قبول المتصفح، ومعالجة/الإقرار بالفشل القديم (ad-publications-csv matrix CSV، ad-feed-schedule FOREIGN KEY، وخطأا tsc في app/api/acceptance/route.ts). `finalClosure=false`.
+
+
+## متابعة: انطباق EASA المستخرج غير المُحلل يُحفظ كغير مُتحقق — 2026-12-30T22:53:15.083Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (تغييرات غير مُودعة بعد `74d06fd`).
+- المحلل: يستخرج فقرة Applicability من PDF EASA دون تحليل الطرازات/MSN، ويضبط `applicabilityStatus='unverified'` مع تحذير `applicabilityUnverified`؛ وعند غياب الفقرة يبقى missing مع تحذير scope.
+- الواجهة: تُظهر فقرة الانطباق وزر تأكيد المراجعة لتوجيه EASA المستخرج، ويُمنع الاستيراد حتى تأكيد المراجعة.
+- التخزين: manual-import يحفظ `applicabilityUnverified=true` مع فقرة الانطباق وبلا أي التزامات.
+- الأدلة: EASA 39؛ manual-import 25؛ modal 188 (مع تعديل jsdom المحلي المؤقت وأُعيد)؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201.
+- المتبقي: لا تحقق متصفحي؛ التغييرات غير مُودعة/مدفوعة؛ `finalClosure=false`.
+
+
+## مراجعة متابعة انطباق EASA غير المُتحقق — 2026-12-30T22:56:56.388Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (ما زالت تغييرات المتابعة غير مُودعة بعد `74d06fd`).
+- أُصلح اختفاء حقل فقرة الانطباق في الواجهة عند مسح النص (الشرط يعتمد على حالة unverified بدل وجود النص).
+- في المحلل: استُبدل تعبيرا عناوين الأقسام المكرران بثابت `SECTION_HEADING` واحد، وبُسّط اختيار تحذير `applicabilityUnverified`/`scope`.
+- سلوك الانطباق غير المُتحقق والاختبارات بقيت كما هي. لا مانع دمج في فرق التغييرات غير المُودعة؛ المتبقي المعروف: commit/push، CI، قبول المتصفح، والفشل القديم.
+- الأدلة: EASA 39؛ manual-import 25؛ modal 188 (تعديل jsdom المحلي المؤقت أُعيد)؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201. `finalClosure=false`.
+
+
+## المرحلة الثانية: استخراج انطباق EASA (الطرازات ومجالات MSN والاستثناءات) — 2026-12-30T23:06:18.207Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (غير مُودعة بعد).
+- المحلل: يستخرج الطرازات ومجالات MSN المحدودة والمفتوحة والاستثناءات من فقرة Applicability، ويبقي `applicabilityStatus='unverified'`؛ فقرة الانطباق كاملة تُحفظ في `applicabilityDetails` والطرازات في `applicableModels`.
+- الواجهة: يعرض نموذج المراجعة ملخص «نطاق الانطباق المستخرج» (الطرازات، مجالات MSN، الاستثناءات) مع فقرة الانطباق وزر تأكيد المراجعة؛ الاستيراد لا ينشئ التزامات.
+- الاختبارات: ملفات نمط EASA واقعية `tests/fixtures/easa-ad-pdf/2026-0133r1.txt` و`2025-0042r2.txt` و`2024-0178r1.txt`، واختبار PDF لنمط المجالات والاستثناءات.
+- الأدلة: EASA 63؛ manual-import 26؛ FAA 63؛ i18n 4565/0 فشل؛ modal 192 (تعديل jsdom المحلي المؤقت أُعيد)؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201.
+- القيود: لا تحقق متصفحي؛ الملفات النصية للنمط حقيقية الصياغة وليست PDF حقيقية مقدمة؛ مجالات MSN والاستثناءات تُعرض وتُحفظ ضمن الفقرة فقط بينما تُحفظ الطرازات حقولاً منفصلة؛ التغييرات غير مُودعة/مدفوعة؛ `finalClosure=false`.
