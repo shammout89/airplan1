@@ -6,7 +6,7 @@ import {t} from '../../lib/i18n';
 import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,recordsAuditRequirements,digitalVerificationStates} from '../../lib/redelivery-case-model';
 import {contractAmendmentTimeline} from '../../lib/contract-amendment';
 import {contractualConditionsMatrix} from '../../lib/contractual-condition';
-import {RefreshCw,AlertTriangle} from 'lucide-react';
+import {AlertTriangle} from 'lucide-react';
 
 type DynamicValue = ReturnType<typeof JSON.parse>;
 type CaseItem = {
@@ -511,7 +511,6 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         {!cases.length&&<option value="">—</option>}
         {cases.map(c=><option key={c.id} value={c.id}>{c.caseReference||c.id} — {stageText(c.stage)}</option>)}
       </select></label>
-      <button type="button" className="secondary" onClick={()=>void load(selectedId||undefined)} disabled={loading||busy}><RefreshCw size={14}/> {t(lang,'rdc.refresh','تحديث')}</button>
       {canSave&&<button type="button" className="primary" aria-expanded={showCreate} onClick={()=>{setShowCreate(v=>!v);setCreateError('');}} disabled={loading||busy}>{showCreate?'Close new case form':'New transition case'}</button>}
     </div>
 
