@@ -117,6 +117,7 @@ export const approvalModuleStorage: Record<string, ApprovalModuleStorage> = {
   schedule_variation: extensionStorage,
   component_opening: {table:'planning_items', scopeColumn:'workspace_id', proofColumn:'etag'},
   etl_entry: extensionStorage,
+  redelivery_case: extensionStorage,
   task: {table:'records', scopeColumn:'owner', proofColumn:'data'},
 };
 
