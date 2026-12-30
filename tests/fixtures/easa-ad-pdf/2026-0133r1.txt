@@ -1,0 +1,20 @@
+EASA
+Airworthiness Directive
+AD No.: 2026-0133R1
+Issued: 22 July 2026
+Effective Date: Revision 01: 09 December 2026
+Original issue: 22 July 2026
+Design Approval Holder's Name: AIRBUS S.A.S.
+Type/Model designation(s): A318, A319, A320 and A321 aeroplanes
+TCDS Number(s): EASA.A.064
+Manufacturer(s): Airbus
+ATA 53 - Fuselage - Centre Fuselage Forward Pressure Bulkhead - Inspection
+Applicability: Airbus S.A.S. Model A318-111, A318-112, A319-111, A319-112, A320-214 and A321-231 aeroplanes, all manufacturer serial numbers, except those on which Airbus modification 160000 has been embodied in production.
+Required Action(s) and Compliance Time(s):
+Required as indicated, unless accomplished previously:
+(1) Within 30 days after the effective date of this AD, inspect the forward pressure bulkhead in accordance with the instructions of Airbus Alert Service Bulletin A320-53A1089.
+Ref. Publications: Airbus ASB A320-53A1089 dated 10 June 2026.
+Remarks: None.
+EASA AD No.: 2026-0133R1
+Page 1 of 4
+An agency of the European Union

@@ -127,6 +127,11 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(mandatoryBasis&&!text(mandatoryBasis,3,2000))throw Error('أساس الإلزام غير صالح (3-2000 حرف)');
  const applicabilityDetails=(typeof raw.applicabilityDetails==='string'?raw.applicabilityDetails.trim():'');
  if(applicabilityDetails&&!text(applicabilityDetails,3,4000))throw Error('تفاصيل الانطباق غير صالحة (3-4000 حرف)');
+ // Imported PDFs with complex applicability keep an explicit unverified flag so
+ // effectivity asks for manual scope review instead of treating the whole fleet.
+ // The key is written only when true, so older records keep their canonical form.
+ const applicabilityUnverified=raw.applicabilityUnverified;
+ if(applicabilityUnverified!=null&&typeof applicabilityUnverified!=='boolean')throw Error('حالة التحقق من الانطباق غير صالحة');
  const effectivityReference=(typeof raw.effectivityReference==='string'?raw.effectivityReference.trim():'');
  if(effectivityReference&&!text(effectivityReference,3,500))throw Error('مرجع الفاعلية غير صالح (3-500 حرف)');
  const terminatingAction=(typeof raw.terminatingAction==='string'?raw.terminatingAction.trim():'');
@@ -202,6 +207,7 @@ export function normalizeDirective(raw:any,old:any,stateOverride?:string){
  if(mandatoryLevel)result.mandatoryLevel=mandatoryLevel;
  if(mandatoryBasis)result.mandatoryBasis=mandatoryBasis;
  if(applicabilityDetails)result.applicabilityDetails=applicabilityDetails;
+ if(applicabilityUnverified===true)result.applicabilityUnverified=true;
  if(effectivityReference)result.effectivityReference=effectivityReference;
  if(terminatingAction)result.terminatingAction=terminatingAction;
  if(relationshipType)result.relationshipType=relationshipType;
@@ -467,7 +473,7 @@ function familyMatch(dirToken:string,aircraftToken:string):boolean{
 export type AdScopeCard={name?:any;model?:any;family?:any;msn?:any;variantId?:any;catalogRefs?:Record<string,any>;configuration?:any};
 export type AdScopeAircraft=(AdScopeCard&{data?:AdScopeCard})|null|undefined;
 
-type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:any;msnTo?:any;applicableTails?:string[];applicableConfigurations?:string[]}}|null|undefined;
+type AdScopeDirective={data?:{applicableModels?:string[];applicableModelRefs?:{id:string,name:string}[];msnFrom?:any;msnTo?:any;applicableTails?:string[];applicableConfigurations?:string[];applicabilityUnverified?:boolean}}|null|undefined;
 /** Numeric MSN window of a directive, or null when it applies to every serial. */
 export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|null{
  const from=directive?.data?.msnFrom,to=directive?.data?.msnTo;
@@ -475,7 +481,8 @@ export function adMsnRange(directive:AdScopeDirective):{from:number,to:number}|n
 }
 
 /** One-line effectivity summary for the matrix and the regulator CSV. */
-export function adEffectivityLabel(directive:AdScopeDirective,wholeFleetLabel='كل الأسطول'):string{
+export function adEffectivityLabel(directive:AdScopeDirective,wholeFleetLabel='كل الأسطول',unverifiedLabel='نطاق غير مُتحقق — راجع يدويًا'):string{
+ if(directive?.data?.applicabilityUnverified===true)return unverifiedLabel;
  const models=Array.isArray(directive?.data?.applicableModels)?directive.data.applicableModels.filter(Boolean):[];
  const scope=models.length?models.join('، '):wholeFleetLabel;
  const range=adMsnRange(directive);
@@ -494,8 +501,12 @@ export const AD_REASON_FALLBACK:Record<string,string>={
  'ad.reason.msnOutOfRange':'MSN {msn} خارج مجال {from}–{to}',
  'ad.reason.tailMismatch':'رقم الذيل خارج نطاق التوجيه',
  'ad.reason.configurationMismatch':'التكوين خارج نطاق التوجيه',
+ 'ad.reason.scopeUnverified':'نطاق الانطباق غير مُتحقق — راجع النطاق يدوياً',
 };
 export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraft):{applicable:boolean,unverified:boolean,reason:string,reasonVars?:Record<string,any>}{
+ // Imported complex applicability: never claim whole-fleet effectivity. Every tail
+ // stays in scope but is marked unverified with an explicit manual-review reason.
+ if(directive?.data?.applicabilityUnverified===true)return{applicable:true,unverified:true,reason:'ad.reason.scopeUnverified'};
  const card=(aircraft?.data||aircraft||{}) as AdScopeCard;
  const msn=String(card.msn??'').trim();
  // Model scope: an empty list applies to the whole fleet. 0.69.x — a stored variant
@@ -539,6 +550,7 @@ export function adEffectivity(directive:AdScopeDirective,aircraft:AdScopeAircraf
 // 0.73.0 — Phase 1: component-level applicability (§4.2). Returns {applicable, reason}.
 export function adComponentApplicability(directive:any, component:any, installedAircraft:any):{applicable:boolean, reason:string}{
  const d=directive?.data||{};
+ if(d.applicabilityUnverified===true) return {applicable:true, reason:'ad.reason.scopeUnverified'};
  const scope=d.applicabilityScope||'aircraft';
  const isEngine=component?.componentType==='engine';
  const scopeIncludesComponent = scope==='component'||scope==='all'||(scope==='engine'&&isEngine);
@@ -724,7 +736,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
   const inScope=t(lang,'داخل النطاق','داخل النطاق');
   const msnUnregistered=t(lang,'MSN غير مسجل','MSN غير مسجل');
   if(!verdict.applicable)return outOfScope+' — '+reasonText;
-  return verdict.unverified?inScope+' · '+msnUnregistered:inScope;
+  return verdict.unverified?inScope+' · '+(verdict.reason==='ad.reason.scopeUnverified'?reasonText:msnUnregistered):inScope;
  };
  // 0.56.0 — counter-based recurring columns + compliance readings (hours/cycles).
  const header=['رقم التوجيه','النوع','الجهة المصدرة','الإصدار','فئة الامتثال','حل محل','تاريخ الإصدار','الموعد النهائي','تكراري','مدة التكرار (يوم)','فاصل الساعات','فاصل الدورات','الاستحقاق القادم','الاستحقاق القادم (تاريخ)','الاستحقاق القادم (ساعات)','الاستحقاق القادم (دورات)','المتبقي (أيام)','المتبقي (ساعات)','المتبقي (دورات)','نوع الهدف','الطائرة','المكوّن','الطراز','العائلة','الطراز الدقيق','MSN','الانطباق','حالة الامتثال','حالة الاستحقاق','تاريخ الامتثال','ساعات عند الامتثال','دورات عند الامتثال','التاريخ المخطط','استحقاق الطائرة','مرجع الامتثال','أمر العمل','الأدلة (versions)','الأجزاء المنجزة','ملاحظات'];
@@ -749,7 +761,7 @@ export function adMatrixCsv(matrix:any[],aircraftList:any[],types:{id:string,lab
    const remainingFCVal=nextDueFCVal!==''&&Number.isFinite(aCycles)?(Number(nextDueFCVal)-aCycles):'';
    const targetLabel=isComp?'مكوّن':'طائرة';
    const componentLabel=isComp?[compInfo.componentType,compInfo.partNumber,compInfo.serialNumber].filter(Boolean).join(' · '):'';
-   const scopeText=isComp?(cell.scope?.applicable===false?'خارج النطاق — '+(cell.scope?.reason?t(lang,cell.scope.reason,AD_REASON_FALLBACK[cell.scope.reason]||cell.scope.reason,cell.scope.reasonVars):''):(cell.scope?.unverified?'داخل النطاق · MSN غير مسجل':'داخل النطاق')):scopeOf(row.directive,cell.aircraft?.id||'');
+   const scopeText=isComp?(cell.scope?.applicable===false?'خارج النطاق — '+(cell.scope?.reason?t(lang,cell.scope.reason,AD_REASON_FALLBACK[cell.scope.reason]||cell.scope.reason,cell.scope.reasonVars):''):(cell.scope?.unverified?(cell.scope?.reason==='ad.reason.scopeUnverified'?'داخل النطاق · '+(t(lang,cell.scope.reason,AD_REASON_FALLBACK[cell.scope.reason]||cell.scope.reason)):'داخل النطاق · MSN غير مسجل'):'داخل النطاق')):scopeOf(row.directive,cell.aircraft?.id||'');
    lines.push([
     d.directiveNumber,typeLabel(d.directiveType),d.authority||'',d.revision||'',categoryLabel(d.complianceCategory||''),d.supersedesNumber||'',d.issueDate||'',d.deadline||'',
     d.recurring===true?'نعم':'لا',d.recurringIntervalDays??'',d.recurringIntervalHours??'',d.recurringIntervalCycles??'',nextDue,nextDueDateVal,nextDueFHVal,nextDueFCVal,remainingDaysVal,remainingFHVal,remainingFCVal,

@@ -65,7 +65,7 @@ const dirWithFile={
 };
 const legacyDirective={
  id:'ad-1',kind:'ad_directive',code:'AD-2026-01',state:'active',etag:'etag-1',
- data:{directiveNumber:'AD-2026-01',directiveType:'ad',issueDate:'2026-01-15',subject:'فحص هيكل الجناح الرئيسي',applicableModels:[],complianceMethod:'فحص غير إتلافي كل 500 ساعة',sourceReference:'EASA AD 2026-0100'}
+ data:{directiveNumber:'AD-2026-01',directiveType:'ad',issueDate:'2026-01-15',subject:'فحص هيكل الجناح الرئيسي',applicableModels:[],complianceMethod:'فحص غير إتلافي كل 500 ساعة',sourceReference:'EASA AD 2026-0100',applicabilityUnverified:true}
 };
 const aircraft={id:'plane-1',data:{name:'JY-TEST',model:'A320',msn:'1500',hours:900,cycles:400}};
 // 0.60.0 — directive whose published MSN window excludes the fleet tail above (2000–3000 vs 1500)
@@ -122,6 +122,7 @@ globalThis.fetch=async(url,init={})=>{
   if(body.action==='pull-import')return Response.json({ok:true,imported:[{id:'ad-feed',directiveNumber:'AD-FEED-1'}],skipped:[],failed:[]});
   if(body.action==='csv-preview')return Response.json({ok:true,items:[{ok:true,row:2,directiveNumber:'AD-CSV-1',match:{counts:{applicable:1,notApplicable:0,unverified:0}}},{ok:false,row:3,error:'صف غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
   if(body.action==='csv-import')return Response.json({ok:true,imported:[{id:'ad-csv',directiveNumber:'AD-CSV-1'}],skipped:[],failed:[]});
+  if(body.action==='manual-import')return Response.json({ok:true,imported:[{id:'ad-pdf',directiveNumber:'2026-0133'}],skipped:[],failed:[]});
  }
  return Response.json({});
 };
@@ -151,6 +152,11 @@ try{
  ok(outOfScopeBadge.getAttribute('title')==='MSN 1500 خارج مجال 2000–3000','out-of-scope badge states the MSN reason');
  ok(![...win.document.querySelectorAll('select')].some(s=>(s.getAttribute('aria-label')||'').includes('SYN-AD-MSN')),'no compliance select on an out-of-scope tail');
  ok(win.document.body.textContent.includes('خارج النطاق'),'summary strip counts out-of-scope cells');
+ // Imported complex applicability: stored flag shows in the matrix and asks for manual scope review.
+ const unverifiedScopeBadge=[...win.document.querySelectorAll('span')].find(s=>s.getAttribute('aria-label')==='نطاق غير مُتحقق: AD-2026-01 للطائرة JY-TEST');
+ ok(unverifiedScopeBadge,'unverified directive scope is marked per aircraft instead of whole-fleet applicable');
+ ok(win.document.body.textContent.includes('تطبق على: نطاق غير مُتحقق — راجع يدويًا'),'matrix row shows the unverified scope label');
+ ok(win.document.body.textContent.includes('نطاق غير مُتحقق'),'matrix row shows the unverified scope badge');
  const horizonStrip=win.document.querySelector('.ad-horizon');
  ok(horizonStrip&&horizonStrip.getAttribute('aria-label')==='أفق الاستحقاق القادم','30/60/90 horizon strip present');
  ok(horizonStrip.textContent.includes('خلال 30 يوماً')&&horizonStrip.textContent.includes('خلال 60 يوماً')&&horizonStrip.textContent.includes('خلال 90 يوماً'),'horizon windows labelled');
@@ -165,6 +171,16 @@ try{
  ok(!outRows.some(t=>t.includes('SYN-AD-DOC')),'in-scope directives are hidden by the out-of-scope focus');
  await act(async()=>{fireEvent.change(scopeFilter,{target:{value:'all'}})});
  ok(bodyRows().some(t=>t.includes('SYN-AD-DOC')),'returning to all effectivity restores the matrix');
+ // The edit modal shows the stored unverified state so a reviewer can clear it after review.
+ const editUnverified=[...win.document.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='تعديل التوجيه AD-2026-01');
+ ok(editUnverified,'edit button for the unverified-scope directive is present');
+ await act(async()=>{fireEvent.click(editUnverified)});
+ const scopeDialog=await waitFor(()=>getByRole(win.document,'dialog'));
+ const scopeCheckbox=[...scopeDialog.querySelectorAll('label')].find(l=>l.textContent.includes('نطاق الانطباق غير مُتحقق — يتطلب مراجعة يدوية'))?.querySelector('input[type=checkbox]');
+ ok(scopeCheckbox&&scopeCheckbox.checked,'edit modal shows the persisted unverified applicability state');
+ const closeScopeDialog=[...scopeDialog.querySelectorAll('button')].find(b=>b.getAttribute('aria-label')==='إغلاق');
+ await act(async()=>{fireEvent.click(closeScopeDialog)});
+ await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('scope dialog still open')},'scope dialog closes');
 
  // 2) Add modal: the source reference is a certificate-style upload zone (full replacement)
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'إضافة توجيه'}))});
@@ -511,6 +527,58 @@ try{
  ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.xlsx'),'Excel option accepts xlsx files');
  await act(async()=>{fireEvent.click(pkgPdf)});
  ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.pdf'),'PDF option accepts pdf files');
+ const pdfLines=['EASA','Airworthiness Directive','AD No.: 2026-0133R1','Issued: 22 July 2026','Effective Date: 26 November 2026','ATA 53 - Fuselage - Inspection', 'Applicability: Airbus A318 and A320 aeroplanes, manufacturer serial numbers 1000 to 5000, except those on which Airbus modification 160000 has been embodied in production.','Required Action and Compliance Time:','Required as indicated:','1. Within 30 days, inspect the forward pressure bulkhead.'];
+ const pdfContent=pdfLines.map((t,i)=>'BT /F1 12 Tf 1 0 0 1 60 '+(740-i*14)+' Tm ('+t+') Tj ET').join('\n');
+ const pdfText='%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length '+pdfContent.length+' >>\nstream\n'+pdfContent+'\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n%%EOF';
+ const pkgPdfFile=new win.File([pdfText],'easa-ad.pdf',{type:'application/pdf'});
+ await act(async()=>{fireEvent.change(getByLabelText(importDialog,'ملف حزمة المنشورات'),{target:{files:[pkgPdfFile]}})});
+ await waitFor(()=>{if(!importDialog.querySelector('input[type=date]'))throw Error('pdf review form not shown')},'pdf review form shown');
+ ok([...importDialog.querySelectorAll('label')].some(l=>l.textContent.includes('رقم التوجيه')&&l.querySelector('input')?.value==='2026-0133'),'parsed directive number is shown for manual review');
+ ok(importDialog.textContent.includes('بلا التزامات'),'review form states that no obligations are created');
+ const easaScopeField=[...importDialog.querySelectorAll('label')].find(l=>l.textContent.includes('فقرة الانطباق')&&l.querySelector('textarea'));
+ ok(easaScopeField&&easaScopeField.querySelector('textarea').value.includes('Airbus A318 and A320 aeroplanes'),'EASA extracted applicability paragraph is shown for review');
+ const easaScopeSummary=[...importDialog.querySelectorAll('[aria-label]')].find(el=>el.getAttribute('aria-label')==='نطاق الانطباق المستخرج');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('A318, A320'),'EASA extracted models are shown in the review form');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('1000–5000'),'EASA extracted MSN range is shown in the review form');
+ ok(easaScopeSummary&&easaScopeSummary.textContent.includes('Airbus modification 160000'),'EASA extracted exclusion is shown in the review form');
+ const confirmPdf=[...importDialog.querySelectorAll('button')].find(b=>b.textContent==='تأكيد الاستيراد بلا التزامات');
+ ok(confirmPdf&&confirmPdf.disabled,'EASA import is blocked until the unverified applicability review is confirmed');
+ const easaReview=[...importDialog.querySelectorAll('label')].find(l=>l.textContent.includes('راجعت فقرة الانطباق'))?.querySelector('input[type=checkbox]');
+ ok(easaReview,'EASA unverified applicability requires a review checkbox');
+ await act(async()=>{fireEvent.click(easaReview)});
+ ok(confirmPdf&&!confirmPdf.disabled,'confirm PDF import is enabled after the EASA review checkbox');
+ await act(async()=>{fireEvent.click(confirmPdf)});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='manual-import'))throw Error('manual-import not posted')},'manual-import posted');
+ const pdfPost=posts.filter(p=>p.body?.action==='manual-import')[0];
+ ok(pdfPost.body.publication.directiveNumber==='2026-0133'&&pdfPost.body.publication.revision==='R1','manual-import sends the reviewed fields');
+ ok(pdfPost.body.publication.complianceMethod.includes('Within 30 days'),'manual-import sends the parsed compliance method');
+ ok(pdfPost.body.publication.applicabilityUnverified===true,'manual-import persists EASA extracted applicability as unverified');
+ ok(String(pdfPost.body.publication.applicabilityDetails||'').includes('Airbus A318 and A320 aeroplanes'),'manual-import sends the EASA applicability paragraph');
+ ok(Array.isArray(pdfPost.body.publication.applicableModels)&&pdfPost.body.publication.applicableModels.includes('A318')&&pdfPost.body.publication.applicableModels.includes('A320'),'manual-import sends extracted EASA models');
+ // FAA AD PDF: fields are parsed, complex applicability stays unverified and requires review.
+ const faaLines=['Federal Register / Vol. 91, No. 227 / Friday, November 20, 2026 / Rules and Regulations','DEPARTMENT OF TRANSPORTATION','Federal Aviation Administration','14 CFR Part 39','[Docket No. FAA-2026-3876; Amendment 39-23522; AD 2026-23-05]','Airworthiness Directives; The Boeing Company Airplanes','DATES: This AD is effective December 28, 2026.','This AD applies to The Boeing Company Model 757-200 and 757-300 airplanes, certificated in any category, as identified in Boeing Alert Requirements Bulletin 757-53A0129 RB, dated December 8, 2025.','Comply with this AD within the compliance times specified, unless already done.'];
+ const faaContent=faaLines.map((t,i)=>'BT /F1 12 Tf 1 0 0 1 60 '+(700-i*14)+' Tm ('+t+') Tj ET').join('\n');
+ const faaText='%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 /Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>\nendobj\n4 0 obj\n<< /Length '+faaContent.length+' >>\nstream\n'+faaContent+'\nendstream\nendobj\n5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n%%EOF';
+ const faaFile=new win.File([faaText],'faa-ad.pdf',{type:'application/pdf'});
+ await act(async()=>{fireEvent.change(getByLabelText(importDialog,'ملف حزمة المنشورات'),{target:{files:[faaFile]}})});
+ await waitFor(()=>{if(![...importDialog.querySelectorAll('label')].some(l=>l.textContent.includes('رقم التوجيه')&&l.querySelector('input')?.value==='2026-23-05'))throw Error('FAA review form not shown')},'FAA review form shown');
+ ok([...importDialog.querySelectorAll('label')].some(l=>l.textContent.includes('تاريخ النشر')&&l.querySelector('input[type=date]')?.value==='2026-11-20'),'FAA publication date is shown for review');
+ ok([...importDialog.querySelectorAll('label')].some(l=>l.textContent.includes('وقت الامتثال')),'FAA compliance time field is shown');
+ const faaApplicability=[...importDialog.querySelectorAll('label')].find(l=>l.textContent.includes('فقرة الانطباق')&&l.querySelector('textarea'));
+ ok(faaApplicability&&faaApplicability.querySelector('textarea').value.includes('as identified in Boeing Alert Requirements Bulletin'),'FAA applicability paragraph is shown for review');
+ const faaCheckbox=importDialog.querySelector('input[type=checkbox]');
+ ok(faaCheckbox&&importDialog.textContent.includes('راجعت فقرة الانطباق'),'unverified applicability requires a review checkbox');
+ const confirmFaa=[...importDialog.querySelectorAll('button')].find(b=>b.textContent==='تأكيد الاستيراد بلا التزامات');
+ ok(confirmFaa&&confirmFaa.disabled,'FAA import is blocked until the reviewer confirms the unverified applicability');
+ await act(async()=>{fireEvent.click(faaCheckbox)});
+ ok(confirmFaa&&!confirmFaa.disabled,'FAA import is enabled after the review checkbox is checked');
+ await act(async()=>{fireEvent.click(confirmFaa)});
+ await waitFor(()=>{if(posts.filter(p=>p.body?.action==='manual-import').length<2)throw Error('FAA manual-import not posted')},'FAA manual-import posted');
+ const faaPost=posts.filter(p=>p.body?.action==='manual-import').at(-1);
+ ok(faaPost.body.publication.authority==='FAA'&&faaPost.body.publication.directiveNumber==='2026-23-05','manual-import sends the FAA number and authority');
+ ok(String(faaPost.body.publication.applicabilityDetails||'').includes('as identified in Boeing Alert Requirements Bulletin'),'manual-import sends the applicability paragraph');
+ ok(faaPost.body.publication.applicableModels===undefined,'unverified complex applicability sends no guessed model scope');
+ ok(faaPost.body.publication.applicabilityUnverified===true,'manual-import persists the unverified applicability state on the directive');
 
  // feed section: HTTPS JSON feed pull, new/duplicate/invalid counts, batch insert
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});

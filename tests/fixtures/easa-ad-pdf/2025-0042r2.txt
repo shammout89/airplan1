@@ -1,0 +1,18 @@
+EASA
+Airworthiness Directive
+AD No.: 2025-0042R2
+Issued: 05 September 2025
+Effective Date: 19 September 2025
+Design Approval Holder's Name: AIRBUS S.A.S.
+Type/Model designation(s): A320 and A321 aeroplanes
+Manufacturer(s): Airbus
+ATA 57 - Wings - Inspection
+Applicability: Airbus A320-214 and A321-231 aeroplanes, manufacturer serial numbers 1000 to 5000 and 7000 to 8000, except MSN 4500 to 4600 and those on which Airbus Service Bulletin A320-57-1090 has been embodied in service.
+Required Action(s) and Compliance Time(s):
+Required as indicated, unless accomplished previously:
+(1) Within 60 days after the effective date of this AD, inspect the wing structure.
+Ref. Publications: Airbus SB A320-57-1090.
+Remarks: None.
+EASA AD No.: 2025-0042R2
+Page 1 of 3
+An agency of the European Union

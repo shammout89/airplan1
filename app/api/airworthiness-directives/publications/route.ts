@@ -25,7 +25,7 @@ async function resolveProviderProvenance(db:any,scope:string,providerId:unknown)
   return null;
 }
 
-const NEW_ACTIONS=['preview','import','pull-preview','pull-import','csv-preview','csv-import','fetch-publication','feed-config','feed-save'];
+const NEW_ACTIONS=['preview','import','manual-import','pull-preview','pull-import','csv-preview','csv-import','fetch-publication','feed-config','feed-save'];
 
 export async function POST(req:Request){
   let lease:string|null=null;
@@ -97,6 +97,16 @@ export async function POST(req:Request){
       const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
       const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list:rows.map(r=>r.publication),note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — ملف CSV`,provenance:provenance||undefined});
       return Response.json({ok:failed.length===0,imported,skipped,failed});
+    }
+
+    // Stage 1 manual EASA/FAA PDF import: save the reviewed directive only. No
+    // aircraft or component compliance obligations are created from this path.
+    if(action==='manual-import'){
+      lease=await acquireWrite(a,req);
+      const provenance=await resolveProviderProvenance(db,a.scope,b.providerId);
+      const {imported,skipped,failed}=await importAdPublications(db,{scope:a.scope,actor:{userId:a.userId,email:a.email},list:[b.publication],note:(directive,publication)=>`استيراد منشور AD ${String(directive.directiveNumber)} من ${publication.authority}: ${String(directive.subject).slice(0,80)} — ملف PDF يدوي (بلا التزامات)`,provenance:provenance||undefined,createObligations:false});
+      if(failed.length)throw new AccessError(String(failed[0].error||'تعذر استيراد منشور AD'),400);
+      return Response.json({ok:true,imported,skipped,failed});
     }
 
     // 0.72.x — fetch one publication JSON from an authority HTTPS URL with the same
