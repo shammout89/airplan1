@@ -11623,3 +11623,10 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - يشمل الالتزام: استخراج حقول EASA/FAA AD من PDF مع ToUnicode والتخطيط، مراجعة يدوية قبل الاستيراد بلا التزامات، حفظ حالة الانطباق غير المُتحقق على التوجيه، وتعامل الفاعلية معها كمراجعة نطاق يدوية، وتنظيف المراجعة (ملف مشترك للأنواع والتواريخ، إزالة الأغلفة والحقول المكررة، إصلاح `/Length` المرجعي وذاكرة خطوط TJ/Tj، تبسيط الواجهة والترجمات).
 - الأدلة: FAA 63؛ EASA 27؛ ad-publications 27؛ manual-import 20؛ airworthiness-directives integration ناجح؛ modal 183 (مع تعديل jsdom المحلي المؤقت)؛ i18n 0 فشل؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201؛ tsc خطآن قديمان فقط.
 - الحالة: جاهز للدفع/الدمج؛ `finalClosure=false`؛ لا تحقق متصفحي بعد.
+
+
+## دفع فرع استيراد PDF لتوجيهات EASA/FAA — 2026-12-30T22:48:21.926Z
+
+- الالتزام: `14af77e` على `feat/easa-ad-pdf-layout-import`.
+- الدفع: `git push -u origin feat/easa-ad-pdf-layout-import` نجح؛ الفرع موجود على origin.
+- لم يُدمج في `main` بعد. المتبقي: تشغيل CI على الفرع، قبول المتصفح، ومعالجة/الإقرار بالفشل القديم (ad-publications-csv matrix CSV، ad-feed-schedule FOREIGN KEY، وخطأا tsc في app/api/acceptance/route.ts). `finalClosure=false`.
