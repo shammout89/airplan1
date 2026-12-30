@@ -11564,3 +11564,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الإصلاح:** في `lib/redelivery-case.ts` (normalizeRedeliveryCase) أُضيف تحقق عند `oldData` و`!legacyUnconfirmed`: إذا أُرسل `rawCaseType`، يجب أن يكون ضمن أنواع `caseType` المسموح بها لـ `transitionType` (lease: end_of_lease/early_termination/extension_redelivery؛ ownership: aircraft_transfer؛ operator: lessee_change؛ lessor_lessee: lessor_change/lessee_change؛ other: other). صفوف legacy (aircraft_transfer بدون transitionType) تبقى handled separately.
 - **التحقق:** `transition-case-phase1` (46)، `transition-phase4` (88)، `tsc --noEmit`، `lint-baseline` (3266/201) نجحت.
 - **الحدود:** التحقق محلي/on synthetic data فقط؛ لا commit/push/deploy؛ `finalClosure=false`.
+
+
+## تبسيط استيراد منشورات AD/SP وإضافة Excel وPDF — 2026-12-30T21:49:38.896Z
+
+- الفرع: `feat/ad-publication-excel-pdf-import` (لم يُدمج في main).
+- القائمة «استيراد يدوي (متقدم)» تعرض الآن ثلاثة خيارات لحزم منشورات AD/SP فقط: CSV وExcel (.xlsx) وPDF. أُزيلت خيارات JSON اليدوية من الواجهة مع إبقاء الخلفية والإعدادات والتزامن التلقائي كما هي.
+- زر الاستيراد يفتح منتقي الملفات، ثم يُقرأ الملف ويُحوَّل إلى نص CSV ويُرسل إلى مساري `csv-preview` و`csv-import` القائمين؛ تظهر المعاينة والأخطاء ثم زر «تأكيد الاستيراد» و«إعادة تعيين».
+- ملف جديد: `lib/ad-publication-files.ts` (تحويل Excel عبر `readImportFile`، واستخراج نص PDF مع فك FlateDecode عبر fflate، وتحويل الجدول إلى CSV).
+- الأدلة: `bun tests/ad-publication-files.test.mjs` = 11 فحصًا ناجحًا؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 163 فحصًا ناجحًا (بعد إصلاح توافق jsdom مع bun محليًا فقط)؛ `bun tests/ad-publications.integration.mjs` = 15 فحصًا ناجحًا؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201.
+- حدود معروفة: استيراد PDF يتوقع جدول منشورات بنفس أعمدة حزمة CSV؛ لا تحقق متصفحي/تشغيلي.
+- فشل سابق غير متعلق بهذا التغيير: `tests/ad-publications-csv.integration.mjs` (فحص تصدير المصفوفة CSV) و`tests/ad-feed-schedule.integration.mjs` (FOREIGN KEY)، وخطأان في `tsc` داخل `app/api/acceptance/route.ts`.
