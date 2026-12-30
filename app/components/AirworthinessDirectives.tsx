@@ -11,6 +11,7 @@ import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCi
 
 import {apiFetch} from '../client-fetch';
 import {AD_PACKAGE_ACCEPT,packageFileToCsv,type AdPackageFormat} from '../../lib/ad-publication-files';
+import {parseAdPdfFile,type AdPdfDraft} from '../../lib/ad-pdf';
 
 
 
@@ -103,6 +104,7 @@ interface DirectiveData{
  mandatoryBasis?:string;
 
  applicabilityDetails?:string;
+ applicabilityUnverified?:boolean;
 
  effectivityReference?:string;
 
@@ -354,7 +356,7 @@ interface DirectiveModalState{
  dueEvaluationMethodConfirmed:boolean;
 
  applicabilityDetails:string;
-
+ applicabilityUnverified:boolean;
  effectivityReference:string;
 
  terminatingAction:string;
@@ -465,7 +467,22 @@ const typeLabel=(lang: Lang,types:{id:string,label:string}[],id:string)=>{const 
 
 const wfStateLabels=(lang: Lang):Record<string,string>=>({draft:t(lang,"ad.wfDraft","مسودة"),submitted:t(lang,"ad.wfSubmitted","مُرسل"),reviewed:t(lang,"ad.wfReviewed","تمت مراجعته"),approved:t(lang,"ad.wfApproved","معتمد"),applied:t(lang,"ad.wfApplied","مطبّق")});
 
-const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',applicableTails:'',applicableConfigurations:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
+function pdfWarningText(lang:Lang,w:string):string{
+ switch(w){
+  case 'scope':return t(lang,'adPdf.warn.scope','لم يُستخرج نطاق الانطباق (الطرازات وMSN) في هذه المرحلة؛ راجعه لاحقًا. لا تُنشئ هذه العملية التزامات امتثال.');
+  case 'effectiveDate':return t(lang,'adPdf.warn.effectiveDate','تعذر قراءة تاريخ السريان؛ أدخله يدويًا.');
+  case 'subject':return t(lang,'adPdf.warn.subject','تعذر قراءة الموضوع من سطر ATA؛ راجع الموضوع.');
+  case 'complianceMethod':return t(lang,'adPdf.warn.complianceMethod','تعذر قراءة طريقة الامتثال؛ أدخلها يدويًا.');
+  case 'revision':return t(lang,'adPdf.warn.revision','لم يُحدد رقم الإصدار؛ راجعه.');
+  case 'applicabilityUnverified':return t(lang,'adPdf.warn.applicabilityUnverified','الانطباق معقد ومُعلَّم كغير مُتحقق؛ راجعه يدويًا.');
+  case 'applicability':return t(lang,'adPdf.warn.applicability','تعذر قراءة فقرة الانطباق؛ أدخلها يدويًا.');
+  case 'complianceTime':return t(lang,'adPdf.warn.complianceTime','تعذر قراءة وقت الامتثال؛ أدخله يدويًا.');
+  case 'issueDate':return t(lang,'adPdf.warn.issueDate','تعذر قراءة تاريخ النشر؛ أدخله يدويًا.');
+  default:return w;
+ }
+}
+
+const emptyDirective=():DirectiveModalState=>({state:'active',directiveNumber:'',directiveType:'ad',issueDate:'',effectiveDate:'',deadline:'',subject:'',authority:'',revision:'',complianceCategory:'',applicableModels:[],applicableModelRefs:[],wholeFleet:true,recurring:false,recurringIntervalDays:'',recurringIntervalHours:'',recurringIntervalCycles:'',supersedesNumber:'',supersedesId:'',supersedesExternal:false,msnFrom:'',msnTo:'',sourceReference:'',fileVersionId:'',file:null,complianceMethod:'',unsafeCondition:'',affectedComponents:'',partNumbers:'',serialNumbers:'',serviceBulletinRef:'',complianceRequirements:'',initialComplianceDays:'',initialComplianceHours:'',initialComplianceCycles:'',initialComplianceDate:'',initialComplianceBasis:'',amoc:'',adCategory:'',mandatoryLevel:'',mandatoryBasis:'',applicabilityScope:'aircraft',dueEvaluationMethod:'',dueEvaluationMethodSource:'',dueEvaluationMethodConfirmed:false,applicabilityDetails:'',applicabilityUnverified:false,effectivityReference:'',terminatingAction:'',relationshipType:'',revisesId:'',revisionDate:'',revisionImpact:'',applicableComponentTypes:'',applicablePartNumbers:'',applicableSerialNumbers:'',applicableTails:'',applicableConfigurations:'',graceDays:'',graceHours:'',graceCycles:'',graceSource:''});
 
 
 
@@ -552,6 +569,10 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  const [csvText,setCsvText]=useState('');
  const [pkgFormat,setPkgFormat]=useState<AdPackageFormat>('csv');
  const pkgFileRef=useRef<HTMLInputElement|null>(null);
+ const [pdfDraft,setPdfDraft]=useState<AdPdfDraft|null>(null);
+ const [pdfFileName,setPdfFileName]=useState('');
+ const [pdfReviewed,setPdfReviewed]=useState(false);
+ const pdfIsFaa=pdfDraft?.pdfKind==='faa';
 
  const [csvPreview,setCsvPreview]=useState<{items:{ok:boolean;row:number;directiveNumber?:string;error?:string;duplicate?:{id:string}|null;match?:{counts:{applicable:number;notApplicable:number;unverified:number}};directive?:{directiveType?:string}}[];counts:{total:number;valid:number;invalid:number;duplicates:number;new:number}}|null>(null);
 
@@ -925,6 +946,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
     applicabilityDetails:modal!.applicabilityDetails,
 
+    applicabilityUnverified:!!modal!.applicabilityUnverified,
+
     effectivityReference:modal!.effectivityReference,
 
     terminatingAction:modal!.terminatingAction,
@@ -1133,7 +1156,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',applicabilityUnverified:!!d.applicabilityUnverified,effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1185,7 +1208,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
    complianceMethod:d.complianceMethod||'',
 
-   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
+   unsafeCondition:d.unsafeCondition||'',affectedComponents:d.affectedComponents||'',partNumbers:d.partNumbers||'',serialNumbers:d.serialNumbers||'',serviceBulletinRef:d.serviceBulletinRef||'',complianceRequirements:d.complianceRequirements||'',initialComplianceDays:d.initialComplianceDays!=null?String(d.initialComplianceDays):'',initialComplianceHours:d.initialComplianceHours!=null?String(d.initialComplianceHours):'',initialComplianceCycles:d.initialComplianceCycles!=null?String(d.initialComplianceCycles):'',initialComplianceDate:d.initialComplianceDate||'',initialComplianceBasis:d.initialComplianceBasis||'',amoc:d.amoc||'',adCategory:d.adCategory||'',mandatoryLevel:d.mandatoryLevel||'',mandatoryBasis:d.mandatoryBasis||'',applicabilityScope:d.applicabilityScope||'aircraft',dueEvaluationMethod:d.dueEvaluationMethod||'',dueEvaluationMethodSource:d.dueEvaluationMethodSource||'',dueEvaluationMethodConfirmed:!!d.dueEvaluationMethodConfirmed,applicabilityDetails:d.applicabilityDetails||'',applicabilityUnverified:!!d.applicabilityUnverified,effectivityReference:d.effectivityReference||'',terminatingAction:d.terminatingAction||'',relationshipType:d.relationshipType||'',revisesId:d.revisesId||'',revisionDate:d.revisionDate||'',revisionImpact:d.revisionImpact||'',applicableComponentTypes:(d.applicableComponentTypes||[]).join(','),applicablePartNumbers:(d.applicablePartNumbers||[]).join(','),applicableSerialNumbers:(d.applicableSerialNumbers||[]).join(','),applicableTails:(d.applicableTails||[]).join(','),applicableConfigurations:(d.applicableConfigurations||[]).join(','),...graceModalFields(d.gracePeriod),
 
   });
 
@@ -1404,9 +1427,19 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
   if(busy||!file)return;
 
-  setBusy(true);setImportError('');setCsvPreview(null);
+  setBusy(true);setImportError('');setCsvPreview(null);setPdfDraft(null);setPdfFileName('');setPdfReviewed(false);
 
   try{
+
+   if(pkgFormat==='pdf'){
+
+    const draft=await parseAdPdfFile(file);
+
+    setPdfDraft(draft);setPdfFileName(file.name);
+
+    return;
+
+   }
 
    const text=await packageFileToCsv(file,pkgFormat);
 
@@ -1418,7 +1451,34 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  }
 
- function resetPackage(){setCsvText('');setCsvPreview(null);setImportError('');if(pkgFileRef.current)pkgFileRef.current.value=''}
+ function resetPackage(){setCsvText('');setCsvPreview(null);setPdfDraft(null);setPdfFileName('');setPdfReviewed(false);setImportError('');if(pkgFileRef.current)pkgFileRef.current.value=''}
+
+ async function importPdfDraft(){const lang=currentLang();
+
+  if(busy||!pdfDraft)return;
+  if(pdfDraft.applicabilityStatus==='unverified'&&!pdfReviewed)return;
+  setBusy(true);setImportError('');
+  try{
+   const publication={authority:pdfDraft.authority,directiveNumber:pdfDraft.directiveNumber,directiveType:pdfDraft.directiveType,revision:pdfDraft.revision,issueDate:pdfDraft.issueDate,effectiveDate:pdfDraft.effectiveDate,subject:pdfDraft.subject,complianceMethod:pdfDraft.complianceMethod,sourceReference:pdfDraft.sourceReference,publishedAt:pdfDraft.publishedAt,applicabilityDetails:pdfDraft.applicabilityDetails||undefined,applicableModels:pdfDraft.applicableModels.length?pdfDraft.applicableModels:undefined,applicabilityUnverified:pdfDraft.applicabilityStatus==='unverified'?true:undefined};
+
+   const r=await apiFetch('/api/airworthiness-directives/publications',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'manual-import',publication,providerId:selectedProvider?.id})});
+
+   const j=await r.json() as {error?:string;imported?:unknown[];skipped?:{reason?:string}[];failed?:{error?:string}[]};
+
+   if(!r.ok)throw Error(j.error||t(lang,"adPdf.failed","تعذر استيراد منشور AD من ملف PDF"));
+
+   if((j.skipped||[]).length&&!(j.imported||[]).length){setImportError(t(lang,"adPdf.duplicate","رقم التوجيه مسجل مسبقًا؛ لم يُستورد."));return}
+
+   if((j.failed||[]).length)throw Error((j.failed||[])[0]?.error||t(lang,"adPdf.failed","تعذر استيراد منشور AD من ملف PDF"));
+
+   setPdfDraft(null);setPdfFileName('');setPdfReviewed(false);
+   await load();await onChanged();
+
+   setToast(t(lang,"adPdf.imported","أُضيف منشور AD بلا التزامات امتثال"));setTimeout(()=>setToast(''),2500);
+
+  }catch(e){setImportError(e instanceof Error?e.message:String(e))}finally{setBusy(false)}
+
+ }
 
  // 0.72.x — جلب منشور واحد من رابط HTTPS مباشر (JSON) ثم معاينته أمام الأسطول.
 
@@ -1616,7 +1676,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <div className="ad-overview">
  <div className="stats ad-summary" aria-label={t(lang,"p4782ab85","ملخص امتثال التوجيهات")}>
 
-  {[[t(lang,"p7517c667","إجمالي الخلايا"),summary.total,'blue'],[t(lang,"pd62df742","ممتثل"),summary.compliant,'green'],[t(lang,"p6fcdf0ed","قيد التنفيذ"),summary.inProgress,'blue'],[t(lang,"pb8556a0b","متجاوز الموعد"),summary.overdue,'red'],[t(lang,"pd101e4a1","قريب الاستحقاق"),summary.dueSoon,'amber'],[t(lang,"p1001325d","غير منطبق"),summary.notApplicable,'gray'],[t(lang,"p49e5a47f","بانتظار التصنيف"),summary.pending,'gray'],[t(lang,"pb55f394f","خارج النطاق"),outOfScope,'gray'],[t(lang,"pc6749bfb","MSN غير مسجل"),unverifiedScope,'amber']].map(([l,v,c])=><div className="stat" key={l as string}><div>{l as string}<span className={'statdot '+(c as string)}/></div><strong>{String(v).padStart(2,'0')}</strong></div>)}
+  {[[t(lang,"p7517c667","إجمالي الخلايا"),summary.total,'blue'],[t(lang,"pd62df742","ممتثل"),summary.compliant,'green'],[t(lang,"p6fcdf0ed","قيد التنفيذ"),summary.inProgress,'blue'],[t(lang,"pb8556a0b","متجاوز الموعد"),summary.overdue,'red'],[t(lang,"pd101e4a1","قريب الاستحقاق"),summary.dueSoon,'amber'],[t(lang,"p1001325d","غير منطبق"),summary.notApplicable,'gray'],[t(lang,"p49e5a47f","بانتظار التصنيف"),summary.pending,'gray'],[t(lang,"pb55f394f","خارج النطاق"),outOfScope,'gray'],[t(lang,"ad.needsManualReview","يتطلب تحققًا يدويًا"),unverifiedScope,'amber']].map(([l,v,c])=><div className="stat" key={l as string}><div>{l as string}<span className={'statdot '+(c as string)}/></div><strong>{String(v).padStart(2,'0')}</strong></div>)}
 
  </div>
 
@@ -1653,7 +1713,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
    <div className="ad-more-grid">
     <select aria-label={t(lang,"p46da1089","تصفية النوع")} value={typeFilter} onChange={e=>setTypeFilter(e.target.value)}><option value="all">{t(lang,"pd7dbbe51","كل الأنواع")}</option>{types.map(ty=><option key={ty.id} value={ty.id}>{t(lang,ty.label)}</option>)}</select>
     <select aria-label={t(lang,'ad.filterAuthority','تصفية الجهة')} value={authorityFilter} onChange={e=>setAuthorityFilter(e.target.value)}><option value="all">{t(lang,'ad.allAuthorities','كل الجهات')}</option>{[...new Set(matrix.map(r=>r.directive.data.authority).filter(Boolean))].map((a:any)=><option key={a} value={a}>{a}</option>)}</select>
-    <select aria-label={t(lang,"pcf89294e","تصفية الانطباق")} value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">{t(lang,"p11c05a3b","كل الانطباقات")}</option><option value="in">{t(lang,"p47f2fcbd","داخل النطاق")}</option><option value="out">{t(lang,"pb55f394f","خارج النطاق")}</option><option value="unverified">{t(lang,"pc6749bfb","MSN غير مسجل")}</option></select>
+    <select aria-label={t(lang,"pcf89294e","تصفية الانطباق")} value={scopeFilter} onChange={e=>setScopeFilter(e.target.value)}><option value="all">{t(lang,"p11c05a3b","كل الانطباقات")}</option><option value="in">{t(lang,"p47f2fcbd","داخل النطاق")}</option><option value="out">{t(lang,"pb55f394f","خارج النطاق")}</option><option value="unverified">{t(lang,"ad.needsManualReview","يتطلب تحققًا يدويًا")}</option></select>
     <select aria-label={t(lang,"p32e472d0","تركيز على طائرة")} value={aircraftFilter} onChange={e=>{setAircraftFilter(e.target.value)}}><option value="all">{t(lang,"p57db368c","كل الطائرات")}</option>{aircraftList.map(p=><option key={p.id} value={p.id}>{p.name}{p.model?' · '+p.model:''}</option>)}</select>
     <select aria-label={t(lang,"p577a3c68","ترتيب")} value={sortBy} onChange={e=>setSortBy(e.target.value)}><option value="deadline">{t(lang,"pa09d61b1","الأقرب موعدًا")}</option><option value="number">{t(lang,"p5e4bae10","رقم التوجيه")}</option><option value="subject">{t(lang,"p9fa8e94a","الموضوع")}</option></select>
    </div>
@@ -1680,9 +1740,9 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
  <div className="tablewrap ad-matrix-wrap"><table className="ad-matrix"><thead><tr><th>{t(lang,"p5e4bae10","رقم التوجيه")}</th><th>{t(lang,"p03362615","النوع")}</th><th>{t(lang,"p9fa8e94a","الموضوع")}</th><th>{t(lang,"pf541dca4","الجهة")}</th><th>{t(lang,"p59de6a8f","الفئة")}</th><th>{t(lang,"pf9cfac51","الإصدار")}</th><th>{t(lang,"pd74fa27f","الموعد")}</th><th>{t(lang,"pf2e9e646","الاستحقاق القادم")}</th>{shownAircraft.map(p=><th key={p.id} className="mono" style={{fontSize:10}}>{p.name}</th>)}</tr></thead>
 
- <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive,t(lang,"pcbb2dbfd","كل الأسطول"));return <tr key={row.directive.id}>
+ <tbody>{filteredMatrix.map(row=>{const d=row.directive.data;const nextDueCells=row.aircraft.filter(c=>c.scope?.applicable!==false).map(c=>c.forecast).filter(f=>f&&(f.nextDueDate||f.nextDueCounter));const nextDueCell=nextDueCells.sort((a,b)=>{const da=a!.nextDueDate||'9999-12-31',db=b!.nextDueDate||'9999-12-31';if(da!==db)return da<db?-1:1;return a!.nextDueDate?-1:1})[0];const recurringBadge=d.recurring===true?[d.recurringIntervalDays!=null&&Number.isSafeInteger(d.recurringIntervalDays)&&d.recurringIntervalDays>0?d.recurringIntervalDays+t(lang,"pf9025892","ي"):'',d.recurringIntervalHours!=null?d.recurringIntervalHours+t(lang,"p499cc95f","س"):'',d.recurringIntervalCycles!=null?d.recurringIntervalCycles+t(lang,"p5cff1093","د"):''].filter(Boolean).join('/'):'';const scopeLabel=adEffectivityLabel(row.directive,t(lang,"pcbb2dbfd","كل الأسطول"),t(lang,"ad.scopeUnverified","نطاق غير مُتحقق — راجع يدويًا"));return <tr key={row.directive.id}>
 
-  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title={t(lang,"p2e5d3061","المستند المصدر المرفق")} aria-label={t(lang,"pc1b2b32c","المستند المصدر المرفق للتوجيه {a}",{a:String(d.directiveNumber)})} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"p060b925a","تكراري {a}",{a:recurringBadge})}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels(lang)[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title={t(lang,"pc5fe4874","تعديل التوجيه ودورة حياته")} aria-label={t(lang,"paa88ddc9","تعديل التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title={t(lang,"pe2fb2226","نسخ كإصدار جديد (يحل محل هذا الإصدار)")} aria-label={t(lang,"p613ba5f7","نسخ التوجيه {a} كإصدار جديد",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title={t(lang,"p01c77581","عرض سلسلة الإصدارات")} aria-label={t(lang,"p1384e440","عرض سلسلة إصدارات التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{scopeLabel!==t(lang,"pcbb2dbfd","كل الأسطول")&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"p3bcd25bc","تطبق على: {a}",{a:scopeLabel})}</small>}{d.sourceProviderName&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"ad.sourceProvider","المصدر: {a}",{a:String(d.sourceProviderName)})}</small>}</td>
+  <td><strong className="mono">{d.directiveNumber}</strong>{d.fileVersionId&&<a href={'/api/documents?version='+encodeURIComponent(d.fileVersionId)} target="_blank" rel="noreferrer" title={t(lang,"p2e5d3061","المستند المصدر المرفق")} aria-label={t(lang,"pc1b2b32c","المستند المصدر المرفق للتوجيه {a}",{a:String(d.directiveNumber)})} style={{display:'inline-flex',alignItems:'center',marginInlineStart:6,color:COLORS.info,verticalAlign:'middle'}}><FileText size={12}/></a>}{recurringBadge&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"p060b925a","تكراري {a}",{a:recurringBadge})}</span>}{d.applicabilityUnverified===true&&<span className="badge soon" style={{marginInlineStart:6}}>{t(lang,"ad.scopeUnverifiedBadge","نطاق غير مُتحقق")}</span>}{row.directive.state!=='active'&&<span className="badge" style={{marginInlineStart:6}}>{stateLabels(lang)[row.directive.state]||row.directive.state}</span>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openEditModal(row)} title={t(lang,"pc5fe4874","تعديل التوجيه ودورة حياته")} aria-label={t(lang,"paa88ddc9","تعديل التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><FileCheck2 size={13}/></button>}{can&&row.directive.state==='active'&&<button type="button" className="iconbutton" onClick={()=>openCopyModal(row)} title={t(lang,"pe2fb2226","نسخ كإصدار جديد (يحل محل هذا الإصدار)")} aria-label={t(lang,"p613ba5f7","نسخ التوجيه {a} كإصدار جديد",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><Copy size={13}/></button>}<button type="button" className="iconbutton" onClick={()=>setChainModal({id:row.directive.id})} title={t(lang,"p01c77581","عرض سلسلة الإصدارات")} aria-label={t(lang,"p1384e440","عرض سلسلة إصدارات التوجيه {a}",{a:String(d.directiveNumber)})} style={{padding:2,marginInlineStart:6}}><GitBranch size={13}/></button>{scopeLabel!==t(lang,"pcbb2dbfd","كل الأسطول")&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"p3bcd25bc","تطبق على: {a}",{a:scopeLabel})}</small>}{d.sourceProviderName&&<small style={{display:'block',color:COLORS.muted,fontSize:10}}>{t(lang,"ad.sourceProvider","المصدر: {a}",{a:String(d.sourceProviderName)})}</small>}</td>
 
   <td><span className="badge soon">{typeLabel(lang,types,d.directiveType)}</span></td>
 
@@ -1710,7 +1770,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
     {inScope&&cell.compliance?.applicability&&<span className="badge" title={[cell.compliance.preliminary?t(lang,"ad.autoPreliminary","تصنيف آلي — بانتظار المراجعة"):'',cell.compliance.applicabilityReason,cell.compliance.assessedBy? (t(lang,"ad.assessedByLabel","المقيّم: ")+cell.compliance.assessedBy):'',cell.compliance.assessedAt? (t(lang,"ad.assessedAtLabel","التاريخ: ")+cell.compliance.assessedAt):''].filter(Boolean).join(' · ')} style={{fontSize:9,padding:'1px 5px',background:cell.compliance.applicability==='applicable'?'var(--color-success-surface,rgba(34,197,94,.12))':cell.compliance.applicability==='not_applicable'?'var(--color-danger-surface,rgba(239,68,68,.12))':'var(--color-warning-surface,rgba(234,179,8,.12))'}}>{cell.compliance.applicability==='applicable'?t(lang,"ad.applicable","منطبق"):cell.compliance.applicability==='not_applicable'?t(lang,"ad.notApplicable","غير منطبق"):cell.compliance.applicability==='unverified'?t(lang,"ad.unverified","غير متحقق"):t(lang,"ad.pending","بانتظار")}</span>}
 
-    {inScope&&scope.unverified&&<span title={scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''} aria-label={t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{t(lang,"p05636733","MSN؟")}</span>}
+    {inScope&&scope.unverified&&<span title={scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''} aria-label={scope.reason==='ad.reason.scopeUnverified'?t(lang,"ad.scopeUnverifiedCell","نطاق غير مُتحقق: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)}):t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{scope.reason==='ad.reason.scopeUnverified'?t(lang,"ad.scopeUnverifiedShort","نطاق؟"):t(lang,"p05636733","MSN؟")}</span>}
 
     {inScope&&(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?t(lang,"p4dbfc9f7","تفاصيل وتعديل الامتثال"):t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} aria-label={t(lang,"pacd2ae8e","تفاصيل الامتثال {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:COLORS.muted}/></button>}
 
@@ -1858,6 +1918,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <p className="ad-subhead">{t(lang,"ad.ui.advancedComponent","تفاصيل الانطباق والمكونات والعلاقات")}</p>
 
   <label className="ad-wide">{t(lang,"ad.applicabilityDetails","تفاصيل الانطباق")}<textarea value={modal.applicabilityDetails} onChange={e=>setModal({...modal,applicabilityDetails:e.target.value})} maxLength={2000} style={{minHeight:60}}/></label>
+  <label className="check ad-wide"><input type="checkbox" checked={modal.applicabilityUnverified} onChange={e=>setModal({...modal,applicabilityUnverified:e.target.checked})}/>{t(lang,"ad.applicabilityUnverified","نطاق الانطباق غير مُتحقق — يتطلب مراجعة يدوية")}</label>
 
   <label className="ad-wide">{t(lang,"ad.effectivityReference","مرجع الفعالية")}<input value={modal.effectivityReference} onChange={e=>setModal({...modal,effectivityReference:e.target.value})} maxLength={200}/></label>
 
@@ -2006,17 +2067,32 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
     <div className="ad-card-grid">
       <fieldset className="formgrid ad-pkg-format">
         <legend>{t(lang,"adPkg.title","حزم منشورات AD/SP")}</legend>
-        <label className="check"><input type="radio" name="ad-pkg-format" value="csv" checked={pkgFormat==='csv'} disabled={busy} onChange={()=>{setPkgFormat('csv');setCsvPreview(null);setCsvText('');setImportError('')}}/>{t(lang,"adPkg.csv","حزمة منشورات AD/SP (CSV)")}</label>
-        <label className="check"><input type="radio" name="ad-pkg-format" value="xlsx" checked={pkgFormat==='xlsx'} disabled={busy} onChange={()=>{setPkgFormat('xlsx');setCsvPreview(null);setCsvText('');setImportError('')}}/>{t(lang,"adPkg.excel","حزمة منشورات AD/SP (Excel)")}</label>
-        <label className="check"><input type="radio" name="ad-pkg-format" value="pdf" checked={pkgFormat==='pdf'} disabled={busy} onChange={()=>{setPkgFormat('pdf');setCsvPreview(null);setCsvText('');setImportError('')}}/>{t(lang,"adPkg.pdf","حزمة منشورات AD/SP (PDF)")}</label>
+        <label className="check"><input type="radio" name="ad-pkg-format" value="csv" checked={pkgFormat==='csv'} disabled={busy} onChange={()=>{setPkgFormat('csv');setCsvPreview(null);setCsvText('');setPdfDraft(null);setPdfFileName('');setImportError('')}}/>{t(lang,"adPkg.csv","حزمة منشورات AD/SP (CSV)")}</label>
+        <label className="check"><input type="radio" name="ad-pkg-format" value="xlsx" checked={pkgFormat==='xlsx'} disabled={busy} onChange={()=>{setPkgFormat('xlsx');setCsvPreview(null);setCsvText('');setPdfDraft(null);setPdfFileName('');setImportError('')}}/>{t(lang,"adPkg.excel","حزمة منشورات AD/SP (Excel)")}</label>
+        <label className="check"><input type="radio" name="ad-pkg-format" value="pdf" checked={pkgFormat==='pdf'} disabled={busy} onChange={()=>{setPkgFormat('pdf');setCsvPreview(null);setCsvText('');setPdfDraft(null);setPdfFileName('');setImportError('')}}/>{t(lang,"adPkg.pdf","حزمة منشورات AD/SP (PDF)")}</label>
       </fieldset>
-      <p className="hint">{pkgFormat==='pdf'?t(lang,"adPkg.pdfHint","ملف PDF يحتوي جدول منشورات بنفس أعمدة حزمة CSV"):t(lang,"adCsv.hint","صف لكل منشور؛ النوع AD أو SB، والطرازات مفصولة بفاصلة منقوطة أو شرطة عمودية. يُتحقق من كل صف ثم يُطابق عبر النموذج وMSN.")}</p>
+      <p className="hint">{pkgFormat==='pdf'?t(lang,"adPkg.pdfHint","ملف PDF لتوجيه EASA أو FAA AD: تُقرأ الحقول للمراجعة قبل الاستيراد. لا تُنشئ هذه العملية التزامات امتثال."):t(lang,"adCsv.hint","صف لكل منشور؛ النوع AD أو SB، والطرازات مفصولة بفاصلة منقوطة أو شرطة عمودية. يُتحقق من كل صف ثم يُطابق عبر النموذج وMSN.")}</p>
       <input ref={pkgFileRef} type="file" style={{display:'none'}} accept={AD_PACKAGE_ACCEPT[pkgFormat]} disabled={busy} aria-label={t(lang,"adCsv.fileLabel","ملف حزمة المنشورات")} onChange={e=>{const f=e.target.files?.[0];e.currentTarget.value='';if(f)void importPackageFile(f)}}/>
       <div className="modalfoot">
         <button type="button" className="primary" disabled={busy} onClick={()=>pkgFileRef.current?.click()}>{busy?t(lang,"common.loading","جارٍ التحميل…"):pkgFormat==='csv'?t(lang,"adCsv.import","إدراج CSV"):pkgFormat==='xlsx'?t(lang,"adCsv.importExcel","إدراج Excel"):t(lang,"adCsv.importPdf","إدراج PDF")}</button>
         {csvPreview&&<button type="button" className="primary" disabled={busy||csvPreview.counts.valid===0} onClick={()=>void csvImport('csv-import')}>{t(lang,"adCsv.confirm","تأكيد الاستيراد")}</button>}
-        {(csvPreview||csvText)&&<button type="button" className="secondary" disabled={busy} onClick={resetPackage}>{t(lang,"adCsv.reset","إعادة تعيين")}</button>}
+        {(csvPreview||csvText||pdfDraft||pdfFileName)&&<button type="button" className="secondary" disabled={busy} onClick={resetPackage}>{t(lang,"adCsv.reset","إعادة تعيين")}</button>}
       </div>
+      {pdfDraft&&<div className="formgrid" role="group" aria-label={t(lang,"adPdf.review","مراجعة حقول منشور AD")}>
+        {pdfFileName&&<p className="hint ad-wide" role="status">{t(lang,"adPdf.file","الملف: {a}",{a:pdfFileName})}</p>}
+        {pdfDraft.warnings.length>0&&<ul className="notice ad-wide" role="status">{pdfDraft.warnings.map(w=><li key={w}>{pdfWarningText(lang,w)}</li>)}</ul>}
+        <label>{t(lang,"adImport.authority","الجهة")}<input value={pdfDraft.authority} onChange={e=>setPdfDraft({...pdfDraft,authority:e.target.value})}/></label>
+        <label>{t(lang,"adPdf.directiveNumber","رقم التوجيه")}<input className="mono" value={pdfDraft.directiveNumber} onChange={e=>setPdfDraft({...pdfDraft,directiveNumber:e.target.value})}/></label>
+        <label>{t(lang,"adPdf.revision","الإصدار")}<input className="mono" value={pdfDraft.revision} onChange={e=>setPdfDraft({...pdfDraft,revision:e.target.value})}/></label>
+        <label>{pdfIsFaa?t(lang,"adPdf.publicationDate","تاريخ النشر"):t(lang,"adPdf.issueDate","تاريخ الإصدار")}<input type="date" value={pdfDraft.issueDate} onChange={e=>setPdfDraft({...pdfDraft,issueDate:e.target.value})}/></label>
+        <label>{t(lang,"adPdf.effectiveDate","تاريخ السريان")}<input type="date" value={pdfDraft.effectiveDate} onChange={e=>setPdfDraft({...pdfDraft,effectiveDate:e.target.value})}/></label>
+        <label className="ad-wide">{t(lang,"adPdf.subject","الموضوع")}<input value={pdfDraft.subject} onChange={e=>setPdfDraft({...pdfDraft,subject:e.target.value})}/></label>
+        <label className="ad-wide">{pdfIsFaa?t(lang,"adPdf.complianceTime","وقت الامتثال"):t(lang,"adPdf.complianceMethod","طريقة الامتثال")}<textarea style={{minHeight:110}} value={pdfDraft.complianceMethod} onChange={e=>setPdfDraft({...pdfDraft,complianceMethod:e.target.value})}/></label>
+        {pdfIsFaa&&<label className="ad-wide">{t(lang,"adPdf.applicability","فقرة الانطباق")}<textarea style={{minHeight:90}} value={pdfDraft.applicabilityDetails} onChange={e=>setPdfDraft({...pdfDraft,applicabilityDetails:e.target.value})}/></label>}
+        {pdfIsFaa&&pdfDraft.applicabilityStatus==='unverified'&&<label className="check ad-wide"><input type="checkbox" checked={pdfReviewed} onChange={e=>setPdfReviewed(e.target.checked)}/>{t(lang,"adPdf.reviewConfirm","راجعت فقرة الانطباق وأؤكد الاستيراد.")}</label>}
+        <label className="ad-wide">{t(lang,"adPdf.sourceReference","مرجع المصدر")}<input className="mono" value={pdfDraft.sourceReference} onChange={e=>setPdfDraft({...pdfDraft,sourceReference:e.target.value})}/></label>
+        <div className="modalfoot ad-wide"><button type="button" className="primary" disabled={busy||!pdfDraft.directiveNumber.trim()||!pdfDraft.issueDate||!pdfDraft.subject.trim()||!pdfDraft.complianceMethod.trim()||(pdfDraft.applicabilityStatus==='unverified'&&!pdfReviewed)} onClick={()=>void importPdfDraft()}>{t(lang,"adPdf.confirm","تأكيد الاستيراد بلا التزامات")}</button></div>
+      </div>}
       {csvPreview&&<div className="notice" role="status">{t(lang,"adCsv.summary","الإجمالي {a} · صالح {b} · غير صالح {c} · مكرر {d} · جديد {e}",{a:csvPreview.counts.total,b:csvPreview.counts.valid,c:csvPreview.counts.invalid,d:csvPreview.counts.duplicates,e:csvPreview.counts.new})}</div>}
       {csvPreview&&csvPreview.items.length>0&&<div className="tablewrap"><table aria-label={t(lang,"adCsv.label","حزمة منشورات AD / SB (CSV)")}><thead><tr><th>{t(lang,"adCsv.row","الصف")}</th><th>{t(lang,"adImport.authority","الجهة")}</th><th>{t(lang,"adCsv.status","الحالة")}</th></tr></thead><tbody>{csvPreview.items.map(i=><tr key={i.row}><td className="mono">{i.row}</td><td className="mono">{i.directiveNumber||'—'}</td><td>{!i.ok?<span className="badge overdue">{i.error||t(lang,"adCsv.invalid","غير صالح")}</span>:i.duplicate?<span className="badge soon">{t(lang,"adCsv.duplicate","مكرر — يُتخطى")}</span>:<span className="badge ok">{t(lang,"adCsv.new","جديد")}{i.match?' · '+t(lang,"adImport.applicable","منطبق")+' '+i.match.counts.applicable+' · '+t(lang,"adImport.notApplicable","غير منطبق")+' '+i.match.counts.notApplicable+' · '+t(lang,"adImport.unverified","MSN غير مسجل")+' '+i.match.counts.unverified:''}</span>}</td></tr>)}</tbody></table></div>}
     </div>

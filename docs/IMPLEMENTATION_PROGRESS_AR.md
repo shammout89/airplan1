@@ -11575,3 +11575,51 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - الأدلة: `bun tests/ad-publication-files.test.mjs` = 11 فحصًا ناجحًا؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 163 فحصًا ناجحًا (بعد إصلاح توافق jsdom مع bun محليًا فقط)؛ `bun tests/ad-publications.integration.mjs` = 15 فحصًا ناجحًا؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201.
 - حدود معروفة: استيراد PDF يتوقع جدول منشورات بنفس أعمدة حزمة CSV؛ لا تحقق متصفحي/تشغيلي.
 - فشل سابق غير متعلق بهذا التغيير: `tests/ad-publications-csv.integration.mjs` (فحص تصدير المصفوفة CSV) و`tests/ad-feed-schedule.integration.mjs` (FOREIGN KEY)، وخطأان في `tsc` داخل `app/api/acceptance/route.ts`.
+
+
+## المرحلة الأولى لاستيراد PDF لتوجيهات EASA AD — 2026-12-30T22:11:28.636Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (التغييرات غير مُودعة بعد).
+- `lib/pdf-layout.ts`: قراءة كائنات PDF وObjStm وفك FlateDecode، ودعم ToUnicode CMaps، واستخراج النصوص بمواضعها وترتيب السطور.
+- `lib/easa-ad-pdf.ts`: قراءة الجهة (EASA)، رقم التوجيه، الإصدار، تاريخ الإصدار، تاريخ السريان، الموضوع من سطر ATA، وطريقة الامتثال؛ مع تحذيرات للحقول غير المقروءة.
+- الواجهة: عند اختيار PDF تظهر الحقول قابلة للتعديل للمراجعة اليدوية قبل الاستيراد. الاستيراد يستخدم إجراءً جديدًا `manual-import` يحفظ التوجيه فقط دون إنشاء أي التزامات امتثال (خيار `createObligations:false`).
+- الأدلة: `bun tests/easa-ad-pdf.test.mjs` = 27 فحصًا ناجحًا؛ `bun tests/ad-publication-manual-import.integration.mjs` = 15 فحصًا ناجحًا (صفر التزامات)؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 168 فحصًا ناجحًا؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201.
+- حدود معروفة: لا OCR للملفات الممسوحة، ولا نص داخل Form XObjects، ولا استخراج للانطباق/MSN (المرحلة الثانية)؛ لم يُجرَ تحقق متصفحي.
+
+
+## قراءة حقول PDF لتوجيهات FAA AD — 2026-12-30T22:23:51.076Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (التغييرات غير مُودعة بعد).
+- `lib/faa-ad-pdf.ts`: قراءة رقم توجيه FAA، تاريخ النشر (ترويسة Federal Register أو Citation Publish Date)، تاريخ السريان، الموضوع، فقرة الانطباق، ووقت الامتثال.
+- `lib/ad-pdf.ts`: تحديد الجهة تلقائيًا (EASA أو FAA) وتوجيه الملف للمحلل المناسب؛ ذكر توجيه EASA داخل توجيه FAA لا يغيّر التحديد.
+- الانطباق المعقد يُعلَّم `unverified` دون تخمين الطرازات. تظهر فقرة الانطباق في الواجهة للمراجعة، وزر الاستيراد يبقى معطلًا حتى يؤكد المراجع مربع «راجعت فقرة الانطباق». تُحفظ الفقرة في `applicabilityDetails`.
+- الأدلة: `bun tests/faa-ad-pdf.test.mjs` = 50 فحصًا ناجحًا؛ `bun tests/easa-ad-pdf.test.mjs` = 27 فحصًا ناجحًا؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 177 فحصًا ناجحًا؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201.
+- حدود معروفة: لا OCR للملفات الممسوحة ولا نص داخل Form XObjects؛ استخراج الطرازات للانطباق البسيط محافظ وما عداه يبقى غير مُتحقق؛ لم يُضف حقل حالة «غير مُتحقق» في صف التوجيه نفسه؛ لم يُجرَ تحقق متصفحي.
+
+
+## حفظ حالة «الانطباق غير المُتحقق» على التوجيه المستورد — 2026-12-30T22:33:52.946Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (التغييرات غير مُودعة بعد).
+- `lib/fleet-compliance.ts`: `normalizeDirective` يقبل `applicabilityUnverified` منطقيًا اختياريًا ويُكتب فقط عند `true` (فتبقى السجلات القديمة والنسخ الاحتياطية متطابقة canonical؛ `false` يمسح العلامة بعد المراجعة). `adEffectivity` و`adComponentApplicability` يعيدان unverified بسبب `ad.reason.scopeUnverified` بدل اعتبار الأسطول كله منطبقًا. `matchAdPublication` يعدّ الطائرات ضمن unverified. `adEffectivityLabel` وتقرير CSV يعرضان «نطاق غير مُتحقق» بدل «كل الأسطول».
+- FAA PDF: الواجهة ترسل `applicabilityUnverified:true` عند الانطباق المعقد، و`manual-import` يحفظ العلامة في صف التوجيه.
+- الواجهة: شارة «نطاق غير مُتحقق» وتسمية «تطبق على» وعلامة خلية «نطاق؟» في المصفوفة، وعدّاد/مرشح «يتطلب تحققًا يدويًا»، ومربع اختيار في نافذة التعديل لإلغاء العلامة بعد مراجعة النطاق.
+- الأدلة: `bun tests/faa-ad-pdf.test.mjs` = 65؛ `bun tests/easa-ad-pdf.test.mjs` = 27؛ `bun tests/ad-publications.test.mjs` = 27؛ `bun tests/ad-publication-manual-import.integration.mjs` = 20 (حفظ العلامة في SQLite)؛ `bun tests/airworthiness-directives.integration.mjs` ناجح؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 183؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201؛ `tsc --noEmit` خطآن قديمان فقط في `app/api/acceptance/route.ts`.
+- حدود معروفة: توجيهات EASA PDF لم تُعلَّم بعد بهذه الحالة (استخراج نطاقها في المرحلة الثانية)؛ لم يُجرَ تحقق متصفحي.
+
+
+## مراجعة وتنظيف استيراد PDF لتوجيهات EASA/FAA قبل الدمج — 2026-12-30T22:46:07.622Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import` (التغييرات غير مُودعة بعد).
+- `lib/ad-pdf-common.ts`: أنواع المسودة والدوال المشتركة (تنظيف النص، قراءة التواريخ، استخراج النص من التخطيط). حُذفت النسخ المكررة من المحللَين.
+- المحللات: حُذفت الأغلفة غير المستخدمة (`parseEasaAdPdfFile`، `parseFaaAdPdfFile`، `parseAdPdfPdf`)، والاسم البديل `EasaAdDraft`، والحقول المكررة في المسودة (`applicabilityParagraph` و`applicabilityUnverified` المشتق من `applicabilityStatus`). أُزيل تخمين تاريخ النشر من أي يوم في نص FAA، وأُصلح كشف `/Length` المرجعي غير المباشر في `lib/pdf-layout.ts` مع إبقاء رقم الجيل وتوحيد ذاكرة خطوط TJ/Tj.
+- الواجهة: دالة `pdfWarningText` للتحذيرات، ومتغير `pdfIsFaa`، ونموذج مراجعة أبسط. حُذفت ترجمات قديمة غير مستخدمة.
+- الأدلة: `bun tests/faa-ad-pdf.test.mjs` = 63؛ `bun tests/easa-ad-pdf.test.mjs` = 27؛ `bun tests/ad-publications.test.mjs` = 27؛ `bun tests/ad-publication-manual-import.integration.mjs` = 20؛ `bun tests/airworthiness-directives.integration.mjs` ناجح؛ `bun tests/airworthiness-directives-modal.integration.mjs` = 183؛ `bun tests/i18n-english.test.mjs` = 0 فشل؛ `bun run build` ناجح؛ `bun run lint:gate` = 3272/201 ضمن الأساس 3281/201؛ `tsc --noEmit` خطآن قديمان فقط.
+- ملاحظة: إعداد CRLF في المستودع قد يُظهر `lib/ad-publication-sync.ts` كتغيير للملف كله مع أن التغيير الفعلي سطران. لم يُجرَ تحقق متصفحي.
+
+
+## تثبيت المرحلة الأولى لاستيراد PDF لتوجيهات EASA/FAA في الفرع — 2026-12-30T22:47:30.117Z
+
+- الفرع: `feat/easa-ad-pdf-layout-import`.
+- يشمل الالتزام: استخراج حقول EASA/FAA AD من PDF مع ToUnicode والتخطيط، مراجعة يدوية قبل الاستيراد بلا التزامات، حفظ حالة الانطباق غير المُتحقق على التوجيه، وتعامل الفاعلية معها كمراجعة نطاق يدوية، وتنظيف المراجعة (ملف مشترك للأنواع والتواريخ، إزالة الأغلفة والحقول المكررة، إصلاح `/Length` المرجعي وذاكرة خطوط TJ/Tj، تبسيط الواجهة والترجمات).
+- الأدلة: FAA 63؛ EASA 27؛ ad-publications 27؛ manual-import 20؛ airworthiness-directives integration ناجح؛ modal 183 (مع تعديل jsdom المحلي المؤقت)؛ i18n 0 فشل؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201؛ tsc خطآن قديمان فقط.
+- الحالة: جاهز للدفع/الدمج؛ `finalClosure=false`؛ لا تحقق متصفحي بعد.

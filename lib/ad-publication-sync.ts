@@ -163,7 +163,7 @@ export function findStoredAdDirective(items:Record<string,unknown>[],number:stri
  * number that is already stored, then commit the row under a fresh domain lock so
  * one bad row cannot erase the rows around it. The caller owns the write lease
  * (route) or runs as the scheduler actor (timer). */
-export async function importAdPublications(db:D1Database,{scope,actor,list,note,provenance}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:Record<string,unknown>,publication:{authority:string})=>string;provenance?:{id?:string;name?:string}}):Promise<AdFeedImportResult>{
+export async function importAdPublications(db:D1Database,{scope,actor,list,note,provenance,createObligations=true}:{scope:string;actor:{userId:string;email:string};list:unknown[];note:(directive:Record<string,unknown>,publication:{authority:string})=>string;provenance?:{id?:string;name?:string};createObligations?:boolean}):Promise<AdFeedImportResult>{
   const result:AdFeedImportResult={imported:[],skipped:[],failed:[]};
   for(const raw of list){
     let number='';
@@ -176,7 +176,7 @@ export async function importAdPublications(db:D1Database,{scope,actor,list,note,
       const lock=await domainLock(db,scope);
       const id=crypto.randomUUID();
       const now=new Date().toISOString();
-      const obligationStmts=[...await componentComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive}),...await aircraftComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive})];
+      const obligationStmts=createObligations?[...await componentComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive}),...await aircraftComplianceInserts(db,scope,actor.userId,now,{id,state:'active',data:directive})]:[];
       const saved=await commitDomain(db,{scope,userId:actor.userId,email:actor.email},lock,null,directiveKind,number,directive,'active',{modified:actor.userId},[],()=>[...obligationStmts],note(directive,publication),id);
       result.imported.push({id:saved.id,directiveNumber:number});
     }catch(e){result.failed.push({directiveNumber:number,error:text(e)})}
