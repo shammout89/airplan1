@@ -1,8 +1,10 @@
 import {env} from 'cloudflare:workers';
 import {access, checkOrigin, failure, requirePermission, scopedAircraftSet} from '../../../lib/access';
+import {workflowTransition} from '../../../lib/permissions';
 import {acquireWrite, releaseWrite} from '../../../lib/write-gate';
 import {domainContext} from '../../../lib/domain';
 import {normalizeHangarBooking, findHangarConflict, hangarTatHours} from '../../../lib/hangar-planning';
+import {policyGate, policyWrites} from '../../../lib/approval-policy';
 import {readWriteBody} from '../../../lib/payload';
 
 export const dynamic = 'force-dynamic';
@@ -48,6 +50,48 @@ export async function POST(req: Request) {
       return Response.json({ ok: true, id });
     }
 
+    // Approval workflow actions
+    if (['submit', 'review', 'approve', 'return'].includes(b.action)) {
+      requirePermission(a, 'edit_planning');
+      const id = String(b.id || '');
+      const old = c.items.find((r: any) => r.id === id && r.kind === 'hangar_booking');
+      if (!old) throw new Error('الحجز غير موجود');
+      if (allowed && !allowed.has(old.data.aircraftId)) throw new Error('خارج نطاق الطائرات');
+
+      let state = old.state || 'draft';
+      let pending: any = null;
+      const actors: any = { modified: old.modified_by, submitted: old.submitted_by, reviewed: old.reviewed_by, approved: old.approved_by };
+
+      if (b.action === 'return') {
+        if (!['submitted', 'reviewed'].includes(state)) throw new Error('لا يمكن إعادة هذا الحجز');
+        pending = await policyGate(db, a, 'hangar_booking', old, 'return');
+        state = 'draft';
+        actors.modified = old.modified_by;
+      } else {
+        if (!['submit', 'review', 'approve'].includes(b.action)) throw new Error('إجراء غير صالح');
+        pending = await policyGate(db, a, 'hangar_booking', old, b.action);
+        const n = workflowTransition(
+          { reviewState: state, modifiedBy: old.modified_by, submittedBy: old.submitted_by, reviewedBy: old.reviewed_by },
+          b.action, a.userId, a.role, pending?.policy?.mode, pending?.policy?.approvers
+        );
+        state = n.reviewState;
+        actors.submitted = n.submittedBy;
+        actors.reviewed = n.reviewedBy;
+        actors.approved = n.approvedBy;
+      }
+
+      const now = new Date().toISOString();
+      const etag = crypto.randomUUID();
+      await db.prepare("UPDATE extension_items SET state=?,etag=?,modified_by=?,submitted_by=?,reviewed_by=?,approved_by=?,updated=? WHERE id=? AND workspace_id=?")
+        .bind(state, etag, actors.modified, actors.submitted, actors.reviewed, actors.approved, now, id, a.scope).run();
+
+      const writes = policyWrites(db, a, pending, id, etag);
+      if (writes.length) await db.batch(writes);
+
+      return Response.json({ ok: true, id, state });
+    }
+
+    // Create new booking
     requirePermission(a, 'edit_planning');
     const { data } = normalizeHangarBooking(b.data || b, null);
     if (allowed && !allowed.has(data.aircraftId)) throw new Error('خارج نطاق الطائرات');
@@ -63,7 +107,7 @@ export async function POST(req: Request) {
     const id = crypto.randomUUID();
     const now = new Date().toISOString();
     const code = 'HANGAR-' + id.slice(0, 8).toUpperCase();
-    await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, a.scope, 'hangar_booking', code, 'approved', JSON.stringify(data), crypto.randomUUID(), a.userId, now, now).run();
+    await db.prepare('INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) VALUES(?,?,?,?,?,?,?,?,?,?)').bind(id, a.scope, 'hangar_booking', code, 'draft', JSON.stringify(data), crypto.randomUUID(), a.userId, now, now).run();
     return Response.json({ ok: true, id, code, data, tatHours: hangarTatHours(data.start, data.end) });
   } catch (e) {
     return failure(e);
