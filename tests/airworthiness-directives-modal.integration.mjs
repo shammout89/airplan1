@@ -120,6 +120,8 @@ globalThis.fetch=async(url,init={})=>{
   if(body.action==='pull-preview'){const nums=[...Array.from({length:50},(_,i)=>i+2),1];const items=[...nums.map((n,i)=>({ok:true,index:i,directiveNumber:'AD-FEED-'+n,directive:{directiveNumber:'AD-FEED-'+n},publication:{authority:'EASA',revision:'R2'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0}},duplicate:null})),{ok:false,index:51,error:'منشور غير صالح'}];return Response.json({ok:true,items,counts:{total:52,valid:51,invalid:1,duplicates:0,new:51}});}
   if(body.action==='fetch-publication')return Response.json({ok:true,payload:{authority:'FAA',directiveNumber:'AD-FETCH-1'},publication:{},directive:{directiveNumber:'AD-FETCH-1'},match:{counts:{total:1,applicable:1,notApplicable:0,unverified:0},applicable:[{id:'plane-1',name:'JY-TEST',model:'A320',msn:'1500',applicable:true,unverified:false,reason:''}],notApplicable:[],unverified:[]},duplicate:null});
   if(body.action==='pull-import')return Response.json({ok:true,imported:[{id:'ad-feed',directiveNumber:'AD-FEED-1'}],skipped:[],failed:[]});
+  if(body.action==='csv-preview')return Response.json({ok:true,items:[{ok:true,row:2,directiveNumber:'AD-CSV-1',match:{counts:{applicable:1,notApplicable:0,unverified:0}}},{ok:false,row:3,error:'صف غير صالح'}],counts:{total:2,valid:1,invalid:1,duplicates:0,new:1}});
+  if(body.action==='csv-import')return Response.json({ok:true,imported:[{id:'ad-csv',directiveNumber:'AD-CSV-1'}],skipped:[],failed:[]});
  }
  return Response.json({});
 };
@@ -480,30 +482,40 @@ try{
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
  const importDialog=await waitFor(()=>getByRole(win.document,'dialog'));
  ok(importDialog.textContent.includes('استيراد منشور AD'),'import publication dialog opens');
- await act(async()=>{fireEvent.change(getByLabelText(importDialog,'بيانات المنشور (JSON)'),{target:{value:JSON.stringify({authority:'EASA',directiveNumber:'AD-NEW',directiveType:'ad',issueDate:'2026-11-20',subject:'موضوع منشور تجريبي',applicableModels:['A320'],complianceMethod:'فحص وفق النشرة المنشورة'})}})});
- await act(async()=>{fireEvent.click([...importDialog.querySelectorAll('button')].find(b=>b.textContent==='مراجعة الانطباق'))});
- await waitFor(()=>{if(!importDialog.textContent.includes('JY-TEST'))throw Error('preview rows not rendered')},'import preview renders');
- ok(importDialog.textContent.includes('منطبق'),'preview states the per-tail effectivity verdict');
- ok(posts.some(p=>p.path==='/api/airworthiness-directives/publications'&&p.body?.action==='preview'),'preview posts the publication action without writing');
- await act(async()=>{fireEvent.click([...importDialog.querySelectorAll('button')].find(b=>b.textContent==='إدراج المنشور'))});
- await waitFor(()=>{if(queryByRole(win.document,'dialog'))throw Error('import modal still open')},'import dialog closes after insert');
- ok(posts.some(p=>p.path==='/api/airworthiness-directives/publications'&&p.body?.action==='import'),'insert posts the import action');
+ // Manual import (advanced): only AD/SP publication packages — CSV, Excel, PDF — with a file picker.
+ ok(!importDialog.textContent.includes('رابط موجز المنشورات (JSON)')&&!importDialog.textContent.includes('رابط منشور AD (JSON)')&&!importDialog.textContent.includes('بيانات المنشور (JSON)'),'manual import menu hides the JSON options');
+ const pkgCsv=getByLabelText(importDialog,'حزمة منشورات AD/SP (CSV)');
+ const pkgXlsx=getByLabelText(importDialog,'حزمة منشورات AD/SP (Excel)');
+ const pkgPdf=getByLabelText(importDialog,'حزمة منشورات AD/SP (PDF)');
+ ok(pkgCsv&&pkgXlsx&&pkgPdf,'manual import offers CSV, Excel and PDF packages');
+ const pkgFileInput=getByLabelText(importDialog,'ملف حزمة المنشورات');
+ let pickerOpened=false;
+ const originalClick=pkgFileInput.click.bind(pkgFileInput);
+ pkgFileInput.click=()=>{pickerOpened=true};
+ await act(async()=>{fireEvent.click([...importDialog.querySelectorAll('button')].find(b=>b.textContent==='إدراج CSV'))});
+ ok(pickerOpened,'Import CSV opens the file picker');
+ pkgFileInput.click=originalClick;
+ const csvSample='authority,directiveNumber,directiveType,issueDate,subject,complianceMethod,sourceReference'+String.fromCharCode(10)+'EASA,AD-CSV-1,AD,2026-11-20,Subject,Method,REF';
+ const csvFile=new win.File([csvSample],'pkg.csv',{type:'text/csv'});
+ await act(async()=>{fireEvent.change(pkgFileInput,{target:{files:[csvFile]}})});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='csv-preview'&&String(p.body?.csv||'').includes('AD-CSV-1')))throw Error('csv preview not posted')},'csv preview posted');
+ await waitFor(()=>{if(!importDialog.textContent.includes('AD-CSV-1'))throw Error('csv preview not rendered')},'csv preview rendered');
+ ok(importDialog.textContent.includes('غير صالح'),'invalid csv row is shown');
+ ok(importDialog.textContent.includes('جديد'),'new csv row is shown');
+ const confirmImport=[...importDialog.querySelectorAll('button')].find(b=>b.textContent==='تأكيد الاستيراد');
+ ok(confirmImport&&!confirmImport.disabled,'confirm import is enabled after preview');
+ await act(async()=>{fireEvent.click(confirmImport)});
+ await waitFor(()=>{if(!posts.some(p=>p.body?.action==='csv-import'))throw Error('csv import not posted')},'csv import posted');
+ ok(posts.filter(p=>p.body?.action==='csv-import').length===1,'confirm posts one import request');
+ await act(async()=>{fireEvent.click(pkgXlsx)});
+ ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.xlsx'),'Excel option accepts xlsx files');
+ await act(async()=>{fireEvent.click(pkgPdf)});
+ ok(getByLabelText(importDialog,'ملف حزمة المنشورات').accept.includes('.pdf'),'PDF option accepts pdf files');
 
  // feed section: HTTPS JSON feed pull, new/duplicate/invalid counts, batch insert
  await act(async()=>{fireEvent.click(getByRole(win.document,'button',{name:'استيراد منشور AD'}))});
  const feedDialog=await waitFor(()=>getByRole(win.document,'dialog'));
 
- // 0.72.x — JSON parse errors are readable, and one publication can be fetched from a URL
- await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'بيانات المنشور (JSON)'),{target:{value:'{broken'}})});
- await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='مراجعة الانطباق'))});
- await waitFor(()=>{if(!feedDialog.textContent.includes('بيانات المنشور ليست JSON صالحًا'))throw Error('readable JSON error not shown')},'readable JSON error');
- ok(!posts.some(p=>p.body?.action==='preview'&&p.body?.publication==='{broken'),'invalid JSON is refused on the client before any post');
- const pubUrlInput=getByLabelText(feedDialog,'رابط منشور AD (JSON)');
- await act(async()=>{fireEvent.change(pubUrlInput,{target:{value:'https://authority.example/ad-2026-019.json'}})});
- await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='جلب المنشور'))});
- await waitFor(()=>{if(!getByLabelText(feedDialog,'بيانات المنشور (JSON)').value.includes('AD-FETCH-1'))throw Error('fetched publication not filled')},'fetched publication fills the JSON box');
- ok(feedDialog.textContent.includes('JY-TEST'),'fetched publication previews the fleet effectivity');
- ok(posts.some(p=>p.body?.action==='fetch-publication'&&p.body?.publicationUrl==='https://authority.example/ad-2026-019.json'),'fetch sends the publication URL to the server');
  // Phase 3: the feed section is now a picker over enabled Settings-managed sources.
  const sourceSelect=getByLabelText(feedDialog,'مصدر منشورات AD');
  ok(sourceSelect&&sourceSelect.tagName==='SELECT'&&sourceSelect.value==='prov-json','source picker defaults to the first enabled managed source');
@@ -518,10 +530,6 @@ try{
  await act(async()=>{fireEvent.click(feedDialog.querySelector('.ad-provider-actions .secondary'))});
  await waitFor(()=>{if(!posts.some(p=>p.body?.action==='pull-preview'&&p.body?.feedUrl==='https://authority.example/faa.csv'))throw Error('csv source preview not posted')},'csv source preview posted');
  ok(posts.filter(p=>p.body?.action==='pull-preview').at(-1).body.format==='csv','CSV source preview sends format csv');
- await act(async()=>{fireEvent.change(getByLabelText(feedDialog,'رابط موجز المنشورات (JSON)'),{target:{value:'https://authority.example/ad-feed.json'}})});
- await act(async()=>{fireEvent.click([...feedDialog.querySelectorAll('button')].find(b=>b.textContent==='معاينة الرابط اليدوي'))});
- await waitFor(()=>{if(!posts.some(p=>p.body?.action==='pull-preview'&&p.body?.feedUrl==='https://authority.example/ad-feed.json'))throw Error('manual feed preview not posted')},'manual feed preview posted');
- ok(posts.filter(p=>p.body?.action==='pull-preview').at(-1).body.format==='json','manual feed fallback sends format json');
  await act(async()=>{fireEvent.change(sourceSelect,{target:{value:'prov-json'}})});
  await waitFor(()=>{if(!feedDialog.textContent.includes('EASA AD feed'))throw Error('source picker not ready')});
  await act(async()=>{fireEvent.click(feedDialog.querySelector('.ad-provider-actions .secondary'))});
