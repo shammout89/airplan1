@@ -19,7 +19,6 @@ const aircraftNoParties = { id: 'ac2', kind: 'aircraft', data: { name: 'SYN-B', 
 const contract = { id: 'lc1', kind: 'lease_contract', state: 'approved', etag: 'etag-lc1', data: { aircraftId: 'ac1', reference: 'LEASE-1', lessor: 'Test Lessor', accrualStart: '2026-01-01', redeliveryDate: '2027-01-01' } };
 const draftContract = { id: 'lc2', kind: 'lease_contract', state: 'draft', etag: 'etag-lc2', data: { ...contract.data, reference: 'LEASE-DRAFT' } };
 const baseCtx = { records: [aircraft, aircraftNoParties], items: [contract, draftContract] };
-const at = '2026-12-30T08:00:00.000Z';
 const base = { aircraftId: 'ac1', effectiveRedeliveryDate: '2027-01-01', caseManager: 'Omar' };
 
 // 1. Lease redelivery keeps the approved lease contract prerequisite and maps to lease_redelivery

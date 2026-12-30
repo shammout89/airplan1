@@ -58,7 +58,6 @@ checks++;
 // 3. Final report distinguishes current values from historical snapshots and is transition-type aware
 let d = act(base, { action: 'contract_scope_save', kind: 'lease', reference: 'LEASE-4', description: 'Lease scope' }, { contractBasis: { leaseBased: true, contractId: 'lc1', contractReference: 'LEASE-4', contractScope: [{ kind: 'lease', reference: 'LEASE-4', description: 'Lease scope' }], amendments: [], conditions: [], parties: [] } });
 d = act(d, { action: 'inspection_save', scope: 'Walkaround', status: 'completed', performedDate: '2026-12-30', evidenceVersionIds: ['v1'] });
-const beforeReport = structuredClone(d);
 const rep = C.buildTransitionReport(d, livePass(), { generatedAt: at, generatedBy: 'planner', trigger: 'manual' });
 eq(rep.identity.transitionType, 'lease_redelivery');
 eq(rep.identity.leaseBased, true);
@@ -143,6 +142,28 @@ const ownClosed = act(ownClose, { action: 'advance' }, { live: livePass() });
 eq(ownClosed.stage, 'closed');
 eq(ownClosed.finalReports.length, 1);
 eq(ownClosed.finalReports[0].report.identity.leaseBased, false);
+checks++;
+
+// 6b. Ownership/operator may enter final documentation with pending financial; lease stays blocked; closure and readiness gates remain
+const preFinal = (data) => ({
+  ...data, stage: 'physical_handover', dimensions: allPassDims(),
+  handover: { state: 'completed', date: '2026-12-30', location: 'APRON' },
+  financial: { state: 'pending', outstanding: null },
+});
+const ownPreFinal = preFinal(own);
+eq(C.advanceBlocker(ownPreFinal, 'final_documentation_settlement', livePass()), null);
+eq(act(ownPreFinal, { action: 'advance' }, { live: livePass() }).stage, 'final_documentation_settlement');
+const operatorPreFinal = preFinal({ ...own, transitionType: 'operator_transition', contractId: '' });
+eq(C.closureRequirements(operatorPreFinal).financialRequired, false);
+eq(C.advanceBlocker(operatorPreFinal, 'final_documentation_settlement', livePass()), null);
+eq(act(operatorPreFinal, { action: 'advance' }, { live: livePass() }).stage, 'final_documentation_settlement');
+const leasePreFinal = preFinal(base);
+ok(!!C.advanceBlocker(leasePreFinal, 'final_documentation_settlement', livePass()), 'lease still needs financial settlement before final documentation');
+throws(() => act(leasePreFinal, { action: 'advance' }, { live: livePass() }), /التسوية المالية/, 'lease advance is refused while financial is pending');
+ok(!!C.advanceBlocker({ ...closeReady, financial: { state: 'pending', outstanding: null } }, 'closed', livePass()), 'closure still needs settlement when financial is required');
+const ownNotReady = { ...ownClose, dimensions: { ...allPassDims(), aircraft_technical_condition: { ...allPassDims().aircraft_technical_condition, state: 'FAIL' } } };
+ok(!!C.advanceBlocker(ownNotReady, 'closed', livePass()), 'closure keeps recorded readiness gate');
+ok(!!C.advanceBlocker(ownClose, 'closed', { overall: 'FAIL', dimensions: [{ key: 'aircraft_technical_condition', state: 'FAIL' }] }), 'closure keeps live readiness gate');
 checks++;
 
 // 7. Final report validation and summary counters

@@ -51,7 +51,7 @@ export const contractScopeKinds: Record<string, string> = {
 
 // Resolve the transition type of an old or new case row. Returns '' when a legacy
 // aircraft_transfer row still needs confirmation.
-export function transitionTypeOf(data: any): string {
+export function transitionTypeOf(data: {transitionType?: unknown; caseType?: unknown} | null | undefined): string {
   const explicit = String(data?.transitionType || '');
   if (Object.prototype.hasOwnProperty.call(transitionTypes, explicit)) return explicit;
   const legacy = String(data?.caseType || '');
@@ -212,7 +212,7 @@ export function recordsAuditRequirements(transitionType: string): string[] {
 // Applicability guidance for the 18 readiness dimensions. A dimension that is not
 // applicable by this rule is NOT automatically PASS or NOT_APPLICABLE: the case must
 // record NOT_APPLICABLE with a justification and approver confirmation.
-export function dimensionApplicability(data: any): Record<string, {applicable: boolean; reason: string}> {
+export function dimensionApplicability(data: {transitionType?: unknown; contractId?: unknown} | null | undefined): Record<string, {applicable: boolean; reason: string}> {
   const type = transitionTypeOf(data);
   const leaseBased = leaseBasedTransitionTypes.includes(type) || !!String(data?.contractId || '').trim();
   const excluded: Record<string, string> = {};

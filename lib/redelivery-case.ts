@@ -1,6 +1,6 @@
 import {newDependencies} from './domain';
 import {buildTransitionReport} from './transition-report';
-import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,leaseBasedTransitionTypes,legacyCaseTypeTransition,transitionTypeOf,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,digitalVerificationStates,receivingAcceptanceStates,handoverChecklistStates,recordsAuditRequirements,dimensionApplicability,type RedeliveryStage,type RedeliveryDimensionState} from './redelivery-case-model';
+import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,leaseBasedTransitionTypes,legacyCaseTypeTransition,transitionTypeOf,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,digitalVerificationStates,receivingAcceptanceStates,handoverChecklistStates,dimensionApplicability,type RedeliveryStage,type RedeliveryDimensionState} from './redelivery-case-model';
 
 export {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,leaseBasedTransitionTypes,legacyCaseTypeTransition,transitionTypeOf,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,digitalVerificationStates,receivingAcceptanceStates,handoverChecklistStates,recordsAuditRequirements,dimensionApplicability} from './redelivery-case-model';
 export type {RedeliveryStage,RedeliveryDimensionState} from './redelivery-case-model';
@@ -201,6 +201,18 @@ export function normalizeRedeliveryCase(raw: Record<string, unknown>, old: Recor
   } else if (rawCaseType) {
     caseType = rawCaseType;
   }
+  // New validation: when editing an existing draft, caseType must match transitionType mapping unless it's a legacy row already handled
+  const legacyUnconfirmed = !!oldData && oldData.caseType === 'aircraft_transfer' && !oldData.transitionType;
+  const allowedCaseTypes: Record<string, string[]> = {
+    lease_redelivery: ['end_of_lease', 'early_termination', 'extension_redelivery'],
+    ownership_transfer: ['aircraft_transfer'],
+    operator_transition: ['lessee_change'],
+    lessor_lessee_transition: ['lessor_change', 'lessee_change'],
+    other_contractual_transition: ['other'],
+  };
+  if (oldData && !legacyUnconfirmed && rawCaseType) {
+    if (!(allowedCaseTypes[transitionType] || []).includes(rawCaseType)) throw Error('نوع الحالة لا يطابق نوع الانتقال');
+  }
   if (!Object.prototype.hasOwnProperty.call(redeliveryCaseTypes, caseType)) throw Error('نوع حالة إرجاع غير صالح');
 
   const contractId = text(d.contractId || '', 'عقد الإيجار', 100, false);
@@ -214,7 +226,7 @@ export function normalizeRedeliveryCase(raw: Record<string, unknown>, old: Recor
   if (oldData && String(oldData.contractId || '') !== contractId) throw Error('الطائرة والعقد ثابتتان بعد إنشاء الحالة');
 
   const contractScope = d.contractScope !== undefined ? normalizeContractScope(d.contractScope) : (Array.isArray(oldData?.contractScope) ? oldData.contractScope : []);
-  let parties: CaseParty[] = d.parties !== undefined ? normalizeParties(d.parties) : (Array.isArray(oldData?.parties) ? normalizeParties(oldData.parties) : []);
+  const parties: CaseParty[] = d.parties !== undefined ? normalizeParties(d.parties) : (Array.isArray(oldData?.parties) ? normalizeParties(oldData.parties) : []);
   const planeData = (plane.data || {}) as Record<string, unknown>;
   const lessor = String(contract?.data?.lessor || text(d.lessor || '', 'المؤجر', 150, false)).trim();
   let lessee = text(d.lessee ?? oldData?.lessee ?? '', 'المستأجر / المشغل', 160, false);
@@ -646,6 +658,26 @@ type LiveDimension = {key?: string; state?: string};
 type LiveReadiness = {overall?: string; dimensions?: LiveDimension[]};
 const validPackageDigest = (value: unknown) => typeof value === 'string' && /^[0-9a-f]{64}$/.test(value);
 
+export function normalizePackageManifest(rawManifest: unknown): {fileName: string; versionId: string; documentId: string; revision: string; size: number; sha256: string}[] {
+  if (!Array.isArray(rawManifest) || rawManifest.length > 500) throw Error('بيان ملفات الحزمة غير صالح');
+  return rawManifest.map((raw) => {
+    const m = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : null;
+    if (!m) throw Error('ملف البيان غير صالح');
+    const sha = String(m.sha256 || '');
+    if (!/^[0-9a-f]{64}$/i.test(sha)) throw Error('بصمة ملف البيان يجب أن تكون SHA-256');
+    const size = Number(m.size);
+    if (!Number.isFinite(size) || size < 0) throw Error('حجم ملف البيان غير صالح');
+    return {
+      fileName: text(m.fileName, 'اسم ملف البيان', 240),
+      versionId: text(m.versionId, 'إصدار مستند البيان', 100),
+      documentId: text(m.documentId || '', 'مستند البيان', 100, false),
+      revision: text(m.revision || '', 'مراجعة ملف البيان', 60, false),
+      size,
+      sha256: sha.toLowerCase(),
+    };
+  });
+}
+
 // A live FAIL or BLOCKED can never be hidden by a recorded PASS. Package registration,
 // physical handover and closure require the live overlay to be PASS as well.
 function liveGate(live?: LiveReadiness | null): string | null {
@@ -700,7 +732,8 @@ export function advanceBlocker(data: RedeliveryCaseData, nextStage: string, live
   if (nextStage === 'physical_handover' && data.handover?.state !== 'completed') return 'التسليم الفعلي غير مسجل';
   if (nextStage === 'final_documentation_settlement') {
     if (data.handover?.state !== 'completed') return 'التسليم الفعلي غير مكتمل';
-    if (data.financial?.state === 'pending') return 'التسوية المالية غير مسجلة';
+    const req = closureRequirements(data);
+    if (req.financialRequired && data.financial?.state === 'pending') return 'التسوية المالية غير مسجلة';
   }
   if (nextStage === 'closed') {
     const readinessError = readinessGate(data, live);
@@ -818,16 +851,7 @@ export function applyRedeliveryCaseAction(oldData: RedeliveryCaseData, body: Rec
     const generatedAt = iso(body.generatedAt, 'تاريخ توليد الحزمة');
     let manifest: {fileName: string; versionId: string; documentId: string; revision: string; size: number; sha256: string}[] | undefined;
     if (body.manifest !== undefined) {
-      if (!Array.isArray(body.manifest) || body.manifest.length > 500) throw Error('بيان ملفات الحزمة غير صالح');
-      manifest = (body.manifest as unknown[]).map((raw) => {
-        const m = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : null;
-        if (!m) throw Error('ملف البيان غير صالح');
-        const sha = String(m.sha256 || '');
-        if (!/^[0-9a-f]{64}$/i.test(sha)) throw Error('بصمة ملف البيان يجب أن تكون SHA-256');
-        const size = Number(m.size);
-        if (!Number.isFinite(size) || size < 0) throw Error('حجم ملف البيان غير صالح');
-        return {fileName: text(m.fileName, 'اسم ملف البيان', 240), versionId: text(m.versionId, 'إصدار مستند البيان', 100), documentId: text(m.documentId || '', 'مستند البيان', 100, false), revision: text(m.revision || '', 'مراجعة ملف البيان', 60, false), size, sha256: sha.toLowerCase()};
-      });
+      manifest = normalizePackageManifest(body.manifest);
     }
     let manifestDigest = '';
     if (manifest && manifest.length) {
