@@ -340,6 +340,11 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  const notes=(typeof raw.notes==='string'?raw.notes.trim():'');
  if(notes&&!text(notes,3,2000))throw Error('الملاحظات طويلة جداً');
  const result:{[k:string]:any}={directiveId:directive.id,aircraftId:aircraft.id,status,complianceDate,complianceReference,evidenceVersionId:raw.evidenceVersionId||'',notes,state:old?.state||'active',code:directive.id+'|'+aircraft.id};
+ // Preserve approval-workflow provenance so stored records stay canonical-match the backup validator.
+ if(raw.modifiedBy!==undefined)result.modifiedBy=raw.modifiedBy;
+ if(raw.submittedBy!==undefined)result.submittedBy=raw.submittedBy;
+ if(raw.reviewedBy!==undefined)result.reviewedBy=raw.reviewedBy;
+ if(raw.approvedBy!==undefined)result.approvedBy=raw.approvedBy;
  // 0.18.0 optional per-tail planning fields — included only when the input provides them,
  // keeping 0.17.1 stored records canonical-match the backup validator unchanged.
  // Legacy fields keep their original validation so stored records stay canonical-match.
@@ -383,16 +388,16 @@ export function normalizeCompliance(raw:any,old:any,directive:any,aircraft:any){
  let hadPlanned=false;
  let hadDue=false;
  if(typeof raw.plannedDate==='string'){hadPlanned=true;plannedDate=raw.plannedDate.trim();if(plannedDate&&!validIsoDate(plannedDate))throw Error('التاريخ المخطط غير صالح')}
- if(typeof raw.dueDate==='string'){hadDue=true;dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح')}
- if(autoPlan&&(plannedDate===''||dueDate==='')){
+if(typeof raw.dueDate==='string'){hadDue=true;dueDate=raw.dueDate.trim();if(dueDate&&!validIsoDate(dueDate))throw Error('استحقاق الطائرة غير صالح')}
+if(autoPlan&&(plannedDate===''||dueDate==='')){
   const computed=adPlanDates(directive);
   if(plannedDate===''&&computed.plannedDate)plannedDate=computed.plannedDate;
   if(dueDate===''&&computed.dueDate)dueDate=computed.dueDate;
   if((plannedDate&&computed.plannedDate)||(dueDate&&computed.dueDate))result.autoPlanned=true;
  }
  if(raw.autoPlanned===true)result.autoPlanned=true;
- if(hadPlanned||plannedDate)result.plannedDate=plannedDate;
- if(hadDue||dueDate)result.dueDate=dueDate;
+ if(hadPlanned&&plannedDate)result.plannedDate=plannedDate;
+ if(hadDue&&dueDate)result.dueDate=dueDate;
  // 0.70.0 — قرار انطباق التوجيه على الطائرة (applicable/not_applicable/pending)
  if(typeof raw.applicability==='string'){const ap=raw.applicability.trim();if(ap&&!['applicable','not_applicable','pending','unverified'].includes(ap))throw Error('قرار الانطباق غير صالح');result.applicability=ap}
  const reasonRaw=typeof raw.applicabilityReason==='string'?raw.applicabilityReason.trim():'';
