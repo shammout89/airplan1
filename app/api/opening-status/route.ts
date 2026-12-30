@@ -5,6 +5,7 @@ import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainLock,commitDomain} from '../../../lib/domain';
 import {openingStatus} from '../../../lib/opening-status';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
+import {prepareTaskApproval,currentTaskPolicy,taskEventWrites} from '../../../lib/task-approval-store';
 import {readWriteBody} from '../../../lib/payload';
 export const dynamic='force-dynamic';
 export async function GET(req:Request){try{const a=await access(),id=new URL(req.url).searchParams.get('taskId');const taskRow:any=id?await env.DB!.prepare("SELECT id,json_extract(data,'$.aircraftId') aircraftId FROM records WHERE id=? AND owner=? AND kind='task'").bind(id,a.scope).first():null;if(!taskRow)throw new AccessError('المهمة غير موجودة',404);await requireAircraftIdInScope(a,taskRow.aircraftId);const rows=(await env.DB!.prepare("SELECT * FROM extension_items WHERE workspace_id=? AND kind='opening_status' AND json_extract(data,'$.taskId')=? ORDER BY created DESC").bind(a.scope,id).all()).results;const evidence=(await env.DB!.prepare('SELECT id,file_name,revision FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all()).results;return Response.json({items:rows.map((r:any)=>({...r,data:JSON.parse(r.data)})),evidence})}catch(e){return failure(e)}}
@@ -18,8 +19,17 @@ export async function POST(req:Request){let lease:string|null=null;try{
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');pending=await policyGate(db,a,'opening_status',old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await openingStatus(db,env.BUCKET,a.scope,id,old.data,old,true);requireAircraftInScope(a,{id:valid.plane.id,...valid.plane.data});}
  // commitDomain chooses the ID for new records; bind the immutable source to that actual ID.
  if(!old){valid.data.imported.schedule.opening.sourceId=id;const provisional={...valid.data};return Response.json(await commitNew(db,a,lock,id,provisional,valid.checks));}
- return Response.json(await commitDomain(db,a,lock,old,'opening_status',old.code,valid.data,state,actors,valid.checks,(w:any)=>[...policyWrites(db,a,pending,w.id,w.token),...(state==='approved'?[
- db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+w.proof).bind(JSON.stringify({...valid.task.data,taskApproval:undefined,planningApprovalOrigin:{type:'opening_status',id:old.id},submittedBy:actors.submitted,...valid.data.imported.limits,schedule:valid.data.imported.schedule,reviewState:'approved',modifiedBy:old.modified_by,reviewedBy:actors.reviewed,approvedBy:a.userId,_revision:w.token,openingStatusId:old.id}),w.now,valid.task.id,a.scope,...w.proofArgs),
+ let preparedTaskData:any=null;
+ if(state==='approved'&&valid?.task){
+  const taskRevisionToken=crypto.randomUUID();
+  const rawTaskData={...valid.task.data,taskApproval:undefined,planningApprovalOrigin:{type:'opening_status',id:old.id},submittedBy:null,...valid.data.imported.limits,schedule:valid.data.imported.schedule,reviewState:'draft',modifiedBy:old.modified_by,reviewedBy:null,approvedBy:null,_revision:taskRevisionToken,openingStatusId:old.id};
+  const selectedPolicy=await currentTaskPolicy(db,a.scope);
+  const prepared=await prepareTaskApproval(db,a,valid.task.id,rawTaskData,valid.task.data,selectedPolicy);
+  preparedTaskData=prepared.data;
+ }
+ return Response.json(await commitDomain(db,a,lock,old,'opening_status',old.code,valid.data,state,actors,valid.checks,(w:any)=>[...policyWrites(db,a,pending,w.id,w.token),...(state==='approved'&&preparedTaskData?[
+ db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+w.proof).bind(JSON.stringify(preparedTaskData),w.now,valid.task.id,a.scope,...w.proofArgs),
+ ...taskEventWrites(db,a,valid.task.id,JSON.stringify(preparedTaskData),preparedTaskData,'prepared',{openingStatusId:old.id}),
  db.prepare('UPDATE records SET data=?,updated=? WHERE id=? AND owner=? AND '+w.proof).bind(JSON.stringify({...valid.plane.data,_revision:w.token}),w.now,valid.plane.id,a.scope,...w.proofArgs)]:[])],'حالة افتتاحية / '+b.action));
 }catch(e){return failure(e)}finally{await releaseWrite(lease)}}
 

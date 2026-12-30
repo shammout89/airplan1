@@ -235,10 +235,10 @@ export async function POST(req: Request) {
         writes.push(
           db
             .prepare(
-              "INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,submitted_by,reviewed_by,approved_by,created,updated) SELECT ?,?,'component',?,'approved',?,?,?,?,?,?,?,? WHERE " +
+              "INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,'component',?,'draft',?,?,?,?,? WHERE " +
                 guard,
             )
-            .bind(id, a.scope, fresh.code, JSON.stringify(base), crypto.randomUUID(), a.userId, a.userId, a.userId, a.userId, now, now, ...args),
+            .bind(id, a.scope, fresh.code, JSON.stringify(base), crypto.randomUUID(), a.userId, now, now, ...args),
         );
       } else {
         writes.push(

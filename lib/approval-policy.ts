@@ -46,8 +46,6 @@ export function effectiveApprovalApprovers(policy:any):string[]{
 
 export function canManageApprovalReassignments(a:any):boolean{return !!a?.isOwner||(a?.role==='admin'&&allowed(a,'manage_members')&&a?.aircraftScope?.mode!=='restricted')}
 
-const fallbackPolicy={reviewerRoles:['admin','reviewer'],approverRoles:['admin','approver'],requireDocument:false};
-
 // A frozen named-approver chain must not silently wait on a disabled or removed member.
 // Validate only the outstanding part of the chain so a former reviewer who already signed
 // does not block later steps.
@@ -76,8 +74,8 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
   if(action==='submit'&&state==='draft'){
   requirePermission(a,action);
   const setting=await currentSetting(db,a.scope,'approval',entity);
-  if((isComplianceEntity||isRedeliveryCase)&&!setting)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
-  const policy=setting?.data||((isComplianceEntity||isRedeliveryCase)?null:fallbackPolicy);
+  if(!setting)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
+  const policy=setting?.data;
   if(isRedeliveryCase&&!effectiveApprovalApprovers(policy).length)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
   if(!policy)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
   if(policy.requireDocument){let evidenceLinked=false;if([...controlEntities,'assembly','opening_status','schedule_variation','technical_revision','applicability','technical_execution','unit_classification','unit_usage','unit_correction','unit_service','deferral_rule','deferral','defect_extension','rectification','ad_compliance','component_compliance'].includes(entity)&&Array.isArray(source.evidenceVersionIds)&&source.evidenceVersionIds.length){const published=await db.prepare('SELECT id FROM document_versions WHERE workspace_id=? AND published IS NOT NULL').bind(a.scope).all();evidenceLinked=source.evidenceVersionIds.every((id:string)=>published.results.some((v:any)=>v.id===id))}const refs=await db.prepare("SELECT id FROM extension_items WHERE workspace_id=? AND kind='document' AND json_extract(data,'$.activeVersionId') IS NOT NULL AND EXISTS(SELECT 1 FROM json_each(json_extract(data,'$.activeLinks')) WHERE json_extract(value,'$.id')=? AND json_extract(value,'$.type')=?)").bind(a.scope,row.id,entity).all();if(!evidenceLinked&&!refs.results.length)throw Error('يلزم مستند منشور مرتبط قبل إرسال هذا السجل')}
@@ -91,8 +89,8 @@ export async function policyGate(db:any,a:any,entity:string,row:any,action:strin
  }
  if(action==='review'||action==='approve'){
   const binding=await db.prepare('SELECT data FROM approval_bindings WHERE workspace_id=? AND entity=? AND target_id=? ORDER BY rowid DESC LIMIT 1').bind(a.scope,entity,row.id).first();
-  if(entity==='redelivery_case'&&!binding)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
-  const policy=binding?JSON.parse(binding.data):{...fallbackPolicy,mode:'three_person'};
+  if(!binding)throw new AccessError('يلزم تهيئة سياسة الاعتماد لهذا الموديول',409);
+  const policy=JSON.parse(binding.data);
          const approvers=effectiveApprovalApprovers(policy);
   if(approvers.length){
    const step=orderedApproverGate(approvers,state,row.reviewed_by||source.reviewedBy,a.userId,action);

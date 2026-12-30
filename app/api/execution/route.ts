@@ -1,4 +1,4 @@
-import {prepareTaskApproval,taskPolicyHeadGuard,taskEventWrites,taskActorGuard} from '../../../lib/task-approval-store';
+import {prepareTaskApproval,taskPolicyHeadGuard,taskEventWrites,taskActorGuard,currentTaskPolicy} from '../../../lib/task-approval-store';
 import {programDefinition} from '../../../lib/program-store';
 import {initializeSchedule, nextOccurrence} from '../../../lib/scheduling';
 import {taskLimits} from '../../../lib/task-validation';
@@ -156,11 +156,15 @@ export async function POST(req: Request) {
             const nextOccurrenceResult = t.schedule?nextOccurrence(t, completion):null, nextLimits = nextOccurrenceResult?.limits;
             if (nextLimits) {
                 nextId = crypto.randomUUID();
-                nextTask = { ...t, workCardId:null, ...nextLimits, status: 'open', reviewState: 'approved', modifiedBy: a.userId, approvedBy: a.userId, reviewedBy: reviewed, _revision: crypto.randomUUID(), schedule: { ...nextOccurrenceResult!.schedule, previousTaskId: task.id, generatedFromCompletion: existing.id, generatedAt: now } };
-                delete nextTask!.taskApproval;nextTask!.planningApprovalOrigin={type:'approved_completion',id:String(existing.id),previousTaskId:String(task.id)};
-                delete nextTask!.completionId;
-                delete nextTask!.nextTaskId;
-                delete nextTask!.authorizedVariation;
+                const rawNextTask: Record<string, unknown> = { ...t, workCardId:null, ...nextLimits, status: 'open', reviewState: 'draft', modifiedBy: a.userId, submittedBy: null, reviewedBy: null, approvedBy: null, _revision: crypto.randomUUID(), schedule: { ...nextOccurrenceResult!.schedule, previousTaskId: task.id, generatedFromCompletion: existing.id, generatedAt: now } };
+                delete rawNextTask.taskApproval;
+                rawNextTask.planningApprovalOrigin = {type:'approved_completion',id:String(existing.id),previousTaskId:String(task.id)};
+                delete rawNextTask.completionId;
+                delete rawNextTask.nextTaskId;
+                delete rawNextTask.authorizedVariation;
+                const selectedPolicy = await currentTaskPolicy(db, a.scope);
+                const prepared = await prepareTaskApproval(db, a, nextId, rawNextTask, null, selectedPolicy);
+                nextTask = prepared.data;
             }
             resultData.nextCalculation = nextOccurrenceResult?.schedule.calculation || null;
             resultData.scheduleSnapshot = t.schedule||null;
