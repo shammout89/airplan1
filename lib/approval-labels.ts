@@ -31,6 +31,7 @@ const mainLabels: Record<string, string> = {
   component_opening: 'افتتاح المكونات',
   etl_entry: 'سجل eTL',
   acceptance: 'قبول الإصدار',
+  hangar_booking: 'حجز الحظيرة',
 };
 
 const mainLabelsEn: Record<string, string> = {
@@ -62,6 +63,7 @@ const mainLabelsEn: Record<string, string> = {
   component_opening: 'Component opening balances',
   etl_entry: 'eTL entries',
   acceptance: 'Release acceptance',
+  hangar_booking: 'Hangar booking',
 };
 
 const approvalModuleLabels: Record<string, string> = {
@@ -121,6 +123,7 @@ export const approvalModuleStorage: Record<string, ApprovalModuleStorage> = {
   etl_entry: extensionStorage,
   redelivery_case: extensionStorage,
   acceptance: {table:'acceptance_checks', scopeColumn:'workspace_id', proofColumn:'data'},
+  hangar_booking: extensionStorage,
   task: {table:'records', scopeColumn:'owner', proofColumn:'data'},
 };
 
