@@ -155,6 +155,8 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const [createError,setCreateError]=useState('');
   const [createForm,setCreateForm]=useState<Record<string,DynamicValue>>(()=>({...EMPTY_CREATE}));
   const [createEvidenceIds,setCreateEvidenceIds]=useState<string[]>([]);
+  const [rejectReason,setRejectReason]=useState('');
+  const [showReject,setShowReject]=useState(false);
 
   const stageText=(value:string)=>lang==='en'?(EN_STAGE[value]||humanize(value)):(AR_STAGE[value]||humanize(value));
   const dimText=(value:string)=>lang==='en'?(EN_DIM[value]||humanize(value)):(AR_DIM[value]||humanize(value));
@@ -473,11 +475,11 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     }catch(err:unknown){setCreateError(errorMessage(err))}
     finally{setCreateBusy(false)}
   }
-  async function workflowCase(action:string){
+  async function workflowCase(action:string,reason?:string){
     if(!selected)return;
     setBusy(true);setActionError('');setMessage('');
     try{
-      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind:'redelivery_case',id:selected.id,etag:selected.etag})});
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind:'redelivery_case',id:selected.id,etag:selected.etag,rejectionReason:reason||''})});
       const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       setMessage(t(lang,'rdc.saved','تم حفظ إجراء الحالة.'));
@@ -614,7 +616,12 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {selected.state==='draft'&&canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>void workflowCase('submit')}>Submit for review</button>}
           {selected.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={busy} onClick={()=>void workflowCase('review')}>Review</button>}
           {selected.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={busy} onClick={()=>void workflowCase('approve')}>Approve</button>}
+          {(selected.state==='submitted'||selected.state==='reviewed')&&(canReview||canApprove)&&<button type="button" className="secondary" disabled={busy} onClick={()=>{setShowReject(v=>!v);setRejectReason('');}}>{showReject?'Cancel reject':'Reject'}</button>}
           <span className="hint">Case approval: {stateText(selected.state)}</span>
+        </div>}
+        {showReject&&(selected.state==='submitted'||selected.state==='reviewed')&&(canReview||canApprove)&&<div className="opactions" style={{marginTop:8}}>
+          <textarea value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Rejection reason (required)" rows={3} style={{width:'100%'}} />
+          <button type="button" className="primary" disabled={busy||rejectReason.trim().length<3} onClick={async()=>{await workflowCase('reject',rejectReason.trim());setShowReject(false);setRejectReason('');}}>Confirm reject</button>
         </div>}
       </section>
 

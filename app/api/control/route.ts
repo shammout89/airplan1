@@ -178,6 +178,18 @@ export async function POST(req:Request){let lease:string|null=null;try{
   validateTransitionCaseReferences(next,c);
   valid={checks:dep.checks,data:next};state='approved';actors={modified:a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by};
  }
+ else if(kind==='redelivery_case'&&b.action==='reject'){
+  if(!allowed(a,controlPermission(kind))&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء',403);
+  if(!old)throw Error('حالة الإرجاع غير موجودة');
+  if(!['submitted','reviewed','draft'].includes(String(state)))throw Error('لا يمكن رفض الحالة في حالتها الحالية');
+  const reason=String(b.rejectionReason||b.data?.rejectionReason||'').trim();
+  if(reason.length<3)throw Error('رفض الحالة يتطلب سببًا (3 أحرف على الأقل)');
+  pending=await policyGate(db,a,kind,old,'return');
+  state='rejected';
+  valid={checks:[],data:{...old.data,rejectionReason:reason,rejectedBy:a.userId,rejectedAt:new Date().toISOString()}};
+  actors={modified:old.modified_by,submitted:old.submitted_by,reviewed:a.userId,approved:old.approved_by};
+  if(pending?.notify){(pending.notify as any).rejectionReason=reason;(pending.notify as any).action='reject';}
+ }
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}
  const targetIds=controlAircraftIds(kind,valid.data,c);
  if(targetIds)for(const aid of targetIds)await requireAircraftIdInScope(a,aid);
