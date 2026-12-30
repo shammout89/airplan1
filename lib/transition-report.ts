@@ -1,4 +1,5 @@
 import {redeliveryDimensions, transitionTypes, redeliveryCaseTypes, transitionTypeOf, leaseBasedTransitionTypes} from './redelivery-case-model';
+import type {RedeliveryCaseData} from './redelivery-case';
 
 // Final transition report appropriate to the transition type. Current case and live values
 // stay separate from historical snapshots, package/receipt history and closure history.
@@ -11,13 +12,16 @@ const overallOf = (states: string[]) => {
   return 'PASS';
 };
 
-export function buildTransitionReport(data: Record<string, any>, live?: Record<string, any> | null, meta: {generatedAt?: string; generatedBy?: string; trigger?: string} = {}) {
+type ReportLiveDimension = {key?: string; state?: string; applicable?: boolean; basis?: string; detail?: string};
+type ReportLive = {dimensions?: ReportLiveDimension[]};
+
+export function buildTransitionReport(data: RedeliveryCaseData, live?: ReportLive | null, meta: {generatedAt?: string; generatedBy?: string; trigger?: string} = {}) {
   const type = transitionTypeOf(data);
   const leaseBased = leaseBasedTransitionTypes.includes(type) || !!data.contractId;
-  const liveDims: any[] = Array.isArray(live?.dimensions) ? live.dimensions : [];
+  const liveDims: ReportLiveDimension[] = Array.isArray(live?.dimensions) ? live.dimensions : [];
   const dimensions = redeliveryDimensions.map((key) => {
     const rec = data.dimensions?.[key] || {};
-    const lv = liveDims.find((d: any) => d && d.key === key);
+    const lv = liveDims.find((d) => d && d.key === key);
     return {
       key,
       current: lv ? lv.state : (rec.state || 'PENDING'),
@@ -64,15 +68,15 @@ export function buildTransitionReport(data: Record<string, any>, live?: Record<s
     coordination: {
       responsibilities: Array.isArray(data.responsibilities) ? data.responsibilities : [],
       milestones: Array.isArray(data.milestones) ? data.milestones : [],
-      openResponsibilities: (Array.isArray(data.responsibilities) ? data.responsibilities : []).filter((r: any) => r?.state !== 'done').length,
-      milestonesCompleted: (Array.isArray(data.milestones) ? data.milestones : []).filter((m: any) => !!m?.completedDate).length,
+      openResponsibilities: (Array.isArray(data.responsibilities) ? data.responsibilities : []).filter((r) => r?.state !== 'done').length,
+      milestonesCompleted: (Array.isArray(data.milestones) ? data.milestones : []).filter((m) => !!m?.completedDate).length,
     },
     current: {
       stage: data.stage || '',
       readiness: { overall: currentOverall, recordedOverall, dimensions },
-      inspections: { total: inspections.length, completed: inspections.filter((x: any) => x?.status === 'completed').length, records: inspections },
-      findings: { total: findings.length, open: findings.filter((x: any) => ['open', 'rectified'].includes(String(x?.state || ''))).length, records: findings },
-      recordsAudit: { total: audit.length, gaps: audit.filter((x: any) => x?.state === 'gap' && x?.applicability !== 'not_required').length, records: audit },
+      inspections: { total: inspections.length, completed: inspections.filter((x) => x?.status === 'completed').length, records: inspections },
+      findings: { total: findings.length, open: findings.filter((x) => ['open', 'rectified'].includes(String(x?.state || ''))).length, records: findings },
+      recordsAudit: { total: audit.length, gaps: audit.filter((x) => x?.state === 'gap' && x?.applicability !== 'not_required').length, records: audit },
       regulatoryTransitionAssessment: data.regulatoryTransitionAssessment || null,
       acceptance: {
         leaseBased,
@@ -86,7 +90,7 @@ export function buildTransitionReport(data: Record<string, any>, live?: Record<s
       financial: data.financial || null,
       package: data.package || null,
       digitalHandover: data.digitalHandover || null,
-      exceptions: { open: exceptions.filter((e: any) => e?.state === 'open').length, approved: exceptions.filter((e: any) => e?.state === 'approved').length, records: exceptions },
+      exceptions: { open: exceptions.filter((e) => e?.state === 'open').length, approved: exceptions.filter((e) => e?.state === 'approved').length, records: exceptions },
       evidenceVersionIds: Array.isArray(data.evidenceVersionIds) ? data.evidenceVersionIds : [],
     },
     historical: {

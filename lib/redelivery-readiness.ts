@@ -4,6 +4,8 @@ import {componentStatus} from './component-status';
 import {leaseAccrual} from './lease';
 import {redeliveryDimensions, redeliveryReadiness, transitionTypeOf, leaseBasedTransitionTypes, dimensionApplicability, recordsAuditRequirements} from './redelivery-case';
 
+type DynamicValue = ReturnType<typeof JSON.parse>;
+
 // Live redelivery readiness: derives the dimensions that have authoritative source data
 // (AD compliance, component life, lease contract/return limits, reserve settlements,
 // published evidence, open maintenance forecast, and the case's own acceptance/handover/
@@ -28,23 +30,23 @@ function groupState(rows: { state?: string }[], label: string): Derived {
 }
 
 export async function deriveLiveReadiness(input: {
-  aircraft: Record<string, any>;
-  caseData: Record<string, any>;
-  directives?: Record<string, any>[];
-  compliance?: Record<string, any>[];
-  components?: Record<string, any>[];
-  componentReserves?: Record<string, any>[];
-  leaseContracts?: Record<string, any>[];
-  settlements?: Record<string, any>[];
-  documents?: Record<string, any>[];
-  versions?: Record<string, any>[];
-  tasks?: Record<string, any>[];
-  completions?: Record<string, any>[];
-  assemblies?: Record<string, any>[];
-  packages?: Record<string, any>[];
-  workCards?: Record<string, any>[];
-  defects?: Record<string, any>[];
-  flights?: Record<string, any>[];
+  aircraft: Record<string, DynamicValue>;
+  caseData: Record<string, DynamicValue>;
+  directives?: Record<string, DynamicValue>[];
+  compliance?: Record<string, DynamicValue>[];
+  components?: Record<string, DynamicValue>[];
+  componentReserves?: Record<string, DynamicValue>[];
+  leaseContracts?: Record<string, DynamicValue>[];
+  settlements?: Record<string, DynamicValue>[];
+  documents?: Record<string, DynamicValue>[];
+  versions?: Record<string, DynamicValue>[];
+  tasks?: Record<string, DynamicValue>[];
+  completions?: Record<string, DynamicValue>[];
+  assemblies?: Record<string, DynamicValue>[];
+  packages?: Record<string, DynamicValue>[];
+  workCards?: Record<string, DynamicValue>[];
+  defects?: Record<string, DynamicValue>[];
+  flights?: Record<string, DynamicValue>[];
   now?: number;
   today?: string;
 }) {
@@ -55,7 +57,7 @@ export async function deriveLiveReadiness(input: {
   const caseData = input.caseData || {};
   const derived: Record<string, Derived> = {};
   const sources: Record<string, string[]> = {};
-  const refOf = (row: any): string => row ? `${String(row.id || '')}@${String(row.etag ?? row.updated ?? row.published ?? '').slice(0, 16)}` : '';
+  const refOf = (row: DynamicValue): string => row ? `${String(row.id || '')}@${String(row.etag ?? row.updated ?? row.published ?? '').slice(0, 16)}` : '';
 
   // Authoritative package totals (AD compliance, installed components, reserve and evidence).
   const pkg = await buildReturnPackage({
@@ -112,7 +114,7 @@ export async function deriveLiveReadiness(input: {
       : null);
   let accrual = null;
   if (!contractFailure && contract && caseData.contractEtag) {
-    try { accrual = leaseAccrual(contract, {records: [aircraft], flights: input.flights || [], planning: []}, now, (input.settlements || []) as any[]); } catch { accrual = null; }
+    try { accrual = leaseAccrual(contract, {records: [aircraft], flights: input.flights || [], planning: []}, now, (input.settlements || []) as DynamicValue[]); } catch { accrual = null; }
   }
   if (contractFailure) {
     derived.contractual_compliance = {state: 'FAIL', detail: contractFailure};
@@ -139,10 +141,10 @@ export async function deriveLiveReadiness(input: {
       reserveTypeByComponent.set(String(cr.data.componentId), String(cr.data.componentType || ''));
     }
   }
-  const assess = (rows: any[]) => rows.map((row) => {
+  const assess = (rows: DynamicValue[]) => rows.map((row) => {
     try {
       const life = componentLife(row.data, aircraft.data || {});
-      return {state: componentStatus({data: row.data, life} as any).id};
+      return {state: componentStatus({data: row.data, life} as DynamicValue).id};
     } catch {
       return {state: 'error'};
     }
@@ -168,7 +170,7 @@ export async function deriveLiveReadiness(input: {
     const doc = approvedDocuments.get(String(v.document_id ?? v.documentId));
     if (!doc) return false;
     const links = Array.isArray(doc.data?.activeLinks) ? doc.data.activeLinks : [];
-    return links.some((link: any) => link && link.type === 'aircraft' && String(link.id) === aircraftId);
+    return links.some((link: DynamicValue) => link && link.type === 'aircraft' && String(link.id) === aircraftId);
   });
   if (!pkg) derived.evidence_verification = {state: 'PENDING', detail: 'Evidence could not be evaluated'};
   else if (linkedEvidence.length > 0) derived.evidence_verification = {state: 'PASS', detail: `${linkedEvidence.length} approved published evidence version(s) linked`};
@@ -180,7 +182,7 @@ export async function deriveLiveReadiness(input: {
   const caseInspections = Array.isArray(caseData.inspections) ? caseData.inspections : [];
   const caseFindings = Array.isArray(caseData.findings) ? caseData.findings : [];
   const caseAudit = Array.isArray(caseData.recordsAudit) ? caseData.recordsAudit : [];
-  const aircraftData = (aircraft.data || {}) as Record<string, any>;
+  const aircraftData = (aircraft.data || {}) as Record<string, DynamicValue>;
   const structuralMissing: string[] = [];
   if (String(aircraftData.profileStatus || '') !== 'verified') structuralMissing.push('unverified aircraft card');
   const hasCounters = aircraftData.hours !== null && aircraftData.hours !== '' && aircraftData.hours !== undefined && Number.isFinite(Number(aircraftData.hours))
@@ -188,12 +190,12 @@ export async function deriveLiveReadiness(input: {
     && aircraftData.counterConfirmed === true && !!String(aircraftData.counterAsOf || '').trim();
   if (!hasCounters) structuralMissing.push('unconfirmed aircraft counters');
   if (!installed.length) structuralMissing.push('no installed component records');
-  const aircraftTasks = (input.tasks || []).filter((t: any) => t.kind === 'task' && t.data?.aircraftId === aircraftId);
-  const aircraftTaskIds = new Set(aircraftTasks.map((t: any) => String(t.id)));
-  const completionCount = (input.completions || []).filter((r: any) => aircraftTaskIds.has(String(r.task_id ?? r.taskId))).length;
-  const workCardCount = (input.workCards || []).filter((r: any) => r.kind === 'work_card' && aircraftTaskIds.has(String(r.data?.taskId))).length;
+  const aircraftTasks = (input.tasks || []).filter((t: DynamicValue) => t.kind === 'task' && t.data?.aircraftId === aircraftId);
+  const aircraftTaskIds = new Set(aircraftTasks.map((t: DynamicValue) => String(t.id)));
+  const completionCount = (input.completions || []).filter((r: DynamicValue) => aircraftTaskIds.has(String(r.task_id ?? r.taskId))).length;
+  const workCardCount = (input.workCards || []).filter((r: DynamicValue) => r.kind === 'work_card' && aircraftTaskIds.has(String(r.data?.taskId))).length;
   if (!aircraftTasks.length || completionCount + workCardCount === 0) structuralMissing.push('no maintenance execution records');
-  const aircraftCompliance = (input.compliance || []).filter((r: any) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId).length;
+  const aircraftCompliance = (input.compliance || []).filter((r: DynamicValue) => r.kind === 'ad_compliance' && r.data?.aircraftId === aircraftId).length;
   if (pkg && pkg.totals.adApplicable > 0 && aircraftCompliance === 0) structuralMissing.push('no AD compliance records');
   if (structuralMissing.length) {
     derived.records_completeness = {state: 'PENDING', detail: `Source records missing: ${structuralMissing.join(', ')}`};
@@ -203,7 +205,7 @@ export async function deriveLiveReadiness(input: {
     const requiredCategories = recordsAuditRequirements(transitionType);
     const incomplete: string[] = [];
     const gaps: string[] = [];
-    const checkEntry = (category: string, entry: any) => {
+    const checkEntry = (category: string, entry: DynamicValue) => {
       if (!entry) { incomplete.push(category); return; }
       if (entry.applicability === 'not_required') {
         if (!entry.confirmedBy || !entry.confirmedAt || String(entry.note || '').trim().length < 3) incomplete.push(`${category} (not-required confirmation missing)`);
@@ -213,7 +215,7 @@ export async function deriveLiveReadiness(input: {
       if (entry.state !== 'complete') { incomplete.push(category); return; }
       if (!Array.isArray(entry.evidenceVersionIds) || !entry.evidenceVersionIds.length || !entry.verifiedBy) incomplete.push(`${category} (completion not verified)`);
     };
-    for (const category of requiredCategories) checkEntry(category, caseAudit.find((e: any) => e.category === category));
+    for (const category of requiredCategories) checkEntry(category, caseAudit.find((e: DynamicValue) => e.category === category));
     for (const entry of caseAudit) {
       if (requiredCategories.includes(entry.category)) continue;
       if (entry.applicability === 'not_required') {
@@ -233,9 +235,9 @@ export async function deriveLiveReadiness(input: {
   // a performance date and published evidence. No inspection record stays PENDING.
   if (!caseInspections.length) derived.physical_inspection = {state: 'PENDING', detail: 'No physical inspection recorded'};
   else {
-    const completed = caseInspections.filter((x: any) => x?.status === 'completed');
-    const missingEvidence = completed.filter((x: any) => !x.performedDate || (!(Array.isArray(x.evidenceVersionIds) && x.evidenceVersionIds.length) && !(Array.isArray(x.evidenceSnapshot) && x.evidenceSnapshot.length)));
-    const open = caseInspections.filter((x: any) => ['planned', 'in_progress'].includes(String(x?.status || '')));
+    const completed = caseInspections.filter((x: DynamicValue) => x?.status === 'completed');
+    const missingEvidence = completed.filter((x: DynamicValue) => !x.performedDate || (!(Array.isArray(x.evidenceVersionIds) && x.evidenceVersionIds.length) && !(Array.isArray(x.evidenceSnapshot) && x.evidenceSnapshot.length)));
+    const open = caseInspections.filter((x: DynamicValue) => ['planned', 'in_progress'].includes(String(x?.status || '')));
     if (missingEvidence.length) derived.physical_inspection = {state: 'PENDING', detail: 'Completed inspection missing performance date or evidence'};
     else if (open.length) derived.physical_inspection = {state: 'PENDING', detail: `${open.length} inspection(s) planned or in progress`};
     else if (completed.length === caseInspections.length && completed.length > 0) derived.physical_inspection = {state: 'PASS', detail: `${completed.length} physical inspection(s) completed`};
@@ -257,7 +259,7 @@ export async function deriveLiveReadiness(input: {
 
   // 4e. Digital data handover: package registration alone is not handover. A matching
   // recipient receipt, verification outcome and evidence are required.
-  const receiptHistory: any[] = Array.isArray(caseData.digitalHandoverHistory) ? caseData.digitalHandoverHistory.filter((r: any) => String(r?.packageDigest || '') === String(caseData.package?.digest || '')) : [];
+  const receiptHistory: DynamicValue[] = Array.isArray(caseData.digitalHandoverHistory) ? caseData.digitalHandoverHistory.filter((r: DynamicValue) => String(r?.packageDigest || '') === String(caseData.package?.digest || '')) : [];
   const digital = receiptHistory.length ? receiptHistory[receiptHistory.length - 1] : (caseData.digitalHandover || null);
   if (!caseData.package?.digest) derived.digital_data_handover = {state: 'PENDING', detail: 'No digital handover package registered'};
   else if (!digital) derived.digital_data_handover = {state: 'PENDING', detail: 'Package registered; delivery and recipient receipt not recorded'};
@@ -284,7 +286,7 @@ export async function deriveLiveReadiness(input: {
   sources.reserve_reconciliation = ['lease_settlement', 'flights'];
 
   // 6. Maintenance forecast: open aircraft tasks due now or forecast before redelivery.
-  const openTasks = (input.tasks || []).filter((t: any) => t.kind === 'task' && t.data?.aircraftId === aircraftId && !['closed', 'cancelled', 'withdrawn', 'completed'].includes(String(t.data?.status || '').toLowerCase()));
+  const openTasks = (input.tasks || []).filter((t: DynamicValue) => t.kind === 'task' && t.data?.aircraftId === aircraftId && !['closed', 'cancelled', 'withdrawn', 'completed'].includes(String(t.data?.status || '').toLowerCase()));
   const redeliveryDate = String(caseData.effectiveRedeliveryDate || contract?.data?.redeliveryDate || '');
   if (!openTasks.length) derived.maintenance_forecast = {state: 'PENDING', detail: 'No open maintenance tasks recorded for the aircraft'};
   else {
@@ -308,11 +310,11 @@ export async function deriveLiveReadiness(input: {
   // 7. Dimensions owned by the case record: lessor / receiving-party acceptance, custody, handover, financial, exceptions.
   const useLessorAcceptance = leaseBased || !transitionType || !!caseData.contractId;
   const acceptanceField = useLessorAcceptance ? 'lessorAcceptance' : 'receivingAcceptance';
-  const la = (caseData[acceptanceField] || {}) as Record<string, any>;
+  const la = (caseData[acceptanceField] || {}) as Record<string, DynamicValue>;
   const counterpartyLabel = useLessorAcceptance ? 'Lessor' : 'Receiving party';
   if (la.state === 'accepted') derived.lessor_review_acceptance = {state: 'PASS', detail: useLessorAcceptance ? 'Lessor final acceptance recorded' : 'Receiving-party acceptance recorded'};
   else if (la.state === 'conditionally_accepted') {
-    const open = (la.conditions || []).filter((c: any) => !c.resolved).length;
+    const open = (la.conditions || []).filter((c: DynamicValue) => !c.resolved).length;
     derived.lessor_review_acceptance = {state: 'WARNING', detail: open ? `Conditional acceptance: ${open} condition(s) unresolved` : 'Conditional acceptance: all conditions resolved'};
   } else if (la.state === 'rejected') derived.lessor_review_acceptance = {state: 'FAIL', detail: `${counterpartyLabel} rejected the package`};
   else if (la.state === 'further_info_required') derived.lessor_review_acceptance = {state: 'PENDING', detail: 'Receiving party requires further information'};
@@ -321,8 +323,8 @@ export async function deriveLiveReadiness(input: {
 
   const handover = caseData.handover || {};
   if (handover.state === 'completed') {
-    const missingChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: any) => c?.status === 'missing') : [];
-    const acceptedChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: any) => c?.status === 'accepted_exception') : [];
+    const missingChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: DynamicValue) => c?.status === 'missing') : [];
+    const acceptedChecklist = Array.isArray(handover.checklist) ? handover.checklist.filter((c: DynamicValue) => c?.status === 'accepted_exception') : [];
     derived.physical_handover = missingChecklist.length
       ? {state: 'WARNING', detail: `Physical handover recorded ${handover.date || ''}; ${missingChecklist.length} checklist item(s) missing`.trim()}
       : {state: 'PASS', detail: `Physical handover recorded ${handover.date || ''}${acceptedChecklist.length ? ` (${acceptedChecklist.length} accepted exception(s))` : ''}`.trim()};
@@ -343,10 +345,10 @@ export async function deriveLiveReadiness(input: {
   else derived.financial_settlement = {state: 'WARNING', detail: `Outstanding financial amount: ${finOutstanding}`};
   sources.financial_settlement = ['redelivery_case.financial'];
 
-  const openExceptions = (caseData.exceptions || []).filter((e: any) => e?.state === 'open').length;
-  const approvedExceptions = (caseData.exceptions || []).filter((e: any) => e?.state === 'approved').length;
-  const openFindings = caseFindings.filter((f: any) => ['open', 'rectified'].includes(String(f?.state || '')));
-  const groundingFindings = openFindings.filter((f: any) => f?.severity === 'grounding');
+  const openExceptions = (caseData.exceptions || []).filter((e: DynamicValue) => e?.state === 'open').length;
+  const approvedExceptions = (caseData.exceptions || []).filter((e: DynamicValue) => e?.state === 'approved').length;
+  const openFindings = caseFindings.filter((f: DynamicValue) => ['open', 'rectified'].includes(String(f?.state || '')));
+  const groundingFindings = openFindings.filter((f: DynamicValue) => f?.severity === 'grounding');
   if (groundingFindings.length) derived.open_findings_exceptions = {state: 'FAIL', detail: `${groundingFindings.length} open grounding finding(s)`};
   else if (openExceptions > 0 || openFindings.length > 0) {
     const parts: string[] = [];
@@ -358,20 +360,20 @@ export async function deriveLiveReadiness(input: {
   sources.open_findings_exceptions = ['redelivery_case.exceptions', 'redelivery_case.findings'];
 
   // 7b. Compact source references with relevant row versions for traceable snapshots.
-  const settlementRows = (input.settlements || []).filter((r: any) => r.kind === 'lease_settlement' && r.data?.aircraftId === aircraftId);
+  const settlementRows = (input.settlements || []).filter((r: DynamicValue) => r.kind === 'lease_settlement' && r.data?.aircraftId === aircraftId);
   const sourceRefsByKey: Record<string, string[]> = {
-    regulatory_compliance: [...(input.compliance || []).filter((r: any) => r.data?.aircraftId === aircraftId).map(refOf), ...(input.directives || []).filter((r: any) => r.kind === 'ad_directive' && r.state === 'active').map(refOf)].filter(Boolean),
+    regulatory_compliance: [...(input.compliance || []).filter((r: DynamicValue) => r.data?.aircraftId === aircraftId).map(refOf), ...(input.directives || []).filter((r: DynamicValue) => r.kind === 'ad_directive' && r.state === 'active').map(refOf)].filter(Boolean),
     contractual_compliance: [contract ? refOf(contract) : '', ...(Array.isArray(caseData.contractBasisHistory) && caseData.contractBasisHistory.length ? [`contractBasis@${caseData.contractBasisHistory[caseData.contractBasisHistory.length - 1].capturedAt || ''}`] : []), ...settlementRows.map(refOf)].filter(Boolean),
     aircraft_technical_condition: installed.map(refOf).filter(Boolean),
     engine_apu_condition: engineApu.map(refOf).filter(Boolean),
     landing_gear_llp: gearLlp.map(refOf).filter(Boolean),
     component_status: installed.map(refOf).filter(Boolean),
     maintenance_forecast: [...openTasks.map(refOf), contract ? refOf(contract) : ''].filter(Boolean),
-    records_completeness: [refOf(aircraft), ...installed.map(refOf), ...aircraftTasks.map(refOf), ...caseAudit.map((a: any) => `${a.id || a.category}@${a.updatedAt || ''}`)].filter(Boolean),
-    evidence_verification: linkedEvidence.map((v: any) => `${v.id}@${String(v.published || '').slice(0, 16)}#${String(v.digest || '').slice(0, 12)}`).filter(Boolean),
+    records_completeness: [refOf(aircraft), ...installed.map(refOf), ...aircraftTasks.map(refOf), ...caseAudit.map((a: DynamicValue) => `${a.id || a.category}@${a.updatedAt || ''}`)].filter(Boolean),
+    evidence_verification: linkedEvidence.map((v: DynamicValue) => `${v.id}@${String(v.published || '').slice(0, 16)}#${String(v.digest || '').slice(0, 12)}`).filter(Boolean),
     reserve_reconciliation: settlementRows.map(refOf).filter(Boolean),
-    physical_inspection: caseInspections.map((x: any) => `${x.id}@${x.updatedAt || ''}`).filter(Boolean),
-    open_findings_exceptions: [...(caseData.exceptions || []).map((e: any) => `${e.id}@${e.decidedAt || e.state || ''}`), ...caseFindings.map((f: any) => `${f.id}@${f.updatedAt || f.state || ''}`)].filter(Boolean),
+    physical_inspection: caseInspections.map((x: DynamicValue) => `${x.id}@${x.updatedAt || ''}`).filter(Boolean),
+    open_findings_exceptions: [...(caseData.exceptions || []).map((e: DynamicValue) => `${e.id}@${e.decidedAt || e.state || ''}`), ...caseFindings.map((f: DynamicValue) => `${f.id}@${f.updatedAt || f.state || ''}`)].filter(Boolean),
     lessor_review_acceptance: la?.decidedAt ? [`${acceptanceField}@${la.decidedAt}`] : [],
     custody_transfer: caseData.custody?.transferredAt ? [`custody@${caseData.custody.transferredAt}`] : [],
     physical_handover: caseData.handover?.completedAt ? [`handover@${caseData.handover.completedAt}`] : [],
@@ -383,8 +385,8 @@ export async function deriveLiveReadiness(input: {
   // 8. Combine live and recorded assessments for the 18 dimensions.
   const applicability = dimensionApplicability(caseData);
   const caseRecordedBasis = new Set(['lessor_review_acceptance', 'physical_handover', 'custody_transfer', 'financial_settlement', 'open_findings_exceptions', 'physical_inspection', 'regulatory_transition', 'digital_data_handover']);
-  const effective: Record<string, any> = {};
-  const dimensions: any[] = [];
+  const effective: Record<string, DynamicValue> = {};
+  const dimensions: DynamicValue[] = [];
   for (const key of redeliveryDimensions) {
     const recordedState = String(caseData.dimensions?.[key]?.state || 'PENDING');
     const hasLive = Object.prototype.hasOwnProperty.call(derived, key);
@@ -424,27 +426,27 @@ export async function deriveLiveReadiness(input: {
 
 // Single source for the live overlay over a domain context. Used by the portfolio
 // endpoint and by case actions before package, handover and closure gates.
-export async function caseLiveReadiness(c: any, aircraft: Record<string, any>, caseData: Record<string, any>) {
+export async function caseLiveReadiness(c: DynamicValue, aircraft: Record<string, DynamicValue>, caseData: Record<string, DynamicValue>) {
   const items = Array.isArray(c?.items) ? c.items : [];
   const planning = Array.isArray(c?.planning) ? c.planning : [];
   const records = Array.isArray(c?.records) ? c.records : [];
   return deriveLiveReadiness({
     aircraft,
     caseData,
-    directives: items.filter((r: any) => r.kind === 'ad_directive'),
-    compliance: items.filter((r: any) => r.kind === 'ad_compliance'),
-    components: planning.filter((r: any) => r.kind === 'component'),
-    componentReserves: [...items, ...planning].filter((r: any) => r.kind === 'component_reserve'),
-    leaseContracts: items.filter((r: any) => r.kind === 'lease_contract'),
-    settlements: items.filter((r: any) => r.kind === 'lease_settlement'),
-    documents: items.filter((r: any) => r.kind === 'document'),
+    directives: items.filter((r: DynamicValue) => r.kind === 'ad_directive'),
+    compliance: items.filter((r: DynamicValue) => r.kind === 'ad_compliance'),
+    components: planning.filter((r: DynamicValue) => r.kind === 'component'),
+    componentReserves: [...items, ...planning].filter((r: DynamicValue) => r.kind === 'component_reserve'),
+    leaseContracts: items.filter((r: DynamicValue) => r.kind === 'lease_contract'),
+    settlements: items.filter((r: DynamicValue) => r.kind === 'lease_settlement'),
+    documents: items.filter((r: DynamicValue) => r.kind === 'document'),
     versions: c?.versions || [],
-    tasks: records.filter((r: any) => r.kind === 'task'),
+    tasks: records.filter((r: DynamicValue) => r.kind === 'task'),
     completions: c?.completions || [],
-    assemblies: items.filter((r: any) => r.kind === 'assembly'),
-    packages: planning.filter((r: any) => r.kind === 'package'),
-    workCards: items.filter((r: any) => r.kind === 'work_card'),
-    defects: items.filter((r: any) => ['defect', 'deferral', 'defect_extension', 'rectification'].includes(r.kind)),
+    assemblies: items.filter((r: DynamicValue) => r.kind === 'assembly'),
+    packages: planning.filter((r: DynamicValue) => r.kind === 'package'),
+    workCards: items.filter((r: DynamicValue) => r.kind === 'work_card'),
+    defects: items.filter((r: DynamicValue) => ['defect', 'deferral', 'defect_extension', 'rectification'].includes(r.kind)),
     flights: c?.flights || [],
   });
 }

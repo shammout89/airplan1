@@ -3,7 +3,7 @@ import {access,checkOrigin,failure,requirePermission,requireAircraftIdInScope,sc
 import {AccessError,allowed,workflowTransition} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain,newDependencies,publishedEvidence} from '../../../lib/domain';
-import {applyRedeliveryCaseAction,redeliveryStages,stageIndex,validateTransitionCaseReferences,redeliveryContractBasis} from '../../../lib/redelivery-case';
+import {applyRedeliveryCaseAction,redeliveryStages,stageIndex,validateTransitionCaseReferences,redeliveryContractBasis,normalizePackageManifest} from '../../../lib/redelivery-case';
 import {sha256,canonical} from '../../../lib/backup-format';
 import {caseLiveReadiness} from '../../../lib/redelivery-readiness';
 import {policyGate,policyWrites} from '../../../lib/approval-policy';
@@ -63,12 +63,12 @@ function itemInAircraftScope(r:any,c:any,allowedPlanes:Set<string>|null){
  if(!ids.length)return ['program_transition','engineering_change','unit_task','unit_execution','unit_variation','unit_classification','unit_usage','unit_correction','unit_service'].includes(r.kind);
  return ids.every((id:string)=>allowedPlanes.has(id));
 }
-export async function GET(req:Request){try{const a=await access(),c=await domainContext(env.DB!,a.scope),u=new URL(req.url),kind=u.searchParams.get('kind'),componentId=u.searchParams.get('componentId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.floor(Number(u.searchParams.get('offset'))||0)),allowedPlanes=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));const all=c.items.slice().sort((a:any,b:any)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id)).filter((r:any)=>controlledKinds.includes(r.kind)&&(!kind||r.kind===kind)&&(!componentId||r.data.componentId===componentId)&&(!q||r.code.toLowerCase().includes(q)||String(r.data.name||r.data.reference||'').toLowerCase().includes(q))&&itemInAircraftScope(r,c,allowedPlanes));const programs=(await env.DB!.prepare("SELECT * FROM program_revisions WHERE workspace_id=? ORDER BY updated DESC").bind(a.scope).all()).results.map((p:any)=>({...p,data:{...JSON.parse(p.data),tasks:[]}}));return Response.json({ownerUserId:a.workspace.ownerUserId,items:all.slice(offset,offset+50).map((r:any)=>r.kind==='unit_task'?unitTaskView(r,c):r),total:all.length,offset,limit:50,programs,tasks:c.records.filter((r:any)=>r.kind==='task'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))).map((r:any)=>({id:r.id,kind:r.kind,data:{name:r.data.name,aircraftId:r.data.aircraftId,status:r.data.status,reference:r.data.reference}})),registers:c.items.filter((r:any)=>[...controlledKinds,'stock','material','defect','integration_event'].includes(r.kind)&&['approved','superseded','active','open','deferred','closed','applied'].includes(r.state)&&(!allowedPlanes||(r.kind==='defect'?allowedPlanes.has(r.data.aircraftId):itemInAircraftScope(r,c,allowedPlanes)))),packages:c.planning.filter((r:any)=>r.kind==='package'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),resources:c.planning.filter((r:any)=>r.kind==='resource'),members:c.members.filter((r:any)=>r.state==='active').map((r:any)=>({id:r.user_id,name:r.email,role:r.role})),components:c.planning.filter((p:any)=>p.kind==='component'&&p.state==='approved'&&(!allowedPlanes||!componentAircraftId(p,c.planning)||allowedPlanes.has(componentAircraftId(p,c.planning)!))),aircraft:c.records.filter((p:any)=>p.kind==='aircraft'&&(!allowedPlanes||allowedPlanes.has(p.id))),evidence:c.versions.filter((v:any)=>v.published).map(({storage_key,...v}:any)=>v)})}catch(e){return failure(e)}}
+export async function GET(req:Request){try{const a=await access(),c=await domainContext(env.DB!,a.scope),u=new URL(req.url),kind=u.searchParams.get('kind'),componentId=u.searchParams.get('componentId'),q=(u.searchParams.get('q')||'').slice(0,150).toLowerCase(),offset=Math.max(0,Math.floor(Number(u.searchParams.get('offset'))||0)),allowedPlanes=await scopedAircraftSet(a,c.records.filter((r:any)=>r.kind==='aircraft'));const all=c.items.slice().sort((a:any,b:any)=>b.updated.localeCompare(a.updated)||a.id.localeCompare(b.id)).filter((r:any)=>controlledKinds.includes(r.kind)&&(!kind||r.kind===kind)&&(!componentId||r.data.componentId===componentId)&&(!q||r.code.toLowerCase().includes(q)||String(r.data.name||r.data.reference||'').toLowerCase().includes(q))&&itemInAircraftScope(r,c,allowedPlanes));const programs=(await env.DB!.prepare("SELECT * FROM program_revisions WHERE workspace_id=? ORDER BY updated DESC").bind(a.scope).all()).results.map((p:any)=>({...p,data:{...JSON.parse(p.data),tasks:[]}}));return Response.json({ownerUserId:a.workspace.ownerUserId,items:all.slice(offset,offset+50).map((r:any)=>r.kind==='unit_task'?unitTaskView(r,c):r),total:all.length,offset,limit:50,programs,tasks:c.records.filter((r:any)=>r.kind==='task'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))).map((r:any)=>({id:r.id,kind:r.kind,data:{name:r.data.name,aircraftId:r.data.aircraftId,status:r.data.status,reference:r.data.reference}})),registers:c.items.filter((r:any)=>[...controlledKinds,'stock','material','defect','integration_event'].includes(r.kind)&&['approved','superseded','active','open','deferred','closed','applied'].includes(r.state)&&(!allowedPlanes||(r.kind==='defect'?allowedPlanes.has(r.data.aircraftId):itemInAircraftScope(r,c,allowedPlanes)))),packages:c.planning.filter((r:any)=>r.kind==='package'&&(!allowedPlanes||allowedPlanes.has(r.data.aircraftId))),resources:c.planning.filter((r:any)=>r.kind==='resource'),members:c.members.filter((r:any)=>r.state==='active').map((r:any)=>({id:r.user_id,name:r.email,role:r.role})),components:c.planning.filter((p:any)=>p.kind==='component'&&p.state==='approved'&&(!allowedPlanes||!componentAircraftId(p,c.planning)||allowedPlanes.has(componentAircraftId(p,c.planning)!))),aircraft:c.records.filter((p:any)=>p.kind==='aircraft'&&(!allowedPlanes||allowedPlanes.has(p.id))),evidence:c.versions.filter((v:any)=>v.published).map((v:any)=>{const copy={...v};delete copy.storage_key;return copy})})}catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access(),db=env.DB!;lease=await acquireWrite(a,req);
  // 0.62.0 — دعم رفع مرفقات عقد الإيجار (متعدّد) عبر multipart، following the AD/certificate pattern.
- let uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
- let uploadedFileCategories:string[]=[];
+ const uploadedFiles:{name:string;type:string;size:number;buffer:Uint8Array}[]=[];
+ const uploadedFileCategories:string[]=[];
  let b:any;
  const ct=String(req.headers.get('content-type')||'');
  if(ct.includes('multipart/form-data')){
@@ -166,7 +166,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
   const contractBasis=redeliveryContractBasis(c,old.data);
   let manifestDigest='';
   if(action==='package'&&Array.isArray(b.data?.manifest)&&b.data.manifest.length){
-    try{manifestDigest=await sha256(canonical(b.data.manifest));}catch{throw Error('تعذر احتساب بصمة بيان الحزمة');}
+    try{const normalized=normalizePackageManifest(b.data.manifest);manifestDigest=await sha256(canonical(normalized));b.data={...b.data,manifest:normalized};}catch{throw Error('تعذر احتساب بصمة بيان الحزمة');}
   }
   const next=applyRedeliveryCaseAction(old.data,b.data,{actor:a.userId,role:a.role,at:new Date().toISOString(),evidence,live,contractBasis,manifestDigest});
   if(action==='notify'){
@@ -177,6 +177,18 @@ export async function POST(req:Request){let lease:string|null=null;try{
   }
   validateTransitionCaseReferences(next,c);
   valid={checks:dep.checks,data:next};state='approved';actors={modified:a.userId,submitted:old.submitted_by,reviewed:old.reviewed_by,approved:old.approved_by};
+ }
+ else if(kind==='redelivery_case'&&b.action==='reject'){
+  if(!allowed(a,controlPermission(kind))&&!allowed(a,'review')&&!allowed(a,'approve'))throw new AccessError('ليس لديك صلاحية لتنفيذ هذا الإجراء',403);
+  if(!old)throw Error('حالة الإرجاع غير موجودة');
+  if(!['submitted','reviewed','draft'].includes(String(state)))throw Error('لا يمكن رفض الحالة في حالتها الحالية');
+  const reason=String(b.rejectionReason||b.data?.rejectionReason||'').trim();
+  if(reason.length<3)throw Error('رفض الحالة يتطلب سببًا (3 أحرف على الأقل)');
+  pending=await policyGate(db,a,kind,old,'return');
+  state='rejected';
+  valid={checks:[],data:{...old.data,rejectionReason:reason,rejectedBy:a.userId,rejectedAt:new Date().toISOString()}};
+  actors={modified:old.modified_by,submitted:old.submitted_by,reviewed:a.userId,approved:old.approved_by};
+  if(pending?.notify){(pending.notify as any).rejectionReason=reason;(pending.notify as any).action='reject';}
  }
  else{if(!old||!['submit','review','approve'].includes(b.action))throw Error('إجراء غير صالح');if(kind==='authorization'&&['review','approve'].includes(b.action)&&old.data.userId===a.userId)throw new AccessError('لا يمكنك مراجعة أو اعتماد تفويضك المهني');pending=await policyGate(db,a,kind,old,b.action);const n=workflowTransition({reviewState:state,modifiedBy:old.modified_by,submittedBy:old.submitted_by,reviewedBy:old.reviewed_by},b.action,a.userId,a.role,pending?.policy?.mode,pending?.policy?.approvers);state=n.reviewState;actors={modified:old.modified_by,submitted:n.submittedBy,reviewed:n.reviewedBy,approved:n.approvedBy};valid=await normalizeControlled(kind,old.data,old,c,db,env.BUCKET,a.scope,id,true);}
  const targetIds=controlAircraftIds(kind,valid.data,c);

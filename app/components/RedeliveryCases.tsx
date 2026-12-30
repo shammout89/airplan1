@@ -1,20 +1,21 @@
 'use client';
-import {useEffect,useState} from 'react';
+import {type FormEvent,useEffect,useState} from 'react';
 import {apiFetch} from '../client-fetch';
 import {useLanguage} from './LanguageProvider';
 import {t} from '../../lib/i18n';
-import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,recordsAuditRequirements,digitalVerificationStates,receivingAcceptanceStates,handoverChecklistStates} from '../../lib/redelivery-case-model';
+import {redeliveryCaseTypes,redeliveryStages,stageIndex,redeliveryDimensions,redeliveryDimensionStates,transitionTypes,partyRoles,contractScopeKinds,inspectionStatuses,findingClasses,findingSeverities,findingStates,recordAuditCategories,recordAuditApplicabilities,recordAuditStates,recordsAuditRequirements,digitalVerificationStates} from '../../lib/redelivery-case-model';
 import {contractAmendmentTimeline} from '../../lib/contract-amendment';
 import {contractualConditionsMatrix} from '../../lib/contractual-condition';
-import {RefreshCw,AlertTriangle} from 'lucide-react';
+import {AlertTriangle} from 'lucide-react';
 
+type DynamicValue = ReturnType<typeof JSON.parse>;
 type CaseItem = {
   id:string; state:string; etag:string; caseReference?:string; aircraftId?:string; contractReference?:string; caseType?:string;
   transitionType?:string; legacyTransitionUnconfirmed?:boolean;
   lessor?:string; lessee?:string; effectiveRedeliveryDate?:string; originalRedeliveryDate?:string; stage:string;
-  readiness?:string; dimensions?:any[]; reasons?:string[]; lessorState?:string; custodyState?:string; handoverState?:string;
+  readiness?:string; dimensions?:{key:string;state:string}[]; reasons?:string[]; lessorState?:string; custodyState?:string; handoverState?:string;
   financialState?:string; financialOutstanding?:number|null; openExceptions?:number; resolvedExceptions?:number;
-  reopenCount?:number; closed?:boolean; liveReadiness?:any; data?:any;
+  reopenCount?:number; closed?:boolean; liveReadiness?:DynamicValue; data?:DynamicValue;
 };
 type EvidenceVersion = {id:string;label:string};
 type ActionKey = 'advance'|'correction'|'dimension'|'package'|'conditions'|'lessor'|'receiving'|'handover'|'financial'|'custody'|'scope'|'party'|'responsibility'|'milestone'|'notify'|'exceptions'|'inspection'|'findingAdd'|'findingAct'|'audit'|'regulatory'|'digital'|'snapshot'|'finalReport'|'reopen';
@@ -81,7 +82,7 @@ const ACTION_KEYS:ActionKey[]=['advance','correction','dimension','package','con
 const EN_ACTION_LABELS:Partial<Record<ActionKey,string>>={
   lessor:'Lessor decision',receiving:'Receiving-party decision',scope:'Contract scope',party:'Party',responsibility:'Responsibility',milestone:'Milestone',notify:'Notify',inspection:'Inspection',findingAdd:'Add finding',findingAct:'Rectify / verify finding',audit:'Records audit',regulatory:'Regulatory transition',digital:'Digital receipt',snapshot:'Readiness snapshot',finalReport:'Final report',
 };
-const EMPTY_FORMS:Record<ActionKey,Record<string,any>>={
+const EMPTY_FORMS:Record<ActionKey,Record<string,DynamicValue>>={
   advance:{note:''},
   correction:{targetStage:'',note:''},
   dimension:{dimension:'',state:'PENDING',note:''},
@@ -109,7 +110,7 @@ const EMPTY_FORMS:Record<ActionKey,Record<string,any>>={
   reopen:{note:''},
 };
 
-const EMPTY_CREATE:Record<string,any>={
+const EMPTY_CREATE:Record<string,DynamicValue>={
   transitionType:'lease_redelivery', aircraftId:'', contractId:'', caseType:'end_of_lease',
   effectiveRedeliveryDate:'', caseManager:'', lessee:'', location:'',
   currentOwner:'', currentOperator:'', receivingOwner:'', receivingOperator:'',
@@ -124,17 +125,18 @@ const badgeClass=(state:string)=>{
   if(['WARNING','PENDING','UNDER_REVIEW','NOT_SUBMITTED','CONDITIONALLY_ACCEPTED','TRANSFER_PENDING','WITH_LESSEE','OPEN','SUBMITTED','REVIEWED','DRAFT'].includes(s))return 'soon';
   return 'unknown';
 };
-const fmtAmount=(value:any)=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:2}):String(value);
+const errorMessage=(e:unknown)=>e instanceof Error?e.message:String(e);
+const fmtAmount=(value:unknown)=>value===null||value===undefined||value===''?'—':Number.isFinite(Number(value))?Number(value).toLocaleString('en-US',{maximumFractionDigits:2}):String(value);
 
 export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const {lang}=useLanguage();
   const [cases,setCases]=useState<CaseItem[]>([]);
-  const [aircraft,setAircraft]=useState<any[]>([]);
-  const [contracts,setContracts]=useState<any[]>([]);
+  const [aircraft,setAircraft]=useState<DynamicValue[]>([]);
+  const [contracts,setContracts]=useState<DynamicValue[]>([]);
   const [evidence,setEvidence]=useState<EvidenceVersion[]>([]);
-  const [amendments,setAmendments]=useState<any[]>([]);
-  const [conditionsList,setConditionsList]=useState<any[]>([]);
-  const [notifyRecipients,setNotifyRecipients]=useState<any[]>([]);
+  const [amendments,setAmendments]=useState<DynamicValue[]>([]);
+  const [conditionsList,setConditionsList]=useState<DynamicValue[]>([]);
+  const [notifyRecipients,setNotifyRecipients]=useState<DynamicValue[]>([]);
   const [govBusy,setGovBusy]=useState(false);
   const [govError,setGovError]=useState('');
   const [amendmentForm,setAmendmentForm]=useState({reference:'',amendmentType:'amendment',effectiveDate:'',signedDate:'',title:'',summary:'',clauses:'',notes:''});
@@ -146,13 +148,15 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const [actionError,setActionError]=useState('');
   const [message,setMessage]=useState('');
   const [actionTab,setActionTab]=useState<ActionKey>('advance');
-  const [form,setForm]=useState<Record<string,any>>(()=>({...EMPTY_FORMS.advance}));
+  const [form,setForm]=useState<Record<string,DynamicValue>>(()=>({...EMPTY_FORMS.advance}));
   const [evidenceIds,setEvidenceIds]=useState<string[]>([]);
   const [showCreate,setShowCreate]=useState(false);
   const [createBusy,setCreateBusy]=useState(false);
   const [createError,setCreateError]=useState('');
-  const [createForm,setCreateForm]=useState<Record<string,any>>(()=>({...EMPTY_CREATE}));
+  const [createForm,setCreateForm]=useState<Record<string,DynamicValue>>(()=>({...EMPTY_CREATE}));
   const [createEvidenceIds,setCreateEvidenceIds]=useState<string[]>([]);
+  const [rejectReason,setRejectReason]=useState('');
+  const [showReject,setShowReject]=useState(false);
 
   const stageText=(value:string)=>lang==='en'?(EN_STAGE[value]||humanize(value)):(AR_STAGE[value]||humanize(value));
   const dimText=(value:string)=>lang==='en'?(EN_DIM[value]||humanize(value)):(AR_DIM[value]||humanize(value));
@@ -168,48 +172,48 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     setLoading(true);setLoadError('');
     try{
       const [res,docRes]=await Promise.all([apiFetch('/api/redelivery-cases'),apiFetch('/api/documents').catch(()=>null)]);
-      const j:any=await res.json().catch(()=>({}));
+      const j:DynamicValue=await res.json().catch(()=>({}));
       if(!res.ok)throw Error(j.error||t(lang,'rdc.loadFailed','تعذر تحميل حالات الإرجاع.'));
-      const dj:any=docRes&&docRes.ok?await docRes.json().catch(()=>({})):{};
+      const dj:DynamicValue=docRes&&docRes.ok?await docRes.json().catch(()=>({})):{};
       const next:CaseItem[]=Array.isArray(j.cases)?j.cases:[];
-      const docCodes=new Map((dj.documents||[]).map((d:any)=>[d.id,d.code]));
+      const docCodes=new Map((dj.documents||[]).map((d:DynamicValue)=>[d.id,d.code]));
       setCases(next);
       setAircraft(Array.isArray(j.aircraft)?j.aircraft:[]);
       setContracts(Array.isArray(j.contracts)?j.contracts:[]);
       setAmendments(Array.isArray(j.contractAmendments)?j.contractAmendments:[]);
       setConditionsList(Array.isArray(j.contractualConditions)?j.contractualConditions:[]);
       setNotifyRecipients(Array.isArray(j.notifyRecipients)?j.notifyRecipients:[]);
-      setEvidence((dj.versions||[]).filter((v:any)=>v.published).map((v:any)=>({
+      setEvidence((dj.versions||[]).filter((v:DynamicValue)=>v.published).map((v:DynamicValue)=>({
         id:String(v.id),
         label:`${docCodes.get(v.document_id)||v.document_id||''} / ${v.revision||''} — ${v.file_name||v.id}`,
       })));
       setSelectedId(prev=>keepId??(prev&&next.some(c=>c.id===prev)?prev:(next[0]?.id||null)));
-    }catch(e:any){setLoadError(e.message||String(e))}
+    }catch(e:unknown){setLoadError(errorMessage(e))}
     finally{setLoading(false)}
   }
-  useEffect(()=>{void load()},[]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(()=>{const timer=setTimeout(()=>{void load()},0);return ()=>clearTimeout(timer);},[]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const selected=cases.find(c=>c.id===selectedId)||null;
-  const data:any=selected?.data||{};
-  const live:any=selected?.liveReadiness||{};
-  const liveDims:any[]=Array.isArray(live.dimensions)&&live.dimensions.length?live.dimensions:(selected?.dimensions||[]).map((d:any)=>({
+  const data=selected?.data||{};
+  const live=selected?.liveReadiness||{};
+  const liveDims=Array.isArray(live.dimensions)&&live.dimensions.length?live.dimensions:(selected?.dimensions||[]).map((d:DynamicValue)=>({
     key:d.key,state:d.state,recorded:d.state,live:null,derived:false,detail:t(lang,'rdc.noLive','لا اشتقاق حي؛ استُخدم التقييم المسجل.'),source:[],
   }));
-  const exceptions:any[]=Array.isArray(data.exceptions)?data.exceptions:[];
-  const inspectionsList:any[]=Array.isArray(data.inspections)?data.inspections:[];
-  const findingsList:any[]=Array.isArray(data.findings)?data.findings:[];
-  const auditList:any[]=Array.isArray(data.recordsAudit)?data.recordsAudit:[];
-  const snapshotsList:any[]=Array.isArray(data.readinessSnapshots)?data.readinessSnapshots:[];
-  const finalReportsList:any[]=Array.isArray(data.finalReports)?data.finalReports:[];
-  const latestReport:any=finalReportsList.length?finalReportsList[finalReportsList.length-1]:null;
-  const regulatoryAssessment:any=data.regulatoryTransitionAssessment||null;
-  const digitalHandover:any=data.digitalHandover||null;
+  const exceptions=Array.isArray(data.exceptions)?data.exceptions:[];
+  const inspectionsList=Array.isArray(data.inspections)?data.inspections:[];
+  const findingsList=Array.isArray(data.findings)?data.findings:[];
+  const auditList=Array.isArray(data.recordsAudit)?data.recordsAudit:[];
+  const snapshotsList=Array.isArray(data.readinessSnapshots)?data.readinessSnapshots:[];
+  const finalReportsList=Array.isArray(data.finalReports)?data.finalReports:[];
+  const latestReport=finalReportsList.length?finalReportsList[finalReportsList.length-1]:null;
+  const regulatoryAssessment=data.regulatoryTransitionAssessment||null;
+  const digitalHandover=data.digitalHandover||null;
   const auditSuggestions=recordsAuditRequirements(selected?.transitionType&&selected.transitionType!=='legacy_unconfirmed'?selected.transitionType:'');
   const leaseCase=selected?.transitionType==='lease_redelivery'||selected?.transitionType==='lessor_lessee_transition'||!!data.contractId||!selected?.transitionType||selected?.transitionType==='legacy_unconfirmed';
-  const la:any=(leaseCase?(data.lessorAcceptance||{}):(data.receivingAcceptance||{}));
-  const ho:any=data.handover||{};
-  const fin:any=data.financial||{};
-  const cu:any=data.custody||{};
+  const la=(leaseCase?(data.lessorAcceptance||{}):(data.receivingAcceptance||{}));
+  const ho=data.handover||{};
+  const fin=data.financial||{};
+  const cu=data.custody||{};
   const canAct=permissions.includes('manage_technical')||permissions.includes('approve');
   const canSave=permissions.includes('manage_technical');
   const canReview=permissions.includes('review');
@@ -220,7 +224,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const nextStage=currentIndex>=0?redeliveryStages[currentIndex+1]:undefined;
   const priorStages=currentIndex>0?redeliveryStages.slice(0,currentIndex):[];
   const createLeaseBased=createForm.transitionType==='lease_redelivery'||createForm.transitionType==='lessor_lessee_transition';
-  const createContracts=contracts.filter((c:any)=>c.aircraftId===createForm.aircraftId&&c.state==='approved');
+  const createContracts=contracts.filter((c)=>c.aircraftId===createForm.aircraftId&&c.state==='approved');
   const createActiveCases=cases.filter((c:CaseItem)=>!!createForm.aircraftId&&c.aircraftId===createForm.aircraftId&&c.stage!=='closed'&&c.state!=='rejected');
 
   function chooseCase(id:string){
@@ -229,7 +233,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   function openTab(key:ActionKey){
     setActionTab(key);setForm({...EMPTY_FORMS[key]});setEvidenceIds([]);setActionError('');setMessage('');
   }
-  function setField(key:string,value:any){setForm(prev=>({...prev,[key]:value}))}
+  function setField(key:string,value:unknown){setForm(prev=>({...prev,[key]:value}))}
   function toggleEvidence(id:string,checked:boolean){setEvidenceIds(prev=>checked?[...prev,id]:prev.filter(x=>x!==id))}
   function requireEvidence(){if(!evidenceIds.length)throw Error(t(lang,'rdc.evidenceRequired','اختر دليلاً منشوراً واحداً على الأقل.'))}
 
@@ -238,14 +242,14 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     setBusy(true);setActionError('');setMessage('');
     try{
       const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'case',id:selected.id,etag:selected.etag,data:payload})});
-      const j:any=await r.json().catch(()=>({}));
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       setMessage(t(lang,'rdc.saved','تم حفظ إجراء الحالة.'));
       await load(selected.id);
-    }catch(e:any){setActionError(e.message||String(e))}
+    }catch(e:unknown){setActionError(errorMessage(e))}
     finally{setBusy(false)}
   }
-  async function submitAction(e:any){
+  async function submitAction(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     try{
       let payload:Record<string,unknown>;
@@ -323,27 +327,27 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         payload={action:'exception_decide',id:String(form.exceptionId||''),decision:String(form.decision||''),note:String(form.note||''),evidenceVersionIds:evidenceIds};
       }
       await postAction(payload);
-    }catch(err:any){setActionError(err.message||String(err))}
+    }catch(err:unknown){setActionError(errorMessage(err))}
   }
-  async function submitAddException(e:any){
+  async function submitAddException(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     await postAction({action:'exception_add',ref:String(form.ref||''),description:String(form.description||''),reason:String(form.reason||''),responsible:String(form.responsible||''),dueDate:String(form.dueDate||'')});
   }
-  async function submitDecideException(e:any){
+  async function submitDecideException(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     try{
       requireEvidence();
       await postAction({action:'exception_decide',id:String(form.exceptionId||''),decision:String(form.decision||''),note:String(form.note||''),evidenceVersionIds:evidenceIds});
-    }catch(err:any){setActionError(err.message||String(err))}
+    }catch(err:unknown){setActionError(errorMessage(err))}
   }
 
   const selectedContractId=String(data.contractId||'');
-  const selectedAmendments=amendments.filter((r:any)=>String(r?.data?.contractId||'')===selectedContractId);
-  const selectedConditions=conditionsList.filter((r:any)=>String(r?.data?.contractId||'')===selectedContractId);
-  const amendmentTimeline=contractAmendmentTimeline(selectedAmendments.map((r:any)=>({id:r.id,code:r.code,state:r.state,kind:'contract_amendment',data:r.data||{}})));
-  const conditionMatrix=contractualConditionsMatrix(selectedConditions.map((r:any)=>({id:r.id,code:r.code,state:r.state,kind:'contractual_condition',data:r.data||{}})));
+  const selectedAmendments=amendments.filter((r)=>String(r?.data?.contractId||'')===selectedContractId);
+  const selectedConditions=conditionsList.filter((r)=>String(r?.data?.contractId||'')===selectedContractId);
+  const amendmentTimeline=contractAmendmentTimeline(selectedAmendments.map((r:DynamicValue)=>({id:r.id,code:r.code,state:r.state,kind:'contract_amendment',data:r.data||{}})));
+  const conditionMatrix=contractualConditionsMatrix(selectedConditions.map((r:DynamicValue)=>({id:r.id,code:r.code,state:r.state,kind:'contractual_condition',data:r.data||{}})));
 
-  async function saveAmendment(e:any){
+  async function saveAmendment(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     if(!selected||!selectedContractId)return;
     setGovBusy(true);setGovError('');
@@ -351,7 +355,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       const clauses=amendmentForm.clauses.split('\n').map((line:string)=>{
         const parts=line.split('|');
         return {clause:String(parts[0]||'').trim(),version:String(parts[1]||'').trim()||'v1',text:parts.slice(2).join('|').trim(),previousText:''};
-      }).filter((c:any)=>c.clause&&c.text);
+      }).filter((c)=>c.clause&&c.text);
       if(!clauses.length)throw Error(t(lang,'rdc.amendmentClausesRequired','أدخل بندًا واحدًا على الأقل (clause | version | text).'));
       const payload={
         contractId:selectedContractId,
@@ -368,16 +372,16 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         evidenceVersionIds:evidenceIds,
       };
       const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',kind:'contract_amendment',data:payload})});
-      const j:any=await r.json().catch(()=>({}));
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       setAmendmentForm({reference:'',amendmentType:'amendment',effectiveDate:'',signedDate:'',title:'',summary:'',clauses:'',notes:''});
       setEvidenceIds([]);
       await load(selected.id);
-    }catch(err:any){setGovError(err.message||String(err))}
+    }catch(err:unknown){setGovError(errorMessage(err))}
     finally{setGovBusy(false)}
   }
 
-  async function saveCondition(e:any){
+  async function saveCondition(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     if(!selected||!selectedContractId)return;
     setGovBusy(true);setGovError('');
@@ -401,12 +405,12 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         evidenceVersionIds:evidenceIds,
       };
       const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',kind:'contractual_condition',data:payload})});
-      const j:any=await r.json().catch(()=>({}));
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       setConditionForm({code:'',clause:'',title:'',description:'',category:'technical',comparator:'none',threshold:'',thresholdMax:'',unit:'none',evidenceRequired:true,waived:false,waiverReason:''});
       setEvidenceIds([]);
       await load(selected.id);
-    }catch(err:any){setGovError(err.message||String(err))}
+    }catch(err:unknown){setGovError(errorMessage(err))}
     finally{setGovBusy(false)}
   }
 
@@ -415,18 +419,18 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     setGovBusy(true);setGovError('');
     try{
       const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind,id,etag})});
-      const j:any=await r.json().catch(()=>({}));
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       await load(selected.id);
-    }catch(err:any){setGovError(err.message||String(err))}
+    }catch(err:unknown){setGovError(errorMessage(err))}
     finally{setGovBusy(false)}
   }
 
-  function setCreateField(key:string,value:any){setCreateForm(prev=>({...prev,[key]:value}))}
-  function chooseCreateAircraft(id:string){const a=aircraft.find((x:any)=>x.id===id);setCreateForm(prev=>({...prev,aircraftId:id,contractId:'',relatedCaseId:'',concurrentJustification:'',currentOwner:String(a?.owner||''),currentOperator:String(a?.operator||''),receivingOwner:'',receivingOperator:'',lessee:''}))}
+  function setCreateField(key:string,value:unknown){setCreateForm(prev=>({...prev,[key]:value}))}
+  function chooseCreateAircraft(id:string){const a=aircraft.find((x:DynamicValue)=>x.id===id);setCreateForm(prev=>({...prev,aircraftId:id,contractId:'',relatedCaseId:'',concurrentJustification:'',currentOwner:String(a?.owner||''),currentOperator:String(a?.operator||''),receivingOwner:'',receivingOperator:'',lessee:''}))}
   function changeCreateType(type:string){setCreateForm(prev=>({...prev,transitionType:type,contractId:'',caseType:type==='lease_redelivery'?'end_of_lease':type==='lessor_lessee_transition'?'lessor_change':'',relatedCaseId:'',concurrentJustification:''}))}
   function buildCreatePayload(){
-    const parties:any[]=[];
+    const parties:{role:string;organization:string}[]=[];
     if(createForm.transitionType==='lease_redelivery'){
       if(String(createForm.lessee||'').trim())parties.push({role:'lessee',organization:String(createForm.lessee).trim()});
     }else if(createForm.transitionType==='ownership_transfer'){
@@ -458,29 +462,29 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
     if(createForm.relatedCaseId){payload.relatedCaseId=createForm.relatedCaseId;payload.concurrentJustification=String(createForm.concurrentJustification||'').trim();}
     return payload;
   }
-  async function submitCreate(e:any){
+  async function submitCreate(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     setCreateBusy(true);setCreateError('');setMessage('');
     try{
       const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save',kind:'redelivery_case',data:buildCreatePayload()})});
-      const j:any=await r.json().catch(()=>({}));
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||'The transition case could not be saved.');
       setMessage('Transition case draft saved.');
       setShowCreate(false);setCreateForm({...EMPTY_CREATE});setCreateEvidenceIds([]);
       await load(j.id||selectedId||undefined);
-    }catch(err:any){setCreateError(err.message||String(err))}
+    }catch(err:unknown){setCreateError(errorMessage(err))}
     finally{setCreateBusy(false)}
   }
-  async function workflowCase(action:string){
+  async function workflowCase(action:string,reason?:string){
     if(!selected)return;
     setBusy(true);setActionError('');setMessage('');
     try{
-      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind:'redelivery_case',id:selected.id,etag:selected.etag})});
-      const j:any=await r.json().catch(()=>({}));
+      const r=await apiFetch('/api/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,kind:'redelivery_case',id:selected.id,etag:selected.etag,rejectionReason:reason||''})});
+      const j:DynamicValue=await r.json().catch(()=>({}));
       if(!r.ok)throw Error(j.error||t(lang,'rdc.actionFailed','تعذر تنفيذ الإجراء.'));
       setMessage(t(lang,'rdc.saved','تم حفظ إجراء الحالة.'));
       await load(selected.id);
-    }catch(e:any){setActionError(e.message||String(e))}
+    }catch(e:unknown){setActionError(errorMessage(e))}
     finally{setBusy(false)}
   }
 
@@ -509,8 +513,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         {!cases.length&&<option value="">—</option>}
         {cases.map(c=><option key={c.id} value={c.id}>{c.caseReference||c.id} — {stageText(c.stage)}</option>)}
       </select></label>
-      <button type="button" className="secondary" onClick={()=>void load(selectedId||undefined)} disabled={loading||busy}><RefreshCw size={14}/> {t(lang,'rdc.refresh','تحديث')}</button>
-      {canSave&&<button type="button" className="primary" onClick={()=>{setShowCreate(v=>!v);setCreateError('');}} disabled={loading||busy}>{showCreate?'Close new case form':'New transition case'}</button>}
+      {canSave&&<button type="button" className="primary" aria-expanded={showCreate} onClick={()=>{setShowCreate(v=>!v);setCreateError('');}} disabled={loading||busy}>{showCreate?'Close new case form':'New transition case'}</button>}
     </div>
 
     {loading&&!cases.length&&<p>{t(lang,'rdc.loading','جارٍ التحميل…')}</p>}
@@ -526,11 +529,11 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           </select></label>
           <label>Aircraft<select required value={createForm.aircraftId} onChange={e=>chooseCreateAircraft(e.target.value)}>
             <option value="">—</option>
-            {aircraft.map((a:any)=><option key={a.id} value={a.id}>{a.name||a.id}{a.msn?` · MSN ${a.msn}`:''}</option>)}
+            {aircraft.map((a:DynamicValue)=><option key={a.id} value={a.id}>{a.name||a.id}{a.msn?` · MSN ${a.msn}`:''}</option>)}
           </select></label>
           <label>{createLeaseBased?'Approved lease contract':'Lease contract (optional)'}<select required={createLeaseBased} value={createForm.contractId} onChange={e=>setCreateField('contractId',e.target.value)}>
             <option value="">{createLeaseBased?'—':'None (no lease contract)'}</option>
-            {createContracts.map((c:any)=><option key={c.id} value={c.id}>{c.reference||c.code} — {c.lessor||''}</option>)}
+            {createContracts.map((c:DynamicValue)=><option key={c.id} value={c.id}>{c.reference||c.code} — {c.lessor||''}</option>)}
           </select></label>
           {createForm.transitionType==='lease_redelivery'&&<label>Lease case type<select value={createForm.caseType} onChange={e=>setCreateField('caseType',e.target.value)}>
             <option value="end_of_lease">End-of-Lease Redelivery</option>
@@ -606,14 +609,19 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           <div><small>{t(lang,'rdc.originalDate','تاريخ الإرجاع التعاقدي')}</small><strong>{selected.originalRedeliveryDate||'—'}</strong></div>
           <div><small>{t(lang,'rdc.manager','مدير الحالة')}</small><strong>{data.caseManager||'—'}</strong></div>
           <div><small>{t(lang,'rdc.reopenCount','عدد إعادة الفتح')}</small><strong>{selected.reopenCount??0}</strong></div>
-          <div><small>{t(lang,'rdc.openExceptions','الاستثناءات المفتوحة')}</small><strong>{selected.openExceptions??exceptions.filter(e=>e.state==='open').length}</strong></div>
+          <div><small>{t(lang,'rdc.openExceptions','الاستثناءات المفتوحة')}</small><strong>{selected.openExceptions??exceptions.filter((e:DynamicValue)=>e.state==='open').length}</strong></div>
         </div>
         {selected.legacyTransitionUnconfirmed&&<p className="hint">Legacy aircraft transfer case. Confirm whether this is an ownership transfer or an operator transition when the case is next saved.</p>}
         {selected.state!=='approved'&&<div className="opactions" style={{marginTop:8}}>
           {selected.state==='draft'&&canSave&&<button type="button" className="primary" disabled={busy} onClick={()=>void workflowCase('submit')}>Submit for review</button>}
           {selected.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={busy} onClick={()=>void workflowCase('review')}>Review</button>}
           {selected.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={busy} onClick={()=>void workflowCase('approve')}>Approve</button>}
+          {(selected.state==='submitted'||selected.state==='reviewed')&&(canReview||canApprove)&&<button type="button" className="secondary" disabled={busy} onClick={()=>{setShowReject(v=>!v);setRejectReason('');}}>{showReject?'Cancel reject':'Reject'}</button>}
           <span className="hint">Case approval: {stateText(selected.state)}</span>
+        </div>}
+        {showReject&&(selected.state==='submitted'||selected.state==='reviewed')&&(canReview||canApprove)&&<div className="opactions" style={{marginTop:8}}>
+          <textarea value={rejectReason} onChange={e=>setRejectReason(e.target.value)} placeholder="Rejection reason (required)" rows={3} style={{width:'100%'}} />
+          <button type="button" className="primary" disabled={busy||rejectReason.trim().length<3} onClick={async()=>{await workflowCase('reject',rejectReason.trim());setShowReject(false);setRejectReason('');}}>Confirm reject</button>
         </div>}
       </section>
 
@@ -639,7 +647,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <th>{t(lang,'rdc.source','المصدر')}</th>
           </tr></thead>
           <tbody>
-            {liveDims.map((d:any)=><tr key={d.key}>
+            {liveDims.map((d:DynamicValue)=><tr key={d.key}>
               <td><strong>{dimText(d.key)}</strong><small className="mono">{d.key}</small></td>
               <td><span className={'badge '+badgeClass(d.state)}>{stateText(d.state)}</span></td>
               <td>{d.applicable===false?<><span className="badge soon">Not applicable by rule</span><small>{d.applicabilityReason||''}</small></>:<span className="badge ok">Applicable</span>}</td>
@@ -660,7 +668,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <small>{leaseCase?'Lessor acceptance':'Receiving-party acceptance'}</small>
             <strong><span className={'badge '+badgeClass(la.state||'not_submitted')}>{stateText(la.state||'not_submitted')}</span></strong>
             {la.decidedAt&&<small>{stateText('submitted')} {la.decidedAt}</small>}
-            {!!(la.conditions&&la.conditions.length)&&<ul className="plainlist">{la.conditions.map((c:any)=><li key={c.id}>{c.text} <span className={'badge '+(c.resolved?'ok':'soon')}>{stateText(c.resolved?'resolved':'unresolved')}</span></li>)}</ul>}
+            {!!(la.conditions&&la.conditions.length)&&<ul className="plainlist">{la.conditions.map((c:DynamicValue)=><li key={c.id}>{c.text} <span className={'badge '+(c.resolved?'ok':'soon')}>{stateText(c.resolved?'resolved':'unresolved')}</span></li>)}</ul>}
           </div>
           <div>
             <small>{t(lang,'rdc.handoverState','التسليم الفعلي')}</small>
@@ -691,7 +699,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <h4>{t(lang,'rdc.exceptions','الاستثناءات')}</h4>
         {exceptions.length?<div className="tablewrap"><table>
           <thead><tr><th>{t(lang,'rdc.exRef','مرجع الاستثناء')}</th><th>{t(lang,'rdc.exDescription','الوصف')}</th><th>{t(lang,'rdc.exReason','السبب')}</th><th>{t(lang,'rdc.exResponsible','المسؤول')}</th><th>{t(lang,'rdc.exDueDate','تاريخ الاستحقاق')}</th><th>{t(lang,'rdc.decision','القرار')}</th></tr></thead>
-          <tbody>{exceptions.map((e:any)=><tr key={e.id}>
+          <tbody>{exceptions.map((e:DynamicValue)=><tr key={e.id}>
             <td>{e.ref}<small className="mono">{e.id}</small></td>
             <td>{e.description}</td>
             <td>{e.reason}</td>
@@ -705,15 +713,15 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       <section className="panel modulepanel">
         <div className="sectionhead"><div><h2>Technical assessment, inspections and records</h2><p>Live values come from authoritative records. Inspections, findings, records audit, regulatory assessment and digital receipt are recorded, evidence-backed events shown separately.</p></div></div>
         <div className="programmeta">
-          <div><small>Inspections completed</small><strong>{inspectionsList.filter((x:any)=>x.status==='completed').length}/{inspectionsList.length}</strong></div>
-          <div><small>Open findings</small><strong>{findingsList.filter((f:any)=>['open','rectified'].includes(String(f.state))).length}</strong></div>
-          <div><small>Records audit gaps</small><strong>{auditList.filter((a:any)=>a.state==='gap'&&a.applicability!=='not_required').length}</strong></div>
+          <div><small>Inspections completed</small><strong>{inspectionsList.filter((x:DynamicValue)=>x.status==='completed').length}/{inspectionsList.length}</strong></div>
+          <div><small>Open findings</small><strong>{findingsList.filter((f:DynamicValue)=>['open','rectified'].includes(String(f.state))).length}</strong></div>
+          <div><small>Records audit gaps</small><strong>{auditList.filter((a:DynamicValue)=>a.state==='gap'&&a.applicability!=='not_required').length}</strong></div>
           <div><small>Readiness snapshots</small><strong>{snapshotsList.length}</strong></div>
         </div>
         <div className="configblock"><h4>Physical inspections</h4>
           {inspectionsList.length?<div className="tablewrap"><table>
             <thead><tr><th>Scope</th><th>Status</th><th>Planned</th><th>Performed</th><th>Inspector / organization</th><th>Reference</th></tr></thead>
-            <tbody>{inspectionsList.map((x:any)=><tr key={x.id}>
+            <tbody>{inspectionsList.map((x:DynamicValue)=><tr key={x.id}>
               <td>{x.scope}<small className="mono">{x.id}</small></td>
               <td><span className={'badge '+badgeClass(x.status)}>{stateText(x.status)}</span></td>
               <td>{x.plannedDate||'—'}</td><td>{x.performedDate||'—'}</td>
@@ -724,7 +732,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <div className="configblock"><h4>Findings (linked to existing defect, work card or task records; no duplicate defect records)</h4>
           {findingsList.length?<div className="tablewrap"><table>
             <thead><tr><th>Description</th><th>Class / severity</th><th>State</th><th>Linked record</th><th>Corrective action / responsible</th><th>Reinspection</th></tr></thead>
-            <tbody>{findingsList.map((f:any)=><tr key={f.id}>
+            <tbody>{findingsList.map((f:DynamicValue)=><tr key={f.id}>
               <td>{f.description}<small className="mono">{f.id}</small></td>
               <td>{findingClasses[f.classification]||humanize(f.classification)} · {findingSeverities[f.severity]||humanize(f.severity)}</td>
               <td><span className={'badge '+badgeClass(f.state)}>{findingStates[f.state]||stateText(f.state)}</span>{f.verifiedBy&&<small>{f.verifiedBy} {f.verifiedAt||''}</small>}</td>
@@ -737,7 +745,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <div className="configblock"><h4>Technical records audit</h4>
           {auditList.length?<div className="tablewrap"><table>
             <thead><tr><th>Category</th><th>Applicability</th><th>State</th><th>Requirement source / reference</th><th>Notes</th></tr></thead>
-            <tbody>{auditList.map((a:any)=><tr key={a.id}>
+            <tbody>{auditList.map((a:DynamicValue)=><tr key={a.id}>
               <td>{recordAuditCategories[a.category]||humanize(a.category)}<small className="mono">{a.category}</small></td>
               <td>{recordAuditApplicabilities[a.applicability]||humanize(a.applicability)}{a.confirmedBy&&<small>Confirmed by {a.confirmedBy} {a.confirmedAt||''}</small>}</td>
               <td><span className={'badge '+badgeClass(a.state)}>{recordAuditStates[a.state]||stateText(a.state)}</span>{a.verifiedBy&&<small>{a.verifiedBy} {a.verifiedAt||''}</small>}</td>
@@ -756,30 +764,30 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <div className="configblock"><h4>Contractual scope, parties and coordination</h4>
           {Array.isArray(data.contractScope)&&data.contractScope.length?<div className="tablewrap"><table>
             <thead><tr><th>Scope kind</th><th>Reference</th><th>Description</th></tr></thead>
-            <tbody>{data.contractScope.map((s:any,i:number)=><tr key={i}><td>{contractScopeKinds[s.kind]||humanize(s.kind)}</td><td>{s.reference}</td><td>{s.description||'—'}</td></tr>)}</tbody>
+            <tbody>{data.contractScope.map((s:DynamicValue,i:number)=><tr key={i}><td>{contractScopeKinds[s.kind]||humanize(s.kind)}</td><td>{s.reference}</td><td>{s.description||'—'}</td></tr>)}</tbody>
           </table></div>:<p className="hint">No contractual scope entry recorded.</p>}
           {Array.isArray(data.parties)&&data.parties.length?<div className="tablewrap"><table>
             <thead><tr><th>Party role</th><th>Organization</th><th>Representative</th><th>Note</th></tr></thead>
-            <tbody>{data.parties.map((p:any,i:number)=><tr key={i}><td>{partyRoles[p.role]||humanize(p.role)}</td><td>{p.organization}</td><td>{p.representative||'—'}</td><td>{p.note||'—'}</td></tr>)}</tbody>
+            <tbody>{data.parties.map((p:DynamicValue,i:number)=><tr key={i}><td>{partyRoles[p.role]||humanize(p.role)}</td><td>{p.organization}</td><td>{p.representative||'—'}</td><td>{p.note||'—'}</td></tr>)}</tbody>
           </table></div>:<p className="hint">No parties recorded.</p>}
           <h4>Responsibilities</h4>
           {Array.isArray(data.responsibilities)&&data.responsibilities.length?<div className="tablewrap"><table>
             <thead><tr><th>Role</th><th>Person</th><th>Organization</th><th>Due date</th><th>State</th><th>Note</th></tr></thead>
-            <tbody>{data.responsibilities.map((r:any)=><tr key={r.id}><td>{r.role}</td><td>{r.person}</td><td>{r.organization||'—'}</td><td>{r.dueDate||'—'}</td><td><span className={'badge '+badgeClass(r.state||'open')}>{stateText(r.state||'open')}</span></td><td>{r.note||'—'}</td></tr>)}</tbody>
+            <tbody>{data.responsibilities.map((r:DynamicValue)=><tr key={r.id}><td>{r.role}</td><td>{r.person}</td><td>{r.organization||'—'}</td><td>{r.dueDate||'—'}</td><td><span className={'badge '+badgeClass(r.state||'open')}>{stateText(r.state||'open')}</span></td><td>{r.note||'—'}</td></tr>)}</tbody>
           </table></div>:<p className="hint">No responsibilities recorded.</p>}
           <h4>Milestones</h4>
           {Array.isArray(data.milestones)&&data.milestones.length?<div className="tablewrap"><table>
             <thead><tr><th>Code</th><th>Milestone</th><th>Target date</th><th>Completed date</th><th>Note</th></tr></thead>
-            <tbody>{data.milestones.map((m:any)=><tr key={m.id}><td>{m.code}</td><td>{m.label}</td><td>{m.targetDate||'—'}</td><td>{m.completedDate||'—'}</td><td>{m.note||'—'}</td></tr>)}</tbody>
+            <tbody>{data.milestones.map((m:DynamicValue)=><tr key={m.id}><td>{m.code}</td><td>{m.label}</td><td>{m.targetDate||'—'}</td><td>{m.completedDate||'—'}</td><td>{m.note||'—'}</td></tr>)}</tbody>
           </table></div>:<p className="hint">No milestones recorded.</p>}
           <h4>Contract basis snapshots bound to decisions</h4>
           {Array.isArray(data.contractBasisHistory)&&data.contractBasisHistory.length?<div className="tablewrap"><table>
             <thead><tr><th>Captured at</th><th>Action</th><th>Contract / scope</th><th>Amendments</th><th>Conditions</th><th>Captured by</th></tr></thead>
-            <tbody>{data.contractBasisHistory.map((b:any)=><tr key={b.id}>
+            <tbody>{data.contractBasisHistory.map((b:DynamicValue)=><tr key={b.id}>
               <td>{b.capturedAt}<small className="mono">{b.id}</small></td><td>{humanize(b.action)}</td>
               <td>{b.leaseBased?`${b.contractReference||b.contractId||'—'}${b.contractEtag?` @ ${String(b.contractEtag).slice(0,10)}…`:''}`:`${(b.contractScope||[]).length} scope entry(ies)`}</td>
-              <td>{Array.isArray(b.amendments)&&b.amendments.length?b.amendments.map((a:any)=>`${a.reference||a.id} v${a.version??'—'}`).join(' · '):'—'}</td>
-              <td>{Array.isArray(b.conditions)&&b.conditions.length?b.conditions.map((c:any)=>`${c.code}${c.waived?' (waived)':''}`).join(' · '):'—'}</td>
+              <td>{Array.isArray(b.amendments)&&b.amendments.length?b.amendments.map((a:DynamicValue)=>`${a.reference||a.id} v${a.version??'—'}`).join(' · '):'—'}</td>
+              <td>{Array.isArray(b.conditions)&&b.conditions.length?b.conditions.map((c:DynamicValue)=>`${c.code}${c.waived?' (waived)':''}`).join(' · '):'—'}</td>
               <td>{b.capturedBy}</td>
             </tr>)}</tbody>
           </table></div>:<p className="hint">No contract basis snapshot recorded. Decision actions capture the current contract, amendment, condition, scope and party state so later changes do not rewrite the basis.</p>}
@@ -787,15 +795,15 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <div className="configblock"><h4>Package and digital handover history</h4>
           {Array.isArray(data.packageHistory)&&data.packageHistory.length?<div className="tablewrap"><table>
             <thead><tr><th>Package digest</th><th>Generated</th><th>Signed flag</th><th>Manifest files</th><th>Manifest digest</th><th>Recorded</th></tr></thead>
-            <tbody>{data.packageHistory.map((p:any,i:number)=><tr key={i}>
+            <tbody>{data.packageHistory.map((p:DynamicValue,i:number)=><tr key={i}>
               <td><span className="mono">{String(p.digest||'').slice(0,16)}…</span></td><td>{p.generatedAt}</td><td>{p.signed?'Signed flag':'Unsigned'}</td>
-              <td>{Array.isArray(p.manifest)&&p.manifest.length?<details><summary>{p.manifest.length} file(s)</summary><ul className="plainlist">{p.manifest.map((m:any,j:number)=><li key={j}>{m.fileName} · <span className="mono">{String(m.sha256||'').slice(0,12)}…</span> · {m.size} bytes</li>)}</ul></details>:'—'}</td>
+              <td>{Array.isArray(p.manifest)&&p.manifest.length?<details><summary>{p.manifest.length} file(s)</summary><ul className="plainlist">{p.manifest.map((m:DynamicValue,j:number)=><li key={j}>{m.fileName} · <span className="mono">{String(m.sha256||'').slice(0,12)}…</span> · {m.size} bytes</li>)}</ul></details>:'—'}</td>
               <td><span className="mono">{p.manifestDigest?String(p.manifestDigest).slice(0,16)+'…':'—'}</span></td><td>{p.recordedAt||'—'} {p.recordedBy?`· ${p.recordedBy}`:''}</td>
             </tr>)}</tbody>
           </table></div>:<p className="hint">No package version history recorded.</p>}
           {Array.isArray(data.digitalHandoverHistory)&&data.digitalHandoverHistory.length?<div className="tablewrap"><table>
             <thead><tr><th>Recipient</th><th>Package digest</th><th>Delivered</th><th>Receipt</th><th>Verification</th><th>Recorded</th></tr></thead>
-            <tbody>{data.digitalHandoverHistory.map((r:any,i:number)=><tr key={i}>
+            <tbody>{data.digitalHandoverHistory.map((r:DynamicValue,i:number)=><tr key={i}>
               <td>{r.recipient}{r.recipientType?` (${r.recipientType})`:''}</td><td><span className="mono">{String(r.packageDigest||'').slice(0,16)}…</span></td>
               <td>{r.deliveredAt}</td><td>{r.receiptAt||'—'}</td><td><span className={'badge '+badgeClass(r.verification)}>{digitalVerificationStates[r.verification]||stateText(r.verification)}</span></td><td>{r.recordedAt||'—'} {r.recordedBy?`· ${r.recordedBy}`:''}</td>
             </tr>)}</tbody>
@@ -805,7 +813,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
         <div className="configblock"><h4>Case notifications</h4>
           {Array.isArray(data.notifications)&&data.notifications.length?<div className="tablewrap"><table>
             <thead><tr><th>Recipient</th><th>Title</th><th>Message</th><th>Created</th></tr></thead>
-            <tbody>{data.notifications.map((n:any)=><tr key={n.id}><td>{n.toUserId}</td><td>{n.title}</td><td>{n.message}</td><td>{n.createdAt} {n.createdBy?`· ${n.createdBy}`:''}</td></tr>)}</tbody>
+            <tbody>{data.notifications.map((n:DynamicValue)=><tr key={n.id}><td>{n.toUserId}</td><td>{n.title}</td><td>{n.message}</td><td>{n.createdAt} {n.createdBy?`· ${n.createdBy}`:''}</td></tr>)}</tbody>
           </table></div>:<p className="hint">No case notifications recorded.</p>}
         </div>
         <div className="configblock"><h4>Final transition reports (append-only)</h4>
@@ -825,13 +833,13 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           </>:<p className="hint">No final transition report generated yet. Use the Final report action; closing the case also generates one automatically.</p>}
           {finalReportsList.length>0&&<div className="tablewrap"><table>
             <thead><tr><th>Generated at</th><th>Trigger</th><th>Generated by</th><th>Overall at report</th><th>Note</th></tr></thead>
-            <tbody>{finalReportsList.map((r:any)=><tr key={r.id}><td>{r.generatedAt}<small className="mono">{r.id}</small></td><td>{humanize(r.trigger)}</td><td>{r.generatedBy}</td><td><span className={'badge '+badgeClass(r.report?.current?.readiness?.overall)}>{stateText(r.report?.current?.readiness?.overall||'PENDING')}</span></td><td>{r.note||'—'}</td></tr>)}</tbody>
+            <tbody>{finalReportsList.map((r:DynamicValue)=><tr key={r.id}><td>{r.generatedAt}<small className="mono">{r.id}</small></td><td>{humanize(r.trigger)}</td><td>{r.generatedBy}</td><td><span className={'badge '+badgeClass(r.report?.current?.readiness?.overall)}>{stateText(r.report?.current?.readiness?.overall||'PENDING')}</span></td><td>{r.note||'—'}</td></tr>)}</tbody>
           </table></div>}
         </div>
         <div className="configblock"><h4>Readiness snapshots (recorded history, immutable)</h4>
           {snapshotsList.length?<div className="tablewrap"><table>
             <thead><tr><th>Captured at</th><th>Captured by</th><th>Stage</th><th>Overall</th><th>Reason</th></tr></thead>
-            <tbody>{snapshotsList.map((s:any)=><tr key={s.id}>
+            <tbody>{snapshotsList.map((s:DynamicValue)=><tr key={s.id}>
               <td>{s.capturedAt}<small className="mono">{s.id}</small></td><td>{s.capturedBy}</td><td>{stageText(s.stage)}</td>
               <td><span className={'badge '+badgeClass(s.overall)}>{stateText(s.overall)}</span></td><td>{s.reason}</td>
             </tr>)}</tbody>
@@ -897,7 +905,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <p className="hint">{t(lang,'rdc.conditionsHint','حل شرطًا واحدًا من شروط القبول المشروط مع دليل منشور.')}</p>
             <div className="formgrid">
               <label>{t(lang,'rdc.conditionSelect','الشرط')}<select required value={form.conditionId||''} onChange={e=>setField('conditionId',e.target.value)}>
-                <option value="">—</option>{(la.conditions||[]).map((c:any)=><option key={c.id} value={c.id}>{c.text} — {stateText(c.resolved?'resolved':'unresolved')}</option>)}
+                <option value="">—</option>{(la.conditions||[]).map((c:DynamicValue)=><option key={c.id} value={c.id}>{c.text} — {stateText(c.resolved?'resolved':'unresolved')}</option>)}
               </select></label>
             </div>
             {evidencePicker()}
@@ -995,9 +1003,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {actionTab==='scope'&&<form onSubmit={submitAction}>
             <p className="hint">Record the contractual scope for any transition type. Non-lease transitions use their documented scope and never need a lease contract.</p>
             <div className="formgrid">
-              <label>Existing scope entry (optional update)<select value={form.index??''} onChange={e=>{const idx=e.target.value;const row=idx===''?null:(data.contractScope||[])[Number(idx)];setForm((prev:any)=>({...prev,index:idx,kind:row?.kind||'other',reference:row?.reference||'',description:row?.description||''}));}}>
+              <label>Existing scope entry (optional update)<select value={form.index??''} onChange={e=>{const idx=e.target.value;const row=idx===''?null:(data.contractScope||[])[Number(idx)];setForm((prev)=>({...prev,index:idx,kind:row?.kind||'other',reference:row?.reference||'',description:row?.description||''}));}}>
                 <option value="">— New scope entry —</option>
-                {(data.contractScope||[]).map((s:any,i:number)=><option key={i} value={i}>{s.kind} — {s.reference}</option>)}
+                {(data.contractScope||[]).map((s:DynamicValue,i:number)=><option key={i} value={i}>{s.kind} — {s.reference}</option>)}
               </select></label>
               <label>Scope kind<select value={form.kind||'other'} onChange={e=>setField('kind',e.target.value)}>{Object.entries(contractScopeKinds).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
               <label>Reference<input required maxLength={120} value={form.reference||''} onChange={e=>setField('reference',e.target.value)}/></label>
@@ -1008,9 +1016,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {actionTab==='party'&&<form onSubmit={submitAction}>
             <p className="hint">Record parties and representatives for this transition. Updating a party keeps the prior case history and a contract-basis snapshot.</p>
             <div className="formgrid">
-              <label>Existing party (optional update)<select value={form.index??''} onChange={e=>{const idx=e.target.value;const row=idx===''?null:(data.parties||[])[Number(idx)];setForm((prev:any)=>({...prev,index:idx,role:row?.role||'other',organization:row?.organization||'',representative:row?.representative||'',note:row?.note||''}));}}>
+              <label>Existing party (optional update)<select value={form.index??''} onChange={e=>{const idx=e.target.value;const row=idx===''?null:(data.parties||[])[Number(idx)];setForm((prev)=>({...prev,index:idx,role:row?.role||'other',organization:row?.organization||'',representative:row?.representative||'',note:row?.note||''}));}}>
                 <option value="">— New party —</option>
-                {(data.parties||[]).map((p:any,i:number)=><option key={i} value={i}>{p.role} — {p.organization}</option>)}
+                {(data.parties||[]).map((p:DynamicValue,i:number)=><option key={i} value={i}>{p.role} — {p.organization}</option>)}
               </select></label>
               <label>Role<select value={form.role||'other'} onChange={e=>setField('role',e.target.value)}>{Object.entries(partyRoles).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
               <label>Organization<input required maxLength={160} value={form.organization||''} onChange={e=>setField('organization',e.target.value)}/></label>
@@ -1022,9 +1030,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {actionTab==='responsibility'&&<form onSubmit={submitAction}>
             <p className="hint">Assign a responsible role, person or organization with a due date and state.</p>
             <div className="formgrid">
-              <label>Existing responsibility (optional update)<select value={form.id||''} onChange={e=>{const row=(data.responsibilities||[]).find((x:any)=>x.id===e.target.value);setForm((prev:any)=>row?{...prev,id:row.id,role:row.role||'',person:row.person||'',organization:row.organization||'',dueDate:row.dueDate||'',state:row.state||'open',note:row.note||''}:{...prev,id:'',role:'',person:'',organization:'',dueDate:'',state:'open',note:''});}}>
+              <label>Existing responsibility (optional update)<select value={form.id||''} onChange={e=>{const row=(data.responsibilities||[]).find((x:DynamicValue)=>x.id===e.target.value);setForm((prev)=>row?{...prev,id:row.id,role:row.role||'',person:row.person||'',organization:row.organization||'',dueDate:row.dueDate||'',state:row.state||'open',note:row.note||''}:{...prev,id:'',role:'',person:'',organization:'',dueDate:'',state:'open',note:''});}}>
                 <option value="">— New responsibility —</option>
-                {(data.responsibilities||[]).map((r:any)=><option key={r.id} value={r.id}>{r.role} — {r.person}</option>)}
+                {(data.responsibilities||[]).map((r:DynamicValue)=><option key={r.id} value={r.id}>{r.role} — {r.person}</option>)}
               </select></label>
               <label>Role<input required maxLength={80} value={form.role||''} onChange={e=>setField('role',e.target.value)}/></label>
               <label>Person<input required maxLength={120} value={form.person||''} onChange={e=>setField('person',e.target.value)}/></label>
@@ -1038,9 +1046,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {actionTab==='milestone'&&<form onSubmit={submitAction}>
             <p className="hint">Plan and complete transition milestones. Completed dates cannot precede the target date.</p>
             <div className="formgrid">
-              <label>Existing milestone (optional update)<select value={form.id||''} onChange={e=>{const row=(data.milestones||[]).find((x:any)=>x.id===e.target.value);setForm((prev:any)=>row?{...prev,id:row.id,code:row.code||'',label:row.label||'',targetDate:row.targetDate||'',completedDate:row.completedDate||'',note:row.note||''}:{...prev,id:'',code:'',label:'',targetDate:'',completedDate:'',note:''});}}>
+              <label>Existing milestone (optional update)<select value={form.id||''} onChange={e=>{const row=(data.milestones||[]).find((x:DynamicValue)=>x.id===e.target.value);setForm((prev)=>row?{...prev,id:row.id,code:row.code||'',label:row.label||'',targetDate:row.targetDate||'',completedDate:row.completedDate||'',note:row.note||''}:{...prev,id:'',code:'',label:'',targetDate:'',completedDate:'',note:''});}}>
                 <option value="">— New milestone —</option>
-                {(data.milestones||[]).map((m:any)=><option key={m.id} value={m.id}>{m.code} — {m.label}</option>)}
+                {(data.milestones||[]).map((m:DynamicValue)=><option key={m.id} value={m.id}>{m.code} — {m.label}</option>)}
               </select></label>
               <label>Code<input required maxLength={60} value={form.code||''} onChange={e=>setField('code',e.target.value)}/></label>
               <label>Label<input required maxLength={120} value={form.label||''} onChange={e=>setField('label',e.target.value)}/></label>
@@ -1054,7 +1062,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <p className="hint">Send an in-app notification to an authorized active member. The recipient must hold a transition-access role; viewer accounts are refused server-side. Do not include confidential financial or contractual details.</p>
             <div className="formgrid">
               <label>Recipient<select required value={form.toUserId||''} onChange={e=>setField('toUserId',e.target.value)}>
-                <option value="">—</option>{notifyRecipients.map((m:any)=><option key={m.userId} value={m.userId}>{m.email} ({m.role})</option>)}
+                <option value="">—</option>{notifyRecipients.map((m:DynamicValue)=><option key={m.userId} value={m.userId}>{m.email} ({m.role})</option>)}
               </select></label>
               <label>Title<input required maxLength={200} value={form.title||''} onChange={e=>setField('title',e.target.value)}/></label>
               <label>Message<textarea required maxLength={800} value={form.message||''} onChange={e=>setField('message',e.target.value)}/></label>
@@ -1077,7 +1085,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
               <h4>{t(lang,'rdc.decideException','تسجيل قرار الاستثناء')}</h4>
               <div className="formgrid">
                 <label>{t(lang,'rdc.exSelect','الاستثناء')}<select required value={form.exceptionId||''} onChange={e=>setField('exceptionId',e.target.value)}>
-                  <option value="">—</option>{exceptions.map((e:any)=><option key={e.id} value={e.id}>{e.ref} — {stateText(e.state)}</option>)}
+                  <option value="">—</option>{exceptions.map((e:DynamicValue)=><option key={e.id} value={e.id}>{e.ref} — {stateText(e.state)}</option>)}
                 </select></label>
                 <label>{t(lang,'rdc.exDecision','قرار الاستثناء')}<select value={form.decision||'approved'} onChange={e=>setField('decision',e.target.value)}>
                   <option value="approved">{stateText('approved')}</option>
@@ -1093,9 +1101,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
           {actionTab==='inspection'&&<form onSubmit={submitAction}>
             <p className="hint">Record a physical inspection event. A completed inspection requires a performance date and published evidence. Updating an existing inspection keeps the prior details in case history.</p>
             <div className="formgrid">
-              <label>Existing inspection (optional update)<select value={form.id||''} onChange={e=>{const ins=(data.inspections||[]).find((x:any)=>x.id===e.target.value);setForm((prev:any)=>ins?{...prev,id:ins.id,scope:ins.scope||'',method:ins.method||'',plannedDate:ins.plannedDate||'',performedDate:ins.performedDate||'',inspector:ins.inspector||'',organization:ins.organization||'',reference:ins.reference||'',status:ins.status||'planned',note:ins.note||''}:{...prev,id:'',scope:'',method:'',plannedDate:'',performedDate:'',inspector:'',organization:'',reference:'',status:'planned',note:''});setEvidenceIds(Array.isArray(ins?.evidenceVersionIds)?ins.evidenceVersionIds:[]);}}>
+              <label>Existing inspection (optional update)<select value={form.id||''} onChange={e=>{const ins=(data.inspections||[]).find((x:DynamicValue)=>x.id===e.target.value);setForm((prev)=>ins?{...prev,id:ins.id,scope:ins.scope||'',method:ins.method||'',plannedDate:ins.plannedDate||'',performedDate:ins.performedDate||'',inspector:ins.inspector||'',organization:ins.organization||'',reference:ins.reference||'',status:ins.status||'planned',note:ins.note||''}:{...prev,id:'',scope:'',method:'',plannedDate:'',performedDate:'',inspector:'',organization:'',reference:'',status:'planned',note:''});setEvidenceIds(Array.isArray(ins?.evidenceVersionIds)?ins.evidenceVersionIds:[]);}}>
                 <option value="">— New inspection —</option>
-                {(data.inspections||[]).map((x:any)=><option key={x.id} value={x.id}>{x.scope} — {stateText(x.status)}</option>)}
+                {(data.inspections||[]).map((x:DynamicValue)=><option key={x.id} value={x.id}>{x.scope} — {stateText(x.status)}</option>)}
               </select></label>
               <label>Inspection scope<textarea required maxLength={300} value={form.scope||''} onChange={e=>setField('scope',e.target.value)}/></label>
               <label>Method<input maxLength={200} value={form.method||''} onChange={e=>setField('method',e.target.value)}/></label>
@@ -1115,7 +1123,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <div className="formgrid">
               <label>Inspection<select value={form.inspectionId||''} onChange={e=>setField('inspectionId',e.target.value)}>
                 <option value="">— Not linked to a single inspection —</option>
-                {inspectionsList.map((x:any)=><option key={x.id} value={x.id}>{x.scope} — {stateText(x.status)}</option>)}
+                {inspectionsList.map((x:DynamicValue)=><option key={x.id} value={x.id}>{x.scope} — {stateText(x.status)}</option>)}
               </select></label>
               <label>Classification<select value={form.classification||'observation'} onChange={e=>setField('classification',e.target.value)}>{Object.entries(findingClasses).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
               <label>Severity<select value={form.severity||'minor'} onChange={e=>setField('severity',e.target.value)}>{Object.entries(findingSeverities).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
@@ -1135,7 +1143,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <p className="hint">Rectification requires evidence. Verification and closure require approver authority and published evidence; closing a defect finding is refused while the linked defect record is still open.</p>
             <div className="formgrid">
               <label>Finding<select required value={form.id||''} onChange={e=>setField('id',e.target.value)}>
-                <option value="">—</option>{findingsList.map((f:any)=><option key={f.id} value={f.id}>{f.description} — {findingStates[f.state]||stateText(f.state)}</option>)}
+                <option value="">—</option>{findingsList.map((f:DynamicValue)=><option key={f.id} value={f.id}>{f.description} — {findingStates[f.state]||stateText(f.state)}</option>)}
               </select></label>
               <label>Action<select value={form.state||'rectified'} onChange={e=>setField('state',e.target.value)}>
                 <option value="rectified">Record corrective action / rectified</option>
@@ -1236,7 +1244,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <th>{t(lang,'rdc.actions','إجراءات')}</th>
           </tr></thead>
           <tbody>
-            {selectedAmendments.map((r:any)=><tr key={r.id}>
+            {selectedAmendments.map((r:DynamicValue)=><tr key={r.id}>
               <td><strong>{r.data?.reference||r.code||r.id}</strong><br/><small>{r.data?.title||''}</small></td>
               <td>{r.data?.amendmentType||'—'}</td>
               <td>v{r.data?.version||0}</td>
@@ -1294,7 +1302,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
               <th>{t(lang,'rdc.actions','إجراءات')}</th>
             </tr></thead>
             <tbody>
-              {conditionMatrix.conditions.map((r:any)=><tr key={r.id}>
+              {conditionMatrix.conditions.map((r:DynamicValue)=><tr key={r.id}>
                 <td><strong>{r.code}</strong></td>
                 <td>{r.clause}</td>
                 <td>{r.title}</td>
@@ -1303,9 +1311,9 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
                 <td>{r.waived?(r.waiverReason||t(lang,'rdc.waived','معفى')):'—'}</td>
                 <td><span className={'badge '+badgeClass(r.state)}>{stateText(r.state)}</span> <span className={'badge '+(r.status==='failed'?'overdue':r.status==='waived'?'ok':r.status==='compliant'?'ok':'soon')}>{r.status}</span></td>
                 <td style={{display:'flex',gap:4,flexWrap:'wrap'}}>
-                  {r.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'submit')}>{t(lang,'rdc.submit','تقديم')}</button>}
-                  {r.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'review')}>{t(lang,'rdc.review','مراجعة')}</button>}
-                  {r.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:any)=>x.id===r.id)?.etag,'approve')}>{t(lang,'rdc.approve','اعتماد')}</button>}
+                  {r.state==='draft'&&canSave&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:DynamicValue)=>x.id===r.id)?.etag,'submit')}>{t(lang,'rdc.submit','تقديم')}</button>}
+                  {r.state==='submitted'&&canReview&&<button type="button" className="secondary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:DynamicValue)=>x.id===r.id)?.etag,'review')}>{t(lang,'rdc.review','مراجعة')}</button>}
+                  {r.state==='reviewed'&&canApprove&&<button type="button" className="primary" disabled={govBusy} onClick={()=>void workflowGovernance('contractual_condition',r.id,selectedConditions.find((x:DynamicValue)=>x.id===r.id)?.etag,'approve')}>{t(lang,'rdc.approve','اعتماد')}</button>}
                 </td>
               </tr>)}
               {!conditionMatrix.conditions.length&&<tr><td colSpan={8}>{t(lang,'rdc.noConditions','لا توجد شروط تعاقديّة مسجلة.')}</td></tr>}

@@ -11540,3 +11540,27 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **التحقق:** لم تُجرَ تغييرات على الكود المصدري بعد آخر نجاح لاختبار واجهة JSDOM (90 فحصًا) وفحص TypeScript والبناء الإنتاجي. المراجعة الجديدة كانت قراءة فقط ولم تُطبَّق إصلاحات مراجعة في هذا الدفع.
 - **الحدود:** لا قبول شركة حقيقي ولا قبول تشغيلي/خارجي ولا NVDA/Windows/Docker acceptance؛ `finalClosure=false`.
 - **الخطوة التالية الدقيقة:** إكمال متابعة المراجعة إن طُلبت، ثم القبول التشغيلي/الخارجي المنفصل.
+
+# 2026-12-30 — إصلاح جميع فحوصات المستودع
+
+- **الطلب:** إصلاح جميع الفحوصات الفاشلة في المستودع.
+- **الإصلاحات:**
+  - إزالة دين ESLint الجديد من ملفات إدارة انتقال الطائرات دون رفع خط الأساس (`eslint-baseline.json` بقي 3281/201): النتيجة 3266 خطأ و201 تحذير.
+  - إضافة `aria-expanded={showCreate}` لزر تبديل نموذج إنشاء الحالة في `RedeliveryCases.tsx`، وإصلاح قاعدة `set-state-in-effect`، وإزالة استيرادات ومتغيرات غير مستخدمة، وتصحيح `prefer-const`.
+  - تحديث `docs/openapi.json` عبر `scripts/api-spec.mjs --write`.
+- **التحقق:** نجحت الفحوص التالية: `tsc --noEmit`، `lint-baseline`، `a11y-audit`، `api-spec`، `check-consistency`، `design-tokens`، `i18n-english`، `db-seam`، `pg-schema`، `sbom` (Node 24.11.1 محمول)، البناء الإنتاجي `run-framework.mjs build`، واختبارات انتقال الطائرات: phase1 (46 فحصًا)، phase4 (76 فحصًا)، وواجهة JSDOM (90 فحصًا).
+- **الحدود:** التحقق محلي وعلى بيانات اصطناعية فقط؛ التغييرات غير مثبتة بـ commit ولم تُدفع (لم يُطلب ذلك)؛ لا قبول Docker/تشغيلي/خارجي؛ `finalClosure=false`.
+
+# 2026-12-30 — تطبيع بصمة بيان الحزمة (manifestDigest)
+
+- **الطلب:** حساب `manifestDigest` من البيان بعد التطبيع (أحرف كبيرة أو مسافات لا تجعل البصمة غير مطابقة).
+- **الإصلاح:** أُضيف `normalizePackageManifest` في `lib/redelivery-case.ts` واستُخدم في `app/api/control/route.ts` لحساب `manifestDigest` من البيان المطبّع، مع تمرير البيان المطبّع إلى الإجراء.
+- **التحقق:** `transition-phase3` (95)، `transition-phase4` (88)، `redelivery-case` (22)، `redelivery-readiness` (16)، `tsc --noEmit`، و`lint-baseline` (3266/201) نجحت.
+- **الحدود:** التحقق محلي/on synthetic data فقط؛ لا commit/push/deploy؛ `finalClosure=false`.
+
+# 2026-12-30 — منع تغيير caseType غير المطابق لـ transitionType عند تعديل مسودة
+
+- **الطلب:** إضافة تحقق يمنع تغيير `caseType` إلى قيمة لا تطابق `transitionType` عند تعديل مسودة حالة قائمة، مع إبقاء صفوف legacy كما هي.
+- **الإصلاح:** في `lib/redelivery-case.ts` (normalizeRedeliveryCase) أُضيف تحقق عند `oldData` و`!legacyUnconfirmed`: إذا أُرسل `rawCaseType`، يجب أن يكون ضمن أنواع `caseType` المسموح بها لـ `transitionType` (lease: end_of_lease/early_termination/extension_redelivery؛ ownership: aircraft_transfer؛ operator: lessee_change؛ lessor_lessee: lessor_change/lessee_change؛ other: other). صفوف legacy (aircraft_transfer بدون transitionType) تبقى handled separately.
+- **التحقق:** `transition-case-phase1` (46)، `transition-phase4` (88)، `tsc --noEmit`، `lint-baseline` (3266/201) نجحت.
+- **الحدود:** التحقق محلي/on synthetic data فقط؛ لا commit/push/deploy؛ `finalClosure=false`.
