@@ -40,6 +40,8 @@ export interface AircraftData{
  authority?:string;
  manufactureDate?:string;
  deliveryDate?:string;
+ acceptanceDate?:string;
+ acceptedBy?:string;
  operatorEntryDate?:string;
  serviceDate?:string;
  serviceHours?:string|number;
@@ -70,6 +72,7 @@ export interface AircraftData{
  operator?:string;
  owner?:string;
  maintenanceBase?:string;
+ currentLocation?:string;
  notes?:string;
  fleetNumber?:string;
  icaoType?:string;              // ICAO 4-letter type designator (e.g., B738, A320, E190)
