@@ -47,6 +47,18 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  // Reported totals (TAH/TAC) from an OOOI source: optional, verified against the derived counters in postActualFlight.
  const reportedTotal=(k:string)=>{const v=raw[k];if(v===''||v==null||v===undefined)return undefined;const n=Number(v);if(!Number.isFinite(n)||n<0||n>1e9)throw Error('تحقق من حقل الرحلة: '+k);return Math.round(n*1e6)/1e6};
  const tah=reportedTotal('tah'),tac=reportedTotal('tac');
+ // Phase B — fuel consumption (kg): optional, manual entry; stored on flight record for utilization reporting.
+ const fuelConsumption=reportedTotal('fuelConsumption');
+ // Phase B — crew tracking: optional text field (pilot/co-pilot/cabin crew names); stored on flight record.
+ const crew=String(raw.crew||'').trim();
+ if(crew.length>500)throw Error('تحقق من حقل طاقم الرحلة');
+ // Phase B — delay/cancellation tracking: optional fields for flight delays and cancellations.
+ const delayMinutes=reportedTotal('delayMinutes');
+ const delayReason=String(raw.delayReason||'').trim();
+ if(delayReason.length>500)throw Error('تحقق من سبب التأخير');
+ const cancelled=raw.cancelled===true||raw.cancelled==='true';
+ const cancellationReason=String(raw.cancellationReason||'').trim();
+ if(cancellationReason.length>500)throw Error('تحقق من سبب الإلغاء');
  // approvalStatus: Phase C — tracking only, no posting gate (immediate-post preserved)
  // Default: ACARS -> 'auto', others -> 'approved'. Explicit value overrides if valid.
  const rawStatus=String(raw.approvalStatus||'').trim().toLowerCase();
@@ -54,6 +66,12 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  const defaultStatus=source==='ACARS'?'auto':'approved';
  const status=rawStatus&&validStatuses.includes(rawStatus)?rawStatus:defaultStatus;
  const result: Record<string,unknown>={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
+ if(fuelConsumption!==undefined)result.fuelConsumption=fuelConsumption;
+ if(crew)result.crew=crew;
+ if(delayMinutes!==undefined)result.delayMinutes=delayMinutes;
+ if(delayReason)result.delayReason=delayReason;
+ if(cancelled)result.cancelled=true;
+ if(cancellationReason)result.cancellationReason=cancellationReason;
  if(evidenceRef)result.evidenceRef=evidenceRef;
  if(tah!==undefined)result.tah=tah;
  if(tac!==undefined)result.tac=tac;

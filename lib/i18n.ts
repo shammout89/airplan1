@@ -27,6 +27,19 @@ export const LANGUAGES: { code: Lang; label: string }[] = [
 
 export const translations: Record<Lang, Record<string, string>> = {
   ar: {
+    'pfuelsec': 'استهلاك الوقود',
+    'pfuelamount': 'الوقود المستهلك',
+    'pfuelunit': 'كجم',
+    'pfuelperroute': 'كجم / FH',
+    'pcrew': 'طاقم الرحلة',
+    'pcrewsec': 'طاقم الرحلة',
+    'pdelaymin': 'تأخير (دقائق)',
+    'pdelaysec': 'التأخير',
+    'pdelayreason': 'سبب التأخير',
+    'pcancelled': 'ملغاة',
+    'pcancelledsec': 'إلغاء الرحلة',
+    'pcancelreason': 'سبب الإلغاء',
+    'pyes': 'نعم',
     'lang.label': 'اللغة',
     'section.dashboard': 'لوحة القيادة',
     'section.fleet': 'الأسطول',

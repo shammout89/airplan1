@@ -4601,4 +4601,18 @@ export const phraseBySource: Record<string,string> = {
   "حالة المكوّنات مشتقة من العدادات والحدود المسجلة في سجل المكوّن والطائرة.": "Component status is derived from the counters and limits recorded on the component and aircraft record.",
   "احتياطي الصيانة يتراكم من دفتر الرحلات المسجل فقط، والرصيد الافتتاحي تراكم سابق مُدخل يدويًا.": "The maintenance reserve accrues from the recorded flight log only; the opening balance is prior accrual entered manually.",
   "الشواهد المدرجة هي إصدارات منشورة ومرتبطة بهذه الطائرة أو مكوّناتها أو أعطالها أو عقدها.": "The evidence listed is published revisions linked to this aircraft, its components, defects or lease contract.",
+  "pfuelsec": "Fuel consumption",
+  "pfuelamount": "Fuel consumed",
+  "pfuelunit": "kg",
+  "pfuelperroute": "kg/FH",
+  "pcrew": "Flight crew",
+  "pcrewsec": "Flight crew",
+  "pdelaymin": "Delay (minutes)",
+  "pdelaysec": "Flight delay",
+  "pdelayreason": "Delay reason",
+  "pcancelled": "Cancelled",
+  "pcancelledsec": "Flight cancellation",
+  "pcancelreason": "Cancellation reason",
+  "pyes": "Yes",
 };
+
