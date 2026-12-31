@@ -52,6 +52,11 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  // Phase B — crew tracking: optional text field (pilot/co-pilot/cabin crew names); stored on flight record.
  const crew=String(raw.crew||'').trim();
  if(crew.length>500)throw Error('تحقق من حقل طاقم الرحلة');
+ // Phase B — weight and balance: optional fields stored on flight record
+ const weight=reportedTotal('weight');
+ const balance=reportedTotal('balance');
+ if(weight!==undefined&&(Number(weight)<0||Number(weight)>1e6))throw Error('تحقق من وزن الرحلة');
+ if(balance!==undefined&&(Number(balance)<0||Number(balance)>1e6))throw Error('تحقق من مركز الثقل');
  // Phase B — delay/cancellation tracking: optional fields for flight delays and cancellations.
  const delayMinutes=reportedTotal('delayMinutes');
  const delayReason=String(raw.delayReason||'').trim();
@@ -68,6 +73,8 @@ export function normalizedFlight(raw: Record<string,unknown>,now=Date.now()){
  const result: Record<string,unknown>={reference,flightNumber,from,to,departure,durationMinutes,cycles,notes,source,legNumber,landings,approvalStatus:status};
  if(fuelConsumption!==undefined)result.fuelConsumption=fuelConsumption;
  if(crew)result.crew=crew;
+ if(weight!==undefined)result.weight=weight;
+ if(balance!==undefined)result.balance=balance;
  if(delayMinutes!==undefined)result.delayMinutes=delayMinutes;
  if(delayReason)result.delayReason=delayReason;
  if(cancelled)result.cancelled=true;

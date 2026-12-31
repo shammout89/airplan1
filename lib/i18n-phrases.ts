@@ -4614,5 +4614,10 @@ export const phraseBySource: Record<string,string> = {
   "pcancelledsec": "Flight cancellation",
   "pcancelreason": "Cancellation reason",
   "pyes": "Yes",
+  "pwbandsec": "Weight and balance",
+  "pweight": "Weight (kg)",
+  "pweightunit": "kg",
+  "pbalance": "Balance (CG)",
+  "pbalanceroute": "kg/CG",
 };
 
