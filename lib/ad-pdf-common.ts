@@ -37,7 +37,14 @@ const DAY_FIRST=new RegExp(`(\\d{1,2})\\s+(${MONTH_NAMES})\\s+(\\d{4})`,'i');
 const NUMERIC_DATE=/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/;
 
 export function clean(value:string):string{
-  return value.replace(/\s+/g,' ').trim();
+  return value
+    .replace(/[\u0091\u0092]/g,"'")
+    .replace(/[\u0093\u0094]/g,'"')
+    .replace(/[\u0095]/g,' ')
+    .replace(/[\u0085]/g,' ')
+    .replace(/[\u0096\u0097\u2010-\u2015\u2212]/g,'-')
+    .replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u0090\u0098-\u009f]/g,' ')
+    .replace(/\s+/g,' ').trim();
 }
 
 function isoFromParts(month:number,day:number,year:number):string{

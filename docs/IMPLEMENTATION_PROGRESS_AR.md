@@ -11668,3 +11668,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - المحتوى: استيراد PDF لتوجيهات EASA/FAA مع مراجعة يدوية بلا التزامات، وحفظ الانطباق غير المُتحقق، واستخراج طرازات EASA ومجالات MSN والاستثناءات وعرضها في نموذج المراجعة، مع اختبارات وملفات نمط واقعية.
 - الأدلة المحلية قبل الدمج: EASA 63؛ manual-import 26؛ FAA 63؛ i18n 4565/0 فشل؛ modal 192 (تعديل jsdom المحلي المؤقت أُعيد)؛ build ناجح؛ lint 3272/201 ضمن الأساس 3281/201.
 - المتبقي: CI عن بُعد على `main`، وقبول المتصفح، والفشل القديم المعروف. `finalClosure=false`.
+
+## مراجعة وتبسيط استيراد PDF لـ EASA/FAA على PDFs حقيقية — 2026-12-31
+
+- الفرع: `main` (تغييرات غير مُودعة قبل هذا الإيداع).
+- المراجعة: تبسيط parsers/UI-facing extraction وإصلاح correctness/maintainability:
+  - `ad-pdf-common.clean()` يعالج أحرف non-ASCII.
+  - `pdf-layout` يقسم الأعمدة (Federal Register متعدد الأعمدة) + width-aware.
+  - EASA: joinLines، regex models، MSN guard، revision من header.
+  - FAA: header slicing، subject cleanup، applicability/compliance slicing، publication date، rejection للـ Proposed Rules/Notices/non-FAA.
+- PDFs حقيقية: EASA 8/8 parsed؛ FAA 12 parsed + 2 rejected (Proposed Rules/Notices، invalid PDF).
+- الأدلة: EASA 63/63؛ FAA 63/63؛ build ناجح. لا تحقق متصفحي. `finalClosure=false`.

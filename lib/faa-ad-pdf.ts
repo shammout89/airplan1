@@ -5,10 +5,10 @@ import {anyDate,clean,layoutText,type AdPdfApplicabilityStatus,type AdPdfDraft} 
 // paragraph and compliance time for manual review. Complex applicability is
 // marked unverified and no compliance obligations are created.
 
-const NOISE_LINE=/^(Federal\s+Register\s*\/\s*Vol\.|\d{1,4}$|VerDate\b|Jkt\b|PO\s+00000|Rules\s+and\s+Regulations$|Proposed\s+Rules$|Notices$)/i;
+const NOISE_LINE=/^(?:\d{4,6}\s+)?Federal\s+Register\s*\/\s*Vol\.|^\d{1,6}$|^VerDate\b|\bJkt\s+\d|\bPO\s+00000\b|^Rules\s+and\s+Regulations$|^Proposed\s+Rules$|^Notices$/i;
 
 function publicationDate(rawText:string):string{
-  const header=/Federal\s+Register\s*\/\s*Vol\.\s*\d+,\s*No\.\s*\d+\s*\/\s*[A-Za-z]+day,?\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(rawText);
+  const header=/Vol\.\s*\d+,\s*No\.\s*\d+\s*\/\s*[A-Za-z]+day,?\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(rawText);
   if(header){const d=anyDate(header[1]);if(d)return d;}
   const pub=/Publication\s+Date\s*:?\s*\[?([^\]\n]{6,40})\]?/i.exec(rawText);
   if(pub){const d=anyDate(pub[1]);if(d)return d;}
@@ -51,7 +51,7 @@ function sectionAfter(lines:string[],headingRe:RegExp):string{
     const line=lines[i];
     const m=headingRe.exec(line);
     if(!m)continue;
-    const rest=line.slice(m[0].length).replace(/^[\s:.\-]+/,'').trim();
+    const rest=line.slice(m.index+m[0].length).replace(/^[\s:.\-]+/,'').trim();
     const parts:string[]=rest?[rest]:[];
     for(let j=i+1;j<lines.length;j++){
       if(isNextSection(lines[j]))break;
@@ -99,8 +99,19 @@ export function parseFaaAdText(input:string):AdPdfDraft{
   const raw=input.replace(/\r/g,'\n');
   if(!raw.trim())throw Error('ملف PDF لا يحتوي نصًا قابلًا للقراءة');
   if(!/Federal\s+Aviation\s+Administration|\bFAA\b|Department\s+of\s+Transportation|14\s*CFR\s*Part\s*39/i.test(raw))throw Error('ملف PDF لا يبدو توجيهاً من FAA');
+  if(/Federal\s+Register\s*\/\s*Vol\.[^\n]*\/\s*(?:Proposed\s+Rules|Notices)\b/i.test(raw))throw Error('ملف PDF ليس توجيهاً نهائياً من FAA (قسم Proposed Rules أو Notices)');
 
-  const lines=raw.split('\n').map(l=>clean(l)).filter(l=>l&&!NOISE_LINE.test(l));
+  const allLines=raw.split('\n').map(l=>clean(l)).filter(l=>l&&!NOISE_LINE.test(l));
+  const headerRe=/(?:\[\s*(?:Docket\s+No\.|Amendment\s+\d)|AD\s*Number\s*:)/i;
+  const start=allLines.findIndex(l=>headerRe.test(l));
+  let end=allLines.length;
+  if(start>=0){
+    for(let i=start+1;i<allLines.length;i++){
+      if(headerRe.test(allLines[i])){end=i;break}
+    }
+  }
+  const lines=start>=0?allLines.slice(start,end):allLines;
+  
   const text=lines.join('\n');
 
   const warnings:string[]=[];
@@ -110,7 +121,7 @@ export function parseFaaAdText(input:string):AdPdfDraft{
   const pubDate=publicationDate(raw);
   if(!pubDate)warnings.push('issueDate');
 
-  const effectiveSection=sectionAfter(lines,/^(?:\([a-z]\)\s*Effective\s+Date\b|Effective\s+Date\s*:?)/i);
+  const effectiveSection=sectionAfter(lines,/(?:\([a-z]\)\s*Effective\s+Date\b|Effective\s+Date\s*:)/i);
   let effectiveDate=anyDate(effectiveSection);
   if(!effectiveDate){
     const sentence=/This\s+AD\s+is\s+effective\s+([^.]{6,60})|airworthiness\s+directive\s*\(AD\)\s+is\s+effective\s+([^.]{6,60})/i.exec(text);
@@ -119,10 +130,13 @@ export function parseFaaAdText(input:string):AdPdfDraft{
   if(!effectiveDate)warnings.push('effectiveDate');
 
   let subject='';
-  const titleLine=lines.find(l=>/^Airworthiness\s+Directives\s*;/i.test(l));
-  if(titleLine)subject=clean(titleLine.replace(/^Airworthiness\s+Directives\s*;\s*/i,'')).slice(0,500);
+  const titleLine=lines.find(l=>/Airworthiness\s+Directives\s*;/i.test(l));
+  if(titleLine){
+    const m=/Airworthiness\s+Directives\s*;\s*(.+?)(?:\s*(?:•|You may|AGENCY:|$))/i.exec(titleLine);
+    subject=clean(m?m[1]:titleLine.replace(/^.*Airworthiness\s+Directives\s*;\s*/i,'')).slice(0,500);
+  }
   if(!subject){
-    const subjectSection=sectionAfter(lines,/^\([a-z]\)\s*Subject\b/i);
+    const subjectSection=sectionAfter(lines,/\([a-z]\)\s*Subject\b/i);
     if(subjectSection.length>=5)subject=subjectSection.slice(0,500);
   }
   if(!subject){
@@ -130,7 +144,7 @@ export function parseFaaAdText(input:string):AdPdfDraft{
     warnings.push('subject');
   }
 
-  let applicability=sectionAfter(lines,/^(?:\([a-z0-9]+\)\s*Applicability\b|Applicability\s*:?\s*$)/i);
+  let applicability=sectionAfter(lines,/(?:\([a-z0-9]+\)\s*Applicability\b|Applicability\s*:?\s*$)/i);
   if(!applicability)applicability=paragraphFrom(lines,/^This\s+AD\s+applies\s+to\b/i);
   let applicabilityStatus:AdPdfApplicabilityStatus='missing';
   let applicableModels:string[]=[];
@@ -148,7 +162,7 @@ export function parseFaaAdText(input:string):AdPdfDraft{
     warnings.push('applicability');
   }
 
-  let complianceTime=sectionAfter(lines,/^(?:\([a-z0-9]+\)\s*Compliance\b|Compliance\s*:?\s*$)/i);
+  let complianceTime=sectionAfter(lines,/(?:\([a-z0-9]+\)\s*Compliance\b|Compliance\s*:\s*$)/i);
   if(!complianceTime)complianceTime=paragraphFrom(lines,/^Comply\s+with\s+this\s+AD\s+within\b/i);
   if(!complianceTime){
     const fallback=/(?:Comply\s+with\s+this\s+AD\s+within|Within\s+\d+\s+(?:days?|months?|years?|hours?|cycles?))[^.\n]{0,300}\./i.exec(text);

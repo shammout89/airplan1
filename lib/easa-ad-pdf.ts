@@ -10,9 +10,21 @@ const NOISE_LINE=/^(EASA\s+AD\s+No\.?\s*:|TE\.CAP\.|Page\s+\d+\s+of\s+\d+\b|An a
 const SECTION_HEADING=/^(Manufacturer|Applicability|Definitions|Groups|Effective\s*Date|Design\s+Approval|Type\/Model|TCDS|Foreign\s+AD|Supersedure|EASA\s+AD\s+No|Page\s+\d|Required\s+Action|Ref\.?\s*Publications|Remarks|Rev\.?|Subject|Compliance|Note\s*:)/i;
 const EXCLUSION_START=/\b(?:except|excluding|other\s+than)\b/i;
 
+function joinLines(parts:string[]):string{
+  let out='';
+  for(const raw of parts){
+    const line=clean(raw);
+    if(!line)continue;
+    if(!out){out=line;continue}
+    if(/-$/.test(out))out+=line;
+    else out+=' '+line;
+  }
+  return out;
+}
+
 function extractEasaModels(paragraph:string):string[]{
-  const head=paragraph.split(EXCLUSION_START)[0].split(/\b(?:MSN|manufacturer\s+serial\s+numbers?|serial\s+numbers?|s\/n)\b/i)[0];
-  const tokens=head.match(/\b(?:[A-Z]{1,4}-?\d{1,4}(?:-[A-Z0-9]+)*|\d{2,4}-[A-Z0-9]+)\b/g)||[];
+  const head=paragraph.split(EXCLUSION_START)[0].split(/\b(?:MSN|manufacturer\s+serial\s+numbers?|serial\s+numbers?|s\/n|installed\s+on)\b/i)[0];
+  const tokens=head.match(/\b(?:[A-Z]{1,5}-?\d{1,4}(?:-[A-Z0-9]+)*(?:\/[A-Z0-9]+)*|\d{2,4}-[A-Z][A-Z0-9]*(?:\/[A-Z0-9]+)*)\b/gi)||[];
   const models:string[]=[];
   for(const raw of tokens){
     const token=raw.toUpperCase();
@@ -32,7 +44,11 @@ function extractEasaMsnRanges(paragraph:string):AdPdfMsnRange[]{
     if(!Number.isSafeInteger(from)||from<0||(to!=null&&(!Number.isSafeInteger(to)||to<from)))return;
     if(!ranges.some(r=>r.from===from&&r.to===to))ranges.push({from,to});
   };
-  for(const m of clause.matchAll(/(\d{1,7})\s*(?:up\s+to|to|through|thru|until|[–—-])\s*(\d{1,7})/gi))add(Number(m[1]),Number(m[2]));
+  for(const m of clause.matchAll(/(\d{1,7})\s*(up\s+to|to|through|thru|until|[–—-])\s*(\d{1,7})/gi)){
+    const sep=m[2];
+    if(/^[-–—]$/.test(sep)&&Number(m[1])<1000)continue;
+    add(Number(m[1]),Number(m[3]));
+  }
   for(const m of clause.matchAll(/(\d{1,7})\s+(?:and\s+(?:subsequent|following)|onwards?)\b/gi))add(Number(m[1]),null);
   return ranges;
 }
@@ -65,7 +81,9 @@ export function parseEasaAdText(input:string):AdPdfDraft{
   const directiveNumber=numMatch[1];
   let revision=numMatch[2]?`R${numMatch[2].replace(/\D/g,'')}`:'';
   if(!revision){
-    const rev=/\bRevision\s*(?:No\.?)?\s*0*([0-9]+)\b/i.exec(text);
+    const headerEnd=lines.findIndex((l,i)=>i>0&&/^(?:Applicability|Manufacturer|ATA\s+\d|Required\s+Action)/i.test(l));
+    const headerText=lines.slice(0,Math.min(headerEnd>0?headerEnd:lines.length,20)).join('\n');
+    const rev=/\bRevision\s*(?:No\.?|Number)?\s*:?\s*0*([0-9]+)\b/i.exec(headerText);
     if(rev)revision=`R${rev[1]}`;
   }
   if(!revision)warnings.push('revision');
@@ -99,7 +117,7 @@ export function parseEasaAdText(input:string):AdPdfDraft{
       parts.push(line);
       if(parts.join(' ').length>=500)break;
     }
-    subject=clean(parts.join(' ')).slice(0,500);
+    subject=joinLines(parts).slice(0,500);
   }
   if(!subject){
     subject=`Airworthiness Directive ${directiveNumber}${revision?' '+revision:''}`;
@@ -119,7 +137,7 @@ export function parseEasaAdText(input:string):AdPdfDraft{
       parts.push(line);
       if(parts.join(' ').length>=4000)break;
     }
-    applicabilityDetails=clean(parts.join(' ')).slice(0,4000);
+    applicabilityDetails=joinLines(parts).slice(0,4000);
   }
   const applicabilityStatus=applicabilityDetails?'unverified':'missing';
   const scope=applicabilityDetails
@@ -132,7 +150,7 @@ export function parseEasaAdText(input:string):AdPdfDraft{
   if(heading){
     const after=text.slice(heading.index+heading[0].length).replace(/^\s*:?\s*/,'');
     const next=/\n\s*(Ref\.?\s*Publications|Remarks\s*:|Special\s+Flight|Alternative\s+Methods|Note\s*:)/i.exec(after);
-    complianceMethod=clean(next?after.slice(0,next.index):after).slice(0,2000);
+    complianceMethod=joinLines((next?after.slice(0,next.index):after).split('\n')).slice(0,2000);
   }
   if(!complianceMethod){
     const fallback=/Required\s+as\s+indicated[\s\S]{0,1800}/i.exec(text);

@@ -14,10 +14,12 @@ export function detectAdPdfKind(text:string):AdPdfKind|''{
     +count(/Department\s+of\s+Transportation/gi)*2
     +count(/14\s*CFR\s*Part\s*39/gi)*2
     +count(/Docket\s+No\.\s*FAA-/gi)*2
-    +count(/AD\s*Number\s*:/gi);
-  const easa=count(/European\s+Union\s+Aviation\s+Safety\s+Agency/gi)*2
-    +count(/EASA\s+AD\s+No\.?/gi)*2
-    +count(/\bEASA\b/g);
+    +count(/AD\s*Number\s*:/gi)*2
+    +count(/Airworthiness\s+Directives/gi)
+    +count(/Federal\s+Register\s*\/\s*Vol\./gi)*2;
+  const easa=count(/European\s+Union\s+Aviation\s+Safety\s+Agency/gi)*4
+    +count(/EASA\s+AD\s+No\.?/gi)*6
+    +count(/EASA\s+Airworthiness\s+Directive/gi)*3;
   if(faa===0&&easa===0)return '';
   return faa>easa?'faa':'easa';
 }
