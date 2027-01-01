@@ -1,0 +1,56 @@
+{
+  "date": "2027-01-01T11:20:00Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun in earlier checks; the selfhost production build was used instead.",
+    "browser": "agent-browser (Chromium) against the local server",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "temporary copy of data/aeroplan.sqlite in system temp; original data folder was not changed",
+    "records": "QA-CERT-001 (CofA, approved then superseded) and QA-CERT-002 (CofA renewal, approved)"
+  },
+  "issuesFoundAndFixed": [
+    "In the renewal history dialog, the 'current' badge (الحالية / Current) was attached to the opened certificate instead of the newest record in the chain, so opening history from a superseded certificate marked the old record as current. The badge now marks the last record of the ordered renewal history."
+  ],
+  "steps": [
+    {
+      "action": "Open Fleet > Aircraft certificates tab in Arabic mode",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=aircraft_certificates",
+      "observed": "Screen loaded with approval column header 'الاعتماد' and no console error; empty state showed when no certificates existed."
+    },
+    {
+      "action": "Create, approve, renew and approve renewal through same-origin API calls in the browser session",
+      "observed": "POST /api/aircraft-certificates returned 200 for create, approve, renewal create (renewedFromId) and renewal approve (supersededPrevious); GET returned QA-CERT-001 with supersededBy=QA-CERT-002 and QA-CERT-002 with renewalHistory [QA-CERT-001 approved superseded, QA-CERT-002 approved]."
+    },
+    {
+      "action": "Reload certificates tab",
+      "observed": "Table shows column 'الاعتماد'. QA-CERT-001 row shows 'معتمد' + 'مستبدلة بشهادة أحدث' with history, edit and delete buttons (no renew button). QA-CERT-002 row shows 'معتمد' with history, renew, edit and delete buttons."
+    },
+    {
+      "action": "Open renewal history dialog from QA-CERT-001",
+      "observed": "Dialog title 'سجل التجديد' shows two rows ordered oldest first: QA-CERT-001 'معتمد / مستبدلة بشهادة أحدث' and QA-CERT-002 'معتمد' with 'الحالية' badge (after fix)."
+    },
+    {
+      "action": "Open renew modal from QA-CERT-002",
+      "observed": "Dialog title 'تجديد الشهادة', certificate number QA-CERT-002 prefilled, file label 'اختر ملفات الوثيقة المجددة (اختياري)', submit button 'حفظ التجديد'."
+    },
+    {
+      "action": "Switch to English and reload certificates tab",
+      "observed": "Headers include 'Approval'; rows show 'Approved' + 'Superseded by renewal', history button 'Renewal history' and 'Renew certificate' only on the current approved record."
+    }
+  ],
+  "checks": {
+    "certificateRenewalIntegration": "75 checks passed (bun tests/certificate-renewal.integration.mjs)",
+    "fleetNewOperations": "55 checks passed",
+    "i18nEnglish": "4682 wrapped strings, 0 failures",
+    "backupValidatorCompliance": "7 checks passed",
+    "certificateAuthoritiesValidity": "60 checks passed",
+    "typecheck": "bun x tsc --noEmit: only 2 pre-existing errors in app/api/acceptance/route.ts",
+    "builds": "bun selfhost/build.mjs and bun run build passed",
+    "jsdomCertificatesTest": "Not run: JSDOM fails under Bun in this environment with undiciInterceptors.decompress is not a function."
+  },
+  "result": "PASS",
+  "limitations": "Synthetic data in a temp copy of local SQLite; not real-company acceptance. The JSDOM component test could not run under Bun in this environment. Changes are uncommitted. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/certificates-renewal/result.json"
+  ]
+}

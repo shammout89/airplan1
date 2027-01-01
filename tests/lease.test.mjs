@@ -29,6 +29,12 @@ const base={lessor:'LESSOR',reference:'REF-1',leaseType:'dry',accrualStart:'2026
 const withExtra=validateLeaseData({...base,securityDeposit:'250000',phaseInCost:12000,phaseOutCost:'8000',terminationNoticeDate:'2026-10-01'});
 eq(withExtra.securityDeposit,250000);eq(withExtra.phaseInCost,12000);eq(withExtra.phaseOutCost,8000);eq(withExtra.terminationNoticeDate,'2026-10-01');
 eq(validateLeaseData(base).securityDeposit,0);reject(()=>validateLeaseData({...base,securityDeposit:-1}),'negative security deposit');
+const accounting=validateLeaseData({...base,rouAsset:'500000.5',leaseLiability:400000,discountRatePct:'7.5'});
+eq(accounting.rouAsset,500000.5);eq(accounting.leaseLiability,400000);eq(accounting.discountRatePct,7.5);
+const blankAccounting=validateLeaseData(base);eq(blankAccounting.rouAsset,0);eq(blankAccounting.leaseLiability,0);eq(blankAccounting.discountRatePct,0);eq(blankAccounting.phaseInCost,0);eq(blankAccounting.phaseOutCost,0);
+reject(()=>validateLeaseData({...base,discountRatePct:101}),'discount rate over 100');
+reject(()=>validateLeaseData({...base,rouAsset:-1}),'negative right-of-use asset');
+reject(()=>validateLeaseData({...base,terminationNoticeDate:'2026-02-30'}),'invalid termination notice date');
 reject(()=>validateLeaseData({...base,leaseType:'charter'}),'unknown lease type');
 reject(()=>validateLeaseData({...base,redeliveryDate:'2025-12-31'}),'redelivery before accrual');
 reject(()=>validateLeaseData({...base,reserves:[]}),'no reserves');

@@ -83,28 +83,66 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
  if(JSON.stringify(b).length>12000)throw Error('حجم السجل كبير');
  if(b.action==='backfillObligations'){requirePermission(a,'manage_technical');const result=await backfillAircraftCompliance(db,a.scope,a.userId,new Date().toISOString());await releaseWrite(lease);lease=null;return Response.json({ok:true,...result});}
- if(b.action==='create-work-order'){
+ if(b.action==='create-work-order'||b.action==='generate-work-order'){
   requirePermission(a,'manage_technical');
-  const directiveId=String(b.directiveId||''),aircraftId=String(b.aircraftId||'');
+  const directiveId=String(b.directiveId||'').trim(),aircraftId=String(b.aircraftId||'').trim();
   if(!directiveId||!aircraftId)throw new AccessError('directiveId و aircraftId مطلوبان',400);
   const lock=await domainLock(db,a.scope),c2=await domainContext(db,a.scope);
   const directive=(c2.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===directiveId);
   if(!directive)throw new AccessError('التوجيه غير موجود',404);
+  if(directive.state!=='active')throw new AccessError('التوجيه غير ساري',409);
   const plane=(c2.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===aircraftId);
   if(!plane)throw new AccessError('الطائرة غير موجودة',404);
+  const planning=((c2.planning||[]) as DomainRow[]);
   const oldComp=(c2.items as DomainRow[]).find(r=>r.kind==='ad_compliance'&&r.data.directiveId===directiveId&&r.data.aircraftId===aircraftId);
-  if(!oldComp)throw new AccessError('سجّل بيانات الامتثال أولاً ثم أعد المحاولة',409);
   const now=new Date().toISOString();
   const dnum=String(directive.data.directiveNumber||directive.id);
-  const woId=crypto.randomUUID();
-  const woRef='WO-AD-'+dnum.replace(/[^A-Za-z0-9-]/g,'').slice(0,30)+'-'+now.slice(0,10);
-  const woData={directiveId,aircraftId,directiveNumber:dnum,aircraftName:String(plane.data?.name||''),title:'AD '+dnum+' — '+String(directive.data.subject||''),status:'open',dueDate:String(oldComp.data.dueDate||''),createdBy:a.email||a.userId,createdAt:now,complianceId:oldComp.id};
-  const data={...oldComp.data,workOrderId:woId,workOrderReference:woRef};
-  // Create the work-order and link it to the compliance record in one atomic commit.
-  const workOrderExtra=(w:any)=>[db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE "+w.proof).bind(woId,a.scope,'ad_work_order',woRef,'active',JSON.stringify(woData),crypto.randomUUID(),a.userId,w.now,w.now,...w.proofArgs)];
-  await commitDomain(db,a,lock,oldComp,'ad_compliance',oldComp.code||String(oldComp.id),data,oldComp.state||'draft',{modified:a.userId,submitted:oldComp.submitted_by,reviewed:oldComp.reviewed_by,approved:oldComp.approved_by},[],workOrderExtra,`توليد أمر عمل تلقائي ${woRef} وربطه بامتثال التوجيه ${dnum} / ${woData.aircraftName}`);
+  const dtype=String(directive.data.directiveType||'ad');
+  const prefix=dtype.startsWith('sb')?'SB':'AD';
+  const aircraftName=String(plane.data?.name||'');
+  const compId=oldComp?.id||crypto.randomUUID();
+  const compActors=(comp:any)=>({modified:comp?.modified_by||a.userId,submitted:comp?.submitted_by,reviewed:comp?.reviewed_by,approved:comp?.approved_by});
+  const buildComp=(existing:any,woId:string,woRef:string)=>{
+   if(existing)return {data:{...existing.data,workOrderId:woId,workOrderReference:woRef},state:existing.state||'draft',recordId:undefined as string|undefined,actors:compActors(existing)};
+   const norm=normalizeCompliance({directiveId,aircraftId,status:'pending',applicability:'applicable',workOrderId:woId,workOrderReference:woRef,autoPlan:true,plannedDate:'',dueDate:'',notes:''},null,directive,plane) as Record<string,unknown>;
+   const actors={modified:a.userId,submitted:null,reviewed:null,approved:null};
+   const data:Record<string,unknown>={...norm,workOrderId:woId,workOrderReference:woRef,state:'draft',code:directiveId+'|'+aircraftId,modifiedBy:actors.modified,submittedBy:null,reviewedBy:null,approvedBy:null};
+   data.assessedBy=String(data.assessedBy||a.email||a.userId||'');data.assessedAt=String(data.assessedAt||now.slice(0,10));
+   return {data,state:'draft',recordId:compId,actors};
+  };
+  const existingPkg=planning.find((r:any)=>r.kind==='package'&&r.state!=='cancelled'&&r.data?.directiveId===directiveId&&r.data?.aircraftId===aircraftId);
+  if(existingPkg){
+   const existingRef=String(existingPkg.code||'');
+   if(oldComp&&oldComp.data.workOrderId===existingPkg.id&&oldComp.data.workOrderReference===existingRef){
+    await releaseWrite(lease);lease=null;
+    return Response.json({ok:true,workOrderId:existingPkg.id,workOrderReference:existingRef,complianceId:oldComp.id,complianceEtag:oldComp.etag,complianceState:oldComp.state||'draft',reused:true});
+   }
+   const comp=buildComp(oldComp,existingPkg.id,existingRef);
+   const result=await commitDomain(db,a,lock,oldComp||null,'ad_compliance',directiveId+'|'+aircraftId,comp.data,comp.state,comp.actors,[],()=>[],`ربط أمر العمل ${existingRef} بامتثال التوجيه ${dnum} / ${aircraftName}`,oldComp?undefined:comp.recordId);
+   await releaseWrite(lease);lease=null;
+   return Response.json({ok:true,workOrderId:existingPkg.id,workOrderReference:existingRef,complianceId:comp.recordId||oldComp?.id||compId,complianceEtag:result.etag,complianceState:comp.state,reused:true});
+  }
+  const packageId=crypto.randomUUID();
+  const baseRef='WO-'+prefix+'-'+dnum.replace(/[^A-Za-z0-9-]/g,'').slice(0,24)+'-'+now.slice(0,10);
+  const usedCodes=new Set(planning.filter((r:any)=>r.kind==='package').map((r:any)=>String(r.code||'').toUpperCase()));
+  let woRef=baseRef;
+  if(usedCodes.has(woRef.toUpperCase())){const tail=aircraftId.replace(/[^A-Za-z0-9]/g,'').slice(-6)||crypto.randomUUID().slice(0,4);woRef=baseRef+'-'+tail;let tries=0;while(usedCodes.has(woRef.toUpperCase())&&tries<5){woRef=baseRef+'-'+crypto.randomUUID().slice(0,4);tries++;}}
+  const startIso=now;
+  const dueRaw=String(oldComp?.data?.dueDate||oldComp?.data?.plannedDate||directive.data.deadline||'');
+  let endIso='';
+  if(/^\d{4}-\d{2}-\d{2}$/.test(dueRaw)){const candidate=dueRaw+'T23:59:59.000Z';if(Date.parse(candidate)>Date.parse(startIso))endIso=candidate;}
+  if(!endIso)endIso=new Date(Date.parse(startIso)+7*86400000).toISOString();
+  const subject=String(directive.data.subject||'').replace(/\s+/g,' ').trim();
+  const title=(prefix+' '+dnum+(subject?' — '+subject:'')).slice(0,200);
+  const profile=planning.find((r:any)=>r.kind==='profile'&&r.data?.aircraftId===aircraftId);
+  const reservations=planning.filter((r:any)=>r.kind==='package'&&['approved','started'].includes(r.state)).map((r:any)=>[r.id,r.etag]).sort((x:any,y:any)=>String(x[0]).localeCompare(String(y[0])));
+  const pkgContext={plane:(plane as any).raw||JSON.stringify(plane.data),tasks:[],resources:[],profile:profile?.etag||null,reservations};
+  const pkgData={taskPlan:[],criticalPathHours:0,name:title,aircraftId,start:startIso,end:endIso,taskIds:[],resources:[],plannedManHours:0,station:prefix+' compliance',reference:(prefix+' '+dnum).slice(0,200),riskReference:'',notes:('Work order generated from '+prefix+' '+dnum+' — '+aircraftName).slice(0,2000),warnings:[],source:'directive_work_order',directiveId,directiveNumber:dnum,directiveType:dtype,directiveSubject:subject.slice(0,500),complianceId:compId,context:pkgContext};
+  const comp=buildComp(oldComp,packageId,woRef);
+  const workOrderExtra=(w:any)=>[db.prepare("INSERT INTO planning_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE EXISTS(SELECT 1 FROM extension_items WHERE id=? AND workspace_id=? AND etag=?)").bind(packageId,a.scope,'package',woRef,'draft',JSON.stringify(pkgData),crypto.randomUUID(),a.userId,w.now,w.now,...w.proofArgs)];
+  const result=await commitDomain(db,a,lock,oldComp||null,'ad_compliance',directiveId+'|'+aircraftId,comp.data,comp.state,comp.actors,[],workOrderExtra,`توليد أمر عمل (حزمة عمل) ${woRef} للتوجيه ${dnum} / ${aircraftName}`,oldComp?undefined:comp.recordId);
   await releaseWrite(lease);lease=null;
-  return Response.json({ok:true,workOrderId:woId,workOrderReference:woRef});
+  return Response.json({ok:true,workOrderId:packageId,workOrderReference:woRef,planningPackageId:packageId,complianceId:oldComp?.id||compId,complianceEtag:result.etag,complianceState:comp.state});
  }
  if(b.action==='bulk-update'){
   requirePermission(a,'manage_technical');

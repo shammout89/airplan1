@@ -46,7 +46,7 @@ export function addMonthsISO(iso:string,months:number):string{
  return `${String(targetYear).padStart(4,'0')}-${String(targetMonth).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
 }
 
-export const BUILTIN_CERTIFICATE_TYPE_IDS:string[]=[];BUILTIN_CERTIFICATE_TYPE_IDS.push(...BUILTIN_CERTIFICATE_TYPE_ITEMS.map(i=>i.id));
+export const BUILTIN_CERTIFICATE_TYPE_IDS:string[]=BUILTIN_CERTIFICATE_TYPE_ITEMS.map(i=>i.id);
 const builtinExpiry=(id:string)=>!!BUILTIN_CERTIFICATE_TYPE_ITEMS.find(i=>i.id===id)?.requiresExpiry;
 
 // الأنواع المضافة من الإعدادات تحمل المفتاح البادئ custom_ ليتم تمييزها عن المدمجة
@@ -55,11 +55,18 @@ export const CUSTOM_CERTIFICATE_TYPE_PATTERN=/^custom_[A-Za-z0-9_-]{1,40}$/;
 
 export const defaultCertificateTypeItems=BUILTIN_CERTIFICATE_TYPE_ITEMS;
 
+// Saved managed lists from older releases can miss built-in types added later.
+// Keep the saved items and customizations, then append the missing built-ins.
+const withMissingBuiltins=(items:CertificateTypeItem[]):CertificateTypeItem[]=>{
+ const seen=new Set(items.map(i=>i.id));
+ return [...items,...defaultCertificateTypeItems.filter(i=>!seen.has(i.id)).map(i=>({...i}))];
+};
+
 // قائمة الأنواع المُدارة: إضافة وتعديل تسمية وتعطيل فقط — لا حذف ولا تغيير المفتاح
 // الثابت (حماية سلسلة التدقيق)، وسلوك «يتطلب تاريخ انتهاء» للأنواع المدمجة ثابت.
 export function normalizeCertificateTypeList(raw:Record<string,unknown>,prior?:Record<string,unknown>):{items:CertificateTypeItem[]}{
  if(!raw||typeof raw!=='object'||!Array.isArray(raw.items)||raw.items.length<1||raw.items.length>60)throw Error('قائمة أنواع شهادات الطائرات غير صالحة');
- const items:CertificateTypeItem[]=raw.items.map((it:Record<string,unknown>,n:number)=>{
+ const items:CertificateTypeItem[]=withMissingBuiltins(raw.items.map((it:Record<string,unknown>,n:number)=>{
   const id=String(it?.id||'').trim(),label=String(it?.label||'').trim();
   const builtin=BUILTIN_CERTIFICATE_TYPE_IDS.includes(id);
   if(!builtin&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test(id))throw Error('معرّف نوع الشهادة رقم '+(n+1)+' غير صالح — الأنواع المضافة تبدأ بـ custom_');
@@ -68,7 +75,8 @@ export function normalizeCertificateTypeList(raw:Record<string,unknown>,prior?:R
   const months=rawMonths===undefined||rawMonths===null||rawMonths===''?0:Number(rawMonths);
   if(!Number.isInteger(months)||months<0||months>MAX_DEFAULT_VALIDITY_MONTHS)throw Error('المدة الافتراضية لتجديد نوع الشهادة رقم '+(n+1)+' يجب أن تكون عدد أشهر صحيحًا من 0 إلى '+MAX_DEFAULT_VALIDITY_MONTHS+' (0 = بلا اقتراح)');
   return {id,label,active:it?.active!==false,requiresExpiry:builtin?builtinExpiry(id):it?.requiresExpiry===true,builtin,defaultValidityMonths:months};
- });
+ }));
+ if(items.length>60)throw Error('قائمة أنواع شهادات الطائرات غير صالحة');
  const ids=new Set<string>(),labels=new Set<string>();
  for(const it of items){
   if(ids.has(it.id))throw Error('معرّف نوع الشهادة مكرر: '+it.id);
@@ -102,8 +110,7 @@ export function certificateItemsFromSetting(setting:Record<string,unknown>):Cert
   items.push({id,label:label||id,active:it.active!==false,requiresExpiry:builtin?builtinExpiry(id):it.requiresExpiry===true,builtin,defaultValidityMonths:months});
  }
  // Existing saved lists keep working while new built-in types still appear.
- for(const builtin of defaultCertificateTypeItems)if(!seen.has(builtin.id))items.push({...builtin});
- return items;
+ return withMissingBuiltins(items);
 }
 
 // معرفات الأنواع التي يفرض نموذج الإدخال عليها تاريخ انتهاء (تشمل الأنواع المخصصة

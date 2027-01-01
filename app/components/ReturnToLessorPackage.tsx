@@ -31,6 +31,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
   const [deliveryTo,setDeliveryTo]=useState('');
   const [deliveryMethod,setDeliveryMethod]=useState('email');
   const [deliveryRef,setDeliveryRef]=useState('');
+  const [rejectReasons,setRejectReasons]=useState<Record<string,string>>({});
 
   async function loadTokens(){try{const r=await apiFetch('/api/lessor-portal/tokens');const j:any=await r.json();if(r.ok)setTokens(j.tokens||[])}catch{}}
   useEffect(()=>{loadTokens()},[]);
@@ -54,6 +55,15 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();
       if(!r.ok)throw Error(j.error||'error');
       await loadRecords();
+      if(action==='reject'&&row?.id)setRejectReasons(prev=>{const next={...prev};delete next[row.id];return next});
+    }catch(e:any){setError(e.message)}finally{setBusy(false)}
+  }
+  async function compareWith(row:any){
+    if(!aircraftId)return;setBusy(true);setError('');
+    try{
+      const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'compare',aircraftId,baselineId:row.id})});const j:any=await r.json();
+      if(!r.ok)throw Error(j.error||'error');
+      setComparison(j);
     }catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
   async function compareLatest(){
@@ -65,6 +75,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     }catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
   function downloadPdf(){ if(!aircraftId)return; window.open('/api/return-package?aircraftId='+encodeURIComponent(aircraftId)+'&pdf=1','_blank'); }
+  function downloadVersionPdf(row:any){ if(!aircraftId||!row?.id)return; window.open('/api/return-package?aircraftId='+encodeURIComponent(aircraftId)+'&id='+encodeURIComponent(row.id)+'&pdf=1','_blank'); }
   useEffect(()=>{loadRecords(aircraftId)},[aircraftId]);
   async function reload(){ if(!aircraftId)return; setBusy(true); setError(''); try{ const r=await apiFetch('/api/return-package?aircraftId='+encodeURIComponent(aircraftId)); const j:any=await r.json(); if(!r.ok)throw Error(j.error); setPkg(j.package);}catch(e:any){setError(e.message)}finally{setBusy(false)} }
   async function createToken(){
@@ -139,6 +150,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
   };
 
   const stateText=(state:string)=>t(lang,'returnpkg.state.'+String(state||'').toLowerCase(),String(state||''));
+  const statusText=(status:string)=>t(lang,'returnpkg.status.'+String(status||'').toLowerCase(),String(status||''));
 
   // English presentation for readiness details/blockers derived from the same checks.
   const checkDetail=(c:any)=>{
@@ -199,7 +211,7 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       <button type="button" className="primary" onClick={generate} disabled={busy||!aircraftId}>{busy?t(lang,'common.saving','جارٍ…'):t(lang,'returnpkg.generate','توليد الحزمة')}</button>
       <button type="button" className="secondary" onClick={()=>lifecycle('save',null)} disabled={busy||!aircraftId}>{t(lang,'returnpkg.saveVersion','حفظ إصدار جديد')}</button>
       {aircraftId&&<button type="button" className="secondary" onClick={downloadPdf}><FileText size={14}/> PDF</button>}
-      {aircraftId&&records.length>1&&<button type="button" className="secondary" onClick={compareLatest} disabled={busy}>{t(lang,'returnpkg.compare','مقارنة بالإصدار السابق')}</button>}
+      {aircraftId&&records.length>0&&<button type="button" className="secondary" onClick={compareLatest} disabled={busy}>{t(lang,'returnpkg.compare','مقارنة بالإصدار السابق')}</button>}
       {pkg&&<>
         <button type="button" className="secondary" onClick={downloadJson} title={t(lang,'returnpkg.download','تنزيل JSON')}><FileJson size={14}/> {t(lang,'returnpkg.download','تنزيل JSON')}</button>
         <button type="button" className="secondary" onClick={downloadCsv} title="CSV"><FileSpreadsheet size={14}/> CSV</button>
@@ -219,16 +231,32 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     {aircraftId&&<section className="panel">
       <div className="sectionhead"><h2>{t(lang,'returnpkg.lifecycle','إصدارات الحزمة واعتمادها وتسليمها')}</h2><span className="badge">{records.length} {t(lang,'returnpkg.versions','إصدار')}</span></div>
       <div className="tablewrap"><table><thead><tr><th>{t(lang,'returnpkg.version','الإصدار')}</th><th>{t(lang,'returnpkg.status','الحالة')}</th><th>{t(lang,'returnpkg.generatedAt','تاريخ التوليد')}</th><th>{t(lang,'returnpkg.actions','إجراءات')}</th></tr></thead><tbody>
-        {records.map((row:any)=><tr key={row.id}><td className="mono">v{row.data.version}</td><td>{row.data.status}{row.data.lessorAck?` · ${row.data.lessorAck.receivedBy}`:''}{row.data.delivery?` · ${row.data.delivery.recipient}`:''}</td><td className="mono">{String(row.data.payload?.generatedAt||row.created||'').slice(0,10)}</td><td>
-          {row.data.status==='draft'||row.data.status==='rejected'?<button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('submit',row)}>{t(lang,'returnpkg.submit','إرسال للاعتماد')}</button>:null}
-          {row.data.status==='submitted'?<><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('approve',row)}>{t(lang,'returnpkg.approve','اعتماد')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('reject',row,{reason:''})}>{t(lang,'returnpkg.reject','رفض')}</button></>:null}
-          {row.data.status==='approved'?<><input placeholder={t(lang,'returnpkg.ackBy','مستلم المؤجر')} value={ackBy} onChange={e=>setAckBy(e.target.value)}/><input placeholder={t(lang,'returnpkg.ackNote','ملاحظة الإقرار')} value={ackNote} onChange={e=>setAckNote(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('acknowledge',row,{receivedBy:ackBy,note:ackNote})}>{t(lang,'returnpkg.ack','إقرار المؤجر')}</button></>:null}
-          {(row.data.status==='approved'||row.data.status==='acknowledged')?<><input placeholder={t(lang,'returnpkg.deliveryTo','جهة التسليم')} value={deliveryTo} onChange={e=>setDeliveryTo(e.target.value)}/><select value={deliveryMethod} onChange={e=>setDeliveryMethod(e.target.value)}><option value="email">Email</option><option value="portal">Portal</option><option value="courier">Courier</option></select><input placeholder={t(lang,'returnpkg.deliveryRef','مرجع الإرسال')} value={deliveryRef} onChange={e=>setDeliveryRef(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('deliver',row,{recipient:deliveryTo,method:deliveryMethod,reference:deliveryRef})}>{t(lang,'returnpkg.deliver','تسجيل التسليم')}</button></>:null}
-        </td></tr>)}
+        {records.map((row:any)=>{
+          const latest=Number(row.data.version)===Math.max(...records.map((r:any)=>Number(r.data.version)||0));
+          return <tr key={row.id}><td className="mono">v{row.data.version}</td><td>{statusText(row.data.status)}
+            {row.data.rejectionReason&&<small style={{display:'block',color:COLORS.dangerStrong}}>{t(lang,'returnpkg.rejectReason','سبب الرفض')}: {row.data.rejectionReason}</small>}
+            {row.data.lessorAck&&<small style={{display:'block'}}>{row.data.lessorAck.receivedBy}{row.data.lessorAck.note?` · ${row.data.lessorAck.note}`:''}</small>}
+            {row.data.delivery&&<small style={{display:'block'}}>{row.data.delivery.recipient} · {row.data.delivery.method}{row.data.delivery.reference?` · ${row.data.delivery.reference}`:''}</small>}
+          </td><td className="mono">{String(row.data.payload?.generatedAt||row.created||'').slice(0,10)}</td><td>
+            <button type="button" className="secondary" disabled={busy} onClick={()=>downloadVersionPdf(row)}><FileText size={12}/> {t(lang,'returnpkg.versionPdf','PDF للإصدار')}</button>
+            <button type="button" className="secondary" disabled={busy} onClick={()=>compareWith(row)}>{t(lang,'returnpkg.compareSelected','مقارنة مع الحزمة الحالية')}</button>
+            {latest&&(row.data.status==='draft'||row.data.status==='rejected')?<button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('submit',row)}>{t(lang,'returnpkg.submit','إرسال للاعتماد')}</button>:null}
+            {latest&&row.data.status==='submitted'?<><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('approve',row)}>{t(lang,'returnpkg.approve','اعتماد')}</button><input placeholder={t(lang,'returnpkg.rejectReason','سبب الرفض')} value={rejectReasons[row.id]||''} onChange={e=>setRejectReasons(prev=>({...prev,[row.id]:e.target.value}))}/><button type="button" className="secondary" disabled={busy||!String(rejectReasons[row.id]||'').trim()} onClick={()=>lifecycle('reject',row,{reason:rejectReasons[row.id]||''})}>{t(lang,'returnpkg.reject','رفض')}</button></>:null}
+            {latest&&row.data.status==='approved'?<><input placeholder={t(lang,'returnpkg.ackBy','مستلم المؤجر')} value={ackBy} onChange={e=>setAckBy(e.target.value)}/><input placeholder={t(lang,'returnpkg.ackNote','ملاحظة الإقرار')} value={ackNote} onChange={e=>setAckNote(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('acknowledge',row,{receivedBy:ackBy,note:ackNote})}>{t(lang,'returnpkg.ack','إقرار المؤجر')}</button></>:null}
+            {latest&&(row.data.status==='approved'||row.data.status==='acknowledged')?<><input placeholder={t(lang,'returnpkg.deliveryTo','جهة التسليم')} value={deliveryTo} onChange={e=>setDeliveryTo(e.target.value)}/><select value={deliveryMethod} onChange={e=>setDeliveryMethod(e.target.value)}><option value="email">Email</option><option value="portal">Portal</option><option value="courier">Courier</option></select><input placeholder={t(lang,'returnpkg.deliveryRef','مرجع الإرسال')} value={deliveryRef} onChange={e=>setDeliveryRef(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('deliver',row,{recipient:deliveryTo,method:deliveryMethod,reference:deliveryRef})}>{t(lang,'returnpkg.deliver','تسجيل التسليم')}</button></>:null}
+          </td></tr>})}
         {!records.length&&<tr><td colSpan={4}>{t(lang,'returnpkg.noVersions','لا إصدارات محفوظة بعد.')}</td></tr>}
       </tbody></table></div>
     </section>}
-    {comparison&&<section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.compareTitle','مقارنة الحزمة')}</h2><button type="button" className="secondary" onClick={()=>setComparison(null)}>{t(lang,'common.close','إغلاق')}</button></div><pre className="mono" style={{whiteSpace:'pre-wrap',fontSize:12}} dir="ltr">{JSON.stringify(comparison.comparison||comparison,null,2)}</pre></section>}
+    {comparison&&(()=>{const cmp=comparison.comparison||{};const totals=cmp.totals||[];const secs=cmp.sections||[];return <section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.compareTitle','مقارنة الحزمة')}{comparison.baselineVersion?` · v${comparison.baselineVersion}`:''}</h2><button type="button" className="secondary" onClick={()=>setComparison(null)}>{t(lang,'common.close','إغلاق')}</button></div>
+      <div style={{display:'grid',gap:8}}>
+        <div>{t(lang,'returnpkg.before','قبل')}: {cmp.readyBefore?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')} → {t(lang,'returnpkg.after','بعد')}: {cmp.readyAfter?t(lang,'returnpkg.ready','جاهز'):t(lang,'returnpkg.notReady','غير جاهز')}</div>
+        {(cmp.blockersAdded?.length>0||cmp.blockersRemoved?.length>0)&&<div>{t(lang,'returnpkg.blockers','موانع')}: {[...(cmp.blockersAdded||[]).map((b:string)=>'+ '+b),...(cmp.blockersRemoved||[]).map((b:string)=>'- '+b)].join(' · ')}</div>}
+        {totals.length>0&&<div className="tablewrap"><table><thead><tr><th>{t(lang,'returnpkg.compareTitle','مقارنة الحزمة')}</th><th>{t(lang,'returnpkg.before','قبل')}</th><th>{t(lang,'returnpkg.after','بعد')}</th></tr></thead><tbody>{totals.map((trow:any)=><tr key={trow.key}><td className="mono">{trow.key}</td><td>{String(trow.before)}</td><td>{String(trow.after)}</td></tr>)}</tbody></table></div>}
+        {secs.length>0?<ul className="plainlist">{secs.map((s:any)=><li key={s.kind}>{s.label} · {t(lang,'returnpkg.changed','متغير')}: {s.changes.length} · {t(lang,'returnpkg.added','مضاف')}: {s.added.length} · {t(lang,'returnpkg.removed','محذوف')}: {s.removed.length}</li>)}</ul>:<p>{t(lang,'returnpkg.noChanges','لا فروقات.')}</p>}
+      </div>
+      <details style={{marginTop:8}}><summary>JSON</summary><pre className="mono" style={{whiteSpace:'pre-wrap',fontSize:12}} dir="ltr">{JSON.stringify(comparison.comparison||comparison,null,2)}</pre></details>
+    </section>})()}
 
     {pkg&&<>
       <section className="panel">

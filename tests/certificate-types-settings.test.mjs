@@ -62,6 +62,33 @@ eq(relabeled.items.find(i=>i.id==='custom_old_pool').label,'وثيقة قديم�
 const forcedExpiry=normalizeCertificateTypeList({items:prior.items.map(i=>i.id==='cofa'?{...i,requiresExpiry:true}:i)},prior);
 eq(forcedExpiry.items.find(i=>i.id==='cofa').requiresExpiry,false,'builtin requiresExpiry behaviour is fixed (user decision #1)');
 
+// 4b) New built-in types merge into saved lists without losing saved state
+const oldSaved=[
+ {id:'cofa',label:'CofA محلي',active:true,requiresExpiry:false,builtin:true},
+ {id:'cofr',label:'شهادة التسجيل (CofR)',active:false,requiresExpiry:true,builtin:true},
+ {id:'insurance',label:'وثيقة التأمين',active:true,requiresExpiry:true,builtin:true},
+ {id:'radio_license',label:'رخصة المحطة اللاسلكية',active:true,requiresExpiry:true,builtin:true},
+ {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true},
+ {id:'other',label:'أخرى',active:true,requiresExpiry:false,builtin:true},
+ {id:'custom_legacy_6',label:'وثيقة قديمة محفوظة',active:false,requiresExpiry:true,builtin:false},
+];
+const mergedReader=certificateItemsFromSetting({data:{items:oldSaved}});
+eq(mergedReader.length,13,'old saved list plus six new built-ins');
+eq(mergedReader.find(i=>i.id==='cofa').label,'CofA محلي','saved built-in relabel preserved');
+eq(mergedReader.find(i=>i.id==='cofr').active,false,'saved built-in deactivation preserved');
+eq(mergedReader.find(i=>i.id==='custom_legacy_6').active,false,'saved custom item state preserved');
+eq(mergedReader.slice(-6).map(i=>i.id).sort().join(','),['apu_certificate','arc','engine_certificate','etops','rvsm','weight_balance'].join(','),'new built-ins appended in default order');
+eq(mergedReader.find(i=>i.id==='arc').requiresExpiry,true,'new built-in carries its fixed expiry rule');
+const mergedNormalized=normalizeCertificateTypeList({items:oldSaved},{items:oldSaved});
+eq(mergedNormalized.items.length,13,'normalizer heals saved list with missing built-ins');
+eq(mergedNormalized.items.find(i=>i.id==='cofr').active,false,'normalizer keeps saved deactivation while merging');
+eq(mergedNormalized.items.find(i=>i.id==='arc').builtin,true,'merged built-in marked builtin');
+const mergedSetting=normalizeSetting('certificate_types','list',{items:oldSaved},[],{items:oldSaved});
+eq(mergedSetting.items.length,13,'settings save path merges new built-ins too');
+const sixBuiltins=oldSaved.slice(0,6),manyCustom=Array.from({length:48},(_,n)=>({id:'custom_m'+n,label:'نوع '+n}));
+eq(normalizeCertificateTypeList({items:[...sixBuiltins,...manyCustom]}).items.length,60,'merged list at the 60 item cap is accepted');
+throws(()=>normalizeCertificateTypeList({items:[...sixBuiltins,...manyCustom,{id:'custom_over',label:'زيادة'}]}),'merged list above the 60 item cap is rejected');
+
 // 5) normalizeSetting wiring: only code 'list' accepted, prior flows through
 eq(normalizeSetting('certificate_types','list',{items:withCustom},[]).items.length,14,'normalizeSetting accepts certificate_types/list');
 throws(()=>normalizeSetting('certificate_types','other',{items:withCustom},[]),'non-list code rejected');

@@ -1,0 +1,44 @@
+{
+  "date": "2027-01-01T10:58:04Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server was not used; the selfhost production build was verified to include the current source.",
+    "browser": "agent-browser (Chromium) against the local server",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "temporary copy of data/aeroplan.sqlite in system temp; original data folder was not changed"
+  },
+  "steps": [
+    {
+      "action": "Sign in and open Fleet > Usage tab in Arabic mode",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=usage",
+      "observed": "Screen loaded with flight list and 'ترحيل رحلة' button."
+    },
+    {
+      "action": "Open the flight modal and inspect the weight field and new fields",
+      "observed": "Modal title 'ترحيل رحلة فعلية'. The weight input label is 'وزن الإقلاع (كجم)' and its help text is 'هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم'. The modal also shows fuel consumption ('استهلاك الوقود (كجم)'), CG ('مركز الثقل (CG)'), crew ('طاقم الرحلة'), delay ('تأخير (دقائق)') and delay reason ('سبب التأخير')."
+    },
+    {
+      "action": "Fill and save a flight with fuel, crew, delay, weight and balance values",
+      "observed": "Saved QA-FLT-001 from AMM to AQJ with departure 2026-12-31 08:00 UTC, duration 90 minutes, cycles 1, landings 1, fuelConsumption 2500, weight 52000, balance 18.5, crew 'Capt QA / FO QA', delayMinutes 15, delayReason 'QA check delay', evidenceRef 'QA-EVID-001', notes 'QA browser check'. The flight appeared in the Usage table and aircraft counters updated from 18,420/9,876 to 18,421.5/9,877. No error alert."
+    },
+    {
+      "action": "Open flight details from the saved row",
+      "observed": "Dialog 'تفاصيل الرحلة QA-FLT-001' shows fuel consumption 2500 kg, takeoff weight 52000 kg, landing weight 49500 kg, CG 18.5 kg/CG, moment 962000 kg·CG, basis 'وزن الهبوط = وزن الإقلاع − استهلاك الوقود', crew 'Capt QA / FO QA', delay 15 minutes, delay reason 'QA check delay', notes 'QA browser check'."
+    },
+    {
+      "action": "Open the aircraft form for Test Plane in Fleet > Aircraft",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=aircraft",
+      "observed": "Dialog 'تعديل طائرة' shows fields 'الموقع الحالي', 'تاريخ التصنيع', 'تاريخ التسليم الأول', 'تاريخ القبول' and 'قبول بواسطة' (all editable)."
+    },
+    {
+      "action": "Fill and save aircraft fields, reload the page and reopen the form",
+      "observed": "Saved currentLocation 'Amman QA Hangar', manufactureDate '2024-01-10', deliveryDate '2024-02-15', acceptanceDate '2024-03-01', acceptedBy 'QA Acceptance Manager'. Success notice 'تم حفظ التغييرات في قاعدة البيانات' appeared and the modal closed. After reloading the aircraft tab and reopening the form, all five values persisted exactly. The aircraft registration displayed as 'TEST PLANE' (existing uppercase normalization)."
+    }
+  ],
+  "consoleAndNetwork": "No console errors and no server stderr output during the check. Flight save succeeded and the updated flight list/counters reflected it; aircraft save returned success and values remained after reload.",
+  "result": "PASS",
+  "limitations": "Synthetic data in a temp copy of local SQLite; not real-company acceptance. Checks were done in Arabic mode. Changes are uncommitted. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/flight-aircraft-fields/result.json"
+  ]
+}

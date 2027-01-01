@@ -83,6 +83,10 @@ export interface AircraftData{
  phaseInDate?:string;           // phase-in date (entry into lease/operation)
  phaseOutDate?:string;          // phase-out date (planned or actual exit)
  mtow?:number;                  // Maximum Takeoff Weight in kg
+ marketValue?:number|null;      // Asset valuation: market value
+ bookValue?:number|null;        // Asset valuation: book value
+ valuationDate?:string;         // Asset valuation date
+ valuationSource?:string;       // Asset valuation source
  nextAirworthinessReview?:string; // Next airworthiness review date (ARC) — optional, jurisdiction-dependent
  custom?:Record<string,unknown>;
  _revision?:string;

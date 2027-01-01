@@ -210,6 +210,97 @@ try {
   await get('missing-aircraft', 404);
   checks++;
 
+  // 11. lifecycle: save two versions; records list returns newest first
+  const recordsBefore = await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json();
+  assert.equal(recordsBefore.records.length, 0);
+  checks++;
+  const v1 = await post({ action: 'save', aircraftId: planeId });
+  const v2 = await post({ action: 'save', aircraftId: planeId, sign: true });
+  const records1 = await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json();
+  assert.equal(records1.records.length, 2);
+  assert.equal(records1.records[0].data.version, 2);
+  assert.equal(records1.records[1].data.version, 1);
+  assert.equal(records1.records[0].data.status, 'draft');
+  assert.ok(records1.records[0].data.payload.signature?.value);
+  assert.equal(records1.records[1].data.payload.signature, undefined);
+  checks++;
+
+  // 12. approval workflow: submit -> reject with reason -> resubmit -> approve
+  const submitted = await post({ action: 'submit', id: v2.id, etag: v2.etag });
+  let rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.status, 'submitted');
+  assert.equal(rows[0].data.submittedBy, 'planner');
+  await post({ action: 'reject', id: v2.id, etag: rows[0].etag, reason: '' }, 400);
+  await post({ action: 'reject', id: v2.id, etag: rows[0].etag, reason: 'Missing evidence' });
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.status, 'rejected');
+  assert.equal(rows[0].data.rejectionReason, 'Missing evidence');
+  await post({ action: 'submit', id: v2.id, etag: rows[0].etag });
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  await post({ action: 'approve', id: v2.id, etag: rows[0].etag });
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.status, 'approved');
+  assert.equal(rows[0].data.approvedBy, 'planner');
+  checks++;
+
+  // 13. lessor acknowledgement requires recipient, then records it
+  await post({ action: 'acknowledge', id: v2.id, etag: rows[0].etag, receivedBy: '' }, 400);
+  await post({ action: 'acknowledge', id: v2.id, etag: rows[0].etag, receivedBy: 'Lessor Rep', note: 'Received' });
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.status, 'acknowledged');
+  assert.equal(rows[0].data.lessorAck.receivedBy, 'Lessor Rep');
+  assert.equal(rows[0].data.lessorAck.note, 'Received');
+  checks++;
+
+  // 14. delivery tracking requires recipient, then records delivery metadata
+  await post({ action: 'deliver', id: v2.id, etag: rows[0].etag, recipient: '' }, 400);
+  await post({ action: 'deliver', id: v2.id, etag: rows[0].etag, recipient: 'Lessor Portal', method: 'portal', reference: 'DLV-1' });
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.status, 'delivered');
+  assert.equal(rows[0].data.delivery.recipient, 'Lessor Portal');
+  assert.equal(rows[0].data.delivery.method, 'portal');
+  assert.equal(rows[0].data.delivery.reference, 'DLV-1');
+  assert.ok(rows[0].data.delivery.sentAt);
+  checks++;
+
+  // 15. baseline comparison returns saved baseline version and delta
+  const cmp = await post({ action: 'compare', aircraftId: planeId });
+  assert.equal(cmp.ok, true);
+  assert.ok([1, 2].includes(cmp.baselineVersion));
+  assert.ok(cmp.comparison && Array.isArray(cmp.comparison.totals) && Array.isArray(cmp.comparison.sections));
+  const cmpBaseline = await post({ action: 'compare', aircraftId: planeId, baselineId: v2.id });
+  assert.equal(cmpBaseline.baselineId, v2.id);
+  assert.equal(cmpBaseline.baselineVersion, 2);
+  checks++;
+
+  // 16. PDF export returns a valid PDF document
+  const pdfRes = await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&pdf=1', { headers: { origin: 'https://test.local' } }));
+  assert.equal(pdfRes.status, 200);
+  assert.equal(pdfRes.headers.get('content-type'), 'application/pdf');
+  assert.match(pdfRes.headers.get('content-disposition') || '', /attachment; filename=\"return-package-/);
+  const pdfText = new TextDecoder().decode(new Uint8Array(await pdfRes.arrayBuffer()));
+  assert.ok(pdfText.startsWith('%PDF-1.4'));
+  assert.ok(pdfText.includes('AeroPlan - Return to Lessor Package'));
+  // 17. saved version PDF keeps the approved payload and version in the filename
+  const savedPdfRes = await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&id=' + encodeURIComponent(v2.id) + '&pdf=1', { headers: { origin: 'https://test.local' } }));
+  assert.equal(savedPdfRes.status, 200);
+  assert.match(savedPdfRes.headers.get('content-disposition') || '', /return-package-[^\"]+-v2\.pdf/);
+  const savedPdfText = new TextDecoder().decode(new Uint8Array(await savedPdfRes.arrayBuffer()));
+  assert.ok(savedPdfText.includes(rows[0].data.digest));
+  const postPdfRes = await route.POST(new Request('https://test.local/api/return-package', { method: 'POST', headers: { origin: 'https://test.local', 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'pdf', id: v2.id }) }));
+  assert.equal(postPdfRes.status, 200);
+  assert.equal(postPdfRes.headers.get('content-type'), 'application/pdf');
+  checks++;
+
+  // 18. a newer version blocks actions on older versions
+  const v3 = await post({ action: 'save', aircraftId: planeId });
+  await post({ action: 'submit', id: v1.id, etag: v1.etag }, 409);
+  rows = (await (await route.GET(new Request('https://test.local/api/return-package?aircraftId=' + encodeURIComponent(planeId) + '&records=1', { headers: { origin: 'https://test.local' } }))).json()).records;
+  assert.equal(rows[0].data.version, 3);
+  assert.equal(rows.find((r) => r.data.version === 1).data.status, 'draft');
+  assert.ok(v3.id);
+  checks++;
+
   console.log(`${checks} return-package integration checks passed.`);
 } finally {
   db.close();

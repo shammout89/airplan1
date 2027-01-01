@@ -19,11 +19,13 @@ function day(value: unknown, label: string) {
   return value;
 }
 
+const blank = (value: unknown) => value === '' || value === null || value === undefined;
 function amount(value: unknown, label: string, min = 0, max = LIMIT) {
   const number = Number(value);
-  if (value === '' || value === null || value === undefined || !Number.isFinite(number) || number < min || number > max) throw Error('تحقق من ' + label);
+  if (blank(value) || !Number.isFinite(number) || number < min || number > max) throw Error('تحقق من ' + label);
   return round(number);
 }
+const optionalAmount = (value: unknown, label: string, min = 0, max = LIMIT) => blank(value) ? 0 : amount(value, label, min, max);
 
 const startOf = (date: string) => Date.parse(date + 'T00:00:00.000Z');
 const endOf = (date: string) => Date.parse(date + 'T23:59:59.999Z');
@@ -101,12 +103,12 @@ export function validateLeaseData(raw: unknown) {
   const contractDate = d.contractDate ? day(d.contractDate, 'تاريخ توقيع العقد') : '';
   const ampReference = text(d.ampReference || '', 'مرجع برنامج الصيانة المعتمد (AMP)', 100, false);
   const terminationNoticeDate = d.terminationNoticeDate ? day(d.terminationNoticeDate, 'تاريخ إشعار الإنهاء') : '';
-  const securityDeposit = d.securityDeposit === '' || d.securityDeposit === null || d.securityDeposit === undefined ? 0 : amount(d.securityDeposit, 'وديعة الضمان', 0);
-  const phaseInCost = d.phaseInCost === '' || d.phaseInCost === null || d.phaseInCost === undefined ? 0 : amount(d.phaseInCost, 'تكلفة phase-in', 0);
-  const phaseOutCost = d.phaseOutCost === '' || d.phaseOutCost === null || d.phaseOutCost === undefined ? 0 : amount(d.phaseOutCost, 'تكلفة phase-out', 0);
-  const rouAsset = d.rouAsset === '' || d.rouAsset === null || d.rouAsset === undefined ? 0 : amount(d.rouAsset, 'أصل حق الاستخدام (IFRS 16)', 0, 1e12);
-  const leaseLiability = d.leaseLiability === '' || d.leaseLiability === null || d.leaseLiability === undefined ? 0 : amount(d.leaseLiability, 'التزام الإيجار (IFRS 16)', 0, 1e12);
-  const discountRatePct = d.discountRatePct === '' || d.discountRatePct === null || d.discountRatePct === undefined ? 0 : amount(d.discountRatePct, 'معدل الخصم', 0, 100);
+  const securityDeposit = optionalAmount(d.securityDeposit, 'وديعة الضمان');
+  const phaseInCost = optionalAmount(d.phaseInCost, 'تكلفة phase-in');
+  const phaseOutCost = optionalAmount(d.phaseOutCost, 'تكلفة phase-out');
+  const rouAsset = optionalAmount(d.rouAsset, 'أصل حق الاستخدام (IFRS 16)');
+  const leaseLiability = optionalAmount(d.leaseLiability, 'التزام الإيجار (IFRS 16)');
+  const discountRatePct = optionalAmount(d.discountRatePct, 'معدل الخصم', 0, 100);
   const redeliveryLocation = text(d.redeliveryLocation || '', 'مكان إعادة التسليم', 100, false);
   const settlementCycle = String(d.settlementCycle ?? 'monthly');
   if (!Object.keys(leaseSettlementCycles).includes(settlementCycle)) throw Error('دورية تسوية كشف الاحتياطي غير صالحة');
@@ -119,13 +121,12 @@ export function validateLeaseData(raw: unknown) {
   const returnConditions = [...new Set(requested.map((code) => String(code)))].sort((a, b) => known.indexOf(a) - known.indexOf(b));
   const utilization = (d.plannedUtilization && typeof d.plannedUtilization === 'object' && !Array.isArray(d.plannedUtilization)) ? (d.plannedUtilization as Record<string, unknown>) : {};
   // الحقل الاختياري الفارغ يعني صفرًا (لا افتراض استخدام) كما في حدود الإرجاع.
-  const blank = (value: unknown) => value === '' || value === null || value === undefined;
-  const hoursPerDay = amount(blank(utilization.hoursPerDay) ? 0 : utilization.hoursPerDay, 'ساعات الاستخدام اليومية المتوقعة', 0, 24);
-  const cyclesPerDay = amount(blank(utilization.cyclesPerDay) ? 0 : utilization.cyclesPerDay, 'دورات الاستخدام اليومية المتوقعة', 0, 1000);
+  const hoursPerDay = optionalAmount(utilization.hoursPerDay, 'ساعات الاستخدام اليومية المتوقعة', 0, 24);
+  const cyclesPerDay = optionalAmount(utilization.cyclesPerDay, 'دورات الاستخدام اليومية المتوقعة', 0, 1000);
   const limits = (d.returnLimits && typeof d.returnLimits === 'object' && !Array.isArray(d.returnLimits)) ? (d.returnLimits as Record<string, unknown>) : {};
   const returnLimits = {
-    hours: limits.hours === '' || limits.hours === null || limits.hours === undefined ? '' : amount(limits.hours, 'حد إعادة التسليم بالساعات', 1),
-    cycles: limits.cycles === '' || limits.cycles === null || limits.cycles === undefined ? '' : amount(limits.cycles, 'حد إعادة التسليم بالدورات', 1),
+    hours: blank(limits.hours) ? '' : amount(limits.hours, 'حد إعادة التسليم بالساعات', 1),
+    cycles: blank(limits.cycles) ? '' : amount(limits.cycles, 'حد إعادة التسليم بالدورات', 1),
   };
   if (!Array.isArray(d.reserves) || !d.reserves.length || d.reserves.length > maxLeaseReserves) throw Error('أضف من 1 إلى ' + maxLeaseReserves + ' بند احتياطي');
   const seen = new Set<string>();
@@ -136,8 +137,8 @@ export function validateLeaseData(raw: unknown) {
     seen.add(code);
     if (!leaseReserveBases[rec.basis as string]) throw Error('أساس احتساب غير صالح للبند ' + code);
     const rate = amount(rec.rate, 'معدل البند ' + code, 0.000001);
-    const cap = rec.cap === '' || rec.cap === null || rec.cap === undefined ? 0 : amount(rec.cap, 'سقف البند ' + code, 0);
-    const openingBalance = rec.openingBalance === '' || rec.openingBalance === null || rec.openingBalance === undefined ? 0 : amount(rec.openingBalance, 'الرصيد الافتتاحي للبند ' + code, 0);
+    const cap = optionalAmount(rec.cap, 'سقف البند ' + code);
+    const openingBalance = optionalAmount(rec.openingBalance, 'الرصيد الافتتاحي للبند ' + code);
     if (cap > 0 && openingBalance > cap) throw Error('الرصيد الافتتاحي للبند ' + code + ' يتجاوز سقفه');
     return {code, basis: rec.basis as string, rate, cap, openingBalance};
   });

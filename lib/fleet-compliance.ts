@@ -863,8 +863,41 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
    if(v)result[k]=v;
  }
  if(reviewState==='rejected'&&raw.rejectionReason)result.rejectionReason=String(raw.rejectionReason).trim();
+ // Renewal chain links and supersede markers are optional so legacy rows and
+ // existing backups keep validating unchanged. Preserve them on round-trips.
+ for(const k of ['renewedFromId','renewedFromNumber','supersededBy']){
+   const v=raw[k]!==undefined?raw[k]:old?.data?.[k];
+   if(v===undefined||v===null||v==='')continue;
+   if(typeof v!=='string'||!v.trim()||v.trim().length>100)throw Error('مرجع شهادة التجديد غير صالح');
+   result[k]=v.trim();
+ }
+ for(const k of ['renewedFromExpiry','supersededAt']){
+   const v=raw[k]!==undefined?raw[k]:old?.data?.[k];
+   if(v===undefined||v===null||v==='')continue;
+   if(typeof v!=='string')throw Error('تاريخ مرجع شهادة التجديد غير صالح');
+   if(k==='renewedFromExpiry'){
+     const err=certificateExpiryDateError(v);
+     if(err)throw Error('تاريخ انتهاء الشهادة السابقة غير صالح');
+   }else if(!Number.isFinite(Date.parse(v)))throw Error('وقت استبدال شهادة التجديد غير صالح');
+   result[k]=v;
+ }
  return result;
  }
+
+// Ordered renewal chain (oldest first) for one certificate, built from the
+// renewedFromId links stored on renewal records. Legacy rows without links
+// return only themselves.
+export function certificateRenewalHistory(items:any[],id:string):any[]{
+ const certs=(items||[]).filter((r:any)=>r&&r.kind==='aircraft_certificate');
+ const byId=new Map<string,any>(certs.map((r:any)=>[String(r.id),r]));
+ if(!byId.has(id))return [];
+ const chain:any[]=[];const seen=new Set<string>();
+ let cur=byId.get(id);
+ while(cur&&!seen.has(cur.id)){seen.add(cur.id);chain.unshift(cur);cur=cur.data?.renewedFromId?byId.get(String(cur.data.renewedFromId)):undefined}
+ const queue=certs.filter((r:any)=>r.data?.renewedFromId===id&&!seen.has(r.id));
+ while(queue.length){const next=queue.shift();if(!next||seen.has(next.id))continue;seen.add(next.id);chain.push(next);for(const child of certs)if(child.data?.renewedFromId===next.id&&!seen.has(child.id))queue.push(child)}
+ return chain.map((x:any)=>({id:x.id,certificateNumber:x.data?.certificateNumber||'',issueDate:x.data?.issueDate||'',expiryDate:x.data?.expiryDate||'',reviewState:x.data?.reviewState||'approved',rejectedReason:x.data?.rejectionReason||'',supersededBy:x.data?.supersededBy||'',supersededAt:x.data?.supersededAt||'',created:x.created||'',updated:x.updated||''}));
+}
 
 // Compute certificate status based on expiry date; an empty expiry is NOT
 // 'valid' — it is an incomplete record the summary strip asks the user to fix.

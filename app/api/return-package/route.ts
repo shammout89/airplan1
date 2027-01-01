@@ -4,10 +4,16 @@ import {AccessError} from '../../../lib/permissions';
 import {acquireWrite,releaseWrite} from '../../../lib/write-gate';
 import {domainContext,domainLock,commitDomain} from '../../../lib/domain';
 import {readWriteBody} from '../../../lib/payload';
-import {buildReturnPackage,signReturnPackage,normalizeReturnPackageRecord,compareReturnPackages,returnPackagePdf,returnPackageStatuses} from '../../../lib/return-package';
+import {buildReturnPackage,signReturnPackage,normalizeReturnPackageRecord,compareReturnPackages,returnPackagePdf,returnPackageStatuses,returnPackageFormat} from '../../../lib/return-package';
 import {emitWebhookEvent} from '../../../lib/webhooks';
 
 export const dynamic='force-dynamic';
+
+function pdfResponse(pkg:any,aircraftId:string,version?:number){
+  if(!pkg||typeof pkg!=='object'||pkg.format!==returnPackageFormat)throw new Error('محتوى الحزمة غير صالح');
+  const name='return-package-'+aircraftId+(version?'-v'+version:'')+'.pdf';
+  return new Response(returnPackagePdf(pkg) as BodyInit,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="'+name+'"'}});
+}
 
 async function generate(a:any,aircraftId:string,sign:boolean,signer:string){
   const db=env.DB!;
@@ -58,9 +64,15 @@ export async function GET(req:Request){
         .sort((x:any,y:any)=>Number(y.data.version)-Number(x.data.version));
       return Response.json({ok:true,records,statuses:returnPackageStatuses});
     }
+    if(url.searchParams.get('pdf')==='1'&&url.searchParams.get('id')){
+      const c:any=await domainContext(env.DB!,a.scope,{flights:'none'});
+      const row=c.items.find((r:any)=>r.id===url.searchParams.get('id')&&r.kind==='return_package'&&r.data?.aircraftId===aircraftId);
+      if(!row)throw new AccessError('حزمة الإرجاع غير موجودة',404);
+      return pdfResponse(row.data.payload,aircraftId,row.data.version);
+    }
     const {pkg,signed}=await generate(a,aircraftId,false,a.userId);
     if(url.searchParams.get('pdf')==='1'){
-      return new Response(returnPackagePdf(pkg) as BodyInit,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="return-package-'+aircraftId+'.pdf"'}});
+      return pdfResponse(pkg,aircraftId);
     }
     return Response.json({ok:true,signed,package:pkg});
   }catch(e){return failure(e)}
@@ -89,9 +101,15 @@ export async function POST(req:Request){let lease:string|null=null;try{
     return Response.json({ok:true,baselineId:base.id,baselineVersion:base.data.version,current: pkg,comparison:compareReturnPackages(base.data.payload,pkg)});
   }
   if(action==='pdf'){
+    if(b.id){
+      const c:any=await domainContext(env.DB!,a.scope,{flights:'none'});
+      const row=c.items.find((r:any)=>r.id===b.id&&r.kind==='return_package'&&(!aircraftId||r.data?.aircraftId===aircraftId));
+      if(!row)throw new AccessError('حزمة الإرجاع غير موجودة',404);
+      return pdfResponse(row.data.payload,row.data.aircraftId,row.data.version);
+    }
     if(!aircraftId)throw new Error('aircraftId مطلوب');
     const {pkg}=await generate(a,aircraftId,b.sign===true,b.signer||a.userId);
-    return new Response(returnPackagePdf(pkg) as BodyInit,{headers:{'Content-Type':'application/pdf','Content-Disposition':'attachment; filename="return-package-'+aircraftId+'.pdf"'}});
+    return pdfResponse(pkg,aircraftId);
   }
   requirePermission(a,'manage_technical');
   lease=await acquireWrite(a,req);
@@ -111,11 +129,13 @@ export async function POST(req:Request){let lease:string|null=null;try{
   const old=c.items.find((r:any)=>r.id===b.id&&r.kind==='return_package');
   if(!old)throw new AccessError('حزمة الإرجاع غير موجودة',404);
   if(b.etag&&b.etag!==old.etag)throw new AccessError('تغير السجل؛ حدّث الصفحة',409);
+  const newer=c.items.some((r:any)=>r.kind==='return_package'&&r.data?.aircraftId===old.data?.aircraftId&&Number(r.data?.version)>Number(old.data?.version||0));
+  if(newer)throw new AccessError('يوجد إصدار أحدث من الحزمة؛ استخدم الإصدار الأحدث',409);
   const d=structuredClone(old.data);
   const now=new Date().toISOString();
-  if(action==='submit'){if(!['draft','rejected'].includes(d.status))throw new Error('الحزمة ليست مسودة أو مرفوضة');d.status='submitted';d.submittedBy=a.userId;d.submittedAt=now}
+  if(action==='submit'){if(!['draft','rejected'].includes(d.status))throw new Error('الحزمة ليست مسودة أو مرفوضة');d.status='submitted';d.submittedBy=a.userId;d.submittedAt=now;delete d.rejectedBy;delete d.rejectedAt;delete d.rejectionReason}
   else if(action==='approve'){if(d.status!=='submitted')throw new Error('الحزمة ليست مُرسلة للاعتماد');d.status='approved';d.approvedBy=a.userId;d.approvedAt=now}
-  else if(action==='reject'){if(d.status!=='submitted')throw new Error('الحزمة ليست مُرسلة للاعتماد');d.status='rejected';d.rejectedBy=a.userId;d.rejectedAt=now;d.rejectionReason=String(b.reason||'').trim().slice(0,2000)}
+  else if(action==='reject'){if(d.status!=='submitted')throw new Error('الحزمة ليست مُرسلة للاعتماد');const reason=String(b.reason||'').trim().slice(0,2000);if(!reason)throw new Error('أدخل سبب الرفض');d.status='rejected';d.rejectedBy=a.userId;d.rejectedAt=now;d.rejectionReason=reason}
   else if(action==='acknowledge'){if(!['approved','acknowledged'].includes(d.status))throw new Error('يلزم اعتماد الحزمة أولاً');d.status='acknowledged';d.lessorAck={receivedBy:String(b.receivedBy||'').trim().slice(0,150),receivedAt:now,note:String(b.note||'').trim().slice(0,1000)};if(!d.lessorAck.receivedBy)throw new Error('أدخل مستلم الحزمة من المؤجر')}
   else if(action==='deliver'){if(!['approved','acknowledged','delivered'].includes(d.status))throw new Error('يلزم اعتماد الحزمة أولاً');d.status='delivered';d.delivery={method:String(b.method||'').trim().slice(0,100),recipient:String(b.recipient||'').trim().slice(0,150),reference:String(b.reference||'').trim().slice(0,100),sentAt:now};if(!d.delivery.recipient)throw new Error('أدخل الجهة المستلمة')}
   else throw new Error('إجراء غير صالح');

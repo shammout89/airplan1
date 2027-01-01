@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T09:43:12Z",
+  "updatedAt": "2027-01-01T11:33:21Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "fleet-usage-weight-balance-aircraft-fields-2027-01-01",
+  "currentPhase": "return-package-lifecycle-complete-2027-01-01",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -1112,6 +1112,70 @@
       "command": "bun x tsc --noEmit; bun run build",
       "evidence": "lib/types.ts; app/components/AircraftFields.tsx; commit 929b412",
       "results": "Added currentLocation (base/location) and acceptanceDate/acceptedBy (delivery/acceptance) to AircraftData and the aircraft form, alongside existing maintenanceBase and deliveryDate. tsc 0 new errors; production build complete. No DB write test or browser test was executed for these three aircraft fields."
+    },
+    {
+      "id": "certificate-approval-renewal-2027-01-01",
+      "status": "software_verified_browser_checked",
+      "at": "2027-01-01T11:20:00Z",
+      "command": "bun tests/certificate-renewal.integration.mjs = 75; bun tests/fleet-new-operations.integration.mjs = 55; bun tests/i18n-english.test.mjs = 4682/0; bun x tsc --noEmit = 2 pre-existing errors; bun selfhost/build.mjs; bun run build; browser on selfhost 127.0.0.1:5175",
+      "evidence": "app/api/aircraft-certificates/route.ts; app/components/AircraftCertificates.tsx; lib/fleet-compliance.ts; lib/i18n-phrases.ts; tests/certificate-renewal.integration.mjs; docs/proof/browser-2027-01-01/certificates-renewal/result.json",
+      "results": "Implemented aircraft certificate approval and renewal workflow: renewal creates a new linked certificate (renewedFromId/renewedFromNumber/renewedFromExpiry) starting submitted; renewal is blocked (409/400/404) for non-approved, mismatched, superseded, missing or already-renewed certificates; approving a renewal marks the previous certificate supersededBy/supersededAt atomically through commitDomain extras; editing an approved certificate returns it to submitted; delete guards keep chain integrity and deleting an approved renewal restores the previous certificate; GET exposes approval state, renewalPending and ordered renewalHistory; normalizeCertificate preserves the new optional fields for legacy rows and backups; certificates tab adds approval column with status/rejected reason/superseded badge/pending renewal hint, renewal history dialog, manage_technical vs approve permission split, renewal button only for current approved certificates, and English i18n keys. Browser check on selfhost found and fixed the history \"current\" badge marking the opened record instead of the newest record. Checks: certificate-renewal integration 75; fleet-new-operations 55; i18n 4682/0; backup validator 7; certificate authorities 60; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. JSDOM certificates test not run (JSDOM fails under Bun in this environment). Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "certificate-types-merge-aircraft-lease-fields-review-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T12:10:00Z",
+      "command": "bun tests/certificate-types-settings.test.mjs = 56; bun tests/certificate-authorities-validity.test.mjs = 60; bun tests/aircraft.test.mjs = 88; bun tests/lease.test.mjs = 77; bun tests/i18n-english.test.mjs = 4682/0; bun tests/fleet-new-operations.integration.mjs = 55; bun tests/certificate-renewal.integration.mjs = 75; bun tests/backup-validator-compliance.test.mjs = 7; bun tests/fleet-lifecycle.test.mjs = 19; bun x tsc --noEmit = 2 pre-existing errors; bun selfhost/build.mjs; bun run build",
+      "evidence": "lib/certificate-types.ts; app/components/Configuration.tsx; lib/aircraft.ts; lib/types.ts; lib/lease.ts; app/components/AircraftFields.tsx; lib/i18n-phrases.ts; tests/certificate-types-settings.test.mjs; tests/aircraft.test.mjs; tests/lease.test.mjs",
+      "results": "Fresh review of certificate types merge and new lease/aircraft fields. Certificate types: added shared withMissingBuiltins merge used by both the tolerant reader and normalizeCertificateTypeList so saved managed lists from older releases keep saved customizations, relabels and deactivations and auto-include new built-in types (including on settings save), with the 60-item cap enforced after merge; Configuration settings editor now loads saved certificate_types through certificateItemsFromSetting so new built-ins appear and can be configured there; updated stale six-default-types description in Arabic and English. Aircraft fields: added missing currentLocation/acceptedBy to aircraftTextFields and acceptanceDate to aircraftDateFields (with English labels) so they persist and validate instead of being silently dropped; removed duplicate valuationSource from aircraftCardFields; replaced slice-based phase/valuation date validation with strict date validation; aligned valuation issue check upper bound; removed new non-counter fields (engine/APU serial, phase dates, valuation fields) from counterConfirmed reset keys; simplified valuationSource input; added valuation fields to AircraftData type. Lease fields: simplified repeated blank/zero amount handling in validateLeaseData through optionalAmount and removed redundant max arguments; extended unit tests for new security deposit, phase costs, termination notice date and IFRS 16 fields. Checks: certificate-types-settings 56; certificate-authorities-validity 60; aircraft 88; lease 77; i18n 4682/0; fleet-new-operations 55; certificate-renewal 75; backup-validator-compliance 7; fleet-lifecycle 19; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. No browser check in this review. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "ad-sb-directive-work-order-planning-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:00:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/planning.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; lib/planning-context.ts; app/components/AirworthinessDirectives.tsx; app/components/Planning.tsx; lib/i18n-phrases.ts; tests/fleet-new-operations.integration.mjs",
+      "results": "AD/SB directive work orders now create real planning packages (planning_items kind package, draft) directly from an active AD or SB directive and aircraft. The package stores source=directive_work_order, directiveId, directiveNumber, directiveType, directiveSubject, complianceId, aircraftId and a planning context snapshot with empty task/resource lists; validatePlanning accepts and preserves directive work packages without tasks/resources and recalculates the rest on edit/approval. The same atomic commitDomain batch creates or updates the aircraft ad_compliance record with workOrderId/workOrderReference pointing to the package; missing compliance is created automatically as a linked draft pending record. Missing directive/aircraft return 404, non-active directive 409, viewer 403, repeated generation returns the existing package with reused=true, unique package codes are kept across aircraft, and the response exposes workOrderId/workOrderReference/complianceId/complianceEtag. The directives tab adds a work-order generate button on matrix cells, action queue and aircraft view, shows package links, and the compliance modal generate button now uses the new flow and refreshes packages. The planning packages table adds a backlink to the directives tab. Checks: fleet-new-operations 82; i18n 4687/0 at that checkpoint; planning 89; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed; a one-off validatePlanning check on a ready synthetic aircraft returned directive package validation ok. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "landing-weight-invalid-guard-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:10:00Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun tests/fleet-new-operations.integration.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "lib/weight-balance.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; tests/weight-balance.test.mjs",
+      "results": "computeWeightBalance now treats fuelConsumption greater than takeoff weight as an invalid landing weight: landingWeight is null and landingWeightInvalid=true is returned only for that case, so negative landing weights are never shown and existing result shape for valid inputs is unchanged. Fuel equal to takeoff weight still returns landingWeight 0. The flight detail weight-and-balance section shows a clear error alert (Arabic and English) when the state is invalid instead of a landing weight value. Added tests for numeric and string fuel-greater-than-weight inputs and equal-weight zero case. Checks: weight-balance 11; i18n 4688/0; fleet-new-operations 82; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "flight-modal-takeoff-weight-label-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:20:00Z",
+      "command": "bun tests/i18n-english.test.mjs; bun tests/weight-balance.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts",
+      "results": "Flight modal weight input now uses the takeoff-weight label (ptakeoffweight) and shows help text that this value is the takeoff weight used to calculate landing weight and moment, in Arabic and English. Payload keys are unchanged (weight). Checks: i18n 4688/0; weight-balance 11; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "new-operations-test-coverage-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:35:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs",
+      "evidence": "tests/fleet-new-operations.integration.mjs",
+      "results": "Expanded integration coverage for the new operations: AD/SB work-order generation creates planning packages, auto-creates missing compliance, reuses existing packages, supports the generate-work-order alias, rejects inactive directives with 409, missing records with 404 and viewer with 403, and exposes linked work-order id/reference in the directives GET matrix; certificate approve/reject tests cover approver approval, duplicate approval 409, invalid reject reason 400, viewer reject 403, reject reason fields, resubmit clearing the reason, re-approval and submit after approval 409; AD compliance certificate tests cover HTML content, escaping, totals, SHA-256 digest, linked work-order reference, repeatability and 404 cases. Result: 92 fleet new operations checks passed."
+    },
+    {
+      "id": "browser-check-flight-and-aircraft-fields-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T10:58:04Z",
+      "command": "bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite; checked Usage flight modal, saved flight details, and aircraft form display/save/persistence after reload",
+      "evidence": "docs/proof/browser-2027-01-01/flight-aircraft-fields/result.json",
+      "results": "Real-browser check passed on selfhost production build with seedy@sites.test. Usage flight modal (ترحيل رحلة فعلية) shows takeoff-weight label وزن الإقلاع (كجم) with help text هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم plus fuel, crew, delay and balance fields. Saved QA-FLT-001 (AMM-AQJ, 90 min, 1 cycle, fuel 2500, weight 52000, balance 18.5, crew Capt QA / FO QA, delay 15 min with reason); detail view showed takeoff weight 52000, landing weight 49500, CG 18.5, moment 962000, fuel 2500, crew, delay and notes; counters updated to 18,421.5 FH / 9,877 FC. Aircraft form showed current location and delivery/acceptance fields editable; saved currentLocation Amman QA Hangar, manufactureDate 2024-01-10, deliveryDate 2024-02-15, acceptanceDate 2024-03-01, acceptedBy QA Acceptance Manager; after page reload and reopen all five values persisted. No console errors or server stderr. Selfhost build passed."
+    },
+    {
+      "id": "return-package-lifecycle-complete-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T11:27:30Z",
+      "command": "bun tests/return-package.integration.mjs; bun tests/return-package.test.mjs; bun tests/fleet-lifecycle.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite",
+      "evidence": "docs/proof/browser-2027-01-01/return-package-lifecycle/result.json",
+      "results": "Completed and verified the existing return-package lifecycle plus gaps: saved-version PDF export by record id, rejection reason required, stale-version actions blocked (409), rejection fields cleared on resubmit, translated lifecycle statuses, rejection/acknowledgement/delivery details in the list, per-version PDF and baseline comparison buttons, structured comparison panel, and new Arabic/English strings. Real-browser check passed for version save (v1, v2), submit, empty-reason reject block, reject with reason, resubmit, approve, lessor acknowledgement, delivery tracking, baseline comparison against v1, and saved-version PDF fetch (200 application/pdf, return-package-syn-ac-001-v1.pdf, %PDF-1.4, saved digest present). No console errors or server stderr. Checks: return-package integration 22; return-package unit 34; fleet-lifecycle 19; i18n-english 4697/0; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; bun run build and bun selfhost/build.mjs passed."
     }
   ],
   "pending": [
@@ -1332,7 +1396,7 @@
       "details": "tests/flight-posting-modal.integration.mjs needs Node with jsdom. This machine has no Node runtime and Bun fails jsdom loading. Run under Node to verify the 24-key payload contract."
     }
   ],
-  "nextAction": "Run browser acceptance for the remaining new UI: aircraft history, aircraft valuation/IFRS 16 fields, return package lifecycle, AD work order and AD certificate, certificate approve/reject, redelivery cost/follow-up and lessor response; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
+  "nextAction": "Run browser acceptance for remaining new UI: AD/SB work order generation, AD certificate, redelivery follow-up/cost fields; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5764,6 +5828,72 @@
       "results": "Browser inspection of the lessor payment panel and form on the local selfhost production build at http://127.0.0.1:5175 after fixes. Fixed three UI issues: (1) added Arabic translations in lib/i18n.ts for lease.lessorPayment.* keys including category and method options that showed English in Arabic mode; (2) validation errors now show once inside the modal instead of twice behind the overlay, with duplicate panel notice removed and error cleared on open/close; (3) new-payment default contract falls back to the first approved contract and contract options keep the stored contract. Verified in Arabic: missing settlement error, over-balance error, successful save (USD 500), edit (USD 750, method Cheque), delete cancel keeps row, delete confirm removes row (DB count 0), one success notice, no console errors. Verified English panel and form have no Arabic. Checks: i18n 4682 strings / 0 failures; unit 26; integration 25; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed.",
       "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Server validation messages stay Arabic in English mode. Changes are uncommitted. finalClosure=false.",
       "nextAction": "Run browser acceptance for the remaining new UI: aircraft history, aircraft valuation/IFRS 16 fields, return package lifecycle, AD work order and AD certificate, certificate approve/reject, redelivery cost/follow-up and lessor response; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false."
+    },
+    {
+      "id": "certificate-approval-renewal-2027-01-01",
+      "status": "software_verified_browser_checked",
+      "at": "2027-01-01T11:20:00Z",
+      "command": "agent-browser on local selfhost production build http://127.0.0.1:5175; bun tests/certificate-renewal.integration.mjs; bun tests/fleet-new-operations.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/backup-validator-compliance.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun x tsc --noEmit; bun selfhost/build.mjs; bun run build",
+      "evidence": "app/api/aircraft-certificates/route.ts; app/components/AircraftCertificates.tsx; lib/fleet-compliance.ts; lib/i18n-phrases.ts; tests/certificate-renewal.integration.mjs; docs/proof/browser-2027-01-01/certificates-renewal/result.json",
+      "results": "Implemented aircraft certificate approval and renewal workflow: renewal creates a new linked certificate (renewedFromId/renewedFromNumber/renewedFromExpiry) starting submitted; renewal is blocked (409/400/404) for non-approved, mismatched, superseded, missing or already-renewed certificates; approving a renewal marks the previous certificate supersededBy/supersededAt atomically through commitDomain extras; editing an approved certificate returns it to submitted; delete guards keep chain integrity and deleting an approved renewal restores the previous certificate; GET exposes approval state, renewalPending and ordered renewalHistory; normalizeCertificate preserves the new optional fields for legacy rows and backups; certificates tab adds approval column with status/rejected reason/superseded badge/pending renewal hint, renewal history dialog, manage_technical vs approve permission split, renewal button only for current approved certificates, and English i18n keys. Browser check on selfhost found and fixed the history \"current\" badge marking the opened record instead of the newest record. Checks: certificate-renewal integration 75; fleet-new-operations 55; i18n 4682/0; backup validator 7; certificate authorities 60; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. JSDOM certificates test not run (JSDOM fails under Bun in this environment). Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "certificate-types-merge-aircraft-lease-fields-review-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T12:10:00Z",
+      "command": "bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/i18n-english.test.mjs; bun tests/fleet-new-operations.integration.mjs; bun tests/certificate-renewal.integration.mjs; bun tests/backup-validator-compliance.test.mjs; bun tests/fleet-lifecycle.test.mjs; bun x tsc --noEmit; bun selfhost/build.mjs; bun run build",
+      "evidence": "lib/certificate-types.ts; app/components/Configuration.tsx; lib/aircraft.ts; lib/types.ts; lib/lease.ts; app/components/AircraftFields.tsx; lib/i18n-phrases.ts; tests/certificate-types-settings.test.mjs; tests/aircraft.test.mjs; tests/lease.test.mjs",
+      "results": "Fresh review of certificate types merge and new lease/aircraft fields. Certificate types: added shared withMissingBuiltins merge used by both the tolerant reader and normalizeCertificateTypeList so saved managed lists from older releases keep saved customizations, relabels and deactivations and auto-include new built-in types (including on settings save), with the 60-item cap enforced after merge; Configuration settings editor now loads saved certificate_types through certificateItemsFromSetting so new built-ins appear and can be configured there; updated stale six-default-types description in Arabic and English. Aircraft fields: added missing currentLocation/acceptedBy to aircraftTextFields and acceptanceDate to aircraftDateFields (with English labels) so they persist and validate instead of being silently dropped; removed duplicate valuationSource from aircraftCardFields; replaced slice-based phase/valuation date validation with strict date validation; aligned valuation issue check upper bound; removed new non-counter fields (engine/APU serial, phase dates, valuation fields) from counterConfirmed reset keys; simplified valuationSource input; added valuation fields to AircraftData type. Lease fields: simplified repeated blank/zero amount handling in validateLeaseData through optionalAmount and removed redundant max arguments; extended unit tests for new security deposit, phase costs, termination notice date and IFRS 16 fields. Checks: certificate-types-settings 56; certificate-authorities-validity 60; aircraft 88; lease 77; i18n 4682/0; fleet-new-operations 55; certificate-renewal 75; backup-validator-compliance 7; fleet-lifecycle 19; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. No browser check in this review. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "ad-sb-directive-work-order-planning-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:00:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/planning.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; lib/planning-context.ts; app/components/AirworthinessDirectives.tsx; app/components/Planning.tsx; lib/i18n-phrases.ts; tests/fleet-new-operations.integration.mjs",
+      "results": "AD/SB directive work orders now create real planning packages (planning_items kind package, draft) directly from an active AD or SB directive and aircraft. The package stores source=directive_work_order, directiveId, directiveNumber, directiveType, directiveSubject, complianceId, aircraftId and a planning context snapshot with empty task/resource lists; validatePlanning accepts and preserves directive work packages without tasks/resources and recalculates the rest on edit/approval. The same atomic commitDomain batch creates or updates the aircraft ad_compliance record with workOrderId/workOrderReference pointing to the package; missing compliance is created automatically as a linked draft pending record. Missing directive/aircraft return 404, non-active directive 409, viewer 403, repeated generation returns the existing package with reused=true, unique package codes are kept across aircraft, and the response exposes workOrderId/workOrderReference/complianceId/complianceEtag. The directives tab adds a work-order generate button on matrix cells, action queue and aircraft view, shows package links, and the compliance modal generate button now uses the new flow and refreshes packages. The planning packages table adds a backlink to the directives tab. Checks: fleet-new-operations 82; i18n 4687/0 at that checkpoint; planning 89; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed; a one-off validatePlanning check on a ready synthetic aircraft returned directive package validation ok. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "landing-weight-invalid-guard-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:10:00Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun tests/fleet-new-operations.integration.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "lib/weight-balance.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; tests/weight-balance.test.mjs",
+      "results": "computeWeightBalance now treats fuelConsumption greater than takeoff weight as an invalid landing weight: landingWeight is null and landingWeightInvalid=true is returned only for that case, so negative landing weights are never shown and existing result shape for valid inputs is unchanged. Fuel equal to takeoff weight still returns landingWeight 0. The flight detail weight-and-balance section shows a clear error alert (Arabic and English) when the state is invalid instead of a landing weight value. Added tests for numeric and string fuel-greater-than-weight inputs and equal-weight zero case. Checks: weight-balance 11; i18n 4688/0; fleet-new-operations 82; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "flight-modal-takeoff-weight-label-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:20:00Z",
+      "command": "bun tests/i18n-english.test.mjs; bun tests/weight-balance.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts",
+      "results": "Flight modal weight input now uses the takeoff-weight label (ptakeoffweight) and shows help text that this value is the takeoff weight used to calculate landing weight and moment, in Arabic and English. Payload keys are unchanged (weight). Checks: i18n 4688/0; weight-balance 11; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "new-operations-test-coverage-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:35:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs",
+      "evidence": "tests/fleet-new-operations.integration.mjs",
+      "results": "Expanded integration coverage for the new operations: AD/SB work-order generation creates planning packages, auto-creates missing compliance, reuses existing packages, supports the generate-work-order alias, rejects inactive directives with 409, missing records with 404 and viewer with 403, and exposes linked work-order id/reference in the directives GET matrix; certificate approve/reject tests cover approver approval, duplicate approval 409, invalid reject reason 400, viewer reject 403, reject reason fields, resubmit clearing the reason, re-approval and submit after approval 409; AD compliance certificate tests cover HTML content, escaping, totals, SHA-256 digest, linked work-order reference, repeatability and 404 cases. Result: 92 fleet new operations checks passed."
+    },
+    {
+      "id": "browser-check-flight-and-aircraft-fields-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T10:58:04Z",
+      "command": "bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite; checked Usage flight modal, saved flight details, and aircraft form display/save/persistence after reload",
+      "evidence": "docs/proof/browser-2027-01-01/flight-aircraft-fields/result.json",
+      "results": "Real-browser check passed on selfhost production build with seedy@sites.test. Usage flight modal (ترحيل رحلة فعلية) shows takeoff-weight label وزن الإقلاع (كجم) with help text هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم plus fuel, crew, delay and balance fields. Saved QA-FLT-001 (AMM-AQJ, 90 min, 1 cycle, fuel 2500, weight 52000, balance 18.5, crew Capt QA / FO QA, delay 15 min with reason); detail view showed takeoff weight 52000, landing weight 49500, CG 18.5, moment 962000, fuel 2500, crew, delay and notes; counters updated to 18,421.5 FH / 9,877 FC. Aircraft form showed current location and delivery/acceptance fields editable; saved currentLocation Amman QA Hangar, manufactureDate 2024-01-10, deliveryDate 2024-02-15, acceptanceDate 2024-03-01, acceptedBy QA Acceptance Manager; after page reload and reopen all five values persisted. No console errors or server stderr. Selfhost build passed.",
+      "limitations": "Uses synthetic data in a temp copy of local SQLite; Arabic mode only; not real-company acceptance; changes uncommitted; finalClosure=false."
+    },
+    {
+      "id": "return-package-lifecycle-complete-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T11:27:30Z",
+      "command": "bun tests/return-package.integration.mjs; bun tests/return-package.test.mjs; bun tests/fleet-lifecycle.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite",
+      "evidence": "docs/proof/browser-2027-01-01/return-package-lifecycle/result.json",
+      "results": "Completed and verified the existing return-package lifecycle plus gaps: saved-version PDF export by record id, rejection reason required, stale-version actions blocked (409), rejection fields cleared on resubmit, translated lifecycle statuses, rejection/acknowledgement/delivery details in the list, per-version PDF and baseline comparison buttons, structured comparison panel, and new Arabic/English strings. Real-browser check passed for version save (v1, v2), submit, empty-reason reject block, reject with reason, resubmit, approve, lessor acknowledgement, delivery tracking, baseline comparison against v1, and saved-version PDF fetch (200 application/pdf, return-package-syn-ac-001-v1.pdf, %PDF-1.4, saved digest present). No console errors or server stderr. Checks: return-package integration 22; return-package unit 34; fleet-lifecycle 19; i18n-english 4697/0; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; bun run build and bun selfhost/build.mjs passed.",
+      "limitations": "Uses synthetic data in a temp copy of local SQLite; browser check in Arabic mode only; PDF not opened in an external viewer; return-package UI JSDOM test could not run under Bun due to a pre-existing jsdom/undici error; changes uncommitted; finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -7444,6 +7574,76 @@
       "command": "Browser inspection via preview tools on local selfhost production build at http://127.0.0.1:5175",
       "result": "Browser inspection of the lessor payment panel and form on the local selfhost production build at http://127.0.0.1:5175 after fixes. Fixed three UI issues: (1) added Arabic translations in lib/i18n.ts for lease.lessorPayment.* keys including category and method options that showed English in Arabic mode; (2) validation errors now show once inside the modal instead of twice behind the overlay, with duplicate panel notice removed and error cleared on open/close; (3) new-payment default contract falls back to the first approved contract and contract options keep the stored contract. Verified in Arabic: missing settlement error, over-balance error, successful save (USD 500), edit (USD 750, method Cheque), delete cancel keeps row, delete confirm removes row (DB count 0), one success notice, no console errors. Verified English panel and form have no Arabic. Checks: i18n 4682 strings / 0 failures; unit 26; integration 25; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed.",
       "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Server validation messages stay Arabic in English mode. Changes are uncommitted. finalClosure=false."
+    },
+    {
+      "id": "certificate-approval-renewal-2027-01-01",
+      "status": "browser_verified",
+      "at": "2027-01-01T11:20:00Z",
+      "command": "agent-browser on local selfhost production build http://127.0.0.1:5175; bun tests/certificate-renewal.integration.mjs; bun tests/fleet-new-operations.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/backup-validator-compliance.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun x tsc --noEmit; bun selfhost/build.mjs; bun run build",
+      "result": "Implemented aircraft certificate approval and renewal workflow: renewal creates a new linked certificate (renewedFromId/renewedFromNumber/renewedFromExpiry) starting submitted; renewal is blocked (409/400/404) for non-approved, mismatched, superseded, missing or already-renewed certificates; approving a renewal marks the previous certificate supersededBy/supersededAt atomically through commitDomain extras; editing an approved certificate returns it to submitted; delete guards keep chain integrity and deleting an approved renewal restores the previous certificate; GET exposes approval state, renewalPending and ordered renewalHistory; normalizeCertificate preserves the new optional fields for legacy rows and backups; certificates tab adds approval column with status/rejected reason/superseded badge/pending renewal hint, renewal history dialog, manage_technical vs approve permission split, renewal button only for current approved certificates, and English i18n keys. Browser check on selfhost found and fixed the history \"current\" badge marking the opened record instead of the newest record. Checks: certificate-renewal integration 75; fleet-new-operations 55; i18n 4682/0; backup validator 7; certificate authorities 60; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. JSDOM certificates test not run (JSDOM fails under Bun in this environment). Changes uncommitted. finalClosure=false.",
+      "limitations": "Uses a temp copy of local SQLite with synthetic data; not real-company acceptance. JSDOM component test could not run under Bun. Changes are uncommitted. finalClosure=false."
+    },
+    {
+      "id": "certificate-types-merge-aircraft-lease-fields-review-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T12:10:00Z",
+      "command": "bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/i18n-english.test.mjs; bun tests/fleet-new-operations.integration.mjs; bun tests/certificate-renewal.integration.mjs; bun tests/backup-validator-compliance.test.mjs; bun tests/fleet-lifecycle.test.mjs; bun x tsc --noEmit; bun selfhost/build.mjs; bun run build",
+      "result": "Fresh review of certificate types merge and new lease/aircraft fields. Certificate types: added shared withMissingBuiltins merge used by both the tolerant reader and normalizeCertificateTypeList so saved managed lists from older releases keep saved customizations, relabels and deactivations and auto-include new built-in types (including on settings save), with the 60-item cap enforced after merge; Configuration settings editor now loads saved certificate_types through certificateItemsFromSetting so new built-ins appear and can be configured there; updated stale six-default-types description in Arabic and English. Aircraft fields: added missing currentLocation/acceptedBy to aircraftTextFields and acceptanceDate to aircraftDateFields (with English labels) so they persist and validate instead of being silently dropped; removed duplicate valuationSource from aircraftCardFields; replaced slice-based phase/valuation date validation with strict date validation; aligned valuation issue check upper bound; removed new non-counter fields (engine/APU serial, phase dates, valuation fields) from counterConfirmed reset keys; simplified valuationSource input; added valuation fields to AircraftData type. Lease fields: simplified repeated blank/zero amount handling in validateLeaseData through optionalAmount and removed redundant max arguments; extended unit tests for new security deposit, phase costs, termination notice date and IFRS 16 fields. Checks: certificate-types-settings 56; certificate-authorities-validity 60; aircraft 88; lease 77; i18n 4682/0; fleet-new-operations 55; certificate-renewal 75; backup-validator-compliance 7; fleet-lifecycle 19; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed. No browser check in this review. Changes uncommitted. finalClosure=false.",
+      "limitations": "No browser check was run for this review. tsc shows only the 2 pre-existing errors in app/api/acceptance/route.ts. Changes are uncommitted. finalClosure=false."
+    },
+    {
+      "id": "ad-sb-directive-work-order-planning-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:00:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs; bun tests/i18n-english.test.mjs; bun tests/planning.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; lib/planning-context.ts; app/components/AirworthinessDirectives.tsx; app/components/Planning.tsx; lib/i18n-phrases.ts; tests/fleet-new-operations.integration.mjs",
+      "results": "AD/SB directive work orders now create real planning packages (planning_items kind package, draft) directly from an active AD or SB directive and aircraft. The package stores source=directive_work_order, directiveId, directiveNumber, directiveType, directiveSubject, complianceId, aircraftId and a planning context snapshot with empty task/resource lists; validatePlanning accepts and preserves directive work packages without tasks/resources and recalculates the rest on edit/approval. The same atomic commitDomain batch creates or updates the aircraft ad_compliance record with workOrderId/workOrderReference pointing to the package; missing compliance is created automatically as a linked draft pending record. Missing directive/aircraft return 404, non-active directive 409, viewer 403, repeated generation returns the existing package with reused=true, unique package codes are kept across aircraft, and the response exposes workOrderId/workOrderReference/complianceId/complianceEtag. The directives tab adds a work-order generate button on matrix cells, action queue and aircraft view, shows package links, and the compliance modal generate button now uses the new flow and refreshes packages. The planning packages table adds a backlink to the directives tab. Checks: fleet-new-operations 82; i18n 4687/0 at that checkpoint; planning 89; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed; a one-off validatePlanning check on a ready synthetic aircraft returned directive package validation ok. No browser check. Changes uncommitted. finalClosure=false.",
+      "limitations": "Local synthetic verification only; no browser check or real-company acceptance; changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "landing-weight-invalid-guard-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:10:00Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun tests/fleet-new-operations.integration.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "lib/weight-balance.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; tests/weight-balance.test.mjs",
+      "results": "computeWeightBalance now treats fuelConsumption greater than takeoff weight as an invalid landing weight: landingWeight is null and landingWeightInvalid=true is returned only for that case, so negative landing weights are never shown and existing result shape for valid inputs is unchanged. Fuel equal to takeoff weight still returns landingWeight 0. The flight detail weight-and-balance section shows a clear error alert (Arabic and English) when the state is invalid instead of a landing weight value. Added tests for numeric and string fuel-greater-than-weight inputs and equal-weight zero case. Checks: weight-balance 11; i18n 4688/0; fleet-new-operations 82; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false.",
+      "limitations": "Local synthetic verification only; no browser check or real-company acceptance; changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "flight-modal-takeoff-weight-label-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:20:00Z",
+      "command": "bun tests/i18n-english.test.mjs; bun tests/weight-balance.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts",
+      "results": "Flight modal weight input now uses the takeoff-weight label (ptakeoffweight) and shows help text that this value is the takeoff weight used to calculate landing weight and moment, in Arabic and English. Payload keys are unchanged (weight). Checks: i18n 4688/0; weight-balance 11; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; bun run build passed. No browser check. Changes uncommitted. finalClosure=false.",
+      "limitations": "Local synthetic verification only; no browser check; changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "new-operations-test-coverage-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T15:35:00Z",
+      "command": "bun tests/fleet-new-operations.integration.mjs",
+      "evidence": "tests/fleet-new-operations.integration.mjs",
+      "results": "Expanded integration coverage for the new operations: AD/SB work-order generation creates planning packages, auto-creates missing compliance, reuses existing packages, supports the generate-work-order alias, rejects inactive directives with 409, missing records with 404 and viewer with 403, and exposes linked work-order id/reference in the directives GET matrix; certificate approve/reject tests cover approver approval, duplicate approval 409, invalid reject reason 400, viewer reject 403, reject reason fields, resubmit clearing the reason, re-approval and submit after approval 409; AD compliance certificate tests cover HTML content, escaping, totals, SHA-256 digest, linked work-order reference, repeatability and 404 cases. Result: 92 fleet new operations checks passed.",
+      "limitations": "Local synthetic verification only; no browser check; changes uncommitted. finalClosure=false."
+    },
+    {
+      "id": "browser-check-flight-and-aircraft-fields-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T10:58:04Z",
+      "command": "bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite; checked Usage flight modal, saved flight details, and aircraft form display/save/persistence after reload",
+      "evidence": "docs/proof/browser-2027-01-01/flight-aircraft-fields/result.json",
+      "results": "Real-browser check passed on selfhost production build with seedy@sites.test. Usage flight modal (ترحيل رحلة فعلية) shows takeoff-weight label وزن الإقلاع (كجم) with help text هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم plus fuel, crew, delay and balance fields. Saved QA-FLT-001 (AMM-AQJ, 90 min, 1 cycle, fuel 2500, weight 52000, balance 18.5, crew Capt QA / FO QA, delay 15 min with reason); detail view showed takeoff weight 52000, landing weight 49500, CG 18.5, moment 962000, fuel 2500, crew, delay and notes; counters updated to 18,421.5 FH / 9,877 FC. Aircraft form showed current location and delivery/acceptance fields editable; saved currentLocation Amman QA Hangar, manufactureDate 2024-01-10, deliveryDate 2024-02-15, acceptanceDate 2024-03-01, acceptedBy QA Acceptance Manager; after page reload and reopen all five values persisted. No console errors or server stderr. Selfhost build passed.",
+      "limitations": "Uses synthetic data in a temp copy of local SQLite; Arabic mode only; not real-company acceptance; changes uncommitted; finalClosure=false."
+    },
+    {
+      "id": "return-package-lifecycle-complete-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T11:27:30Z",
+      "command": "bun tests/return-package.integration.mjs; bun tests/return-package.test.mjs; bun tests/fleet-lifecycle.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; bun selfhost/build.mjs; agent-browser session on selfhost http://127.0.0.1:5175 with temporary copy of local SQLite",
+      "evidence": "docs/proof/browser-2027-01-01/return-package-lifecycle/result.json",
+      "results": "Completed and verified the existing return-package lifecycle plus gaps: saved-version PDF export by record id, rejection reason required, stale-version actions blocked (409), rejection fields cleared on resubmit, translated lifecycle statuses, rejection/acknowledgement/delivery details in the list, per-version PDF and baseline comparison buttons, structured comparison panel, and new Arabic/English strings. Real-browser check passed for version save (v1, v2), submit, empty-reason reject block, reject with reason, resubmit, approve, lessor acknowledgement, delivery tracking, baseline comparison against v1, and saved-version PDF fetch (200 application/pdf, return-package-syn-ac-001-v1.pdf, %PDF-1.4, saved digest present). No console errors or server stderr. Checks: return-package integration 22; return-package unit 34; fleet-lifecycle 19; i18n-english 4697/0; tsc only 2 pre-existing errors in app/api/acceptance/route.ts; bun run build and bun selfhost/build.mjs passed.",
+      "limitations": "Uses synthetic data in a temp copy of local SQLite; browser check in Arabic mode only; PDF not opened in an external viewer; return-package UI JSDOM test could not run under Bun due to a pre-existing jsdom/undici error; changes uncommitted; finalClosure=false."
     }
   ]
 }

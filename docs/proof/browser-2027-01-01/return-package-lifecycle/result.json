@@ -1,0 +1,50 @@
+{
+  "date": "2027-01-01T11:27:30Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "browser": "agent-browser (Chromium) against the local server",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "temporary copy of data/aeroplan.sqlite in system temp; original data folder was not changed"
+  },
+  "steps": [
+    {
+      "action": "Open Fleet > Return-to-Lessor Package in Arabic mode",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=return_package",
+      "observed": "Page loaded with aircraft SYN-B737-800 selected and the versions/approval/delivery panel visible with 'لا إصدارات محفوظة بعد.'."
+    },
+    {
+      "action": "Save version 1 and inspect the version list",
+      "observed": "Row v1 appeared with status 'مسودة' (Draft), generation date 2027-01-01, and actions 'PDF للإصدار', 'مقارنة مع الحزمة الحالية' and 'إرسال للاعتماد'."
+    },
+    {
+      "action": "Submit v1 for approval and test rejection reason validation",
+      "observed": "Status changed to 'مُرسلة للاعتماد' (Submitted for approval). The row showed 'اعتماد', a rejection-reason input, and 'رفض'; the reject button was disabled while the reason input was empty."
+    },
+    {
+      "action": "Reject v1 with reason and resubmit",
+      "observed": "Entered reason 'وثائق ناقصة' and clicked 'رفض'. Status changed to 'مرفوضة' (Rejected) and the row showed 'سبب الرفض: وثائق ناقصة' with 'إرسال للاعتماد' available again. Clicked 'إرسال للاعتماد' again; status returned to 'مُرسلة للاعتماد'."
+    },
+    {
+      "action": "Approve, record lessor acknowledgement, and record delivery",
+      "observed": "Clicked 'اعتماد' then entered lessor recipient 'مندوب المؤجر', acknowledgement note 'تم الاطلاع' and clicked 'إقرار المؤجر'. Then entered delivery recipient 'بوابة المؤجر', delivery method 'portal', delivery reference 'DLV-001' and clicked 'تسجيل التسليم'. Final v1 status was 'مُسلّمة' (Delivered) with the acknowledgement and delivery metadata displayed: 'مندوب المؤجر · تم الاطلاع' and 'بوابة المؤجر · portal · DLV-001'. No error alerts."
+    },
+    {
+      "action": "Save version 2 and inspect older-version actions",
+      "observed": "Table listed v2 'مسودة' and v1 'مُسلّمة'. v2 showed lifecycle actions; v1 showed only 'PDF للإصدار' and 'مقارنة مع الحزمة الحالية' (no submit/approve/ack/deliver actions)."
+    },
+    {
+      "action": "Run baseline comparison against saved v1",
+      "observed": "Clicked 'مقارنة مع الحزمة الحالية' on v1. Comparison panel showed 'مقارنة الحزمة · v1', 'قبل: غير جاهز → بعد: غير جاهز' and 'لا فروقات.' with a JSON details block. No error alerts."
+    },
+    {
+      "action": "Fetch saved-version PDF export from the authenticated browser session",
+      "observed": "GET /api/return-package?aircraftId=syn-ac-001&id=<v1>&pdf=1 returned HTTP 200, Content-Type application/pdf, Content-Disposition attachment; filename=\"return-package-syn-ac-001-v1.pdf\", 6327 bytes, header %PDF-1.4, and the document contained the saved v1 digest."
+    }
+  ],
+  "consoleAndNetwork": "No browser console errors and no server stderr output during the check. No UI error alerts appeared during the lifecycle.",
+  "result": "PASS",
+  "limitations": "Synthetic data in a temp copy of local SQLite; Arabic mode checked in the browser; PDF output was validated by HTTP headers, size, PDF header and embedded saved digest, not opened in an external PDF viewer; changes are uncommitted; finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/return-package-lifecycle/result.json"
+  ]
+}

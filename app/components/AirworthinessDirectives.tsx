@@ -7,7 +7,7 @@ import { t, tr, currentLang , type Lang} from '../../lib/i18n';
 
 import {type FormEvent,useEffect,useMemo,useRef,useState} from 'react';
 
-import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,LayoutGrid,Plane,List,type LucideIcon} from 'lucide-react';
+import {Plus,X,FileText,Check,CheckCircle2,AlertTriangle,Clock,Hourglass,MinusCircle,FileCheck2,Archive,ArchiveRestore,Upload,Copy,GitBranch,Search,RotateCcw,Building2,ShieldCheck,LayoutGrid,Plane,List,Wrench,type LucideIcon} from 'lucide-react';
 
 import {apiFetch} from '../client-fetch';
 import {AD_PACKAGE_ACCEPT,packageFileToCsv,type AdPackageFormat} from '../../lib/ad-publication-files';
@@ -1054,6 +1054,27 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
 
 
+ async function generateWorkOrder(directiveId:string,aircraftId:string){
+  const lang=currentLang();
+  if(busy)return null;
+  setBusy(true);setError('');setModalError('');
+  try{
+   const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create-work-order',directiveId,aircraftId})});
+   const j=await r.json() as {error?:string;workOrderReference?:string;workOrderId?:string;complianceId?:string;complianceState?:string;reused?:boolean};
+   if(!r.ok)throw Error(j.error||t(lang,"ad.workOrderError","تعذر توليد أمر العمل"));
+   await load();await loadPlanningPackages();await onChanged();
+   const ref=String(j.workOrderReference||'');
+   setToast(j.reused?t(lang,"ad.workOrderExists","أمر العمل {a} موجود مسبقاً وتم ربطه",{a:ref}):t(lang,"ad.workOrderGenerated","تم توليد أمر العمل {a}",{a:ref}));
+   setTimeout(()=>setToast(''),2500);
+   setComplianceModal(cur=>cur&&cur.directiveId===directiveId&&cur.aircraftId===aircraftId?{...cur,id:j.complianceId||cur.id||'',state:j.complianceState||cur.state,workOrderId:j.workOrderId||'',workOrderReference:ref}:cur);
+   return j;
+  }catch(e){
+   const msg=e instanceof Error?e.message:String(e);
+   setError(msg);if(complianceModal)setModalError(msg);setToast(msg);setTimeout(()=>setToast(''),3500);
+   return null;
+  }finally{setBusy(false)}
+ }
+
  function openComplianceModal(row:MatrixRow,cell:MatrixAircraftCell,overrideStatus?:string){
 
   const d=row.directive.data;
@@ -1696,7 +1717,8 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
     <strong className="mono" style={{fontSize:12}}>{d.directiveNumber}</strong>
     <span style={{fontSize:12}}>{d.subject}</span>
     <span style={{fontSize:11,color:COLORS.neutral}}>· {name}{next?' · '+next:''}</span>
-    {cell.compliance?.workOrderId&&<span style={{fontSize:10,color:COLORS.info,fontStyle:'italic'}}>{t(lang,"ad.linkedWO","WO: ")+ (planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'')}</span>}
+    {cell.compliance?.workOrderId&&<a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{fontSize:10,color:COLORS.info,fontStyle:'italic',textDecoration:'underline'}}>{t(lang,"ad.linkedWO","WO: ")+ (planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'')}</a>}
+    {can&&!cell.compliance?.workOrderId&&<button type="button" className="secondary" disabled={busy} onClick={()=>void generateWorkOrder(row.directive.id,cell.aircraft.id)} style={{fontSize:10,padding:'2px 6px'}}>{t(lang,"ad.generateWorkOrderShort","أمر عمل")}</button>}
     {can&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} style={{padding:2}}><FileCheck2 size={14}/></button>}
    </li>})}
   </ul>
@@ -1773,7 +1795,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
 
     {inScope&&scope.unverified&&<span title={scope.reason?t(lang,scope.reason,AD_REASON_FALLBACK[scope.reason]||scope.reason,scope.reasonVars):''} aria-label={scope.reason==='ad.reason.scopeUnverified'?t(lang,"ad.scopeUnverifiedCell","نطاق غير مُتحقق: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)}):t(lang,"p2540f9ec","MSN غير مسجل: {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{fontSize:9,color:COLORS.warning,fontWeight:700}}>{scope.reason==='ad.reason.scopeUnverified'?t(lang,"ad.scopeUnverifiedShort","نطاق؟"):t(lang,"p05636733","MSN؟")}</span>}
 
-    {inScope&&(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?t(lang,"p4dbfc9f7","تفاصيل وتعديل الامتثال"):t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} aria-label={t(lang,"pacd2ae8e","تفاصيل الامتثال {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:COLORS.muted}/></button>}
+    {inScope&&(can||cell.compliance)&&<button type="button" className="iconbutton" onClick={()=>openComplianceModal(row,cell)} title={cell.compliance?t(lang,"p4dbfc9f7","تفاصيل وتعديل الامتثال"):t(lang,"p56d18ea0","تسجيل تفاصيل الامتثال")} aria-label={t(lang,"pacd2ae8e","تفاصيل الامتثال {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{padding:2}}><FileCheck2 size={14} color={cell.compliance?color:COLORS.muted}/></button>}{inScope&&cell.compliance?.workOrderId&&<a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" title={t(lang,"ad.openWorkOrder","فتح حزمة العمل ↖")} aria-label={t(lang,"ad.linkedWO","WO: ")+(planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'')} style={{fontSize:9,color:COLORS.info,textDecoration:'underline',marginInlineStart:4}}>{planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'WO'}</a>}{inScope&&can&&!cell.compliance?.workOrderId&&<button type="button" className="iconbutton" disabled={busy} onClick={()=>void generateWorkOrder(row.directive.id,cell.aircraft.id)} title={t(lang,"ad.generateWorkOrder","توليد أمر عمل تلقائي")} aria-label={t(lang,"ad.generateWorkOrderFor","توليد أمر عمل للتوجيه {a} للطائرة {b}",{a:String(d.directiveNumber),b:String(aircraftName)})} style={{padding:2,marginInlineStart:2}}><Wrench size={13}/></button>}
 
    </div>{inScope&&cell.compliance?.assessedBy&&<small style={{display:'block',fontSize:8,color:COLORS.muted,whiteSpace:'normal',overflowWrap:'anywhere'}}>{cell.compliance.assessedBy}{cell.compliance.assessedAt?' · '+cell.compliance.assessedAt:''}</small>}{inScope&&cell.compliance?.applicabilityReason&&<small style={{display:'block',fontSize:8,color:COLORS.muted,whiteSpace:'normal',overflowWrap:'anywhere'}}>{cell.compliance.applicabilityReason}</small>}
 
@@ -1785,7 +1807,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
   <div className="ad-aircraft-view" style={{margin:'12px 0'}}>
    {aircraftAdRows.length===0
      ? <div className="empty ad-empty"><FileText size={36}/><h3>{t(lang,"ad.ui.noApplicable","لا توجد توجيهات منطبقة لهذه الطائرة")}</h3></div>
-     : <ul className="ad-aircraft-list">{aircraftAdRows.map(({row,cell})=>{const d=row.directive.data;const st=cell.compliance?.status||'';return <li key={row.directive.id} style={{padding:'6px 0',borderBottom:`1px solid ${COLORS.borderSubtle}`}}><strong className="mono">{d.directiveNumber}</strong> — {d.subject} <span className="badge" style={{marginInlineStart:6}}>{st||'—'}</span> {cell.forecast?.nextDueDate? <span className="mono" style={{marginInlineStart:6}}>{cell.forecast.nextDueDate}</span> : null}</li>})}</ul>}
+     : <ul className="ad-aircraft-list">{aircraftAdRows.map(({row,cell})=>{const d=row.directive.data;const st=cell.compliance?.status||'';return <li key={row.directive.id} style={{padding:'6px 0',borderBottom:`1px solid ${COLORS.borderSubtle}`}}><strong className="mono">{d.directiveNumber}</strong> — {d.subject} <span className="badge" style={{marginInlineStart:6}}>{st||'—'}</span> {cell.forecast?.nextDueDate? <span className="mono" style={{marginInlineStart:6}}>{cell.forecast.nextDueDate}</span> : null}{cell.compliance?.workOrderId?<a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{marginInlineStart:6,fontSize:11,color:COLORS.info,textDecoration:'underline'}}>{t(lang,"ad.linkedWO","WO: ")+(planningPackages.find(p=>p.id===cell.compliance?.workOrderId)?.code||cell.compliance?.workOrderReference||'')}</a>:can&&<button type="button" className="secondary" disabled={busy} onClick={()=>void generateWorkOrder(row.directive.id,cell.aircraft.id)} style={{marginInlineStart:6,fontSize:11}}>{t(lang,"ad.generateWorkOrderShort","أمر عمل")}</button>}</li>})}</ul>}
   </div>
  )}
 
@@ -2007,7 +2029,7 @@ export default function AirworthinessDirectives({permissions,onChanged,focusAirc
  <div className="ad-card ad-wide"><div className="ad-card-grid">
   <label>{t(lang,"p3c1b4f2f","مرجع الامتثال")}<input ref={complianceReferenceRef} type="text" value={complianceModal.complianceReference||''} disabled={busy||!can} aria-invalid={!!complianceFieldErrors.reference} aria-describedby={complianceFieldErrors.reference?'ad-compliance-reference-error':undefined} onChange={e=>{setComplianceModal({...complianceModal,complianceReference:e.target.value});if(complianceFieldErrors.reference)setComplianceFieldErrors({...complianceFieldErrors,reference:undefined})}}/>{complianceFieldErrors.reference&&<small id="ad-compliance-reference-error" className="error" role="alert">{complianceFieldErrors.reference}</small>}</label>
   <label>{t(lang,"ad.workOrderReference","أمر العمل (WO)")}<input type="text" value={complianceModal.workOrderReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,workOrderReference:e.target.value})} maxLength={200}/></label>
-  <label>{t(lang,"ad.linkedWorkOrder","حزمة عمل مرتبطة (WO)")}<select value={complianceModal.workOrderId||''} disabled={busy||!can} onChange={e=>{const pkg=planningPackages.find(p=>p.id===e.target.value);setComplianceModal({...complianceModal,workOrderId:e.target.value,workOrderReference:pkg?pkg.code:complianceModal.workOrderReference})}}><option value="">{t(lang,"ad.noLinkedWorkOrder","— بدون ربط —")}</option>{planningPackages.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name} ({p.state})</option>)}</select>{can&&<button type="button" className="secondary" disabled={busy} onClick={async()=>{setBusy(true);try{const r=await apiFetch('/api/airworthiness-directives/compliance',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'create-work-order',directiveId:complianceModal.directiveId,aircraftId:complianceModal.aircraftId})});const j:any=await r.json();if(!r.ok)throw Error(j.error||'—');setComplianceModal({...complianceModal,workOrderId:j.workOrderId,workOrderReference:j.workOrderReference});setToast(t(lang,'ad.workOrderGenerated','تم توليد أمر العمل {a}',{a:String(j.workOrderReference||'')}));await load()}catch(e:any){setToast(e.message||'')}finally{setBusy(false)}}}>{t(lang,'ad.generateWorkOrder','توليد أمر عمل تلقائي')}</button>}{complianceModal.workOrderId&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,"ad.openWorkOrder","فتح حزمة العمل ↖")}</a></small>}</label>
+  <label>{t(lang,"ad.linkedWorkOrder","حزمة عمل مرتبطة (WO)")}<select value={complianceModal.workOrderId||''} disabled={busy||!can} onChange={e=>{const pkg=planningPackages.find(p=>p.id===e.target.value);setComplianceModal({...complianceModal,workOrderId:e.target.value,workOrderReference:pkg?pkg.code:complianceModal.workOrderReference})}}><option value="">{t(lang,"ad.noLinkedWorkOrder","— بدون ربط —")}</option>{planningPackages.map(p=><option key={p.id} value={p.id}>{p.code} — {p.name} ({p.state})</option>)}</select>{can&&<button type="button" className="secondary" disabled={busy} onClick={()=>void generateWorkOrder(complianceModal.directiveId,complianceModal.aircraftId)}>{t(lang,'ad.generateWorkOrder','توليد أمر عمل تلقائي')}</button>}{complianceModal.workOrderId&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=planning&tab=packages" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,"ad.openWorkOrder","فتح حزمة العمل ↖")}</a></small>}</label>
    <label>{t(lang,'ad.requiredPartNumber','رقم القطعة المطلوبة (مخزون)')}<input value={complianceModal.requiredPartNumber||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,requiredPartNumber:e.target.value})} placeholder="PN-12345"/>{complianceModal.requiredPartNumber&&<small style={{display:'block',color:COLORS.muted}}><a href="/?section=inventory" target="_blank" rel="noreferrer" style={{textDecoration:'underline'}}>{t(lang,'ad.openInventory','فتح المخزون ↖')}</a></small>}</label>
   <label>{t(lang,"ad.crsReference","مرجع CRS")}<input type="text" value={complianceModal.crsReference||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,crsReference:e.target.value})} maxLength={200}/></label>
   <label>{t(lang,"ad.verifiedBy","المتحقق")}<input type="text" value={complianceModal.verifiedBy||''} disabled={busy||!can} onChange={e=>setComplianceModal({...complianceModal,verifiedBy:e.target.value})} maxLength={150}/></label>

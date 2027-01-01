@@ -10,6 +10,7 @@ export type WeightBalanceInput = {
 export type WeightBalanceResult = {
   takeoffWeight: number | null;
   landingWeight: number | null;
+  landingWeightInvalid?: boolean;
   cgPosition: number | null;
   moment: number | null;
 };
@@ -25,9 +26,11 @@ export function computeWeightBalance(input: WeightBalanceInput): WeightBalanceRe
   const weight = num(input.weight);
   const balance = num(input.balance);
   const fuel = num(input.fuelConsumption);
+  const landingWeightInvalid = weight !== null && fuel !== null && fuel > weight;
   return {
     takeoffWeight: weight === null ? null : round(weight),
-    landingWeight: weight !== null && fuel !== null ? round(weight - fuel) : null,
+    landingWeight: weight !== null && fuel !== null && !landingWeightInvalid ? round(weight - fuel) : null,
+    ...(landingWeightInvalid ? {landingWeightInvalid: true} : {}),
     cgPosition: balance === null ? null : round(balance),
     moment: weight !== null && balance !== null ? round(weight * balance) : null,
   };
