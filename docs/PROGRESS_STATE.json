@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2026-12-31T12:30:25Z",
+  "updatedAt": "2027-01-01T06:10:59Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -16,7 +16,7 @@
     "syntheticEvidenceIsCompanyAcceptance": false,
     "promiseOfNoFutureDefects": false
   },
-  "currentPhase": "ad-pdf-review-simplify-real-pdfs-2026-12-31",
+  "currentPhase": "fleet-usage-weight-balance-aircraft-fields-2027-01-01",
   "finalClosure": false,
   "knownUnresolvedSoftwareDefectsObservedInCurrentChecks": [
     "Pre-existing ESLint @typescript-eslint/no-explicit-any and legacy prefer-const/react-hooks errors in untouched legacy files. Latest measurement 2026-12-15 after phase (b) batch (workflow/route.ts, AircraftGrid.tsx, power-units, recurrence, opening-status, recovery/route, DataExport, counter-ledger): 3085 errors / 147 warnings in 181 of 583 files, baseline 3247/193 (162 errors below baseline). tsc --noEmit = 0; build complete. page.tsx fully converted: all 71 explicit any removed, @ts-nocheck and ban-ts-comment disable removed. no-explicit-any and eslint-disable both at 0 baseline target for converted files.",
@@ -1088,6 +1088,30 @@
       "command": "git add -A && git commit && git push origin HEAD:main",
       "evidence": "Aircraft Transition Management Phases 0-4, docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md, tests/redelivery-case-ui.integration.mjs",
       "results": "Explicit user request to push the accumulated Aircraft Transition Management update to the main repository. Committed and pushed to origin/main. No source changes were made after the last passed UI verification, tsc and production build. The fresh read-only review was in progress and applied no fixes in this push. Limits: no real company/operational/external acceptance; finalClosure=false."
+    },
+    {
+      "id": "fleet-usage-fuel-crew-delay-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/operations.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; real flight post via /api/operations and SQLite query on flights (TEST-SEED-001)",
+      "evidence": "lib/operations.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; commit c800a1d",
+      "results": "Added optional fuelConsumption, crew, delayMinutes, delayReason, cancelled and cancellationReason fields to normalizedFlight() and the flight posting modal, with validation, EN/AR i18n and detail-view display. operations.test.mjs passed 43 checks. Real flight TEST-SEED-001 stored fuelConsumption=2500, crew='Capt. Ahmed, FO Sarah', delayMinutes=30, delayReason='Weather' in the flights JSON data column. i18n 0 failures; build complete; tsc 0 new errors (2 pre-existing in acceptance/route.ts)."
+    },
+    {
+      "id": "fleet-weight-balance-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "lib/operations.ts; lib/weight-balance.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; tests/weight-balance.test.mjs; commits 65c2405, 6d12e82, 7fe90cc",
+      "results": "Added optional weight and balance fields with validation, numeric form inputs in the flight modal, and basic calculation: takeoff weight = weight; landing weight = takeoff weight - fuelConsumption; CG position = balance; moment = weight x balance. Detail view shows all four values. tests/weight-balance.test.mjs passed 8 checks; i18n 4593 strings / 0 failures; build complete; tsc 0 new errors. Flight modal contract test updated to the 24-key payload but not executed."
+    },
+    {
+      "id": "fleet-aircraft-base-delivery-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun x tsc --noEmit; bun run build",
+      "evidence": "lib/types.ts; app/components/AircraftFields.tsx; commit 929b412",
+      "results": "Added currentLocation (base/location) and acceptanceDate/acceptedBy (delivery/acceptance) to AircraftData and the aircraft form, alongside existing maintenanceBase and deliveryDate. tsc 0 new errors; production build complete. No DB write test or browser test was executed for these three aircraft fields."
     }
   ],
   "pending": [
@@ -1294,9 +1318,21 @@
       "status": "not_delivered",
       "checksExecuted": false,
       "details": "Deferred with a documented security rationale: XML-DSig verification needs a vetted exclusive-C14N implementation. See docs/ENTERPRISE_0_51_0_AR.md."
+    },
+    {
+      "id": "fleet-usage-weight-balance-browser-acceptance",
+      "status": "pending",
+      "checksExecuted": false,
+      "details": "Real browser check of the Usage tab and aircraft form: fuel consumption, crew, delay/cancellation, weight/balance inputs and detail calculation (takeoff/landing weight, CG, moment), current location, and delivery/acceptance fields."
+    },
+    {
+      "id": "flight-posting-modal-test-node",
+      "status": "not_executed",
+      "checksExecuted": false,
+      "details": "tests/flight-posting-modal.integration.mjs needs Node with jsdom. This machine has no Node runtime and Bun fails jsdom loading. Run under Node to verify the 24-key payload contract."
     }
   ],
-  "nextAction": "Commit and push this review/fix milestone to origin/main; remaining checks: remote CI on main and browser acceptance. Pre-existing failures remain (ad-publications-csv matrix CSV assertion, ad-feed-schedule FOREIGN KEY, 2 tsc errors in app/api/acceptance/route.ts). finalClosure=false.",
+  "nextAction": "Run tests/flight-posting-modal.integration.mjs under Node (24-key payload contract); do browser acceptance for the new Usage flight fields (fuel consumption, crew, delay/cancellation, weight/balance inputs and takeoff/landing weight, CG, moment) and the aircraft fields (current location, delivery/acceptance); run remote CI on main. Out-of-scope finance items (asset valuation, IFRS 16 accounting) remain unimplemented per audit decision. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5618,6 +5654,30 @@
       "command": "git add -A && git commit && git push origin HEAD:main",
       "evidence": "Aircraft Transition Management Phases 0-4, docs/AIRCRAFT_TRANSITION_MANAGEMENT_PHASE4_FINAL_REPORT.md, tests/redelivery-case-ui.integration.mjs",
       "results": "Explicit user request to push the accumulated Aircraft Transition Management update to the main repository. Committed and pushed to origin/main. No source changes were made after the last passed UI verification, tsc and production build. The fresh read-only review was in progress and applied no fixes in this push. Limits: no real company/operational/external acceptance; finalClosure=false."
+    },
+    {
+      "id": "fleet-usage-fuel-crew-delay-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/operations.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; real flight post via /api/operations and SQLite query on flights (TEST-SEED-001)",
+      "evidence": "lib/operations.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; commit c800a1d",
+      "results": "Added optional fuelConsumption, crew, delayMinutes, delayReason, cancelled and cancellationReason fields to normalizedFlight() and the flight posting modal, with validation, EN/AR i18n and detail-view display. operations.test.mjs passed 43 checks. Real flight TEST-SEED-001 stored fuelConsumption=2500, crew='Capt. Ahmed, FO Sarah', delayMinutes=30, delayReason='Weather' in the flights JSON data column. i18n 0 failures; build complete; tsc 0 new errors (2 pre-existing in acceptance/route.ts)."
+    },
+    {
+      "id": "fleet-weight-balance-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "evidence": "lib/operations.ts; lib/weight-balance.ts; app/components/Operations.tsx; lib/i18n.ts; lib/i18n-phrases.ts; tests/weight-balance.test.mjs; commits 65c2405, 6d12e82, 7fe90cc",
+      "results": "Added optional weight and balance fields with validation, numeric form inputs in the flight modal, and basic calculation: takeoff weight = weight; landing weight = takeoff weight - fuelConsumption; CG position = balance; moment = weight x balance. Detail view shows all four values. tests/weight-balance.test.mjs passed 8 checks; i18n 4593 strings / 0 failures; build complete; tsc 0 new errors. Flight modal contract test updated to the 24-key payload but not executed."
+    },
+    {
+      "id": "fleet-aircraft-base-delivery-2027-01-01",
+      "status": "delivered_to_main",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun x tsc --noEmit; bun run build",
+      "evidence": "lib/types.ts; app/components/AircraftFields.tsx; commit 929b412",
+      "results": "Added currentLocation (base/location) and acceptanceDate/acceptedBy (delivery/acceptance) to AircraftData and the aircraft form, alongside existing maintenanceBase and deliveryDate. tsc 0 new errors; production build complete. No DB write test or browser test was executed for these three aircraft fields."
     }
   ],
   "lastRecovery": {
@@ -7202,6 +7262,30 @@
       "command": "bun tests/easa-ad-pdf.test.mjs; bun tests/faa-ad-pdf.test.mjs; bun run build; real PDF extraction checks on C:/Users/Administrator/AppData/Local/Temp/adpdfs",
       "result": "Reviewed uncommitted EASA/FAA AD PDF import changes with fresh eyes and simplified parsers/UI-facing extraction. Fixed FAA multi-column Federal Register extraction, publication-date parsing, subject cleanup, applicability/compliance section slicing, and EASA MSN/model handling. Real PDF checks: EASA 8/8 parsed; FAA 12 parsed and 2 rejected (Proposed Rules/Notices and invalid PDF). Automated checks: EASA 63/63, FAA 63/63, production build complete. Removed debug logging.",
       "limitations": "No browser acceptance; FAA applicability remains unverified by design; scanned PDFs and Form XObjects remain unsupported; remote CI not run."
+    },
+    {
+      "id": "fleet-usage-fuel-crew-delay-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/operations.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build; real flight TEST-SEED-001 persisted and queried in SQLite flights table",
+      "result": "43 operations checks passed; 0 i18n failures; build complete; 2 pre-existing tsc errors only. Flight payload fields fuelConsumption, crew, delayMinutes, delayReason, cancelled, cancellationReason stored and read back correctly.",
+      "limitations": "No browser acceptance; flight modal contract test not executed (no Node runtime, Bun cannot load jsdom)."
+    },
+    {
+      "id": "fleet-weight-balance-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "8 weight/balance calculation checks passed (takeoff weight, landing weight, CG position, moment, string inputs, empty/invalid inputs, zero, rounding); 4593 i18n strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "limitations": "No browser acceptance; tests/flight-posting-modal.integration.mjs not executed because this machine has no Node runtime and Bun fails loading jsdom (undiciInterceptors.decompress). Calculation is basic: landing weight uses fuelConsumption as trip fuel and CG is the entered balance."
+    },
+    {
+      "id": "fleet-aircraft-base-delivery-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:10:59Z",
+      "command": "bun x tsc --noEmit; bun run build",
+      "result": "currentLocation, acceptanceDate and acceptedBy added to AircraftData and AircraftFields; tsc 0 new errors; production build complete.",
+      "limitations": "No browser or database persistence test was run for these aircraft fields."
     }
   ]
 }
