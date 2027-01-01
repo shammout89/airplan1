@@ -39,11 +39,22 @@ export async function POST(req: Request) {
     lease = await acquireWrite(a, req);
     const db = env.DB!;
     const b = await readWriteBody(req) as Record<string, any>;
-    if (b.action !== 'save-payment') throw new AccessError('إجراء غير صالح', 400);
+    if (!['save-payment', 'delete-payment'].includes(String(b.action))) throw new AccessError('إجراء غير صالح', 400);
     const lock = await domainLock(db, a.scope), c = await domainContext(db, a.scope);
     const old = b.id ? c.items.find((r: any) => r.id === b.id && r.kind === 'lease_lessor_payment') : undefined;
     if (b.id && !old) throw new AccessError('دفعة المؤجر غير موجودة', 404);
     if (old && b.etag && b.etag !== old.etag) throw new AccessError('تغير السجل. حدّث الصفحة', 409);
+    if (b.action === 'delete-payment') {
+      if (!old) throw new AccessError('معرف الدفعة مطلوب', 400);
+      const now = new Date().toISOString();
+      const contract = c.items.find((r: any) => r.id === old.data?.contractId);
+      await db.batch([
+        db.prepare('DELETE FROM extension_items WHERE id=? AND workspace_id=?').bind(old.id, a.scope),
+        db.prepare('INSERT INTO audit(id,owner,action,created) VALUES(?,?,?,?)').bind(crypto.randomUUID(), a.scope, `${a.email || a.userId} — حذف دفعة المؤجر ${old.code || old.id}: ${old.data?.currency} ${old.data?.amount} — عقد ${contract?.code || old.data?.contractId}`, now),
+      ]);
+      await releaseWrite(lease); lease = null;
+      return Response.json({ ok: true, deleted: true, id: old.id });
+    }
     const valid = normalizeLessorPayment(b.data || {}, old, c);
     const id = old?.id || crypto.randomUUID();
     const contract = c.items.find((r: any) => r.id === valid.data.contractId);

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T07:00:21Z",
+  "updatedAt": "2027-01-01T07:05:00Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5734,6 +5734,16 @@
       "evidence": "tests/fleet-new-operations.integration.mjs; app/api/airworthiness-directives/compliance/route.ts; app/api/aircraft-certificates/route.ts",
       "results": "Added integration test tests/fleet-new-operations.integration.mjs with 55 checks covering AD work-order generation, certificate submit/approve/reject workflow, and AD compliance certificate HTML export. Test found and fixed two bugs: (1) create-work-order now creates the work-order and links compliance in one atomic commit instead of failing with a stale lock on the second commit; (2) aircraft certificates POST no longer requires manage_technical before the workflow branch, so approver role can approve/reject while submit and normal saves still require manage_technical. Result: 55 passed; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
       "nextStep": "Run browser acceptance for AD work-order button, certificate approve/reject buttons and AD certificate export link."
+    },
+    {
+      "id": "lease-lessor-payment-edit-delete-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T07:05:00Z",
+      "command": "bun tests/lease-lessor-payment.test.mjs; bun tests/lease-lessor-payment.integration.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Completed lessor payment CRUD: edit reuses save-payment with stable contract, etag guard and remaining-balance cap; delete-payment removes the payment row and writes an audit entry with permission and etag guards; Leasing UI now has edit and delete buttons and an edit modal title; English i18n keys added. Tests: unit 26 passed; new route integration tests 25 passed; i18n 4682 strings / 0 failures; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "evidence": "app/api/leasing/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; tests/lease-lessor-payment.integration.mjs; tests/lease-lessor-payment.test.mjs",
+      "results": "Completed lessor payment CRUD: edit reuses save-payment with stable contract, etag guard and remaining-balance cap; delete-payment removes the payment row and writes an audit entry with permission and etag guards; Leasing UI now has edit and delete buttons and an edit modal title; English i18n keys added. Tests: unit 26 passed; new route integration tests 25 passed; i18n 4682 strings / 0 failures; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "nextStep": "Run browser acceptance for lease lessor payment create/edit/delete controls."
     }
   ],
   "lastRecovery": {
@@ -7390,6 +7400,14 @@
       "command": "bun tests/fleet-new-operations.integration.mjs; bun x tsc --noEmit; bun run build",
       "result": "Added integration test tests/fleet-new-operations.integration.mjs with 55 checks covering AD work-order generation, certificate submit/approve/reject workflow, and AD compliance certificate HTML export. Test found and fixed two bugs: (1) create-work-order now creates the work-order and links compliance in one atomic commit instead of failing with a stale lock on the second commit; (2) aircraft certificates POST no longer requires manage_technical before the workflow branch, so approver role can approve/reject while submit and normal saves still require manage_technical. Result: 55 passed; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
       "limitations": "No browser acceptance. Tests cover route handlers with LocalDatabase, not live UI interaction."
+    },
+    {
+      "id": "lease-lessor-payment-edit-delete-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T07:05:00Z",
+      "command": "bun tests/lease-lessor-payment.test.mjs; bun tests/lease-lessor-payment.integration.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Completed lessor payment CRUD: edit reuses save-payment with stable contract, etag guard and remaining-balance cap; delete-payment removes the payment row and writes an audit entry with permission and etag guards; Leasing UI now has edit and delete buttons and an edit modal title; English i18n keys added. Tests: unit 26 passed; new route integration tests 25 passed; i18n 4682 strings / 0 failures; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "limitations": "No browser acceptance test for the edit/delete controls. Payment records are listed/edited/deleted individually; they remain separate from lease settlement credited field."
     }
   ]
 }
