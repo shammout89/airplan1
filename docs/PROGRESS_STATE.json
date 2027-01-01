@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T06:46:21Z",
+  "updatedAt": "2027-01-01T06:54:11Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5714,6 +5714,16 @@
       "result": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings.",
       "evidence": "app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx; lib/fleet-compliance.ts; app/api/aircraft-certificates/route.ts; app/components/AircraftCertificates.tsx; lib/redelivery-case.ts; app/components/RedeliveryCases.tsx; lib/i18n-phrases.ts",
       "results": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings."
+    },
+    {
+      "id": "lease-lessor-payment-ui-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:54:11Z",
+      "command": "bun tests/lease-lessor-payment.test.mjs; bun tests/i18n-english.test.mjs; bun tests/backup-validator-compliance.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added lessor-to-operator payment recording for lease contracts: lib/lease-payment.ts validation (approved contract, category, method, currency, positive amount, paid date not in future, settlement link and remaining-balance cap), POST /api/leasing save-payment using commitDomain kind lease_lessor_payment, GET returns payments, UI panel and modal in Leasing screen, English/Arabic i18n keys, and backup restore validation. Tests: lease-lessor-payment 26 passed; i18n 4676 strings / 0 failures; backup validator compliance 7 passed; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "evidence": "lib/lease-payment.ts; app/api/leasing/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; lib/backup-format.ts; tests/lease-lessor-payment.test.mjs",
+      "results": "Added lessor-to-operator payment recording for lease contracts: lib/lease-payment.ts validation (approved contract, category, method, currency, positive amount, paid date not in future, settlement link and remaining-balance cap), POST /api/leasing save-payment using commitDomain kind lease_lessor_payment, GET returns payments, UI panel and modal in Leasing screen, English/Arabic i18n keys, and backup restore validation. Tests: lease-lessor-payment 26 passed; i18n 4676 strings / 0 failures; backup validator compliance 7 passed; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "nextStep": "Run browser acceptance for lease lessor payment panel and modal; decide whether edit/delete UI is required."
     }
   ],
   "lastRecovery": {
@@ -7354,6 +7364,14 @@
       "command": "bun tests/i18n-english.test.mjs; bun tests/redelivery-case.test.mjs; bun tests/redelivery-readiness.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun x tsc --noEmit; bun run build",
       "result": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings.",
       "limitations": "No browser acceptance. tsc shows only the two pre-existing errors in app/api/acceptance/route.ts. Lessor-to-operator payment recording UI was not added; existing lease settlement credits remain the recorded path."
+    },
+    {
+      "id": "lease-lessor-payment-ui-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:54:11Z",
+      "command": "bun tests/lease-lessor-payment.test.mjs; bun tests/i18n-english.test.mjs; bun tests/backup-validator-compliance.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added lessor-to-operator payment recording for lease contracts: lib/lease-payment.ts validation (approved contract, category, method, currency, positive amount, paid date not in future, settlement link and remaining-balance cap), POST /api/leasing save-payment using commitDomain kind lease_lessor_payment, GET returns payments, UI panel and modal in Leasing screen, English/Arabic i18n keys, and backup restore validation. Tests: lease-lessor-payment 26 passed; i18n 4676 strings / 0 failures; backup validator compliance 7 passed; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
+      "limitations": "No browser acceptance test for the new panel/modal. Payment edit/delete UI is not included; payment creation and listing are implemented."
     }
   ]
 }

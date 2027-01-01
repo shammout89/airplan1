@@ -18,6 +18,7 @@ import {Plus, Search} from 'lucide-react';
 
 import {leaseReserveBases,leaseReturnLabels,leaseFormDefaults,leaseReturnConditions,leaseSettlementDefaults,leaseBillingDefaults,leaseInvoiceDefaults,leaseReference} from '../../lib/lease-view';
 import {leaseBillingPeriods,leaseInvoiceView} from '../../lib/lease-billing';
+import {lessorPaymentCategories,lessorPaymentMethods} from '../../lib/lease-payment';
 
 
 import {planningStateLabels} from '../../lib/planning';
@@ -72,7 +73,7 @@ type ControlPayload={error?:string;items?:SettlementUiRow[]};
 type SettingsPayload={error?:string;settings?:{kind:string;code:string;data?:{items?:any}}[]};
 
 
-type LeasingPayload={error?:string;partial?:boolean;contracts?:any[];totals?:Record<string,any>;settlement?:SettlementSummaryUi};
+type LeasingPayload={error?:string;partial?:boolean;contracts?:any[];totals?:Record<string,any>;settlement?:SettlementSummaryUi;lessorPayments?:any[]};
 
 
 
@@ -119,6 +120,8 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
 
 
  const [payForm,setPayForm]=useState<any>(null);
+ const [lessorPayments,setLessorPayments]=useState<any[]>([]);
+ const [lessorPayForm,setLessorPayForm]=useState<any>(null);
 
 
  async function load(){
@@ -136,7 +139,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
   if(!control.ok)throw Error(c.error);if(!statements.ok)throw Error(st.error);if(!invoices.ok)throw Error(iv.error);if(!leasing.ok)throw Error(l.error);if(!settings.ok)throw Error(s.error);if(!cr.ok)throw Error(crd.error);if(!rd.ok)throw Error(rdd.error);if(!planning.ok)throw Error(pl.error||'planning');
 
 
-  setData(c);setReport(l);setSettlementRows(st.items||[]);setInvoiceRows(iv.items||[]);setComponentReserves(crd||{items:[],totals:{}});setRedeliverySettlements(rdd||{items:[],totals:{}});setPlanningComponents(Array.isArray(pl.components)?pl.components:[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
+  setData(c);setReport(l);setLessorPayments(Array.isArray(l.lessorPayments)?l.lessorPayments:[]);setSettlementRows(st.items||[]);setInvoiceRows(iv.items||[]);setComponentReserves(crd||{items:[],totals:{}});setRedeliverySettlements(rdd||{items:[],totals:{}});setPlanningComponents(Array.isArray(pl.components)?pl.components:[]);setLessors(lessorItemsFromSetting((s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lessors'&&x.code==='list')));
 
 
     const ldSetting=(s.settings||[]).find((x:{kind:string,code:string})=>x.kind==='lease_document_types'&&x.code==='list');
@@ -156,6 +159,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
  async function reload(){await load();await onChanged?.()}
 
 
+ async function saveLessorPayment(f:any){if(!f)return;const lang=currentLang();setBusy(true);setError('');setMessage('');try{const r=await apiFetch('/api/leasing',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'save-payment',id:f.id,etag:f.etag,data:f})});const j:any=await r.json();if(!r.ok)throw Error(j.error);setLessorPayForm(null);await load();setMessage(t(lang,'lease.lessorPayment.saved','تم تسجيل دفعة المؤجر إلى المشغل.'))}catch(e:any){setError(e.message)}finally{setBusy(false)}}
  async function request(body:any){const lang=currentLang();
 
 
@@ -543,6 +547,23 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
 
   <LeasingReserveModal lang={lang} busy={busy} canSave={canSave} form={crForm} setForm={setCrForm} data={data} planningComponents={planningComponents} contracts={contracts} onSave={async (f:any)=>{const j=await request({action:'save',kind:'component_reserve',id:f.id,etag:f.etag,data:f});if(j){setCrForm(null);await load()}}} onClose={()=>setCrForm(null)}/>
   <LeasingPaymentModal lang={lang} busy={busy} form={payForm} setForm={setPayForm} onSave={async(f:any)=>{const j=await request({action:'pay',kind:'lease_settlement',id:f.id,etag:f.etag,data:{credited:f.credited}});if(j){setPayForm(null);await load()}}} onClose={()=>setPayForm(null)}/>
+  {lessorPayForm&&<div className="overlay"><section className="modal programmodal lease-modal" role="dialog" aria-modal="true" aria-label={t(lang,'lease.lessorPayment.new','تسجيل دفعة من المؤجر')}><div className="sectionhead"><h2>{t(lang,'lease.lessorPayment.new','تسجيل دفعة من المؤجر')}</h2><button type="button" className="iconbutton" aria-label={t(lang,'common.close','إغلاق')} disabled={busy} onClick={()=>setLessorPayForm(null)}>×</button></div>
+   <form onSubmit={async(e)=>{e.preventDefault();await saveLessorPayment(lessorPayForm)}}><fieldset disabled={busy}>
+    <div className="formgrid">
+     <label>{t(lang,'lease.lessorPayment.col.contract','عقد الإيجار')}<select required value={lessorPayForm.contractId} onChange={e=>setLessorPayForm({...lessorPayForm,contractId:e.target.value,settlementId:''})}><option value="">—</option>{contracts.filter((c:any)=>c.state==='approved'&&(c.id===lessorPayForm.contractId||c.id!==lessorPayForm.contractId)).map((c:any)=><option key={c.id} value={c.id}>{leaseReference(c)} — {c.data?.lessor}</option>)}</select></label>
+     <label>{t(lang,'lease.lessorPayment.settlement','تسوية الاحتياطي (اختياري)')}<select value={lessorPayForm.settlementId||''} onChange={e=>setLessorPayForm({...lessorPayForm,settlementId:e.target.value})}><option value="">—</option>{settlementRows.filter((x:any)=>x.state==='approved'&&x.data?.contractId===lessorPayForm.contractId).map((x:any)=><option key={x.id} value={x.id}>{x.code} — {t(lang,'lease.lessorPayment.period','فترة')} {Number(x.data?.periodIndex)+1} — {t(lang,'lease.lessorPayment.claimed','مطالبة')} {x.data?.claimed} / {t(lang,'lease.lessorPayment.credited','ائتمان')} {x.data?.credited||0}</option>)}</select></label>
+     <label>{t(lang,'lease.lessorPayment.col.category','التصنيف')}<select value={lessorPayForm.category} onChange={e=>setLessorPayForm({...lessorPayForm,category:e.target.value})}>{Object.keys(lessorPaymentCategories).map(k=><option key={k} value={k}>{t(lang,'lease.lessorPayment.cat.'+k,lessorPaymentCategories[k])}</option>)}</select></label>
+     <label>{t(lang,'lease.lessorPayment.col.amount','المبلغ')}<input required type="number" min="0.01" step="any" value={lessorPayForm.amount} onChange={e=>setLessorPayForm({...lessorPayForm,amount:e.target.value})}/></label>
+     <label>{t(lang,'lease.lessorPayment.currency','العملة')}<input required maxLength={3} value={lessorPayForm.currency} onChange={e=>setLessorPayForm({...lessorPayForm,currency:e.target.value.toUpperCase()})}/></label>
+     <label>{t(lang,'lease.lessorPayment.col.date','تاريخ الدفع')}<input required type="date" max={todayISO} value={lessorPayForm.paidDate} onChange={e=>setLessorPayForm({...lessorPayForm,paidDate:e.target.value})}/></label>
+     <label>{t(lang,'lease.lessorPayment.col.method','الطريقة')}<select value={lessorPayForm.method} onChange={e=>setLessorPayForm({...lessorPayForm,method:e.target.value})}>{Object.keys(lessorPaymentMethods).map(k=><option key={k} value={k}>{t(lang,'lease.lessorPayment.method.'+k,lessorPaymentMethods[k])}</option>)}</select></label>
+     <label>{t(lang,'lease.lessorPayment.col.reference','المرجع')}<input maxLength={120} value={lessorPayForm.reference||''} onChange={e=>setLessorPayForm({...lessorPayForm,reference:e.target.value})}/></label>
+     <label>{t(lang,'lease.lessorPayment.notes','ملاحظات')}<textarea maxLength={1000} value={lessorPayForm.notes||''} onChange={e=>setLessorPayForm({...lessorPayForm,notes:e.target.value})}/></label>
+    </div>
+   </fieldset>
+   <div className="modalfoot"><button type="submit" className="primary" disabled={busy}>{t(lang,'lease.lessorPayment.save','حفظ الدفعة')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>setLessorPayForm(null)}>{t(lang,'lease.lessorPayment.cancel','إلغاء')}</button></div>
+   </form>
+  </section></div>}
 
 
 
@@ -567,6 +588,16 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    </div>
 
 
+  </section>
+
+
+  <section className="panel modulepanel" style={{marginTop:16}}>
+   <div className="sectionhead"><div><h2>{t(lang,'lease.lessorPayment.title','دفعات المؤجر إلى المشغل')}</h2><p>{t(lang,'lease.lessorPayment.hint','تسجيل المبالغ التي يدفعها المؤجر للمشغل: ائتمان احتياطي الصيانة، استرداد الوديعة، تعويض تكاليف. ترتبط دفعات ائتمان الاحتياطي بتسوية معتمدة ولا تتجاوز رصيدها المتبقي.')}</p></div>{canSave&&<button type="button" className="primary" disabled={busy||!contracts.some((c:any)=>c.state==='approved')} onClick={()=>setLessorPayForm({contractId:(active?.id||contracts.find((c:any)=>c.state==='approved')?.id||''),settlementId:'',category:'mr_credit',amount:'',currency:'USD',paidDate:todayISO,method:'bank_transfer',reference:'',notes:''})}><Plus size={16}/> {t(lang,'lease.lessorPayment.new','تسجيل دفعة من المؤجر')}</button>}</div>
+   {error&&<p className="error" role="alert">{error}</p>}{message&&<p className="notice" role="status">{message}</p>}
+   <div className="tablewrap"><table><thead><tr><th>{t(lang,'lease.lessorPayment.col.code','الرمز')}</th><th>{t(lang,'lease.lessorPayment.col.contract','عقد الإيجار')}</th><th>{t(lang,'lease.lessorPayment.col.category','التصنيف')}</th><th>{t(lang,'lease.lessorPayment.col.amount','المبلغ')}</th><th>{t(lang,'lease.lessorPayment.col.date','تاريخ الدفع')}</th><th>{t(lang,'lease.lessorPayment.col.method','الطريقة')}</th><th>{t(lang,'lease.lessorPayment.col.reference','المرجع')}</th></tr></thead><tbody>
+    {lessorPayments.map((p:any)=>{const ct=contracts.find((c:any)=>c.id===p.data?.contractId);const st=settlementRows.find((x:any)=>x.id===p.data?.settlementId);return <tr key={p.id}><td className="mono">{p.code||'—'}</td><td>{ct?leaseReference(ct):'—'}{st?` · ${t(lang,'lease.lessorPayment.period','فترة')} ${Number(st.data?.periodIndex)+1}`:''}</td><td>{t(lang,'lease.lessorPayment.cat.'+String(p.data?.category||''),lessorPaymentCategories[String(p.data?.category||'')]||String(p.data?.category||''))}</td><td><strong>{p.data?.currency} {p.data?.amount}</strong></td><td className="mono">{p.data?.paidDate}</td><td>{t(lang,'lease.lessorPayment.method.'+String(p.data?.method||''),lessorPaymentMethods[String(p.data?.method||'')]||String(p.data?.method||''))}</td><td>{p.data?.reference||'—'}{p.data?.notes?` · ${p.data.notes}`:''}</td></tr>})}
+   </tbody></table></div>
+   {!lessorPayments.length&&<div className="empty">{t(lang,'lease.lessorPayment.empty','لا توجد دفعات من المؤجر مسجلة.')}</div>}
   </section>
 
 
