@@ -11891,3 +11891,11 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
   - FAA: header slicing، subject cleanup، applicability/compliance slicing، publication date، rejection للـ Proposed Rules/Notices/non-FAA.
 - PDFs حقيقية: EASA 8/8 parsed؛ FAA 12 parsed + 2 rejected (Proposed Rules/Notices، invalid PDF).
 - الأدلة: EASA 63/63؛ FAA 63/63؛ build ناجح. لا تحقق متصفحي. `finalClosure=false`.
+
+# 2027-01-01 — فحص المتصفح للواجهات المتبقية (AD/SB work order، شهادة AD، متابعة/تكاليف الإرجاع)
+
+- **الحالة:** تم إكمال واجهة دفعات المؤجر إلى المشغل والتحقق والاختبار ورفع التحديث إلى main (commit 01d97b7).
+- **المتبقي:** فحص المتصفح لـ: (1) توليد أوامر عمل AD/SB، (2) شهادة امتثال AD، (3) متابعة/تكاليف الإرجاع (follow-up/cost fields).
+- **الحاجز:** صفحة "تهيئة المدير مطلوبة" تظهر في selfhost production build على 127.0.0.1:5175 (admin مهيأ مسبقًا في DB but UI لا تتيح الوصول).
+- **الخطوة التالية:** حل مشكلة التهيئة/الوصول، ثم إجراء فحوصات المتصفح للواجهات الثلاث، تحديث progress files، commit/push.
+- **القيود:** finalClosure=false. tsc خطآن موجودان مسبقًا فقط في app/api/acceptance/route.ts.

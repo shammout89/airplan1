@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T11:33:21Z",
+  "updatedAt": "2027-01-01T14:00:00Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -1396,7 +1396,7 @@
       "details": "tests/flight-posting-modal.integration.mjs needs Node with jsdom. This machine has no Node runtime and Bun fails jsdom loading. Run under Node to verify the 24-key payload contract."
     }
   ],
-  "nextAction": "Run browser acceptance for remaining new UI: AD/SB work order generation, AD certificate, redelivery follow-up/cost fields; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
+  "nextAction": "Resolve admin initialization for browser checks; then run browser acceptance for AD/SB work order generation, AD certificate, redelivery follow-up/cost fields; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
