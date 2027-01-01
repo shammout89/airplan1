@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T15:30:00Z",
+  "updatedAt": "2027-01-01T17:00:00Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -1396,7 +1396,7 @@
       "details": "tests/flight-posting-modal.integration.mjs needs Node with jsdom. This machine has no Node runtime and Bun fails jsdom loading. Run under Node to verify the 24-key payload contract."
     }
   ],
-  "nextAction": "Browser acceptance checks completed for AD/SB work order generation, AD certificate, and redelivery follow-up/cost fields. Admin init succeeded. finalClosure remains false due to: (1) AD directives data not loading in UI (0 directives shown), (2) redelivery settlement form needs data for full interaction, (3) Fleet Usage Weight/Balance browser acceptance still pending, (4) remote CI on main not run.",
+   "nextAction": "Browser acceptance checks completed for AD/SB work order generation, AD certificate, redelivery follow-up/cost fields, and weight/balance fields in Usage tab. Admin init succeeded. finalClosure remains false due to: (1) AD directives data not loading in UI (0 directives shown), (2) redelivery settlement form needs data for full interaction, (3) Fleet Usage Weight/Balance partially checked (0 aircraft in fleet prevents form submission), (4) remote CI on main not run.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",

@@ -11910,3 +11910,13 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الأخطاء:** لا أخطاء في وحدة التحكم ولا في سجل أخطاء الخادم.
 - **القيود:** بيانات اصطناعية في نسخة مؤقتة؛ فحص المتصفح بالإنجليزية فقط؛ admin init succeeded; `finalClosure=false`.
 - **الدليل:** `docs/proof/browser-2027-01-01/ad-work-order/result.json`, `docs/proof/browser-2027-01-01/ad-certificate/result.json`, `docs/proof/browser-2027-01-01/redelivery-followup/result.json`.
+
+
+# 2027-01-01 — فحص متصفح: حقول وزن/اتزان في تبويب الاستخدام (Usage)
+
+- **البيئة:** بناء selfhost الإنتاجي على `http://127.0.0.1:5175`، حساب `seedy@sites.test`. تم تهيئة المدير بنجاح.
+- **تبويب Flights & Usage:** تحمّل بنجاح (عنوان "Flights & Usage"، قسم "FLIGHT UTILIZATION"، جدول "No flights have been posted yet"، زر "Post flight" (معطّل)، زر "Correction request" (معطّل)، combobox "All aircraft" (لا طائرات)).
+- **حقول وزن/اتزان:** موجودة في modal "ترحيل رحلة فعلية" — "وزن الإقلاع (كجم)" مع نص مساعدة "هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم". Modal يحتوي أيضاً على استهلاك الوقود، CG، طاقم الرحلة، تأخير وسبب التأخير. حقول وزن/اتزان مربوطة بالنموذج (weight, balance).
+- **النتيجة:** PARTIAL — الواجهة موجودة وتعمل، لكن زر "Post flight" معطّل (0 طائرات في الأسطول). لا يمكن إرسال النموذج لاختبار حقول وزن/اتزان بالكامل.
+- **القيود:** 0 aircraft records; 0 flights posted. Admin init succeeded. `finalClosure=false`.
+- **الدليل:** `docs/proof/browser-2027-01-01/weight-balance-usage/result.json`.

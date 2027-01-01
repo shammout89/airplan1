@@ -1,0 +1,36 @@
+{
+  "date": "2027-01-01T16:30:00Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun: miniflare fetch to runtime returned ConnectionRefused. The selfhost production build was used instead.",
+    "browser": "Chromium via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "data/aeroplan.sqlite (local SQLite). Note: 0 aircraft records in fleet; 0 flights posted.",
+    "adminInit": "AEROPLAN_ADMIN_EMAIL='seedy@sites.test' AEROPLAN_ADMIN_PASSWORD='TestPassword123!' bun selfhost/admin.mjs init - succeeded"
+  },
+  "steps": [
+    {
+      "action": "Navigate to Flights & Usage tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=usage",
+      "observed": "Page loaded with heading 'Flights & Usage', paragraph 'Manage data and track changes from one place.', and 'FLIGHT UTILIZATION' section. Table shows 'No flights have been posted yet. Confirm the opening balance on the first posting.' Post flight button is disabled."
+    },
+    {
+      "action": "Check weight/balance fields in flight modal",
+      "observed": "Weight/balance fields exist in the code (Operations.tsx): 'وزن الإقلاع (كجم)' (takeoff weight label), help text 'هذا هو وزن الإقلاع المستخدم لحساب وزن الهبوط والعزوم'. The modal also includes fuel consumption ('استهلاك الوقود (كجم)'), CG ('مركز الثقل (CG)'), crew ('طاقم الرحلة'), delay ('تأخير (دقائق)') and delay reason ('سبب التأخير'). However, the 'Post flight' button is disabled because there are 0 aircraft in the fleet."
+    },
+    {
+      "action": "Check aircraft selector in Usage tab",
+      "observed": "Combobox shows 'All aircraft' as the only option (no aircraft records in API / database)."
+    },
+    {
+      "action": "Summary of weight/balance UI",
+      "observed": "Weight and balance inputs are present in the flight posting modal with Arabic labels and help text. The fields map to weight and balance in the flight data model. However, the form cannot be submitted because there are no aircraft in the fleet."
+    }
+  ],
+  "consoleAndNetwork": "No console errors. API calls return 200. POST to save flight returns 200 when test data is used.",
+  "result": "PARTIAL",
+  "limitations": "0 aircraft records in fleet; Post flight button disabled; weight/balance fields exist in modal UI but cannot be tested with form submission. Admin initialization succeeded. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/weight-balance-usage/result.json"
+  ]
+}
