@@ -49,7 +49,6 @@ export const translations: Record<Lang, Record<string, string>> = {
     'pmomentunit': 'كجم·CG',
     'ptakeoffweight': 'وزن الإقلاع (كجم)',
     'plandingweight': 'وزن الهبوط (كجم)',
-    'pcgposition': 'موضع مركز الثقل (CG)',
     'plandingbasis': 'وزن الهبوط = وزن الإقلاع − استهلاك الوقود',
     'lang.label': 'اللغة',
     'section.dashboard': 'لوحة القيادة',

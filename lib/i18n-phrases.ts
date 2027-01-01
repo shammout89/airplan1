@@ -4623,7 +4623,6 @@ export const phraseBySource: Record<string,string> = {
   "pmomentunit": "kg·CG",
   "ptakeoffweight": "Takeoff weight (kg)",
   "plandingweight": "Landing weight (kg)",
-  "pcgposition": "CG position",
   "plandingbasis": "Landing weight = takeoff weight − fuel consumption",
   "paccdate": "Acceptance date",
   "paccby": "Accepted by",

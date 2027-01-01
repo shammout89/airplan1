@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T06:10:59Z",
+  "updatedAt": "2027-01-01T06:14:30Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5678,6 +5678,15 @@
       "command": "bun x tsc --noEmit; bun run build",
       "evidence": "lib/types.ts; app/components/AircraftFields.tsx; commit 929b412",
       "results": "Added currentLocation (base/location) and acceptanceDate/acceptedBy (delivery/acceptance) to AircraftData and the aircraft form, alongside existing maintenanceBase and deliveryDate. tsc 0 new errors; production build complete. No DB write test or browser test was executed for these three aircraft fields."
+    },
+    {
+      "id": "weight-balance-fresh-eyes-review-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:14:30Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "evidence": "app/components/Operations.tsx; lib/weight-balance.ts; lib/i18n.ts; lib/i18n-phrases.ts",
+      "results": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
     }
   ],
   "lastRecovery": {
@@ -7286,6 +7295,14 @@
       "command": "bun x tsc --noEmit; bun run build",
       "result": "currentLocation, acceptanceDate and acceptedBy added to AircraftData and AircraftFields; tsc 0 new errors; production build complete.",
       "limitations": "No browser or database persistence test was run for these aircraft fields."
+    },
+    {
+      "id": "weight-balance-fresh-eyes-review-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:14:30Z",
+      "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "limitations": "No browser acceptance; flight modal contract test still not executed (no Node runtime, Bun cannot load jsdom)."
     }
   ]
 }
