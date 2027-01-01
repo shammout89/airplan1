@@ -99,12 +99,10 @@ export async function POST(req:Request){let lease:string|null=null;try{
   const woId=crypto.randomUUID();
   const woRef='WO-AD-'+dnum.replace(/[^A-Za-z0-9-]/g,'').slice(0,30)+'-'+now.slice(0,10);
   const woData={directiveId,aircraftId,directiveNumber:dnum,aircraftName:String(plane.data?.name||''),title:'AD '+dnum+' — '+String(directive.data.subject||''),status:'open',dueDate:String(oldComp.data.dueDate||''),createdBy:a.email||a.userId,createdAt:now,complianceId:oldComp.id};
-  await commitDomain(db,a,lock,null,'ad_work_order',woId,woData,'active',{modified:a.userId},[],()=>[],`توليد أمر عمل تلقائي ${woRef} للتوجيه ${dnum} / ${woData.aircraftName}`);
-  const c3=await domainContext(db,a.scope);
-  const fresh=(c3.items as DomainRow[]).find(r=>r.id===oldComp.id&&r.kind==='ad_compliance');
-  if(!fresh)throw new AccessError('سجل الامتثال غير موجود',404);
-  const data={...fresh.data,workOrderId:woId,workOrderReference:woRef};
-  await commitDomain(db,a,lock,fresh,'ad_compliance',fresh.code||String(fresh.id),data,fresh.state||'draft',{modified:a.userId,submitted:fresh.submitted_by,reviewed:fresh.reviewed_by,approved:fresh.approved_by},[],()=>[],`ربط أمر العمل ${woRef} بامتثال التوجيه ${dnum} / ${woData.aircraftName}`);
+  const data={...oldComp.data,workOrderId:woId,workOrderReference:woRef};
+  // Create the work-order and link it to the compliance record in one atomic commit.
+  const workOrderExtra=(w:any)=>[db.prepare("INSERT INTO extension_items(id,workspace_id,kind,code,state,data,etag,modified_by,created,updated) SELECT ?,?,?,?,?,?,?,?,?,? WHERE "+w.proof).bind(woId,a.scope,'ad_work_order',woRef,'active',JSON.stringify(woData),crypto.randomUUID(),a.userId,w.now,w.now,...w.proofArgs)];
+  await commitDomain(db,a,lock,oldComp,'ad_compliance',oldComp.code||String(oldComp.id),data,oldComp.state||'draft',{modified:a.userId,submitted:oldComp.submitted_by,reviewed:oldComp.reviewed_by,approved:oldComp.approved_by},[],workOrderExtra,`توليد أمر عمل تلقائي ${woRef} وربطه بامتثال التوجيه ${dnum} / ${woData.aircraftName}`);
   await releaseWrite(lease);lease=null;
   return Response.json({ok:true,workOrderId:woId,workOrderReference:woRef});
  }

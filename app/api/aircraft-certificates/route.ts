@@ -28,7 +28,7 @@ export async function GET(req:Request){try{
  return Response.json({certificates:result,aircraft,types:certItems,authorities:authorityItems,placesOfIssue:placeItems,expiryRequiredTypes:certificateExpiryRequiredIds(certItems),allowedFileTypes:ALLOWED_CERT_FILE_TYPES,maxFileSize:MAX_CERT_FILE_SIZE});
 }catch(e){return failure(e)}}
 export async function POST(req:Request){let lease:string|null=null;try{
- checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
+ checkOrigin(req);const a=await access();lease=await acquireWrite(a,req);
  const db=env.DB!,bucket=env.BUCKET!;
  const contentType=req.headers.get('Content-Type')||'';
  // Certificate approval workflow: draft/submitted -> approved/rejected.
@@ -65,6 +65,7 @@ export async function POST(req:Request){let lease:string|null=null;try{
    return Response.json({ok:true,id:old.id,reviewState:data.reviewState});
   }
  }
+ requirePermission(a,'manage_technical');
  // Handle multipart form data for file upload
  let certId:string='',aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',placeOfIssue:string='',regulationReference:string='',validityMonths:string='',effectiveDate:string='',uploadedFiles:any[]=[];
  if(contentType.startsWith('multipart/form-data')){
