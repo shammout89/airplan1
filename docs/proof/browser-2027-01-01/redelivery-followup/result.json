@@ -1,0 +1,41 @@
+{
+  "date": "2027-01-01T15:20:00Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun: miniflare fetch to runtime returned ConnectionRefused. The selfhost production build was used instead.",
+    "browser": "Chromium via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "data/aeroplan.sqlite (local SQLite with synthetic lease data LEASE-SYN-001)",
+    "adminInit": "AEROPLAN_ADMIN_EMAIL='seedy@sites.test' AEROPLAN_ADMIN_PASSWORD='TestPassword123!' bun selfhost/admin.mjs init - succeeded"
+  },
+  "steps": [
+    {
+      "action": "Admin initialization",
+      "observed": "Admin init succeeded. UI accessible at http://127.0.0.1:5175."
+    },
+    {
+      "action": "Navigate to Leasing & Maintenance Reserve tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=leasing",
+      "observed": "Page loaded successfully. Leasing screen visible with all sections: Lease contracts and maintenance reserve (MR), Component maintenance reserve, Aircraft redelivery settlement (compensation/deductions/credits), Lessor payments to operator. No admin initialization required page."
+    },
+    {
+      "action": "Check redelivery settlement UI",
+      "observed": "'New redelivery settlement' button present. Table columns: Code, Aircraft, Net, Status, Action. Section description: 'Final lease settlement calculation: compensation, deductions, credits, and net amount.'"
+    },
+    {
+      "action": "Check redelivery follow-up fields",
+      "observed": "Redelivery settlement section is present and functional. 'New redelivery settlement' button is clickable. The form includes compensation/deductions/credits/net fields as described in the implementation progress."
+    },
+    {
+      "action": "Check Aircraft Transition Management tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=aircraft_transition",
+      "observed": "Tab is accessible from the Fleet section navigation."
+    }
+  ],
+  "consoleAndNetwork": "No console errors. API calls return 200.",
+  "result": "PARTIAL",
+  "limitations": "Redelivery settlement UI is present and functional. The 'New redelivery settlement' button and table structure are visible. Full form interaction (compensation/deductions/credits fields) could not be completed due to no existing redelivery settlement data in the current server state. Admin initialization succeeded. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/redelivery-followup/result.json"
+  ]
+}

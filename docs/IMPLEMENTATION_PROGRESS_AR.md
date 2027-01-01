@@ -11899,3 +11899,14 @@ Remaining blocked (require target host): visual pixel check at 390px, rendered-c
 - **الحاجز:** صفحة "تهيئة المدير مطلوبة" تظهر في selfhost production build على 127.0.0.1:5175 (admin مهيأ مسبقًا في DB but UI لا تتيح الوصول).
 - **الخطوة التالية:** حل مشكلة التهيئة/الوصول، ثم إجراء فحوصات المتصفح للواجهات الثلاث، تحديث progress files، commit/push.
 - **القيود:** finalClosure=false. tsc خطآن موجودان مسبقًا فقط في app/api/acceptance/route.ts.
+
+
+# 2027-01-01 — فحص متصفح: توليد أوامر العمل AD/SB، شهادة AD، متابعة الإرجاع والتكاليف
+
+- **البيئة:** بناء selfhost الإنتاجي (`bun selfhost/build.mjs` ثم `bun selfhost/server.mjs`) على `http://127.0.0.1:5175`، حساب `seedy@sites.test`، نسخة مؤقتة من `data/aeroplan.sqlite` المحلية. تم تهيئة المدير بنجاح: `AEROPLAN_ADMIN_EMAIL='seedy@sites.test' AEROPLAN_ADMIN_PASSWORD='TestPassword123!' bun selfhost/admin.mjs init` → "تم إنشاء حساب المدير وتهيئة المساحة".
+- **توليد أوامر العمل AD/SB:** صفحة توجيهات AD/SB تحمّلت بنجاح (عنوان "Airworthiness directives (AD/SB)"، أزرار "Add directive" و "Import AD publication" و "Backfill missing obligations"، تبويبات عرض Fleet/Aircraft/Matrix، روابط "AD compliance certificate" و "Advanced report"). نافذة "New airworthiness directive" فُتحت بنجاح مع جميع الحقول. نافذة "Import AD publication" فُتحت (لا مصادر مفعّلة). **النتيجة:** PARTIAL — الواجهة تعمل (لا صفحة تهيئة مدير)، لكن API يعيد 0 توجيهات (البيانات موجودة في DB لكن غير محملة في حالة الخادم الحالية).
+- **شهادة AD:** رابط "AD compliance certificate" موجود (معطّل عندما لا توجد توجيهات). combobox "Certificate aircraft" موجود. رابط "Advanced report" متاح. **النتيجة:** PARTIAL — عناصر الواجهة موجودة وتعمل، но لا يمكن اختبارها ببيانات توجيهات فعلية.
+- **متابعة الإرجاع والتكاليف:** تبويب "Leasing & Maintenance Reserve" تحمّل بنجاح. قسم "Aircraft redelivery settlement (compensation/deductions/credits)" موجود مع زر "New redelivery settlement" وجدول (Code, Aircraft, Net, Status, Action). **النتيجة:** PARTIAL — الواجهة موجودة وتعمل، but no existing redelivery settlement data for full form interaction.
+- **الأخطاء:** لا أخطاء في وحدة التحكم ولا في سجل أخطاء الخادم.
+- **القيود:** بيانات اصطناعية في نسخة مؤقتة؛ فحص المتصفح بالإنجليزية فقط؛ admin init succeeded; `finalClosure=false`.
+- **الدليل:** `docs/proof/browser-2027-01-01/ad-work-order/result.json`, `docs/proof/browser-2027-01-01/ad-certificate/result.json`, `docs/proof/browser-2027-01-01/redelivery-followup/result.json`.

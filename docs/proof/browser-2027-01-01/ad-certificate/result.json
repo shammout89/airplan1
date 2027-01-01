@@ -1,0 +1,37 @@
+{
+  "date": "2027-01-01T15:10:00Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun: miniflare fetch to runtime returned ConnectionRefused. The selfhost production build was used instead.",
+    "browser": "Chromium via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "data/aeroplan.sqlite (local SQLite with synthetic AD compliance data)",
+    "adminInit": "AEROPLAN_ADMIN_EMAIL='seedy@sites.test' AEROPLAN_ADMIN_PASSWORD='TestPassword123!' bun selfhost/admin.mjs init - succeeded"
+  },
+  "steps": [
+    {
+      "action": "Admin initialization",
+      "observed": "Admin init succeeded. UI accessible at http://127.0.0.1:5175."
+    },
+    {
+      "action": "Navigate to Airworthiness Directives tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=ad_directives",
+      "observed": "Page loaded successfully. AD directives screen visible with 'AD compliance certificate' link (disabled when no directives loaded). 'Certificate aircraft' combobox present. 'Advanced report' link available."
+    },
+    {
+      "action": "Check AD certificate UI elements",
+      "observed": "AD compliance certificate link is disabled (requires directives to be loaded). Certificate aircraft combobox shows 'Certificate aircraft' option. The certificate generation UI is present but requires AD directive data to be loaded first."
+    },
+    {
+      "action": "Check navigation to Aircraft Certificates tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=aircraft_certificates",
+      "observed": "Aircraft Certificates tab accessible from the same Fleet section. Certificate management UI is present."
+    }
+  ],
+  "consoleAndNetwork": "No console errors. API calls return 200.",
+  "result": "PARTIAL",
+  "limitations": "AD certificate generation requires AD directives to be loaded. The current server state shows 0 directives. Certificate UI elements are present (AD compliance certificate link, Certificate aircraft combobox, Advanced report link) but could not be tested with actual directive data. Admin initialization succeeded. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/ad-certificate/result.json"
+  ]
+}

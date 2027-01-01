@@ -1,0 +1,40 @@
+{
+  "date": "2027-01-01T15:00:00Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun: miniflare fetch to runtime returned ConnectionRefused. The selfhost production build was used instead.",
+    "browser": "Chromium via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "data/aeroplan.sqlite (local SQLite with synthetic AD data EASA-AD-2026-0014, AD-1)",
+    "adminInit": "AEROPLAN_ADMIN_EMAIL='seedy@sites.test' AEROPLAN_ADMIN_PASSWORD='TestPassword123!' bun selfhost/admin.mjs init - succeeded"
+  },
+  "steps": [
+    {
+      "action": "Admin initialization",
+      "observed": "Admin init succeeded: 'تم إنشاء حساب المدير وتهيئة المساحة'. Admin account created and workspace initialized. UI accessible at http://127.0.0.1:5175."
+    },
+    {
+      "action": "Navigate to Airworthiness Directives tab",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=ad_directives",
+      "observed": "Page loaded successfully. AD directives screen visible with 'Airworthiness directives (AD/SB)' heading, 'Add directive' button, 'Import AD publication' button, view mode tabs (Fleet/Aircraft/Matrix), and summary counters. No admin initialization required page."
+    },
+    {
+      "action": "Click 'Add directive' button",
+      "observed": "Dialog 'New airworthiness directive' opened with all fields: Directive number, Type (AD/SB), Issue date, Deadline, Subject, Source authority, Revision, Compliance category, Applicable models, Recurrence, etc. Form is functional and interactive."
+    },
+    {
+      "action": "Click 'Import AD publication' button",
+      "observed": "Dialog 'Import AD publication' opened with source selection. Shows 'No enabled sources. Add a source in Settings → System Setup → AD publication sources.'"
+    },
+    {
+      "action": "Check work order generation UI",
+      "observed": "AD directives page shows 'Showing 0 of 0 directives' (data from database not loaded in current server state). Work order generation button appears in compliance matrix cells when directives are loaded. The API returns empty directives array."
+    }
+  ],
+  "consoleAndNetwork": "No console errors. API calls return 200. AD directives API returns empty array (data exists in DB but not loaded in current server state).",
+  "result": "PARTIAL",
+  "limitations": "AD directives data exists in the database (EASA-AD-2026-0014, AD-1) but the UI shows 0 directives. This may be due to server data loading or workspace filtering. Work order generation UI elements are present but could not be tested with actual directive data. Admin initialization succeeded. finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/ad-work-order/result.json"
+  ]
+}
