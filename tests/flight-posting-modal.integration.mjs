@@ -127,6 +127,8 @@ try{
  await act(async()=>{fireEvent.change(getByLabelText(dlg3,/الإقلاع الفعلي/),{target:{value:'2026-11-22T08:00'}})});
  await act(async()=>{fireEvent.change(getByLabelText(dlg3,/مدة الطيران الفعلية/),{target:{value:'90'}})});
  await act(async()=>{fireEvent.change(getByLabelText(dlg3,/ملاحظات/),{target:{value:'رحلة تجريبية موحدة'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dlg3,/الوزن \(كجم\)/),{target:{value:'52000'}})});
+ await act(async()=>{fireEvent.change(getByLabelText(dlg3,/مركز الثقل/),{target:{value:'18.5'}})});
  await act(async()=>{fireEvent.click([...dlg3.querySelectorAll('input[type=checkbox]')].find(i=>i.required))});
  const submit=[...dlg3.querySelectorAll('.modalfoot button')].find(b=>b.className==='primary');
  assert.ok(submit,'primary submit button exists');checks++;
@@ -137,14 +139,15 @@ try{
  assert.equal(body.aircraftId,'plane-1','aircraft id at body level');checks++;
  assert.equal(body.aircraftRevision,'r1','stale-write guard revision sent');checks++;
  assert.equal(body.confirmOpening,true,'opening attestation at body level');checks++;
- assert.deepEqual(Object.keys(body.data).sort(),['approvalStatus','blockInTime','blockMinutes','cycles','departure','durationMinutes','evidenceRef','flightNumber','from','landingTime','landings','legNumber','notes','reference','source','to'],'data carries exactly the sixteen normalized keys (Phase A+B+C)');checks++;
+ assert.deepEqual(Object.keys(body.data).sort(),['approvalStatus','balance','blockInTime','blockMinutes','cancellationReason','cancelled','crew','cycles','delayMinutes','delayReason','departure','durationMinutes','evidenceRef','flightNumber','from','fuelConsumption','landingTime','landings','legNumber','notes','reference','source','to','weight'],'data carries exactly the twenty-four normalized keys (Phase A+B+C)');checks++;
+ assert.equal(body.data.weight,'52000');assert.equal(body.data.balance,'18.5','weight and balance inputs feed the payload');checks++;
  assert.equal(body.data.departure,'2026-11-22T08:00:00.000Z','departure converted to UTC');checks++;
  assert.equal(body.data.flightNumber,'RJ101');assert.equal(body.data.from,'AMM');assert.equal(body.data.to,'AQJ');assert.equal(body.data.durationMinutes,'90');assert.equal(body.data.notes,'رحلة تجريبية موحدة');assert.ok(body.data.reference,'sector reference auto-generated');checks++;
  assert.ok(!('confirmOpening' in body.data)&&!('openingAsOf' in body.data)&&!('acknowledgeDefectWarnings' in body.data),'attestation gates never leak into data');checks++;
  await waitFor(()=>assert.equal(queryByRole(win.document,'dialog'),null,'modal closes after successful posting'));checks++;
 
  console.log(
-  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes and each star inline with its field name (fl-labeltext, 0.53.1), bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the sixteen normalized keys (Phase A+B+C) and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
+  `${checks} flight-posting modal contract checks passed: unified chrome (flight-modal width, sticky footer, header description), four locked sections in order, seven required marks with optional sector/notes and each star inline with its field name (fl-labeltext, 0.53.1), bounded notes textarea, readonly opening reference with required confirmation, Escape and backdrop close, and an explicit POST payload with the twenty-four normalized keys (Phase A+B+C) and body-level attestation gates. DOM simulation; no browser pixels or Windows/Docker acceptance.`
  );
 }finally{
  try{root.unmount()}catch{}

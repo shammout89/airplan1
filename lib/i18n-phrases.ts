@@ -4619,5 +4619,11 @@ export const phraseBySource: Record<string,string> = {
   "pweightunit": "kg",
   "pbalance": "Balance (CG)",
   "pbalanceroute": "kg/CG",
+  "pmoment": "Moment",
+  "pmomentunit": "kg·CG",
+  "paccdate": "Acceptance date",
+  "paccby": "Accepted by",
+  "pcurloc": "Current location",
+  "pfuelconsumption": "Fuel consumption (kg)",
 };
 

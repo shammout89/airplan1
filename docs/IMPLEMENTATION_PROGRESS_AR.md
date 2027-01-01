@@ -1,3 +1,17 @@
+# 2026-12-31 — إضافة حقول الوزن والتوازن (Weight & Balance) في نموذج ترحيل الرحلة + نظام حساب أساسي
+
+- **المشكلة:** حقول `weight` و `balance` موجودة في نموذج البيانات و `normalizedFlight()` ولكن لم تُعرض كمدخلات في نموذج ترحيل الرحلة (flight modal)، لذا لم يتمكن المستخدم من إدخالها.
+- **الإصلاح:**
+  1. إضافة مدخلات `weight` و `balance` إلى نموذج ترحيل الرحلة في `app/components/Operations.tsx` (بعد حقل استهلاك الوقود)، اختيارية، رقمية.
+  2. إضافة عرض "العزوم" (moment = weight × balance) في تفاصيل الرحلة كحساب أساسي.
+  3. إضافة مفاتيح i18n: `pmoment`, `pmomentunit` (عربي + إنجليزي) وتصحيح fallbacks `pweight`/`pbalance`.
+  4. إصلاح مفاتيح i18n مفقودة: `paccdate`, `paccby`, `pcurloc`, `pfuelconsumption` (ترجمات إنجليزية).
+  5. تحديث اختبار `tests/flight-posting-modal.integration.mjs` ليعكس 24 مفتاحاً (إضافة weight/balance مع حقول الوقود/الطاقم/التأخير)، مع التحقق من أن مدخلات الوزن والتوازن تصل إلى الحمولة.
+- **الملفات:** `app/components/Operations.tsx`, `lib/i18n.ts`, `lib/i18n-phrases.ts`, `tests/flight-posting-modal.integration.mjs`.
+- **الاختبارات:** `i18n-english.test.mjs` = 0 failures (4589 strings)؛ `tsc --noEmit` = 0 new errors (2 pre-existing in acceptance/route.ts)؛ `bun run build` = Build complete.
+- **الحالة:** software_verified؛ finalClosure=false.
+
+
 # 2026-12-29 — إصلاح i18n: ترجمات إنجليزية لمفاتيح AD/SB
 
 - **Commit:** a53116a.

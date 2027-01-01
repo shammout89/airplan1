@@ -45,6 +45,8 @@ export const translations: Record<Lang, Record<string, string>> = {
     'pweightunit': 'كجم',
     'pbalance': 'مركز الثقل (CG)',
     'pbalanceroute': 'كجم/CG',
+    'pmoment': 'العزوم',
+    'pmomentunit': 'كجم·CG',
     'lang.label': 'اللغة',
     'section.dashboard': 'لوحة القيادة',
     'section.fleet': 'الأسطول',
