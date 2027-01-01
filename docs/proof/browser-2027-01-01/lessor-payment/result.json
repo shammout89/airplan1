@@ -1,0 +1,62 @@
+{
+  "date": "2027-01-01T09:43:12Z",
+  "environment": {
+    "server": "local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) on http://127.0.0.1:5175",
+    "note": "Dev server (bun run dev) did not start under Bun: miniflare fetch to runtime returned ConnectionRefused. The selfhost production build was used instead.",
+    "browser": "Local browser tab (Chromium) via preview tools",
+    "user": "seedy@sites.test (Administrator)",
+    "dataSource": "temporary copy of data/aeroplan.sqlite (local SQLite with synthetic lease data LEASE-SYN-001) in system temp; original data folder was not changed",
+    "contract": "LEASE-SYN-001 (approved), settlement LEASE-SYN-SET-001 (approved, claimed 1040, credited 0)"
+  },
+  "issuesFoundAndFixed": [
+    "In Arabic mode, category and method options in the lessor payment form (and their cells in the table) showed English labels (Maintenance reserve credit, Bank transfer, Cheque, ...). Added Arabic translations for lease.lessorPayment.*, lease.lessorPayment.cat.* and lease.lessorPayment.method.* in lib/i18n.ts.",
+    "Server validation errors for the lessor payment form appeared twice and outside the open dialog (behind the overlay), so the user could not see them. The error now renders once inside the dialog (role=alert), the duplicate notice in the panel was removed, and the error clears when the dialog opens or closes.",
+    "The new-payment default contract could point to a non-approved selected contract. It now falls back to the first approved contract, and contract options keep the currently stored contract.",
+    "The dialog aria-label now reflects the edit title when editing."
+  ],
+  "steps": [
+    {
+      "action": "Open Fleet > Leasing tab in Arabic mode",
+      "url": "http://127.0.0.1:5175/?section=fleet&tab=leasing",
+      "observed": "Screen loaded. Lessor payments panel showed Arabic title, columns and empty state 'لا توجد دفعات من المؤجر مسجلة.'"
+    },
+    {
+      "action": "Open 'تسجيل دفعة من المؤجر' form",
+      "observed": "Dialog aria-label and title are Arabic. Category options: ائتمان احتياطي الصيانة، استرداد الوديعة، تعويض التكاليف، أخرى. Method options: تحويل بنكي، شيك، إشعار دائن، أخرى. Settlement option shows 'فترة 1'. Default contract LEASE-SYN-001."
+    },
+    {
+      "action": "Submit maintenance reserve credit without settlement (amount 2000)",
+      "observed": "One alert inside the dialog: 'ائتمان احتياطي الصيانة يتطلب ربطه بتسوية معتمدة'. No duplicate alert and no alert behind the overlay. Server returned 400."
+    },
+    {
+      "action": "Select settlement LEASE-SYN-SET-001 and submit amount 2000",
+      "observed": "One alert inside the dialog: 'مبلغ الدفعة يتجاوز الرصيد المتبقي من التسوية (1040)'. Server returned 400."
+    },
+    {
+      "action": "Submit valid payment (amount 500, reference QA-PAY-002)",
+      "observed": "Dialog closed. Success notice 'تم تسجيل دفعة المؤجر إلى المشغل.' appeared once. Row LP-LEASE-SYN-001-20DA: LEASE-SYN-001 · فترة 1, ائتمان احتياطي الصيانة, USD 500, 2027-01-01, تحويل بنكي, QA-PAY-002, with edit and delete buttons. POST /api/leasing returned 200."
+    },
+    {
+      "action": "Edit the payment via ✎",
+      "observed": "Dialog aria-label and title 'تعديل دفعة المؤجر' with saved values; contract select disabled. Changed amount to 750 and method to شيك. Save closed the dialog and the row updated to USD 750, شيك. POST /api/leasing returned 200."
+    },
+    {
+      "action": "Delete via × and dismiss confirm",
+      "observed": "Confirm prompt 'هل تريد حذف دفعة المؤجر؟ لا يمكن التراجع.'. On cancel the row stayed and no delete request was sent."
+    },
+    {
+      "action": "Delete via × and accept confirm",
+      "observed": "Row removed. Empty state returned. Notice 'تم حذف دفعة المؤجر.' appeared once. SQLite extension_items for kind lease_lessor_payment had 0 rows."
+    },
+    {
+      "action": "Switch language to English and open the lessor payment panel and form",
+      "observed": "Panel and dialog are all English with no Arabic text: 'Lessor payments to operator', 'Record lessor payment', column headers, category and method options, and 'Period 1' in the settlement option. Dialog aria-label 'Record lessor payment'."
+    }
+  ],
+  "consoleAndNetwork": "No console errors during the post-fix run. Failed validation requests returned 400 as expected; successful requests returned 200. Server stderr was empty.",
+  "result": "PASS",
+  "limitations": "Used synthetic lease data from a temp copy of the local SQLite database. Not a real-company acceptance check. Server validation messages stay Arabic in English mode (existing app-wide behavior). finalClosure remains false.",
+  "evidence": [
+    "docs/proof/browser-2027-01-01/lessor-payment/result.json"
+  ]
+}

@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T07:05:00Z",
+  "updatedAt": "2027-01-01T09:43:12Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -1332,7 +1332,7 @@
       "details": "tests/flight-posting-modal.integration.mjs needs Node with jsdom. This machine has no Node runtime and Bun fails jsdom loading. Run under Node to verify the 24-key payload contract."
     }
   ],
-  "nextAction": "Run tests/flight-posting-modal.integration.mjs under Node (24-key payload contract); do browser acceptance for the new Usage flight fields (fuel consumption, crew, delay/cancellation, weight/balance inputs and takeoff/landing weight, CG, moment) and the aircraft fields (current location, delivery/acceptance); run remote CI on main. Out-of-scope finance items (asset valuation, IFRS 16 accounting) remain unimplemented per audit decision. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
+  "nextAction": "Run browser acceptance for the remaining new UI: aircraft history, aircraft valuation/IFRS 16 fields, return package lifecycle, AD work order and AD certificate, certificate approve/reject, redelivery cost/follow-up and lessor response; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false.",
   "checkpoints": [
     {
       "id": "ingest-dashboard-0.63.0-2026-12-06",
@@ -5744,6 +5744,26 @@
       "evidence": "app/api/leasing/route.ts; app/components/Leasing.tsx; lib/i18n-phrases.ts; tests/lease-lessor-payment.integration.mjs; tests/lease-lessor-payment.test.mjs",
       "results": "Completed lessor payment CRUD: edit reuses save-payment with stable contract, etag guard and remaining-balance cap; delete-payment removes the payment row and writes an audit entry with permission and etag guards; Leasing UI now has edit and delete buttons and an edit modal title; English i18n keys added. Tests: unit 26 passed; new route integration tests 25 passed; i18n 4682 strings / 0 failures; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
       "nextStep": "Run browser acceptance for lease lessor payment create/edit/delete controls."
+    },
+    {
+      "id": "lease-lessor-payment-browser-2027-01-01",
+      "status": "software_verified_browser_checked",
+      "at": "2027-01-01T09:33:32Z",
+      "command": "Browser check via preview tools on local selfhost production build (bun selfhost/build.mjs; bun selfhost/server.mjs) at http://127.0.0.1:5175",
+      "evidence": "app/components/Leasing.tsx; app/api/leasing/route.ts; docs/proof/browser-2027-01-01/lessor-payment/result.json",
+      "results": "Browser check on local selfhost production build at http://127.0.0.1:5175 with account seedy@sites.test and a temp copy of the local synthetic lease data (LEASE-SYN-001). Create saved a payment (USD 500, QA-PAY-001, linked to approved settlement LEASE-SYN-SET-001) and the row appeared in the lessor payments table. Reload kept the row. Edit opened with prefilled values and disabled contract, changed amount to 750, method to Cheque and reference to QA-PAY-001-EDIT, and the row updated and persisted after reload. Delete confirm cancel kept the row; confirm removed the row, showed the empty state and the notice, and the database had 0 lease_lessor_payment rows. All requests returned 200; no console errors; server stderr empty.",
+      "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Success notice is shown twice (top notice and panel notice). finalClosure=false.",
+      "nextAction": "Run browser acceptance for the remaining new UI: aircraft history, aircraft valuation/IFRS 16 fields, return package lifecycle, AD work order and AD certificate, certificate approve/reject, redelivery cost/follow-up and lessor response; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false."
+    },
+    {
+      "id": "lease-lessor-payment-ui-fixes-browser-2027-01-01",
+      "status": "software_verified_browser_checked",
+      "at": "2027-01-01T09:43:12Z",
+      "command": "Browser inspection via preview tools on local selfhost production build at http://127.0.0.1:5175; bun tests/i18n-english.test.mjs; bun tests/lease-lessor-payment.test.mjs; bun tests/lease-lessor-payment.integration.mjs; bun x tsc --noEmit; bun selfhost/build.mjs; bun run build",
+      "evidence": "app/components/Leasing.tsx; lib/i18n.ts; docs/proof/browser-2027-01-01/lessor-payment/result.json",
+      "results": "Browser inspection of the lessor payment panel and form on the local selfhost production build at http://127.0.0.1:5175 after fixes. Fixed three UI issues: (1) added Arabic translations in lib/i18n.ts for lease.lessorPayment.* keys including category and method options that showed English in Arabic mode; (2) validation errors now show once inside the modal instead of twice behind the overlay, with duplicate panel notice removed and error cleared on open/close; (3) new-payment default contract falls back to the first approved contract and contract options keep the stored contract. Verified in Arabic: missing settlement error, over-balance error, successful save (USD 500), edit (USD 750, method Cheque), delete cancel keeps row, delete confirm removes row (DB count 0), one success notice, no console errors. Verified English panel and form have no Arabic. Checks: i18n 4682 strings / 0 failures; unit 26; integration 25; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed.",
+      "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Server validation messages stay Arabic in English mode. Changes are uncommitted. finalClosure=false.",
+      "nextAction": "Run browser acceptance for the remaining new UI: aircraft history, aircraft valuation/IFRS 16 fields, return package lifecycle, AD work order and AD certificate, certificate approve/reject, redelivery cost/follow-up and lessor response; commit and push current changes; run remote CI on main. Pre-existing: 2 tsc errors in app/api/acceptance/route.ts. finalClosure=false."
     }
   ],
   "lastRecovery": {
@@ -7408,6 +7428,22 @@
       "command": "bun tests/lease-lessor-payment.test.mjs; bun tests/lease-lessor-payment.integration.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
       "result": "Completed lessor payment CRUD: edit reuses save-payment with stable contract, etag guard and remaining-balance cap; delete-payment removes the payment row and writes an audit entry with permission and etag guards; Leasing UI now has edit and delete buttons and an edit modal title; English i18n keys added. Tests: unit 26 passed; new route integration tests 25 passed; i18n 4682 strings / 0 failures; build complete; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts.",
       "limitations": "No browser acceptance test for the edit/delete controls. Payment records are listed/edited/deleted individually; they remain separate from lease settlement credited field."
+    },
+    {
+      "id": "lease-lessor-payment-browser-2027-01-01",
+      "status": "browser_verified",
+      "at": "2027-01-01T09:33:32Z",
+      "command": "Browser check via preview tools on local selfhost production build at http://127.0.0.1:5175",
+      "result": "Browser check on local selfhost production build at http://127.0.0.1:5175 with account seedy@sites.test and a temp copy of the local synthetic lease data (LEASE-SYN-001). Create saved a payment (USD 500, QA-PAY-001, linked to approved settlement LEASE-SYN-SET-001) and the row appeared in the lessor payments table. Reload kept the row. Edit opened with prefilled values and disabled contract, changed amount to 750, method to Cheque and reference to QA-PAY-001-EDIT, and the row updated and persisted after reload. Delete confirm cancel kept the row; confirm removed the row, showed the empty state and the notice, and the database had 0 lease_lessor_payment rows. All requests returned 200; no console errors; server stderr empty.",
+      "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Success notice is shown twice (top notice and panel notice). finalClosure=false."
+    },
+    {
+      "id": "lease-lessor-payment-ui-fixes-browser-2027-01-01",
+      "status": "browser_verified",
+      "at": "2027-01-01T09:43:12Z",
+      "command": "Browser inspection via preview tools on local selfhost production build at http://127.0.0.1:5175",
+      "result": "Browser inspection of the lessor payment panel and form on the local selfhost production build at http://127.0.0.1:5175 after fixes. Fixed three UI issues: (1) added Arabic translations in lib/i18n.ts for lease.lessorPayment.* keys including category and method options that showed English in Arabic mode; (2) validation errors now show once inside the modal instead of twice behind the overlay, with duplicate panel notice removed and error cleared on open/close; (3) new-payment default contract falls back to the first approved contract and contract options keep the stored contract. Verified in Arabic: missing settlement error, over-balance error, successful save (USD 500), edit (USD 750, method Cheque), delete cancel keeps row, delete confirm removes row (DB count 0), one success notice, no console errors. Verified English panel and form have no Arabic. Checks: i18n 4682 strings / 0 failures; unit 26; integration 25; tsc only the 2 pre-existing errors in app/api/acceptance/route.ts; selfhost build and bun run build passed.",
+      "limitations": "Uses a temp copy of the local SQLite database with synthetic lease data; not real-company acceptance. Dev server (bun run dev) failed under Bun with miniflare ConnectionRefused, so the selfhost production build was verified. Server validation messages stay Arabic in English mode. Changes are uncommitted. finalClosure=false."
     }
   ]
 }
