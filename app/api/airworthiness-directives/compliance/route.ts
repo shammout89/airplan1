@@ -61,6 +61,20 @@ export async function GET(req?:Request){try{
   const list=aircraft.map((p:any)=>({...p,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||'')}));
   return new Response(adMatrixCsv(matrix,list,adDirectiveTypes,adComplianceCategories,lang,today),{headers:{'Content-Type':'text/csv; charset=utf-8','Content-Disposition':'attachment; filename="AeroPlan-ad-matrix.csv"','Cache-Control':'no-store'}});
  }
+ if(format==='certificate'){
+  const aid=reqUrl?.searchParams.get('aircraftId')||'';
+  const plane=aircraft.find((p:any)=>p.id===aid);
+  if(!plane)throw new AccessError('الطائرة غير موجودة',404);
+  const escapeMap:Record<string,string>={'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'};const esc=(s:unknown)=>String(s??'').replace(/[&<>"']/g,(ch:string)=>escapeMap[ch]||ch);
+  const rows=matrix.map((m:any)=>{const cell=(m.aircraft||[]).find((c:any)=>c.aircraft?.id===aid);if(!cell||cell.scope?.applicable===false)return null;const d=m.directive?.data||{};const comp=cell.compliance||{};return {directiveNumber:String(d.directiveNumber||''),subject:String(d.subject||''),directiveType:String(d.directiveType||''),status:String(comp.status||'pending'),complianceDate:String(comp.complianceDate||''),complianceReference:String(comp.complianceReference||''),workOrderReference:String(comp.workOrderReference||''),dueDate:String(cell.forecast?.nextDue||cell.forecast?.dueDate||'')};}).filter(Boolean);
+  const compliant=rows.filter((r:any)=>r.status==='compliant').length;
+  const body={aircraft:{id:plane.id,name:String(plane.data?.name||''),model:String(plane.data?.model||''),msn:String(plane.data?.msn||'')},generatedAt:new Date().toISOString(),generatedBy:a.email,total:rows.length,compliant,directives:rows};
+  const digestBuf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify(body)));
+  const digest=Array.from(new Uint8Array(digestBuf),b=>b.toString(16).padStart(2,'0')).join('');
+  const tr=(r:any)=>`<tr><td>${esc(r.directiveNumber)}</td><td>${esc(r.subject)}</td><td>${esc(r.status)}</td><td>${esc(r.complianceDate)}</td><td>${esc(r.complianceReference)}</td><td>${esc(r.workOrderReference)}</td></tr>`;
+  const html=`<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>شهادة امتثال التوجيهات - ${esc(body.aircraft.name)}</title><style>body{font-family:Arial,sans-serif;margin:32px;color:#111}h1{margin:0 0 8px}table{width:100%;border-collapse:collapse;margin-top:16px;font-size:13px}td,th{border:1px solid #999;padding:6px;text-align:right}th{background:#eee}.meta{margin:4px 0}.hash{font-family:monospace;direction:ltr;font-size:11px;word-break:break-all}.sign{margin-top:40px;display:flex;justify-content:space-between}@media print{body{margin:12mm}}</style></head><body><h1>شهادة امتثال التوجيهات الإلزامية</h1><p class="meta">الطائرة: <strong>${esc(body.aircraft.name)}</strong> · الطراز: ${esc(body.aircraft.model)} · الرقم التسلسلي: ${esc(body.aircraft.msn)}</p><p class="meta">تاريخ الإصدار: ${body.generatedAt} · أُصدرت بواسطة: ${esc(body.generatedBy)}</p><p class="meta">إجمالي التوجيهات المنطبقة: ${body.total} · الممتثل: ${compliant}</p><table><thead><tr><th>رقم التوجيه</th><th>الموضوع</th><th>الحالة</th><th>تاريخ الامتثال</th><th>المرجع</th><th>أمر العمل</th></tr></thead><tbody>${rows.map(tr).join('')}</tbody></table><p class="meta" style="margin-top:16px">بصمة الشهادة (SHA-256): <span class="hash">${digest}</span></p><div class="sign"><div>توقيع المسؤول الفني: ____________________</div><div>توقيع مدير الصيانة: ____________________</div></div></body></html>`;
+  return new Response(html,{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+ }
  return Response.json({matrix,states:adComplianceStates,types:adDirectiveTypes,categories:adComplianceCategories,directives,archived,summary:adMatrixSummary(matrix),aircraft:aircraft.map(p=>{const refs=(p.data.catalogRefs||{}) as Record<string,unknown>;const snapshots=(p.data.catalogSnapshot||{}) as Record<string,unknown>;return{id:p.id,name:String(p.data.name||''),model:String(p.data.model||''),msn:String(p.data.msn||''),variantId:String(refs.variant||''),catalogRefs:refs,catalogSnapshot:snapshots,hours:p.data.hours!=null&&String(p.data.hours).trim()!==''?String(p.data.hours):'',cycles:p.data.cycles!=null&&String(p.data.cycles).trim()!==''?String(p.data.cycles):''}})});
 }catch(e){return failure(e)}}
 
@@ -69,6 +83,31 @@ export async function POST(req:Request){let lease:string|null=null;try{
  const db=env.DB!,b=await readWriteBody(req) as Record<string,unknown>;
  if(JSON.stringify(b).length>12000)throw Error('حجم السجل كبير');
  if(b.action==='backfillObligations'){requirePermission(a,'manage_technical');const result=await backfillAircraftCompliance(db,a.scope,a.userId,new Date().toISOString());await releaseWrite(lease);lease=null;return Response.json({ok:true,...result});}
+ if(b.action==='create-work-order'){
+  requirePermission(a,'manage_technical');
+  const directiveId=String(b.directiveId||''),aircraftId=String(b.aircraftId||'');
+  if(!directiveId||!aircraftId)throw new AccessError('directiveId و aircraftId مطلوبان',400);
+  const lock=await domainLock(db,a.scope),c2=await domainContext(db,a.scope);
+  const directive=(c2.items as DomainRow[]).find(r=>r.kind==='ad_directive'&&r.id===directiveId);
+  if(!directive)throw new AccessError('التوجيه غير موجود',404);
+  const plane=(c2.records as DomainRow[]).find(r=>r.kind==='aircraft'&&r.id===aircraftId);
+  if(!plane)throw new AccessError('الطائرة غير موجودة',404);
+  const oldComp=(c2.items as DomainRow[]).find(r=>r.kind==='ad_compliance'&&r.data.directiveId===directiveId&&r.data.aircraftId===aircraftId);
+  if(!oldComp)throw new AccessError('سجّل بيانات الامتثال أولاً ثم أعد المحاولة',409);
+  const now=new Date().toISOString();
+  const dnum=String(directive.data.directiveNumber||directive.id);
+  const woId=crypto.randomUUID();
+  const woRef='WO-AD-'+dnum.replace(/[^A-Za-z0-9-]/g,'').slice(0,30)+'-'+now.slice(0,10);
+  const woData={directiveId,aircraftId,directiveNumber:dnum,aircraftName:String(plane.data?.name||''),title:'AD '+dnum+' — '+String(directive.data.subject||''),status:'open',dueDate:String(oldComp.data.dueDate||''),createdBy:a.email||a.userId,createdAt:now,complianceId:oldComp.id};
+  await commitDomain(db,a,lock,null,'ad_work_order',woId,woData,'active',{modified:a.userId},[],()=>[],`توليد أمر عمل تلقائي ${woRef} للتوجيه ${dnum} / ${woData.aircraftName}`);
+  const c3=await domainContext(db,a.scope);
+  const fresh=(c3.items as DomainRow[]).find(r=>r.id===oldComp.id&&r.kind==='ad_compliance');
+  if(!fresh)throw new AccessError('سجل الامتثال غير موجود',404);
+  const data={...fresh.data,workOrderId:woId,workOrderReference:woRef};
+  await commitDomain(db,a,lock,fresh,'ad_compliance',fresh.code||String(fresh.id),data,fresh.state||'draft',{modified:a.userId,submitted:fresh.submitted_by,reviewed:fresh.reviewed_by,approved:fresh.approved_by},[],()=>[],`ربط أمر العمل ${woRef} بامتثال التوجيه ${dnum} / ${woData.aircraftName}`);
+  await releaseWrite(lease);lease=null;
+  return Response.json({ok:true,workOrderId:woId,workOrderReference:woRef});
+ }
  if(b.action==='bulk-update'){
   requirePermission(a,'manage_technical');
   const ids=Array.isArray(b.ids)?b.ids.filter((x:any)=>typeof x==='string'):[];

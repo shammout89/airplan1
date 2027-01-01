@@ -149,6 +149,8 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
   const [message,setMessage]=useState('');
   const [actionTab,setActionTab]=useState<ActionKey>('advance');
   const [form,setForm]=useState<Record<string,DynamicValue>>(()=>({...EMPTY_FORMS.advance}));
+  const [costForm,setCostForm]=useState<Record<string,DynamicValue>>({});
+  const [followForm,setFollowForm]=useState<Record<string,DynamicValue>>({});
   const [evidenceIds,setEvidenceIds]=useState<string[]>([]);
   const [showCreate,setShowCreate]=useState(false);
   const [createBusy,setCreateBusy]=useState(false);
@@ -305,7 +307,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       }else if(actionTab==='findingAct'){
         const nextState=String(form.state||'rectified');
         requireEvidence();
-        if(nextState==='rectified')payload={action:'finding_update',id:String(form.id||''),state:'rectified',correctiveAction:String(form.correctiveAction||''),responsible:String(form.responsible||''),dueDate:String(form.dueDate||''),note:String(form.note||''),evidenceVersionIds:evidenceIds};
+        if(nextState==='rectified')payload={action:'finding_update',id:String(form.id||''),state:'rectified',correctiveAction:String(form.correctiveAction||''),responsible:String(form.responsible||''),dueDate:String(form.dueDate||''),note:String(form.note||''),lessorResponse:String(form.lessorResponse||''),evidenceVersionIds:evidenceIds};
         else payload={action:'finding_verify',id:String(form.id||''),state:nextState,reinspectionDate:String(form.reinspectionDate||''),reinspectionBy:String(form.reinspectionBy||''),reinspectionResult:String(form.reinspectionResult||''),reinspectionNote:String(form.reinspectionNote||''),note:String(form.note||''),evidenceVersionIds:evidenceIds};
       }else if(actionTab==='audit'){
         if(form.state==='complete')requireEvidence();
@@ -329,6 +331,8 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
       await postAction(payload);
     }catch(err:unknown){setActionError(errorMessage(err))}
   }
+  async function submitCost(e:FormEvent<HTMLFormElement>){e.preventDefault();await postAction({action:'cost_add',category:String(costForm.category||''),estimated:Number(costForm.estimated||0),actual:Number(costForm.actual||0),currency:String(costForm.currency||'USD'),note:String(costForm.note||'')});setCostForm({})}
+  async function submitFollow(e:FormEvent<HTMLFormElement>){e.preventDefault();await postAction({action:'follow_up_add',title:String(followForm.title||''),note:String(followForm.note||''),dueDate:String(followForm.dueDate||''),responsible:String(followForm.responsible||'')});setFollowForm({})}
   async function submitAddException(e:FormEvent<HTMLFormElement>){
     e.preventDefault();
     await postAction({action:'exception_add',ref:String(form.ref||''),description:String(form.description||''),reason:String(form.reason||''),responsible:String(form.responsible||''),dueDate:String(form.dueDate||'')});
@@ -737,7 +741,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
               <td>{findingClasses[f.classification]||humanize(f.classification)} · {findingSeverities[f.severity]||humanize(f.severity)}</td>
               <td><span className={'badge '+badgeClass(f.state)}>{findingStates[f.state]||stateText(f.state)}</span>{f.verifiedBy&&<small>{f.verifiedBy} {f.verifiedAt||''}</small>}</td>
               <td>{[f.linkedDefectId&&`Defect ${f.linkedDefectId}`,f.linkedWorkCardId&&`Work card ${f.linkedWorkCardId}`,f.linkedTaskId&&`Task ${f.linkedTaskId}`].filter(Boolean).join(' · ')||'—'}</td>
-              <td>{f.correctiveAction||'—'}{f.responsible?` · ${f.responsible}`:''}{f.dueDate?` · ${f.dueDate}`:''}</td>
+              <td>{f.correctiveAction||'—'}{f.responsible?` · ${f.responsible}`:''}{f.dueDate?` · ${f.dueDate}`:''}{f.lessorResponse?` · ${t(lang,'rdc.lessorResponse','رد المؤجر على النتيجة')}: ${f.lessorResponse}`:''}</td>
               <td>{f.reinspection?[f.reinspection.date,f.reinspection.result,f.reinspection.by].filter(Boolean).join(' · '):'—'}</td>
             </tr>)}</tbody>
           </table></div>:<p className="hint">No inspection findings recorded.</p>}
@@ -1154,6 +1158,7 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
                 <label>Corrective action<textarea required maxLength={2000} value={form.correctiveAction||''} onChange={e=>setField('correctiveAction',e.target.value)}/></label>
                 <label>Responsible<input maxLength={160} value={form.responsible||''} onChange={e=>setField('responsible',e.target.value)}/></label>
                 <label>Due date<input type="date" value={form.dueDate||''} onChange={e=>setField('dueDate',e.target.value)}/></label>
+                <label>{t(lang,'rdc.lessorResponse','رد المؤجر على النتيجة')}<textarea maxLength={2000} value={form.lessorResponse||''} onChange={e=>setField('lessorResponse',e.target.value)}/></label>
               </>}
               {(form.state||'')!=='rectified'&&<>
                 <label>Reinspection date<input type="date" value={form.reinspectionDate||''} onChange={e=>setField('reinspectionDate',e.target.value)}/></label>
@@ -1219,6 +1224,18 @@ export default function RedeliveryCases({permissions}:{permissions:string[]}){
             <p className="hint">Generate the final transition report from current case data, live readiness and historical snapshots. Reports are stored append-only on the case; closure also generates one automatically. Reopening never deletes earlier reports.</p>
             <div className="formgrid"><label>Report note (optional)<textarea maxLength={500} value={form.note||''} onChange={e=>setField('note',e.target.value)}/></label></div>
             <button type="submit" className="primary" disabled={busy}>{busy?'Saving…':'Generate final report'}</button>
+          </form>}
+          {actionTab==='finalReport'&&<form onSubmit={submitCost}>
+            <p className="hint">{t(lang,'rdc.costsHint','تتبّع تكاليف الإرجاع المقدّرة والفعلية لكل بند.')}</p>
+            <div className="formgrid"><label>{t(lang,'rdc.costCategory','بند التكلفة')}<input required value={String(costForm.category||'')} onChange={e=>setCostForm({...costForm,category:e.target.value})}/></label><label>{t(lang,'rdc.costEstimated','التكلفة المقدّرة')}<input type="number" min="0" step="0.01" value={String(costForm.estimated??'')} onChange={e=>setCostForm({...costForm,estimated:e.target.value})}/></label><label>{t(lang,'rdc.costActual','التكلفة الفعلية')}<input type="number" min="0" step="0.01" value={String(costForm.actual??'')} onChange={e=>setCostForm({...costForm,actual:e.target.value})}/></label><label>{t(lang,'rdc.currency','العملة')}<input value={String(costForm.currency||'USD')} onChange={e=>setCostForm({...costForm,currency:e.target.value})}/></label><label>{t(lang,'rdc.note','ملاحظة')}<input value={String(costForm.note||'')} onChange={e=>setCostForm({...costForm,note:e.target.value})}/></label></div>
+            <button type="submit" className="secondary" disabled={busy}>{t(lang,'rdc.addCost','إضافة بند تكلفة')}</button>
+            {!!(data.costs||[]).length&&<ul className="plainlist">{data.costs.map((c:any)=><li key={c.id}>{c.category}: {c.currency} {c.estimated} → {c.currency} {c.actual}{c.note?' · '+c.note:''}</li>)}</ul>}
+          </form>}
+          {actionTab==='finalReport'&&<form onSubmit={submitFollow}>
+            <p className="hint">{t(lang,'rdc.followHint','متابعة ما بعد التسليم: بنود مفتوحة ومسؤولوها وتواريخ استحقاقها.')}</p>
+            <div className="formgrid"><label>{t(lang,'rdc.followTitle','عنوان بند المتابعة')}<input required value={String(followForm.title||'')} onChange={e=>setFollowForm({...followForm,title:e.target.value})}/></label><label>{t(lang,'rdc.followDue','تاريخ الاستحقاق')}<input type="date" value={String(followForm.dueDate||'')} onChange={e=>setFollowForm({...followForm,dueDate:e.target.value})}/></label><label>{t(lang,'rdc.followResponsible','المسؤول')}<input value={String(followForm.responsible||'')} onChange={e=>setFollowForm({...followForm,responsible:e.target.value})}/></label><label>{t(lang,'rdc.note','ملاحظة')}<input value={String(followForm.note||'')} onChange={e=>setFollowForm({...followForm,note:e.target.value})}/></label></div>
+            <button type="submit" className="secondary" disabled={busy}>{t(lang,'rdc.addFollow','إضافة بند متابعة')}</button>
+            {!!(data.followUps||[]).length&&<ul className="plainlist">{data.followUps.map((f:any)=><li key={f.id}>{f.title} · {f.state} · {f.dueDate||'—'} · {f.responsible||'—'}{f.note?' · '+f.note:''}</li>)}</ul>}
           </form>}
         </>}
         {canReopen&&actionTab==='reopen'&&<form onSubmit={submitAction}>

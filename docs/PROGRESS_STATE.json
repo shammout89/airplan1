@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T06:34:05Z",
+  "updatedAt": "2027-01-01T06:46:21Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5705,6 +5705,15 @@
       "result": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "evidence": "lib/aircraft-history.ts; app/api/aircraft-history/route.ts; app/components/AircraftHistory.tsx; app/page.tsx; lib/aircraft.ts; lib/lease.ts; lib/return-package.ts; app/api/return-package/route.ts; app/components/ReturnToLessorPackage.tsx; tests/fleet-lifecycle.test.mjs",
       "results": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
+    },
+    {
+      "id": "fleet-ad-cert-redelivery-extensions-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:46:21Z",
+      "command": "bun tests/i18n-english.test.mjs; bun tests/redelivery-case.test.mjs; bun tests/redelivery-readiness.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings.",
+      "evidence": "app/api/airworthiness-directives/compliance/route.ts; app/components/AirworthinessDirectives.tsx; lib/fleet-compliance.ts; app/api/aircraft-certificates/route.ts; app/components/AircraftCertificates.tsx; lib/redelivery-case.ts; app/components/RedeliveryCases.tsx; lib/i18n-phrases.ts",
+      "results": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings."
     }
   ],
   "lastRecovery": {
@@ -7337,6 +7346,14 @@
       "command": "bun tests/fleet-lifecycle.test.mjs; bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
       "result": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "limitations": "No browser acceptance. Remaining checklist items not implemented yet: automatic AD work-order generation, AD compliance certificate export, certificate approval workflow UI, lessor-side asset management and lessor-to-operator payment recording, and some redelivery follow-up/delta/cost extensions."
+    },
+    {
+      "id": "fleet-ad-cert-redelivery-extensions-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:46:21Z",
+      "command": "bun tests/i18n-english.test.mjs; bun tests/redelivery-case.test.mjs; bun tests/redelivery-readiness.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added AD compliance certificate HTML export with SHA-256 digest and aircraft selector, automatic AD work order generation linked to compliance, certificate approval workflow (submit/approve/reject with audit fields) in API and UI, redelivery cost items and post-delivery follow-up items with validation, and lessor finding response field in redelivery findings.",
+      "limitations": "No browser acceptance. tsc shows only the two pre-existing errors in app/api/acceptance/route.ts. Lessor-to-operator payment recording UI was not added; existing lease settlement credits remain the recorded path."
     }
   ]
 }

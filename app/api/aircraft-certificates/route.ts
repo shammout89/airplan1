@@ -16,7 +16,7 @@ export async function GET(req:Request){try{
  const aircraftId=new URL(req.url).searchParams.get('aircraftId');
  const certs=c.items.filter((r:any)=>r.kind==='aircraft_certificate').filter((r:any)=>!aircraftId||r.data.aircraftId===aircraftId);
  // Attach file metadata from document_versions
- const result=certs.map((r:any)=>{const ids=Array.isArray(r.data.fileVersionIds)?r.data.fileVersionIds:(r.data.fileVersionId?[r.data.fileVersionId]:[]);const files=ids.map((id:string)=>{const v=c.versions.find((ver:any)=>ver.id===id);return v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null}).filter(Boolean);const v=files[0]??null;return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,placeOfIssue:r.data.placeOfIssue||'',regulationReference:r.data.regulationReference||'',validityMonths:r.data.validityMonths||0,effectiveDate:r.data.effectiveDate||'',status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,file:v,files,etag:r.etag,created:r.created,updated:r.updated}});
+ const result=certs.map((r:any)=>{const ids=Array.isArray(r.data.fileVersionIds)?r.data.fileVersionIds:(r.data.fileVersionId?[r.data.fileVersionId]:[]);const files=ids.map((id:string)=>{const v=c.versions.find((ver:any)=>ver.id===id);return v?{name:v.file_name,size:Number(v.size),type:v.content_type,versionId:v.id}:null}).filter(Boolean);const v=files[0]??null;return{id:r.id,aircraftId:r.data.aircraftId,certificateType:r.data.certificateType,certificateNumber:r.data.certificateNumber,issueDate:r.data.issueDate,expiryDate:r.data.expiryDate,issuingAuthority:r.data.issuingAuthority,notes:r.data.notes,placeOfIssue:r.data.placeOfIssue||'',regulationReference:r.data.regulationReference||'',validityMonths:r.data.validityMonths||0,effectiveDate:r.data.effectiveDate||'',status:certificateStatus(r.data.expiryDate).id,statusLabel:certificateStatus(r.data.expiryDate).label,reviewState:r.data.reviewState||'approved',reviewedBy:r.data.reviewedBy||'',reviewedAt:r.data.reviewedAt||'',approvedBy:r.data.approvedBy||'',approvedAt:r.data.approvedAt||'',rejectionReason:r.data.rejectionReason||'',file:v,files,etag:r.etag,created:r.created,updated:r.updated}});
  const aircraft=c.records.filter((r:any)=>r.kind==='aircraft'&&r.data.profileStatus==='verified').map((r:any)=>({id:r.id,name:r.data.name,model:r.data.model}));
  // Synchronized type list: the settings-managed list (certificate_types/list) drives
  // the form dropdown; labels for deactivated types still resolve for old records.
@@ -31,6 +31,40 @@ export async function POST(req:Request){let lease:string|null=null;try{
  checkOrigin(req);const a=await access();requirePermission(a,'manage_technical');lease=await acquireWrite(a,req);
  const db=env.DB!,bucket=env.BUCKET!;
  const contentType=req.headers.get('Content-Type')||'';
+ // Certificate approval workflow: draft/submitted -> approved/rejected.
+ if(contentType.startsWith('application/json')){
+  const probe:any=await req.clone().json().catch(()=>({}));
+  if(['submit','approve','reject'].includes(probe.action)){
+   const act=String(probe.action);
+   if(!probe.id)throw new AccessError('معرف الشهادة مطلوب',400);
+   const lock=await domainLock(db,a.scope),c=await domainContext(db,a.scope);
+   const old=c.items.find((r:any)=>r.id===probe.id&&r.kind==='aircraft_certificate');
+   if(!old)throw new AccessError('الشهادة غير موجودة',404);
+   if(probe.etag&&probe.etag!==old.etag)throw new AccessError('تغير السجل. حدّث الصفحة',409);
+   const cur=String(old.data.reviewState||'approved');
+   const now=new Date().toISOString();
+   let data:any={...old.data};
+   if(act==='submit'){
+    requirePermission(a,'manage_technical');
+    if(!['draft','rejected'].includes(cur))throw new AccessError('لا يمكن إرسال الشهادة في حالتها الحالية',409);
+    data={...data,reviewState:'submitted',submittedBy:a.userId,submittedAt:now};delete data.rejectionReason;delete data.reviewedBy;delete data.reviewedAt;delete data.approvedBy;delete data.approvedAt;
+   }else{
+    requirePermission(a,'approve');
+    if(cur!=='submitted')throw new AccessError('الشهادة غير مرسلة للاعتماد',409);
+    if(act==='approve'){
+      if(old.data.expiryDate&&String(old.data.expiryDate)<now.slice(0,10)&&!probe.allowExpired)throw new AccessError('لا يمكن اعتماد شهادة منتهية',409);
+      data={...data,reviewState:'approved',reviewedBy:a.userId,reviewedAt:now,approvedBy:a.userId,approvedAt:now};delete data.rejectionReason;
+    }else{
+      const reason=String(probe.reason||'').trim();
+      if(reason.length<3)throw new AccessError('سبب الرفض مطلوب',400);
+      data={...data,reviewState:'rejected',reviewedBy:a.userId,reviewedAt:now,rejectionReason:reason};delete data.approvedBy;delete data.approvedAt;
+    }
+   }
+   await commitDomain(db,a,lock,old,'aircraft_certificate',old.code||String(old.id),data,old.state||'active',{modified:a.userId},[],()=>[],`شهادة طائرة ${old.data.aircraftId}: ${act}`);
+   await releaseWrite(lease);lease=null;
+   return Response.json({ok:true,id:old.id,reviewState:data.reviewState});
+  }
+ }
  // Handle multipart form data for file upload
  let certId:string='',aircraftId:string,certificateType:string,certificateNumber:string='',issueDate:string='',expiryDate:string='',issuingAuthority:string='',notes:string='',placeOfIssue:string='',regulationReference:string='',validityMonths:string='',effectiveDate:string='',uploadedFiles:any[]=[];
  if(contentType.startsWith('multipart/form-data')){

@@ -855,6 +855,14 @@ export function certificateExpiryError(certificateType:string,expiryDate:string,
  if(regulationReference)result.regulationReference=regulationReference;
  if(validityMonths)result.validityMonths=validityMonths;
  if(effectiveDate)result.effectiveDate=effectiveDate;
+ const reviewStates=['draft','submitted','approved','rejected'];
+ const reviewState=reviewStates.includes(String(raw.reviewState||''))?String(raw.reviewState):(old?.data?.reviewState||'submitted');
+ result.reviewState=reviewState;
+ for(const k of ['submittedBy','submittedAt','reviewedBy','reviewedAt','approvedBy','approvedAt','rejectionReason']){
+   const v=raw[k]!==undefined?raw[k]:old?.data?.[k];
+   if(v)result[k]=v;
+ }
+ if(reviewState==='rejected'&&raw.rejectionReason)result.rejectionReason=String(raw.rejectionReason).trim();
  return result;
  }
 

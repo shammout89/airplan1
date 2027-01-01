@@ -136,6 +136,7 @@ export type RedeliveryCaseData = {
   inspections?: any[]; findings?: any[]; recordsAudit?: any[];
   regulatoryTransitionAssessment?: any | null; digitalHandover?: any | null; digitalHandoverHistory?: any[];
   packageHistory?: any[]; contractBasisHistory?: any[]; notifications?: any[]; finalReports?: any[];
+  costs?: any[]; followUps?: any[];
   readinessSnapshots?: any[];
   history: {at: string; by: string; action: string; fromStage: string; toStage: string; note: string; details?: Record<string, unknown>}[];
   closure: {closedAt: string; closedBy: string; note: string} | null;
@@ -341,6 +342,8 @@ export function normalizeRedeliveryCase(raw: Record<string, unknown>, old: Recor
     contractBasisHistory: oldData?.contractBasisHistory || [],
     notifications: oldData?.notifications || [],
     finalReports: oldData?.finalReports || [],
+    costs: oldData?.costs || [],
+    followUps: oldData?.followUps || [],
     readinessSnapshots: oldData?.readinessSnapshots || [],
     history: oldData?.history || [],
     closure: oldData?.closure ?? null,
@@ -353,6 +356,29 @@ export function normalizeRedeliveryCase(raw: Record<string, unknown>, old: Recor
 
 function validateAssessmentStore(d: Record<string, unknown>) {
   const has = (map: Record<string, string>, key: unknown) => typeof key === 'string' && Object.prototype.hasOwnProperty.call(map, key);
+  if (d.costs !== undefined) {
+    if (!Array.isArray(d.costs) || d.costs.length > 200) throw Error('بنود تكاليف الإرجاع غير صالحة');
+    for (const raw of d.costs) {
+      const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : null;
+      if (!r) throw Error('بند تكلفة الإرجاع غير صالح');
+      text(r.id, 'معرف بند التكلفة', 60); text(r.category, 'بند التكلفة', 160);
+      const estimated = Number(r.estimated ?? 0), actual = Number(r.actual ?? 0);
+      if (!Number.isFinite(estimated) || estimated < 0 || !Number.isFinite(actual) || actual < 0) throw Error('قيمة التكلفة غير صالحة');
+      text(r.currency || 'USD', 'العملة', 8); text(r.note || '', 'ملاحظة التكلفة', 2000, false);
+    }
+  }
+  if (d.followUps !== undefined) {
+    if (!Array.isArray(d.followUps) || d.followUps.length > 200) throw Error('بنود متابعة الإرجاع غير صالحة');
+    for (const raw of d.followUps) {
+      const r = (raw && typeof raw === 'object' && !Array.isArray(raw)) ? raw as Record<string, unknown> : null;
+      if (!r) throw Error('بند متابعة الإرجاع غير صالح');
+      text(r.id, 'معرف بند المتابعة', 60); text(r.title, 'عنوان بند المتابعة', 200);
+      text(r.note || '', 'ملاحظة بند المتابعة', 2000, false);
+      day(r.dueDate || '', 'تاريخ استحقاق بند المتابعة', false);
+      text(r.responsible || '', 'مسؤول بند المتابعة', 160, false);
+      if (!has(findingStates, r.state || 'open')) throw Error('حالة بند المتابعة غير صالحة');
+    }
+  }
   if (d.inspections !== undefined) {
     if (!Array.isArray(d.inspections) || d.inspections.length > 60) throw Error('سجلات الفحص غير صالحة');
     for (const raw of d.inspections) {
@@ -386,6 +412,7 @@ function validateAssessmentStore(d: Record<string, unknown>) {
       text(r.correctiveAction || '', 'الإجراء التصحيحي', 2000, false);
       text(r.responsible || '', 'المسؤول', 160, false); day(r.dueDate || '', 'تاريخ استحقاق النتيجة', false);
       text(r.note || '', 'ملاحظة النتيجة', 2000, false);
+      text(r.lessorResponse || '', 'رد المؤجر على النتيجة', 2000, false);
       if (r.state === 'verified' || r.state === 'closed') {
         if (!Array.isArray(r.evidenceVersionIds) || !r.evidenceVersionIds.length) throw Error('التحقق من النتيجة أو إغلاقها يتطلب شاهدًا منشورًا');
       }
@@ -1098,7 +1125,8 @@ export function applyRedeliveryCaseAction(oldData: RedeliveryCaseData, body: Rec
     const responsible = text(body.responsible ?? existing.responsible ?? '', 'المسؤول', 160, false);
     const dueDate = day(body.dueDate ?? existing.dueDate ?? '', 'تاريخ استحقاق النتيجة', false);
     const note = text(body.note ?? existing.note ?? '', 'ملاحظة النتيجة', 2000, false);
-    const record = {...existing, correctiveAction, linkedWorkCardId, linkedTaskId, responsible, dueDate, state: nextState, note, evidenceVersionIds: snapIds, evidenceSnapshot: snap, updatedAt: at, updatedBy: actor};
+    const lessorResponse = body.lessorResponse !== undefined ? text(body.lessorResponse || '', 'رد المؤجر على النتيجة', 2000, false) : (existing.lessorResponse || '');
+    const record = {...existing, correctiveAction, linkedWorkCardId, linkedTaskId, responsible, dueDate, state: nextState, note, lessorResponse, evidenceVersionIds: snapIds, evidenceSnapshot: snap, updatedAt: at, updatedBy: actor};
     data.findings = list.map((x: any) => x.id === id ? record : x);
     push('finding_update', data.stage, data.stage, note, {id, state: nextState, previous: {state: existing.state, correctiveAction: existing.correctiveAction || ''}});
     return data;
@@ -1325,6 +1353,35 @@ export function applyRedeliveryCaseAction(oldData: RedeliveryCaseData, body: Rec
     const record = {id: 'ntf-' + crypto.randomUUID().slice(0, 8), toUserId, title, message, createdAt: at, createdBy: actor};
     data.notifications = [...list, record];
     push('notify', data.stage, data.stage, title, {id: record.id, toUserId});
+    return data;
+  }
+
+  if (action === 'cost_add') {
+    if (data.stage === 'closed') throw Error('الحالة مغلقة');
+    const list = Array.isArray(data.costs) ? data.costs : [];
+    if (list.length >= 200) throw Error('بلغ عدد بنود تكاليف الإرجاع الحد');
+    const category = text(body.category, 'بند التكلفة', 160);
+    const estimated = Number(body.estimated ?? 0), actual = Number(body.actual ?? 0);
+    if (!Number.isFinite(estimated) || estimated < 0 || !Number.isFinite(actual) || actual < 0) throw Error('قيمة التكلفة غير صالحة');
+    const currency = text(body.currency || 'USD', 'العملة', 8);
+    const note = text(body.note || '', 'ملاحظة التكلفة', 2000, false);
+    const record = {id: 'cost-' + crypto.randomUUID().slice(0, 8), category, estimated, actual, currency, note, createdAt: at, createdBy: actor};
+    data.costs = [...list, record];
+    push('cost_add', data.stage, data.stage, category, {id: record.id, estimated, actual, currency});
+    return data;
+  }
+
+  if (action === 'follow_up_add') {
+    if (data.stage === 'closed') throw Error('الحالة مغلقة');
+    const list = Array.isArray(data.followUps) ? data.followUps : [];
+    if (list.length >= 200) throw Error('بلغ عدد بنود المتابعة الحد');
+    const title = text(body.title, 'عنوان بند المتابعة', 200);
+    const note = text(body.note || '', 'ملاحظة بند المتابعة', 2000, false);
+    const dueDate = day(body.dueDate || '', 'تاريخ استحقاق بند المتابعة', false);
+    const responsible = text(body.responsible || '', 'مسؤول بند المتابعة', 160, false);
+    const record = {id: 'ful-' + crypto.randomUUID().slice(0, 8), title, note, dueDate, responsible, state: 'open', createdAt: at, createdBy: actor};
+    data.followUps = [...list, record];
+    push('follow_up_add', data.stage, data.stage, title, {id: record.id, dueDate});
     return data;
   }
 
