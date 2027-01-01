@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T06:24:03Z",
+  "updatedAt": "2027-01-01T06:34:05Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5696,6 +5696,15 @@
       "result": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "evidence": "lib/aircraft.ts; lib/types.ts; app/components/AircraftFields.tsx; app/components/AircraftGrid.tsx; lib/certificate-types.ts; lib/fleet-compliance.ts; lib/lease.ts; lib/lease-view.ts; app/components/Leasing.tsx; app/components/LeasingContractFormModal.tsx; tests/aircraft.test.mjs; tests/lease.test.mjs",
       "results": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
+    },
+    {
+      "id": "fleet-history-valuation-ifrs-returnpkg-lifecycle-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:34:05Z",
+      "command": "bun tests/fleet-lifecycle.test.mjs; bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "evidence": "lib/aircraft-history.ts; app/api/aircraft-history/route.ts; app/components/AircraftHistory.tsx; app/page.tsx; lib/aircraft.ts; lib/lease.ts; lib/return-package.ts; app/api/return-package/route.ts; app/components/ReturnToLessorPackage.tsx; tests/fleet-lifecycle.test.mjs",
+      "results": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
     }
   ],
   "lastRecovery": {
@@ -7320,6 +7329,14 @@
       "command": "bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
       "result": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "limitations": "No browser acceptance. lease-settlement.integration.mjs failed on an unrelated pre-existing approval-policy setup error (409: approval policy not initialised for module). Many remaining checklist items (package versioning/approval/PDF export, AD work-order auto-generation, transfer/history log, certificate approval workflow, lessor-side asset management) were not implemented in this batch; valuation and IFRS 16 stay out of scope by project decision."
+    },
+    {
+      "id": "fleet-history-valuation-ifrs-returnpkg-lifecycle-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:34:05Z",
+      "command": "bun tests/fleet-lifecycle.test.mjs; bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added aircraft history/transfer log (API + screen on aircraft tab), aircraft asset valuation fields (marketValue, bookValue, valuationDate, valuationSource), lease IFRS 16 fields (right-of-use asset, lease liability, discount rate), and return-package lifecycle: save versions, submit/approve/reject, lessor acknowledgement, delivery tracking, baseline comparison, PDF export, status list. Checks: fleet-lifecycle 19; aircraft 76; lease 66; certificate types 44; i18n 4640 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "limitations": "No browser acceptance. Remaining checklist items not implemented yet: automatic AD work-order generation, AD compliance certificate export, certificate approval workflow UI, lessor-side asset management and lessor-to-operator payment recording, and some redelivery follow-up/delta/cost extensions."
     }
   ]
 }

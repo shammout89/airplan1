@@ -72,7 +72,10 @@ export function LeasingContractFormModal({lang, busy, canSave, form, setForm, da
         <label>{t(lang, 'lease.extra.securityDeposit', 'وديعة الضمان')}<input type="number" min={0} step="any" value={form.securityDeposit??''} onChange={e=>setForm({...form,securityDeposit:e.target.value})}/></label>
         <label>{t(lang, 'lease.extra.phaseInCost', 'تكلفة phase-in')}<input type="number" min={0} step="any" value={form.phaseInCost??''} onChange={e=>setForm({...form,phaseInCost:e.target.value})}/></label>
         <label>{t(lang, 'lease.extra.phaseOutCost', 'تكلفة phase-out')}<input type="number" min={0} step="any" value={form.phaseOutCost??''} onChange={e=>setForm({...form,phaseOutCost:e.target.value})}/></label>
-        <label>{t(lang, 'lease.extra.terminationNoticeDate', 'تاريخ إشعار الإنهاء')}<input type="date" value={form.terminationNoticeDate||''} onChange={e=>setForm({...form,terminationNoticeDate:e.target.value})}/></label>
+        <label>{t(lang, 'lease.extra.terminationNoticeDate', 'تاريخ إشعار الإنهاء')}<input type="date" value={form.terminationNoticeDate||''} onChange={e=>setForm({...form,terminationNoticeDate:e.target.value})}/></label>
+        <label>{t(lang, 'lease.accounting.rouAsset', 'أصل حق الاستخدام (IFRS 16)')}<input type="number" min={0} step="any" value={form.rouAsset??''} onChange={e=>setForm({...form,rouAsset:e.target.value})}/></label>
+        <label>{t(lang, 'lease.accounting.liability', 'التزام الإيجار (IFRS 16)')}<input type="number" min={0} step="any" value={form.leaseLiability??''} onChange={e=>setForm({...form,leaseLiability:e.target.value})}/></label>
+        <label>{t(lang, 'lease.accounting.discountRate', 'معدل الخصم %')}<input type="number" min={0} max={100} step="any" value={form.discountRatePct??''} onChange={e=>setForm({...form,discountRatePct:e.target.value})}/></label>
        </div>
       </div>
       <div className="lease-form-section">

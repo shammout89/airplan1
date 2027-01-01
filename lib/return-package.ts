@@ -349,3 +349,64 @@ export async function verifyReturnPackage(pkg: ReturnPackage, key?: Uint8Array):
   }
   return { valid: problems.length === 0, problems };
 }
+
+export const returnPackageStatuses: Record<string, string> = {
+  draft: 'مسودة', submitted: 'مُرسلة للاعتماد', approved: 'معتمدة', rejected: 'مرفوضة', acknowledged: 'مُقرّة من المؤجر', delivered: 'مُسلّمة',
+};
+export type ReturnPackageRecordData = {
+  aircraftId: string; leaseContractId: string | null; version: number; status: string;
+  payload: ReturnPackage; digest: string; signature?: ReturnPackageSignature;
+  submittedBy?: string; submittedAt?: string; approvedBy?: string; approvedAt?: string; rejectedBy?: string; rejectedAt?: string; rejectionReason?: string;
+  lessorAck?: { receivedBy: string; receivedAt: string; note: string };
+  delivery?: { method: string; recipient: string; sentAt: string; reference: string };
+};
+export function normalizeReturnPackageRecord(raw: unknown, old: any = null): ReturnPackageRecordData {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) throw Error('بيانات حزمة الإرجاع غير صالحة');
+  const d = raw as Record<string, unknown>;
+  const aircraftId = String(d.aircraftId ?? old?.data?.aircraftId ?? '').trim();
+  if (!aircraftId) throw Error('الطائرة مطلوبة');
+  const version = Number(d.version ?? old?.data?.version ?? 1);
+  if (!Number.isInteger(version) || version < 1) throw Error('رقم إصدار الحزمة غير صالح');
+  const status = String(d.status ?? old?.data?.status ?? 'draft');
+  if (!Object.hasOwn(returnPackageStatuses, status)) throw Error('حالة الحزمة غير صالحة');
+  const payload = d.payload as ReturnPackage;
+  if (!payload || typeof payload !== 'object' || (payload as any).format !== returnPackageFormat) throw Error('محتوى الحزمة غير صالح');
+  const out: ReturnPackageRecordData = { aircraftId, leaseContractId: payload.leaseContractId ?? null, version, status, payload, digest: String(payload.digest || '') };
+  if (payload.signature) out.signature = payload.signature;
+  for (const k of ['submittedBy', 'submittedAt', 'approvedBy', 'approvedAt', 'rejectedBy', 'rejectedAt', 'rejectionReason'] as const) if (typeof d[k] === 'string' && d[k]) (out as any)[k] = String(d[k]).slice(0, 2000);
+  if (d.lessorAck && typeof d.lessorAck === 'object') out.lessorAck = d.lessorAck as any;
+  if (d.delivery && typeof d.delivery === 'object') out.delivery = d.delivery as any;
+  return out;
+}
+export function compareReturnPackages(previous: ReturnPackage, current: ReturnPackage) {
+  const keys = new Set([...Object.keys(previous.totals || {}), ...Object.keys(current.totals || {})]);
+  const totals = [...keys].map((key) => ({ key, before: (previous.totals as Record<string, unknown>)[key] ?? null, after: (current.totals as Record<string, unknown>)[key] ?? null })).filter((x) => x.before !== x.after);
+  const sections = (current.sections || []).map((s) => {
+    const p = (previous.sections || []).find((x) => x.kind === s.kind);
+    const before = new Map((p?.items || []).map((i) => [i.id, i]));
+    const after = new Map((s.items || []).map((i) => [i.id, i]));
+    const changes = [...after].filter(([id, i]) => before.has(id) && before.get(id)!.state !== i.state).map(([id, i]) => ({ id, summary: i.summary, before: before.get(id)!.state, after: i.state }));
+    const added = [...after.keys()].filter((id) => !before.has(id));
+    const removed = [...before.keys()].filter((id) => !after.has(id));
+    return { kind: s.kind, label: s.label, countBefore: p?.count ?? 0, countAfter: s.count, changes, added, removed };
+  }).filter((s) => s.changes.length || s.added.length || s.removed.length || s.countBefore !== s.countAfter);
+  return {
+    readyBefore: previous.readiness.ready, readyAfter: current.readiness.ready,
+    blockersAdded: current.readiness.blockers.filter((b) => !previous.readiness.blockers.includes(b)),
+    blockersRemoved: previous.readiness.blockers.filter((b) => !current.readiness.blockers.includes(b)),
+    totals, sections,
+  };
+}
+export function returnPackagePdf(pkg: ReturnPackage): Uint8Array {
+  const enc = (s: string) => { const b = new TextEncoder().encode(s); let raw = ''; for (const x of b) raw += String.fromCharCode(x); return btoa(raw); };
+  const esc = (s: string) => s.replace(/[^\x20-\x7e]/g, '?').replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+  const json = JSON.stringify(pkg, null, 2);
+  const lines = ['AeroPlan - Return to Lessor Package', 'Aircraft: ' + pkg.aircraftId + '  ' + pkg.aircraftName, 'Generated: ' + pkg.generatedAt, 'Digest: ' + pkg.digest, 'Signature: ' + (pkg.signature ? pkg.signature.signer + ' at ' + pkg.signature.signedAt : 'unsigned'), 'Ready: ' + (pkg.readiness.ready ? 'yes' : 'no'), 'Blockers: ' + (pkg.readiness.blockers.join('; ') || 'none'), 'Totals: ' + JSON.stringify(pkg.totals), 'Sections: ' + pkg.sections.map((s) => s.kind + '=' + s.count).join(', '), 'Embedded JSON:', ...Array.from({ length: Math.ceil(enc(json).length / 72) }, (_, i) => enc(json).slice(i * 72, i * 72 + 72)).map((c) => 'B64:' + c), ':END'];
+  const bytes = (s: string) => new TextEncoder().encode(s).length;
+  const stream = ['BT', '/F1 8 Tf', '11 TL', '36 806 Td', ...lines.flatMap((line, i) => ['(' + esc(line) + ') Tj', i === lines.length - 1 ? '' : 'T*']).filter(Boolean), 'ET'].join('\n');
+  const objects = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>', '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>', '<< /Length ' + bytes(stream) + ' >>\nstream\n' + stream + '\nendstream', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'];
+  let pdf = '%PDF-1.4\n'; const offsets: number[] = [];
+  objects.forEach((o, i) => { offsets.push(bytes(pdf)); pdf += (i + 1) + ' 0 obj\n' + o + '\nendobj\n'; });
+  const start = bytes(pdf); pdf += 'xref\n0 6\n0000000000 65535 f \n' + offsets.map((o) => String(o).padStart(10, '0') + ' 00000 n \n').join('') + 'trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + start + '\n%%EOF\n';
+  return new TextEncoder().encode(pdf);
+}

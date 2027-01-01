@@ -6,10 +6,10 @@ import {type Lang} from './i18n';
 import {missingOpeningBalanceTypes,openingBalanceDocTypeKnown,openingBalanceDocTypeLabel} from './opening-balance-files';
 export const aircraftProfileVersion='aircraft-card-v1';
 export const fleetStates:Record<string,string>={in_service:'ضمن الأسطول',maintenance:'تحت الصيانة',stored:'مخزنة',retired:'خارج الأسطول'};
-export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات',icaoType:'رمز ICAO',engineModel:'طراز المحرك',apuModel:'طراز APU',engineSerial:'الرقم التسلسلي للمحرك',apuSerial:'الرقم التسلسلي لـ APU'};
+export const aircraftTextFields:Record<string,string>={name:'تسجيل الطائرة',manufacturer:'الشركة المصنّعة',family:'عائلة الطراز',model:'الطراز الدقيق / Variant',msn:'الرقم المصنعي للهيكل MSN',fleetNumber:'الرقم الداخلي للأسطول',registrationCountry:'بلد التسجيل',authority:'جهة الإشراف الرقابي',operator:'المشغّل',owner:'المالك',maintenanceBase:'قاعدة الصيانة',counterSource:'مرجع مصدر العدادات',notes:'ملاحظات',icaoType:'رمز ICAO',engineModel:'طراز المحرك',apuModel:'طراز APU',engineSerial:'الرقم التسلسلي للمحرك',apuSerial:'الرقم التسلسلي لـ APU',valuationSource:'مصدر التقييم'};
 export const aircraftDateFields:Record<string,string>={manufactureDate:'تاريخ التصنيع',deliveryDate:'تاريخ التسليم الأول',operatorEntryDate:'تاريخ الانضمام للمشغّل',serviceDate:'تاريخ بدء الخدمة — مرجع الحساب الآلي'};
 // English counterparts used by the aircraft form when the UI language is English.
-export const textFieldsEn:Record<string,string>={name:'Aircraft registration',manufacturer:'Manufacturer',family:'Model family',model:'Exact model / Variant',msn:'Airframe serial number (MSN)',fleetNumber:'Internal fleet number',registrationCountry:'Registration country',authority:'Regulatory oversight authority',operator:'Operator',owner:'Owner',maintenanceBase:'Maintenance base',counterSource:'Counter source reference',notes:'Notes',icaoType:'ICAO type code',engineModel:'Engine model',apuModel:'APU model',engineSerial:'Engine serial number',apuSerial:'APU serial number'};
+export const textFieldsEn:Record<string,string>={name:'Aircraft registration',manufacturer:'Manufacturer',family:'Model family',model:'Exact model / Variant',msn:'Airframe serial number (MSN)',fleetNumber:'Internal fleet number',registrationCountry:'Registration country',authority:'Regulatory oversight authority',operator:'Operator',owner:'Owner',maintenanceBase:'Maintenance base',counterSource:'Counter source reference',notes:'Notes',icaoType:'ICAO type code',engineModel:'Engine model',apuModel:'APU model',engineSerial:'Engine serial number',apuSerial:'APU serial number',valuationSource:'Valuation source'};
 export const dateFieldsEn:Record<string,string>={manufactureDate:'manufacture date',deliveryDate:'first delivery date',operatorEntryDate:'operator entry date',serviceDate:'service entry date'};
 const counterFieldsEn:Record<string,string>={hours:'airframe hours (FH)',cycles:'airframe cycles (FC)'};
 const fieldLabel=(lang:Lang,key:string)=>lang==='en'?(textFieldsEn[key]||key):aircraftTextFields[key];
@@ -26,7 +26,7 @@ const dateLabel=(lang:Lang,key:string)=>lang==='en'?(dateFieldsEn[key]||key):air
 // - mtow: number, normalized separately (optional positive integer).
 // - counterEvidenceFileIds: array of versionId strings from
 //   /api/aircraft-opening-balance; normalized to a deduped string array.
-export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','counterEvidenceTypes','fleetStatus','mtow','nextAirworthinessReview','phaseInDate','phaseOutDate'];
+export const aircraftCardFields=[...Object.keys(aircraftTextFields),...Object.keys(aircraftDateFields),'hours','cycles','serviceHours','serviceCycles','counterAsOf','counterConfirmed','counterEvidenceVersionId','counterEvidenceFileIds','counterEvidenceTypes','fleetStatus','mtow','marketValue','bookValue','valuationDate','valuationSource','nextAirworthinessReview','phaseInDate','phaseOutDate'];
 export const aircraftIdentityFields=['name','manufacturer','family','model','msn','registrationCountry','manufactureDate'];
 const criticalFields=[...aircraftIdentityFields,'authority','catalogRefs','hours','cycles','serviceDate','serviceHours','serviceCycles','counterAsOf','counterSource','counterEvidenceVersionId','counterEvidenceTypes'];
 const blank=(v:any)=>v===null||v===undefined||String(v).trim()==='';
@@ -57,6 +57,8 @@ export function aircraftIssues(data:any,lang:Lang='ar'){
  for(const key of Object.keys(aircraftDateFields))if(data?.[key]&&(!validDate(data[key])||data[key]>programToday()))issues.push((en?'Check ':'تحقق من ')+dateLabel(lang,key));
  for(const key of ['phaseInDate','phaseOutDate'])if(data?.[key]&&!validDate(data[key]))issues.push(en?'Check '+(key==='phaseInDate'?'phase-in date':'phase-out date'):'تحقق من '+(key==='phaseInDate'?'تاريخ phase-in':'تاريخ phase-out'));
  if(data?.phaseInDate&&data?.phaseOutDate&&data.phaseOutDate<data.phaseInDate)issues.push(en?'Phase-out date cannot predate the phase-in date':'تاريخ phase-out لا يسبق تاريخ phase-in');
+ if(data?.valuationDate&&(!validDate(data.valuationDate)||data.valuationDate>programToday()))issues.push(en?'Check the valuation date':'تحقق من تاريخ التقييم');
+ for(const key of ['marketValue','bookValue'])if(data?.[key]!=null&&(!Number.isFinite(Number(data[key]))||Number(data[key])<0))issues.push(en?'Check the '+key:'تحقق من قيمة التقييم');
  if(data?.nextAirworthinessReview&&(!validDate(data.nextAirworthinessReview)||data.nextAirworthinessReview<programToday()))issues.push(en?'The next airworthiness review cannot be in the past':'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي');
  for(const key of ['deliveryDate','operatorEntryDate','serviceDate'])if(data?.manufactureDate&&data?.[key]&&data[key]<data.manufactureDate)issues.push(en?fieldLabel(lang,key)+' cannot predate the manufacture date':'لا يسبق '+aircraftDateFields[key]+' تاريخ التصنيع');
  if(data?.counterAsOf&&[data.manufactureDate,data.serviceDate].some(v=>v&&data.counterAsOf.slice(0,10)<v))issues.push(en?'The counter reference cannot predate manufacture or service entry':'مرجع العدادات لا يسبق التصنيع أو بدء الخدمة');
@@ -90,6 +92,9 @@ export function normalizeAircraft(raw:any,previous:any=null,options:{activate?:b
  if(data.nextAirworthinessReview&&data.nextAirworthinessReview<programToday())throw Error(en?'The next airworthiness review cannot be in the past':'تاريخ مراجعة الصلاحية القادمة لا يمكن أن يكون في الماضي');
  for(const key of ['phaseInDate','phaseOutDate']){data[key]=blank(data[key])?'':String(data[key]).slice(0,10);if(data[key]&&!validDate(data[key]))throw Error(en?'Invalid '+(key==='phaseInDate'?'phase-in date':'phase-out date'):'تاريخ '+(key==='phaseInDate'?'phase-in':'phase-out')+' غير صحيح')}
  if(data.phaseInDate&&data.phaseOutDate&&data.phaseOutDate<data.phaseInDate)throw Error(en?'Phase-out date cannot predate the phase-in date':'تاريخ phase-out لا يسبق تاريخ phase-in');
+ for(const key of ['marketValue','bookValue'])data[key]=blank(data[key])?null:(()=>{const n=Number(data[key]);if(!Number.isFinite(n)||n<0||n>1e12)throw Error(en?'Check asset valuation':'تحقق من قيمة تقييم الأصل');return Math.round(n*100)/100})();
+ data.valuationDate=blank(data.valuationDate)?'':String(data.valuationDate).slice(0,10);
+ if(data.valuationDate&&(!validDate(data.valuationDate)||data.valuationDate>programToday()))throw Error(en?'Invalid valuation date':'تاريخ التقييم غير صحيح');
  // counterEvidenceFileIds: dedupe + filter to non-empty strings. Capped at 10
  // (matches MAX_OPENING_BALANCE_FILES_PER_AIRCRAFT in lib/opening-balance-files).
  if(Array.isArray(data.counterEvidenceFileIds)){

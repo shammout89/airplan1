@@ -24,6 +24,13 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
   const [newToken,setNewToken]=useState('');
   const [section,setSection]=useState<'ad'|'components'|'reserve'|'evidence'|'assumptions'>('ad');
   const [q,setQ]=useState('');
+  const [records,setRecords]=useState<any[]>([]);
+  const [comparison,setComparison]=useState<any>(null);
+  const [ackBy,setAckBy]=useState('');
+  const [ackNote,setAckNote]=useState('');
+  const [deliveryTo,setDeliveryTo]=useState('');
+  const [deliveryMethod,setDeliveryMethod]=useState('email');
+  const [deliveryRef,setDeliveryRef]=useState('');
 
   async function loadTokens(){try{const r=await apiFetch('/api/lessor-portal/tokens');const j:any=await r.json();if(r.ok)setTokens(j.tokens||[])}catch{}}
   useEffect(()=>{loadTokens()},[]);
@@ -39,6 +46,26 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       setPkg(j.package);
     }catch(e:any){setError(e.message)}finally{setBusy(false)}
   }
+  async function loadRecords(id=aircraftId){ if(!id){setRecords([]);return} try{ const r=await apiFetch('/api/return-package?aircraftId='+encodeURIComponent(id)+'&records=1'); const j:any=await r.json(); if(r.ok)setRecords(j.records||[]); }catch{} }
+  async function lifecycle(action:string,row:any,extra:any={}){
+    setBusy(true);setError('');
+    try{
+      const body=action==='save'?{action:'save',aircraftId,sign}:{action,id:row?.id,etag:row?.etag,aircraftId,...extra};
+      const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const j:any=await r.json();
+      if(!r.ok)throw Error(j.error||'error');
+      await loadRecords();
+    }catch(e:any){setError(e.message)}finally{setBusy(false)}
+  }
+  async function compareLatest(){
+    if(!aircraftId)return;setBusy(true);setError('');
+    try{
+      const r=await apiFetch('/api/return-package',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'compare',aircraftId})});const j:any=await r.json();
+      if(!r.ok)throw Error(j.error||'error');
+      setComparison(j);
+    }catch(e:any){setError(e.message)}finally{setBusy(false)}
+  }
+  function downloadPdf(){ if(!aircraftId)return; window.open('/api/return-package?aircraftId='+encodeURIComponent(aircraftId)+'&pdf=1','_blank'); }
+  useEffect(()=>{loadRecords(aircraftId)},[aircraftId]);
   async function reload(){ if(!aircraftId)return; setBusy(true); setError(''); try{ const r=await apiFetch('/api/return-package?aircraftId='+encodeURIComponent(aircraftId)); const j:any=await r.json(); if(!r.ok)throw Error(j.error); setPkg(j.package);}catch(e:any){setError(e.message)}finally{setBusy(false)} }
   async function createToken(){
     if(!tokenLabel.trim()||!aircraftId)return;
@@ -170,6 +197,9 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
       <label>{t(lang,'returnpkg.aircraft','الطائرة')}<select value={aircraftId} onChange={e=>setAircraftId(e.target.value)} disabled={loading||busy}><option value="">{t(lang,'common.select','—')}</option>{aircraft.map(a=><option key={a.id} value={a.id}>{planeName(a)||'—'}</option>)}</select></label>
       <label style={{display:'flex',alignItems:'center',gap:6}}><input type="checkbox" checked={sign} onChange={e=>setSign(e.target.checked)} disabled={busy}/>{t(lang,'returnpkg.sign','توقيع الحزمة بمفتاح ختم التدقيق')}</label>
       <button type="button" className="primary" onClick={generate} disabled={busy||!aircraftId}>{busy?t(lang,'common.saving','جارٍ…'):t(lang,'returnpkg.generate','توليد الحزمة')}</button>
+      <button type="button" className="secondary" onClick={()=>lifecycle('save',null)} disabled={busy||!aircraftId}>{t(lang,'returnpkg.saveVersion','حفظ إصدار جديد')}</button>
+      {aircraftId&&<button type="button" className="secondary" onClick={downloadPdf}><FileText size={14}/> PDF</button>}
+      {aircraftId&&records.length>1&&<button type="button" className="secondary" onClick={compareLatest} disabled={busy}>{t(lang,'returnpkg.compare','مقارنة بالإصدار السابق')}</button>}
       {pkg&&<>
         <button type="button" className="secondary" onClick={downloadJson} title={t(lang,'returnpkg.download','تنزيل JSON')}><FileJson size={14}/> {t(lang,'returnpkg.download','تنزيل JSON')}</button>
         <button type="button" className="secondary" onClick={downloadCsv} title="CSV"><FileSpreadsheet size={14}/> CSV</button>
@@ -185,6 +215,20 @@ export default function ReturnToLessorPackage({permissions, onNavigate}:{permiss
     {!canGenerate&&<div className="error" role="alert">{t(lang,'returnpkg.noAccess','لا تملك صلاحية قراءة بيانات الحزمة.')}</div>}
     {error&&<div className="error" role="alert">{error}</div>}
     {loading&&<p>{t(lang,'common.loading','جارٍ التحميل…')}</p>}
+
+    {aircraftId&&<section className="panel">
+      <div className="sectionhead"><h2>{t(lang,'returnpkg.lifecycle','إصدارات الحزمة واعتمادها وتسليمها')}</h2><span className="badge">{records.length} {t(lang,'returnpkg.versions','إصدار')}</span></div>
+      <div className="tablewrap"><table><thead><tr><th>{t(lang,'returnpkg.version','الإصدار')}</th><th>{t(lang,'returnpkg.status','الحالة')}</th><th>{t(lang,'returnpkg.generatedAt','تاريخ التوليد')}</th><th>{t(lang,'returnpkg.actions','إجراءات')}</th></tr></thead><tbody>
+        {records.map((row:any)=><tr key={row.id}><td className="mono">v{row.data.version}</td><td>{row.data.status}{row.data.lessorAck?` · ${row.data.lessorAck.receivedBy}`:''}{row.data.delivery?` · ${row.data.delivery.recipient}`:''}</td><td className="mono">{String(row.data.payload?.generatedAt||row.created||'').slice(0,10)}</td><td>
+          {row.data.status==='draft'||row.data.status==='rejected'?<button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('submit',row)}>{t(lang,'returnpkg.submit','إرسال للاعتماد')}</button>:null}
+          {row.data.status==='submitted'?<><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('approve',row)}>{t(lang,'returnpkg.approve','اعتماد')}</button><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('reject',row,{reason:''})}>{t(lang,'returnpkg.reject','رفض')}</button></>:null}
+          {row.data.status==='approved'?<><input placeholder={t(lang,'returnpkg.ackBy','مستلم المؤجر')} value={ackBy} onChange={e=>setAckBy(e.target.value)}/><input placeholder={t(lang,'returnpkg.ackNote','ملاحظة الإقرار')} value={ackNote} onChange={e=>setAckNote(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('acknowledge',row,{receivedBy:ackBy,note:ackNote})}>{t(lang,'returnpkg.ack','إقرار المؤجر')}</button></>:null}
+          {(row.data.status==='approved'||row.data.status==='acknowledged')?<><input placeholder={t(lang,'returnpkg.deliveryTo','جهة التسليم')} value={deliveryTo} onChange={e=>setDeliveryTo(e.target.value)}/><select value={deliveryMethod} onChange={e=>setDeliveryMethod(e.target.value)}><option value="email">Email</option><option value="portal">Portal</option><option value="courier">Courier</option></select><input placeholder={t(lang,'returnpkg.deliveryRef','مرجع الإرسال')} value={deliveryRef} onChange={e=>setDeliveryRef(e.target.value)}/><button type="button" className="secondary" disabled={busy} onClick={()=>lifecycle('deliver',row,{recipient:deliveryTo,method:deliveryMethod,reference:deliveryRef})}>{t(lang,'returnpkg.deliver','تسجيل التسليم')}</button></>:null}
+        </td></tr>)}
+        {!records.length&&<tr><td colSpan={4}>{t(lang,'returnpkg.noVersions','لا إصدارات محفوظة بعد.')}</td></tr>}
+      </tbody></table></div>
+    </section>}
+    {comparison&&<section className="panel"><div className="sectionhead"><h2>{t(lang,'returnpkg.compareTitle','مقارنة الحزمة')}</h2><button type="button" className="secondary" onClick={()=>setComparison(null)}>{t(lang,'common.close','إغلاق')}</button></div><pre className="mono" style={{whiteSpace:'pre-wrap',fontSize:12}} dir="ltr">{JSON.stringify(comparison.comparison||comparison,null,2)}</pre></section>}
 
     {pkg&&<>
       <section className="panel">

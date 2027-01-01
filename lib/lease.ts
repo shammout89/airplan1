@@ -104,6 +104,9 @@ export function validateLeaseData(raw: unknown) {
   const securityDeposit = d.securityDeposit === '' || d.securityDeposit === null || d.securityDeposit === undefined ? 0 : amount(d.securityDeposit, 'وديعة الضمان', 0);
   const phaseInCost = d.phaseInCost === '' || d.phaseInCost === null || d.phaseInCost === undefined ? 0 : amount(d.phaseInCost, 'تكلفة phase-in', 0);
   const phaseOutCost = d.phaseOutCost === '' || d.phaseOutCost === null || d.phaseOutCost === undefined ? 0 : amount(d.phaseOutCost, 'تكلفة phase-out', 0);
+  const rouAsset = d.rouAsset === '' || d.rouAsset === null || d.rouAsset === undefined ? 0 : amount(d.rouAsset, 'أصل حق الاستخدام (IFRS 16)', 0, 1e12);
+  const leaseLiability = d.leaseLiability === '' || d.leaseLiability === null || d.leaseLiability === undefined ? 0 : amount(d.leaseLiability, 'التزام الإيجار (IFRS 16)', 0, 1e12);
+  const discountRatePct = d.discountRatePct === '' || d.discountRatePct === null || d.discountRatePct === undefined ? 0 : amount(d.discountRatePct, 'معدل الخصم', 0, 100);
   const redeliveryLocation = text(d.redeliveryLocation || '', 'مكان إعادة التسليم', 100, false);
   const settlementCycle = String(d.settlementCycle ?? 'monthly');
   if (!Object.keys(leaseSettlementCycles).includes(settlementCycle)) throw Error('دورية تسوية كشف الاحتياطي غير صالحة');
@@ -161,7 +164,7 @@ export function validateLeaseData(raw: unknown) {
     return out;
   });
   const billing = d.billing === undefined ? validateLeaseBilling(undefined) : validateLeaseBilling(d.billing);
-  return {lessor, reference, contractDate, ampReference, terminationNoticeDate, securityDeposit, phaseInCost, phaseOutCost, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, billing, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
+  return {lessor, reference, contractDate, ampReference, terminationNoticeDate, securityDeposit, phaseInCost, phaseOutCost, rouAsset, leaseLiability, discountRatePct, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, billing, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
 }
 
 interface LeaseRecord { id: string; kind?: string; data: Record<string, unknown> }

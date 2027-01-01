@@ -192,7 +192,7 @@ export default function Leasing({permissions,onChanged}:{permissions:string[],on
    contractDate:d.contractDate||'',ampReference:d.ampReference||'',settlementCycle:d.settlementCycle||'monthly',
 
 
-   returnNoticeDays:String(d.returnNoticeDays??90),terminationNoticeDate:d.terminationNoticeDate||'',securityDeposit:String(d.securityDeposit??''),phaseInCost:String(d.phaseInCost??''),phaseOutCost:String(d.phaseOutCost??''),redeliveryLocation:d.redeliveryLocation||'',
+   returnNoticeDays:String(d.returnNoticeDays??90),terminationNoticeDate:d.terminationNoticeDate||'',securityDeposit:String(d.securityDeposit??''),phaseInCost:String(d.phaseInCost??''),phaseOutCost:String(d.phaseOutCost??''),rouAsset:String(d.rouAsset??''),leaseLiability:String(d.leaseLiability??''),discountRatePct:String(d.discountRatePct??''),redeliveryLocation:d.redeliveryLocation||'',
 
 
    returnConditions:[...(d.returnConditions||[])],
