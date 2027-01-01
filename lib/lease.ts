@@ -100,6 +100,10 @@ export function validateLeaseData(raw: unknown) {
   if (redeliveryDate < accrualStart) throw Error('تاريخ إعادة التسليم قبل بداية التراكم');
   const contractDate = d.contractDate ? day(d.contractDate, 'تاريخ توقيع العقد') : '';
   const ampReference = text(d.ampReference || '', 'مرجع برنامج الصيانة المعتمد (AMP)', 100, false);
+  const terminationNoticeDate = d.terminationNoticeDate ? day(d.terminationNoticeDate, 'تاريخ إشعار الإنهاء') : '';
+  const securityDeposit = d.securityDeposit === '' || d.securityDeposit === null || d.securityDeposit === undefined ? 0 : amount(d.securityDeposit, 'وديعة الضمان', 0);
+  const phaseInCost = d.phaseInCost === '' || d.phaseInCost === null || d.phaseInCost === undefined ? 0 : amount(d.phaseInCost, 'تكلفة phase-in', 0);
+  const phaseOutCost = d.phaseOutCost === '' || d.phaseOutCost === null || d.phaseOutCost === undefined ? 0 : amount(d.phaseOutCost, 'تكلفة phase-out', 0);
   const redeliveryLocation = text(d.redeliveryLocation || '', 'مكان إعادة التسليم', 100, false);
   const settlementCycle = String(d.settlementCycle ?? 'monthly');
   if (!Object.keys(leaseSettlementCycles).includes(settlementCycle)) throw Error('دورية تسوية كشف الاحتياطي غير صالحة');
@@ -157,7 +161,7 @@ export function validateLeaseData(raw: unknown) {
     return out;
   });
   const billing = d.billing === undefined ? validateLeaseBilling(undefined) : validateLeaseBilling(d.billing);
-  return {lessor, reference, contractDate, ampReference, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, billing, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
+  return {lessor, reference, contractDate, ampReference, terminationNoticeDate, securityDeposit, phaseInCost, phaseOutCost, leaseType: d.leaseType, accrualStart, redeliveryDate, settlementCycle, returnNoticeDays: noticeDays, redeliveryLocation, returnConditions, plannedUtilization: {hoursPerDay, cyclesPerDay}, returnLimits, reserves, billing, notes: text(d.notes || '', 'ملاحظات', 2000, false), attachments};
 }
 
 interface LeaseRecord { id: string; kind?: string; data: Record<string, unknown> }

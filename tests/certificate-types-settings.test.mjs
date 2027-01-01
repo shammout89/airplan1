@@ -23,19 +23,19 @@ const {defaultCertificateTypeItems,normalizeCertificateTypeList,certificateItems
 let checks=0;const eq=(a,b,m)=>{assert.deepEqual(a,b,m);checks++},ok=(v,m)=>{assert.ok(v,m);checks++},throws=(fn,m)=>{assert.throws(fn,Error,m);checks++};
 
 // 1) Six built-in types seeded as defaults; expiry behaviour matches CERTIFICATES_REQUIRING_EXPIRY
-eq(defaultCertificateTypeItems.length,6,'six built-in certificate types');
+eq(defaultCertificateTypeItems.length,12,'twelve built-in certificate types');
 eq(defaultCertificateTypeItems.every(i=>i.active===true&&i.builtin===true),true,'defaults active and builtin');
 eq(defaultCertificateTypeItems.filter(i=>i.requiresExpiry).map(i=>i.id).sort().join(','),CERTIFICATES_REQUIRING_EXPIRY.slice().sort().join(','),'requiresExpiry mapping matches the renewable documents list');
-eq(defaultCertificateTypeItems.filter(i=>!i.requiresExpiry).map(i=>i.id).sort().join(','),['cofa','noise','other'].join(','),'CofA/noise/other keep optional expiry');
+eq(defaultCertificateTypeItems.filter(i=>!i.requiresExpiry).map(i=>i.id).sort().join(','),['apu_certificate','cofa','engine_certificate','etops','noise','other','rvsm','weight_balance'].join(','),'optional-expiry types stay optional');
 eq(certificateTypes.map(t=>t.id+'/'+t.label).join('|'),defaultCertificateTypeItems.map(i=>i.id+'/'+i.label).join('|'),'fleet-compliance certificateTypes mirrors the builtin labels');
 
 // 2) normalizeCertificateTypeList accepts a valid managed list with custom types
 const base=defaultCertificateTypeItems.map(i=>({...i}));
 const withCustom=[...base,{id:'custom_camo_warranty_2026',label:'شهادة ضمان المُصنّع',active:true,requiresExpiry:false,builtin:false},{id:'custom_annual_review',label:'وثيقة المراجعة السنوية',active:true,requiresExpiry:true}];
 const normalized=normalizeCertificateTypeList({items:withCustom});
-eq(normalized.items.length,8,'managed list keeps built-ins plus additions');
-eq(normalized.items[6].id,'custom_camo_warranty_2026','custom id preserved');
-eq(normalized.items[7].requiresExpiry,true,'custom renewable flag preserved');
+eq(normalized.items.length,14,'managed list keeps built-ins plus additions');
+eq(normalized.items[12].id,'custom_camo_warranty_2026','custom id preserved');
+eq(normalized.items[13].requiresExpiry,true,'custom renewable flag preserved');
 eq(normalizeCertificateTypeList({items:[{id:'custom_x1',label:'نوع بدون حالة'}]}).items[0].active,true,'active defaults to true');
 eq(normalizeCertificateTypeList({items:[{id:'custom_x2',label:'نوع بدون سلوك انتهاء'}]}).items[0].requiresExpiry,false,'custom requiresExpiry defaults to false');
 eq(normalizeCertificateTypeList({items:[{id:'other',label:'أخرى — محدثة'}]}).items[0].builtin,true,'builtin flag forced from the stable id');
@@ -63,22 +63,22 @@ const forcedExpiry=normalizeCertificateTypeList({items:prior.items.map(i=>i.id==
 eq(forcedExpiry.items.find(i=>i.id==='cofa').requiresExpiry,false,'builtin requiresExpiry behaviour is fixed (user decision #1)');
 
 // 5) normalizeSetting wiring: only code 'list' accepted, prior flows through
-eq(normalizeSetting('certificate_types','list',{items:withCustom},[]).items.length,8,'normalizeSetting accepts certificate_types/list');
+eq(normalizeSetting('certificate_types','list',{items:withCustom},[]).items.length,14,'normalizeSetting accepts certificate_types/list');
 throws(()=>normalizeSetting('certificate_types','other',{items:withCustom},[]),'non-list code rejected');
 throws(()=>normalizeSetting('certificate_types','list',{items:base},[],prior),'normalizeSetting enforces no-delete via prior');
 
 // 6) Tolerant reader: defaults on absence, coerces/cleans garbage without throwing
-eq(certificateItemsFromSetting(null).length,6,'missing setting falls back to defaults');
-eq(certificateItemsFromSetting({data:{}}).length,6,'setting without items falls back to defaults');
+eq(certificateItemsFromSetting(null).length,12,'missing setting falls back to defaults');
+eq(certificateItemsFromSetting({data:{}}).length,12,'setting without items falls back to defaults');
 const messy=certificateItemsFromSetting({data:{items:[{id:'cofr',label:'شهادة التسجيل (CofR)',active:false},{id:'custom_good',label:'وثيقة جيدة',requiresExpiry:true},{id:'garbage!!',label:'فات'},{id:'custom_dup',label:'أ'},{id:'custom_dup',label:'ب'},{id:'other'}]}});
-eq(messy.length,4,'invalid/duplicate entries dropped, three valid built-ins + one custom kept');
+eq(messy.length,14,'invalid/duplicate entries dropped; valid entries plus missing built-ins kept');
 eq(messy.find(i=>i.id==='cofr').active,false,'deactivated builtin passes through');
 eq(messy.find(i=>i.id==='custom_good').requiresExpiry,true,'custom renewable flag read');
 eq(messy.find(i=>i.id==='other').label,'other','missing label falls back to the id');
 
 // 7) Managed expiry enforcement: custom renewable/optional behave like built-ins
 const items=certificateItemsFromSetting({data:{items:withCustom}});
-eq(certificateExpiryRequiredIds(items).sort().join(','),['cofr','insurance','radio_license','custom_annual_review'].sort().join(','),'expiry-required ids derive from the managed list');
+eq(certificateExpiryRequiredIds(items).sort().join(','),['arc','cofr','insurance','radio_license','custom_annual_review'].sort().join(','),'expiry-required ids derive from the managed list');
 ok(certificateExpiryError('custom_annual_review','',items).includes('تاريخ الانتهاء مطلوب'),'custom renewable type enforces expiry');
 eq(certificateExpiryError('custom_camo_warranty_2026','',items),'','custom optional type allows empty expiry');
 ok(certificateExpiryError('cofr','',items).includes('مطلوب'),'builtin renewable still enforced with managed list');
@@ -92,4 +92,4 @@ ok(normalizeCertificate({aircraftId:'plane-1',certificateType:'custom_annual_rev
 throws(()=>normalizeCertificate({...base[0],certificateType:'weird type!!'},null,plane),'garbage type id rejected');
 ok(CUSTOM_CERTIFICATE_TYPE_PATTERN.test('custom_a-B_9')&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test('custom_')&&!CUSTOM_CERTIFICATE_TYPE_PATTERN.test('custom_'+('x'.repeat(41))),'pattern boundaries: min length, non-empty suffix, 40-char cap');
 
-console.log(`${checks} certificate type settings checks passed: six seeded built-ins with fixed expiry behaviour, managed list normalization, malformed input rejection, no-delete audit protection with deactivate/relabel allowed, fixed builtin expiry behaviour, normalizeSetting wiring, tolerant reader fallback, managed custom-type expiry enforcement and restore-path custom acceptance.`);
+console.log(`${checks} certificate type settings checks passed: twelve seeded built-ins with fixed expiry behaviour, managed list normalization, malformed input rejection, no-delete audit protection with deactivate/relabel allowed, fixed builtin expiry behaviour, normalizeSetting wiring, tolerant reader fallback, managed custom-type expiry enforcement and restore-path custom acceptance.`);

@@ -110,7 +110,7 @@ eq(certificateStatus(statusDay(-1)).id,'expired');eq(certificateStatus(statusDay
 eq(certificateStatus(statusDay(31)).id,'valid');
 
 // ─── 3b. Type-aware mandatory expiry (write-path rule; backup path stays permissive) ──
-eq(CERTIFICATES_REQUIRING_EXPIRY.join(','),'cofr,insurance,radio_license','renewable document types');
+eq(CERTIFICATES_REQUIRING_EXPIRY.join(','),'cofr,insurance,radio_license,arc','renewable document types');
 for(const t of ['cofr','insurance','radio_license'])ok(certificateExpiryError(t,'').includes('تاريخ الانتهاء مطلوب'),`empty expiry rejected for ${t}`);
 ok(certificateExpiryError('cofr','   ').includes('مطلوب'),'whitespace-only expiry rejected');
 ok(certificateExpiryError('cofr','2027-6-1').includes('مطلوب'),'malformed expiry rejected');

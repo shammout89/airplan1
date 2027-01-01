@@ -26,6 +26,9 @@ eq(valid.reserves[0],{code:'AF',basis:'flight_hour',rate:100,cap:0,openingBalanc
 eq(valid.returnLimits,{hours:'',cycles:501});
 eq(valid.plannedUtilization,{hoursPerDay:5,cyclesPerDay:2});
 const base={lessor:'LESSOR',reference:'REF-1',leaseType:'dry',accrualStart:'2026-01-01',redeliveryDate:'2026-12-31',reserves:[{code:'AF',basis:'flight_hour',rate:10}]};
+const withExtra=validateLeaseData({...base,securityDeposit:'250000',phaseInCost:12000,phaseOutCost:'8000',terminationNoticeDate:'2026-10-01'});
+eq(withExtra.securityDeposit,250000);eq(withExtra.phaseInCost,12000);eq(withExtra.phaseOutCost,8000);eq(withExtra.terminationNoticeDate,'2026-10-01');
+eq(validateLeaseData(base).securityDeposit,0);reject(()=>validateLeaseData({...base,securityDeposit:-1}),'negative security deposit');
 reject(()=>validateLeaseData({...base,leaseType:'charter'}),'unknown lease type');
 reject(()=>validateLeaseData({...base,redeliveryDate:'2025-12-31'}),'redelivery before accrual');
 reject(()=>validateLeaseData({...base,reserves:[]}),'no reserves');

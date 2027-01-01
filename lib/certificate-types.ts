@@ -14,6 +14,12 @@ export const BUILTIN_CERTIFICATE_TYPE_ITEMS:CertificateTypeItem[]=[
  {id:'insurance',label:'وثيقة التأمين',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
  {id:'radio_license',label:'رخصة المحطة اللاسلكية',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
  {id:'noise',label:'شهادة الضوضاء',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'arc',label:'شهادة مراجعة صلاحية الطيران (ARC)',active:true,requiresExpiry:true,builtin:true,defaultValidityMonths:0},
+ {id:'weight_balance',label:'شهادة الوزن والتوازن',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'rvsm',label:'موافقة RVSM',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'etops',label:'موافقة ETOPS',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'engine_certificate',label:'شهادة المحرك',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
+ {id:'apu_certificate',label:'شهادة APU',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
  {id:'other',label:'أخرى',active:true,requiresExpiry:false,builtin:true,defaultValidityMonths:0},
 ];
 
@@ -95,7 +101,8 @@ export function certificateItemsFromSetting(setting:Record<string,unknown>):Cert
   const months=Number.isInteger(m)&&m>=0&&m<=MAX_DEFAULT_VALIDITY_MONTHS?m:0;
   items.push({id,label:label||id,active:it.active!==false,requiresExpiry:builtin?builtinExpiry(id):it.requiresExpiry===true,builtin,defaultValidityMonths:months});
  }
- if(!items.length)return defaultCertificateTypeItems.map(i=>({...i}));
+ // Existing saved lists keep working while new built-in types still appear.
+ for(const builtin of defaultCertificateTypeItems)if(!seen.has(builtin.id))items.push({...builtin});
  return items;
 }
 

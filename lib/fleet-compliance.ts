@@ -800,7 +800,7 @@ export function validateCertFile(file:{name:string;type:string;size:number}){
 // Enforced by the certificates API route at WRITE time via certificateExpiryError.
 // Deliberately NOT part of normalizeCertificate, so backup restore keeps
 // validating legacy rows (saved before this rule) without breaking.
-export const CERTIFICATES_REQUIRING_EXPIRY=['cofr','insurance','radio_license'];
+export const CERTIFICATES_REQUIRING_EXPIRY=['cofr','insurance','radio_license','arc'];
 // managedItems (optional) carries the settings-managed list so CUSTOM types marked
 // «يتطلب تاريخ انتهاء» are enforced exactly like the built-in renewable documents.
 // When the caller passes the managed list, a listed type with requiresExpiry=false

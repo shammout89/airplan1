@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "project": "AeroPlan",
   "release": "0.72.0",
-  "updatedAt": "2027-01-01T06:14:30Z",
+  "updatedAt": "2027-01-01T06:24:03Z",
   "displayTimeZone": "Asia/Amman",
   "runtime": "v24.2.0 / Windows / SQLite",
   "sourceFingerprint": "4d8bbc3",
@@ -5687,6 +5687,15 @@
       "result": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "evidence": "app/components/Operations.tsx; lib/weight-balance.ts; lib/i18n.ts; lib/i18n-phrases.ts",
       "results": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
+    },
+    {
+      "id": "fleet-gap-features-serial-phase-cert-lease-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:24:03Z",
+      "command": "bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "evidence": "lib/aircraft.ts; lib/types.ts; app/components/AircraftFields.tsx; app/components/AircraftGrid.tsx; lib/certificate-types.ts; lib/fleet-compliance.ts; lib/lease.ts; lib/lease-view.ts; app/components/Leasing.tsx; app/components/LeasingContractFormModal.tsx; tests/aircraft.test.mjs; tests/lease.test.mjs",
+      "results": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only."
     }
   ],
   "lastRecovery": {
@@ -7303,6 +7312,14 @@
       "command": "bun tests/weight-balance.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
       "result": "Review fixes: weight and balance number inputs now use step=any so decimal CG values (for example 18.5) pass browser validation; detail view reuses the existing pbalance label and the redundant pcgposition key was removed from Arabic and English maps. Rounding and moment calculation unchanged. 8 weight-balance checks passed; i18n 4592 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
       "limitations": "No browser acceptance; flight modal contract test still not executed (no Node runtime, Bun cannot load jsdom)."
+    },
+    {
+      "id": "fleet-gap-features-serial-phase-cert-lease-2027-01-01",
+      "status": "software_verified",
+      "at": "2027-01-01T06:24:03Z",
+      "command": "bun tests/aircraft.test.mjs; bun tests/lease.test.mjs; bun tests/certificate-types-settings.test.mjs; bun tests/certificate-authorities-validity.test.mjs; bun tests/i18n-english.test.mjs; bun x tsc --noEmit; bun run build",
+      "result": "Added aircraft engine/APU serial numbers, phase-in/phase-out dates (with date order validation and form fields), built-in certificate types ARC (expiry required), Weight & Balance, RVSM, ETOPS, Engine certificate and APU certificate (missing built-ins merge into saved managed lists), and lease security deposit, phase-in/phase-out costs and termination notice date (validation + form fields). Checks: aircraft 76; lease 66; certificate types 44; certificate authorities 60; i18n 4600 strings / 0 failures; build complete; 2 pre-existing tsc errors only.",
+      "limitations": "No browser acceptance. lease-settlement.integration.mjs failed on an unrelated pre-existing approval-policy setup error (409: approval policy not initialised for module). Many remaining checklist items (package versioning/approval/PDF export, AD work-order auto-generation, transfer/history log, certificate approval workflow, lessor-side asset management) were not implemented in this batch; valuation and IFRS 16 stay out of scope by project decision."
     }
   ]
 }

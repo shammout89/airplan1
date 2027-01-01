@@ -38,7 +38,8 @@ export default function AircraftGrid({aircraft,fields,query,onQueryChange,onOpen
     <h2 className="mono">{String(d.name ?? "")}</h2>
     <p>{String(d.manufacturer ?? '')} · {String(d.model ?? '')||t(lang,'ag.modelUnregistered','الطراز غير مسجل')}{!!d.icaoType&&<span className="mono" style={{opacity:1}}> · {String(d.icaoType)}</span>}</p>
     <small>MSN: {String(d.msn ?? '')||t(lang,'ag.unregistered','غير مسجل')} · {t(lang,fleetStates[String(d.fleetStatus ?? '')]||t(lang,'ag.fleetStatusUndefined','حالة الأسطول غير محددة'))}</small>
-    {!!(d.engineModel||d.apuModel)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {String(d.engineModel ?? '')||'—'} · APU: {String(d.apuModel ?? '')||'—'}</small>}
+    {!!(d.engineModel||d.apuModel||d.engineSerial||d.apuSerial)&&<small className="mono" style={{display:'block',marginTop:4}}>{t(lang,'ag.engine','المحرك')}: {String(d.engineModel ?? '')||'—'}{d.engineSerial?` · SN ${String(d.engineSerial)}`:''} · APU: {String(d.apuModel ?? '')||'—'}{d.apuSerial?` · SN ${String(d.apuSerial)}`:''}</small>}
+    {!!(d.phaseInDate||d.phaseOutDate)&&<small style={{display:'block'}}>{t(lang,'pphasein','تاريخ phase-in')}: {String(d.phaseInDate ?? '')||'—'} · {t(lang,'pphaseout','تاريخ phase-out')}: {String(d.phaseOutDate ?? '')||'—'}</small>}
     {!!d.mtow&&<small style={{display:'block'}}>MTOW: {Number(d.mtow).toLocaleString('en-US')} {t(lang,'ag.kg','كجم')}</small>}
     {arc&&<p style={{color:arc.color,fontWeight:600,fontSize:11,margin:'4px 0'}}><AlertTriangle size={11} style={{display:'inline',verticalAlign:'-1px'}}/> {arc.label}</p>}
     {aircraftPlanningBlock(d,lang)&&<p className="hint">{aircraftPlanningBlock(d,lang)}</p>}

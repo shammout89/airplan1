@@ -77,7 +77,11 @@ export interface AircraftData{
  fleetNumber?:string;
  icaoType?:string;              // ICAO 4-letter type designator (e.g., B738, A320, E190)
  engineModel?:string;           // engine type/model (e.g., CFM56-7B26, V2527-A5, GE CF34-8E)
+ engineSerial?:string;          // engine serial number
  apuModel?:string;              // APU model (e.g., Honeywell 131-9B, APS 2300)
+ apuSerial?:string;             // APU serial number
+ phaseInDate?:string;           // phase-in date (entry into lease/operation)
+ phaseOutDate?:string;          // phase-out date (planned or actual exit)
  mtow?:number;                  // Maximum Takeoff Weight in kg
  nextAirworthinessReview?:string; // Next airworthiness review date (ARC) — optional, jurisdiction-dependent
  custom?:Record<string,unknown>;
