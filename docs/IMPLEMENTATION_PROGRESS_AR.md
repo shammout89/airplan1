@@ -1,3 +1,15 @@
+# 2027-01-01 — حساب الوزن والتوازن الأساسي: وزن الإقلاع، وزن الهبوط، وموضع مركز الثقل
+
+- **المشكلة:** التدقيق أشار إلى أن الوزن والتوازن له نوع مستند ولكن لا يوجد نظام حساب. الحقول `weight` و `balance` كانت مخزنة ومعروضة فقط دون حساب.
+- **الإصلاح:**
+  1. إضافة `lib/weight-balance.ts` بدالة `computeWeightBalance()`: وزن الإقلاع = `weight`؛ وزن الهبوط = وزن الإقلاع − `fuelConsumption`؛ موضع مركز الثقل = `balance`؛ العزوم = الوزن × مركز الثقل.
+  2. تحديث قسم "الوزن والتوازن" في تفاصيل الرحلة (`app/components/Operations.tsx`) لعرض وزن الإقلاع ووزن الهبوط (عند توفر استهلاك الوقود) وموضع مركز الثقل والعزوم، مع سطر توضيحي لمعادلة وزن الهبوط.
+  3. إضافة مفاتيح i18n: `ptakeoffweight`, `plandingweight`, `pcgposition`, `plandingbasis` (عربي + إنجليزي).
+  4. إضافة اختبار `tests/weight-balance.test.mjs` (8 حالات حساب).
+- **الملفات:** `lib/weight-balance.ts`, `app/components/Operations.tsx`, `lib/i18n.ts`, `lib/i18n-phrases.ts`, `tests/weight-balance.test.mjs`.
+- **الحالة:** software_verified؛ finalClosure=false.
+
+
 # 2026-12-31 — إضافة حقول الوزن والتوازن (Weight & Balance) في نموذج ترحيل الرحلة + نظام حساب أساسي
 
 - **المشكلة:** حقول `weight` و `balance` موجودة في نموذج البيانات و `normalizedFlight()` ولكن لم تُعرض كمدخلات في نموذج ترحيل الرحلة (flight modal)، لذا لم يتمكن المستخدم من إدخالها.
